@@ -22,13 +22,15 @@ Da **Personaggio** personalizza l’operatore, trascina il personaggio per ruota
 
 Quando il blocco del puntatore non è disponibile, le frecce consentono una rotazione continua. In Impostazioni si possono rimappare tasti e pulsanti, attivare la mira a interruttore, regolare visuale, suoni, oscillazione e qualità video. Le preferenze e l’operatore si salvano in locale per origine. L’HTML offline non richiede un server. Il browser deve supportare WebGL 2 e DecompressionStream.
 
-Sul server di gioco il modello di Luco pesa 29,9 MB. Il primo accesso mostra la percentuale ricevuta. Il browser scarica i 29 blocchi in gruppi di massimo quattro, riutilizza i blocchi già in cache e ritenta i singoli trasferimenti interrotti. È possibile personalizzare il personaggio durante il caricamento. L’HTML offline contiene già tutta la scena.
+Sul server di gioco il modello di Luco pesa 30,6 MB. Il primo accesso mostra la percentuale ricevuta. Il browser scarica i 30 blocchi in gruppi di massimo quattro, riutilizza i blocchi già in cache e ritenta i singoli trasferimenti interrotti. È possibile personalizzare il personaggio durante il caricamento. L’HTML offline contiene già tutta la scena.
 
 ## Officina e territorio · revisione 08
 
 Tutti i 15 posti dell’arsenale usano modelli originali realizzati in Blender. Le finiture simulano metallo brunito, tessuto, legno e polimero con ombre precalcolate. Il gioco carica un archivio di 276 KiB con forme condivise e ricostruisce soltanto i modelli necessari. I nomi, le meccaniche e gli identificativi dei salvataggi rimangono compatibili. Per generare i file di scena vedi [Officina](scripts/officina/README.md).
 
-Il paese comprende 988 volumi, di cui 19 aggiunti in questa revisione. Sono stati rivisti il colore di 325 coperture, sei tratti stradali, quattro ponti, i due passaggi di piazza Bati e San Pietro e la loggia sul sagrato. Fra i nuovi dettagli figurano 10 fermate, 630 alberi, 717 m di siepi e i raccordi dei parcheggi. A est di San Pietro il prato sportivo di circa 2.953 m² ha un padiglione con fronte rosso e 158 m di rete bassa. La scheda comunale S5 e gli assi del DBT regionale ne hanno guidato la ricostruzione. I percorsi e le quote sono destinati alla simulazione. Le collocazioni puntuali sul bordo strada, i dettagli delle facciate e le altezze rimangono in parte stimati.
+Il paese comprende 988 volumi, di cui 19 aggiunti in questa revisione. Sono stati rivisti il colore di 325 coperture, sei tratti stradali, quattro ponti, i due passaggi di piazza Bati e San Pietro e la loggia sul sagrato. Fra i nuovi dettagli figurano 10 fermate, 630 alberi, 717 m di siepi e i raccordi dei parcheggi. A est di San Pietro il prato sportivo di circa 2.953 m² ha un padiglione con fronte rosso e 158 m di rete bassa. La scheda comunale S5 e gli assi del DBT regionale ne hanno guidato la ricostruzione. Il controllo dei 988 profili ha portato a raccordi del terreno presso 14 edifici e all’estensione di sette basamenti. La casa 104174 di via Traversi usa il modello dedicato, alleggerito in Blender, con ombre di contatto precalcolate. Il centroide del fabbricato è in T17. L’origine locale sullo stesso edificio è in U18.
+
+I percorsi e le quote sono destinati alla simulazione. Le collocazioni puntuali sul bordo strada, i dettagli delle facciate e le altezze rimangono in parte stimati.
 
 ## Versione 0.2 · Dopo il tramonto
 
@@ -54,7 +56,7 @@ In via Raffaello Farnocchia la strettoia segue due tratti cartografici e la segn
 
 ## Verifica geografica
 
-Parti dal Valeri e premi **F8**, oppure apri la verifica dal menu di pausa. La simulazione si ferma. Il ritorno ripristina anche l’eventuale interno. Usa **WASD** per muoverti, **Q/E** per la quota, trascina per guardarti intorno e usa la rotella per lo zoom. **V** alterna volo e vista ortografica. **G** mostra la griglia, **F** il reticolo dei triangoli, **C** le collisioni e **M** misura fra due punti. Con **H** riduci i comandi. Puoi cercare un settore come V15, salvare viste in questo browser ed esportare immagini.
+Parti dal Valeri e premi **F8**, oppure apri la verifica dal menu di pausa. La simulazione si ferma. Il ritorno ripristina anche l’eventuale interno. Usa **WASD** per muoverti, **Q/E** per la quota, trascina per guardarti intorno e usa la rotella per lo zoom. **V** alterna volo e vista ortografica. **G** mostra la griglia, **F** il reticolo dei triangoli, **C** le collisioni e **M** misura fra due punti. Con **H** riduci i comandi. Puoi cercare un settore come V15, un ID o le coordinate WGS84 di un punto, ad esempio **44.000130, 11.396039**. Per queste coordinate il gioco centra il punto in vista aerea e mostra il settore U18 e la quota del suolo simulato. Puoi salvare viste in questo browser ed esportare immagini.
 
 Ogni unità è un metro. L’area di 3,60 km² è divisa in 1.440 settori da 50 × 50 m. L’origine locale in EPSG 3003 è E 1.692.132,60553 m, N 4.874.694,63562 m, quota 304 m. X cresce verso est, Z verso sud e Y verso l’alto. Il registro distingue il riscontro visivo mirato su un fronte dal controllo parziale e dalle zone ancora da verificare. Un riscontro mirato riguarda solo il soggetto visibile dalla postazione.
 

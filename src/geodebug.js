@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { puntoLuco } from './coordinate.js';
 import geo from './geo.json' with { type: 'json' };
 
 const colors = { A: '#55e9a0', B: '#43d6ff', C: '#ffbe47', D: '#ff6487' };
@@ -66,8 +67,8 @@ function controls() {
         <div class="gd-row"><b data-g="id"></b><span data-g="status"></span></div>
         <div data-g="audit" hidden title="Variazioni rispetto alla versione 7. Quota indica la variazione mediana assoluta, viabilità il saldo delle superfici."></div>
         <form class="gd-flex" data-g="search">
-          <input data-g="query" maxlength="40" aria-label="Cerca settore o elemento" placeholder="Settore o elemento" autocomplete="off" spellcheck="false">
-          <button type="submit" aria-label="Vai al settore o elemento">Vai</button>
+          <input data-g="query" maxlength="40" aria-label="Cerca settore, elemento o coordinate" placeholder="Settore, ID o lat, lon" title="Settore, ID o coordinate come 44.000130, 11.396039" autocomplete="off" spellcheck="false">
+          <button type="submit" aria-label="Vai al settore, elemento o punto">Vai</button>
         </form>
         <button data-g="next" type="button">Prossimo da verificare ${icon('next')}</button>
         <section class="gd-flex gd-layers">
@@ -577,7 +578,7 @@ export function createGeo(engine, leave) {
           f.o.type || f.kind,
           f.o.id,
           f.grade + ' · ' + descriptions[f.grade],
-          f.o.h > 0 ? 'h ' + fmt(Number(f.o.h)) + ' m' : '',
+          f.o.h > 0 ? (f.o.riferimento ? 'h di gronda UV ' : 'h ') + fmt(Number(f.o.h)) + ' m' : '',
         ]
           .filter(Boolean)
           .join('   /   ')
@@ -644,13 +645,22 @@ export function createGeo(engine, leave) {
     e.preventDefault();
     const id = norm(ui.query.value);
     const s = names.get(id),
-      f = byID.get(id);
-    if (s) centerAt(s.x, s.z, 85);
+      f = byID.get(id),
+      luogo = puntoLuco(id);
+    if (luogo) {
+      centerAt(luogo.x, luogo.z, 60);
+      const p = terrain(luogo.x, luogo.z);
+      identify(p, nearest(els, p), 'Coordinate');
+    } else if (s) centerAt(s.x, s.z, 85);
     else if (f) {
       centerAt(f.x, f.z, clamp(Math.max(f.right - f.left, f.bottom - f.top) * 2.2 + 14, 28, 400));
       identify(terrain(f.x, f.z), f);
     } else {
-      note('Codice assente · prova ' + String(currentID || geo.sectors[0]?.id));
+      note(
+        /[,;\s]/.test(id)
+          ? 'Coordinate non valide o fuori mappa · usa latitudine, longitudine'
+          : 'Codice assente · prova ' + String(currentID || geo.sectors[0]?.id),
+      );
       return;
     }
     ui.query.blur();

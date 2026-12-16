@@ -540,6 +540,39 @@ test('Luco 08 · il prato sportivo di San Pietro ha due reti e un passaggio libe
   }
 });
 
+test('Via Traversi · l’origine conserva l’altezza della scheda UV e il fronte non occupa il marciapiede', () => {
+  const casa = geo.buildings.find((b) => b.id === '104174');
+  assert.deepEqual(casa.riferimento, [303.89, 307.92]);
+  close(casa.h, casa.riferimento[1] - casa.riferimento[0]);
+  const { mask } = map();
+  const angle = (-129.61 * Math.PI) / 180;
+  const local = (x, y) => {
+    const a = x + 0.165;
+    const b = y - 12.93;
+    return mask(a * Math.cos(angle) - b * Math.sin(angle), -a * Math.sin(angle) - b * Math.cos(angle));
+  };
+  assert.equal(mask(0, 0), true);
+  for (let x = -5; x < 10; x += 0.25) {
+    assert.equal(local(x, -5.6), true, 'fronte in ' + x);
+    assert.equal(local(x, -7.8), false, 'marciapiede in ' + x);
+  }
+});
+
+test('Pendii · terreno e gronda restano separati lungo i quattro perimetri critici', () => {
+  const { alt } = map();
+  for (const [id, eave] of [['1638038', 308.52], ['104035', 299.48], ['103551', 306.83], ['103367', 328.74]]) {
+    const { p } = geo.buildings.find((b) => b.id === id);
+    for (let i = 1; i < p.length; i++) {
+      const [x, z] = p[i - 1], [u, v] = p[i];
+      const n = Math.ceil(Math.hypot(x - u, z - v) * 4);
+      for (let j = 0; j <= n; j++) {
+        const h = 304 + alt(x + ((u - x) * j) / n, z + ((v - z) * j) / n);
+        assert.ok(eave - h > 0.48, id + ' · quota terreno ' + h);
+      }
+    }
+  }
+});
+
 test('Suolo · superficie continua su tutti i settori, comprese le giunzioni tra materiali', () => {
   const { ground, alt } = map();
   const corners = new Map(),
