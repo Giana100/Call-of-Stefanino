@@ -94,9 +94,386 @@ function texture(w, h, paint) {
 function material(c, r = 0.72, metal = 0, extras = {}) {
   return new T.MeshStandardMaterial({ color: c, roughness: r, metalness: metal, ...extras });
 }
-function faceModel(head, p, mat, rng) {
+// All pieces share the skull's eye origin so that they follow the head turn.
+function headwear(head, p, m) {
+  const { web, shirt, rib, seam, loop, accent, iron, rubber, ivory, bound } = m;
+  const o = group(head);
+  const hat = p.outfit;
+  function badge(y, z, tilt, s) {
+    const patch = group(o, 0, y, z);
+    patch.rotation.x = tilt;
+    patch.scale.setScalar(s);
+    box(patch, loop, 0, 0, 0, 5.55, 3.62, 0.54, 0.2);
+    box(patch, bound, 0, 0, 0.22, 5.24, 3.32, 0.37, 0.13);
+    for (let i = -1; i <= 1; i++)
+      box(patch, accent, 1.18 * i, 0, 0.44, 0.72, 2.28, 0.16, 0.058).rotation.z = -0.43;
+  }
+  function round(m, r, y, w, d, zc) {
+    line(
+      o,
+      m,
+      r,
+      Array.from({ length: 41 }, (_, i) => [w * sin((TAU * i) / 40), y, zc + d * cos((TAU * i) / 40)]),
+      46,
+    );
+  }
+  function skullCap(m, data) {
+    form(o, m, data, 48, 0.005);
+    for (let i = 0; i < 6; i++) {
+      const a = ((i + 0.5) * TAU) / 6;
+      line(
+        o,
+        loop,
+        0.082,
+        data.slice(2).map(([y, w, d, z]) => [(w + 0.04) * sin(a), y, z + (d + 0.04) * cos(a)]),
+        18,
+      );
+    }
+  }
+  if (hat === 3 || hat === 4) {
+    // Ribbed knitted watch cap with a folded edge, or a fleece-lined hood.
+    const hood = hat === 4;
+    const knit = hood ? shirt : web;
+    skullCap(knit, [
+      [2.6, 7.58, 9.61, -1],
+      [2.58, 8.21, 10.4, -1],
+      [4.4, 8.66, 10.71, -1],
+      [7.4, 8.36, 10.16, -1.35],
+      [10, 7.3, 8.88, -1.36],
+      [12.33, 5.44, 6.43, -1.38],
+      [13.69, 2.73, 3.48, -1.89],
+      [14, 0.02, 0.03, -2.1],
+    ]);
+    form(
+      o,
+      hood ? seam : loop,
+      [
+        [2.37, 7.83, 10.07, -1],
+        [2.42, 8.73, 10.75, -1],
+        [2.76, 8.87, 10.89, -1],
+        [5.76, 8.92, 10.94, -1],
+        [6.02, 8.33, 10.31, -1],
+      ],
+      48,
+    );
+    for (let i = 0; i < 72; i++) {
+      const a = (i * TAU) / 72;
+      line(
+        o,
+        knit,
+        0.082,
+        [
+          [8.81 * sin(a), 2.62, 10.86 * cos(a) - 1],
+          [8.87 * sin(a), 4.32, 10.9 * cos(a) - 1],
+          [8.92 * sin(a), 5.78, 10.9 * cos(a) - 1],
+        ],
+        3,
+      );
+    }
+    if (hood) {
+      const shell = (u, v) => {
+        const a = PI * (0.271 + 1.458 * u),
+          edge = sin(PI * u),
+          k = 1 + 0.037 * sin(a * 7 + v * 5);
+        const w = 15.46 + 2.16 * sin(PI * v) - 5.19 * v,
+          d = 17.72 - v * 4.13;
+        return [
+          w * sin(a) * k,
+          -20 + v * (23.35 - 0.21 * edge),
+          d * cos(a) * k - 2.13 + 2.55 * (1 - v),
+          undefined,
+          u,
+          v,
+        ];
+      };
+      surface(o, shirt, 48, 14, shell);
+      surface(
+        o,
+        rib,
+        48,
+        14,
+        (u, v) => {
+          let [x, y, z] = shell(u, v);
+          return [0.951 * x, y, 0.951 * z];
+        },
+        true,
+      );
+      for (const u of [0, 1])
+        line(
+          o,
+          seam,
+          1.06,
+          Array.from({ length: 9 }, (_, j) => shell(u, j / 8).slice(0, 3)),
+          14,
+        );
+      form(
+        o,
+        shirt,
+        [
+          [3.17, 10.87, 13.61, -2.1],
+          [8.42, 10.77, 13.41, -2.26],
+          [12.31, 8.76, 11.4, -2.29],
+          [15.27, 5.81, 8, -2.56],
+          [16.12, 0.03, 0.02, -2.73],
+        ],
+        36,
+        0.017,
+      );
+      round(seam, 0.64, 3.21, 10.79, 13.52, -2.1);
+      form(
+        o,
+        rib,
+        [
+          [3.17, 8.3, 10.4, -1.2],
+          [3.17, 10.87, 13.61, -2.1],
+        ],
+        44,
+      );
+    } else badge(4.28, 9.94, 0, 0.85);
+  } else if (hat === 6) {
+    form(
+      o,
+      rubber,
+      [
+        [3.25, 7.66, 10, -1],
+        [3.25, 8.1, 10.31, -1],
+        [5.16, 8.28, 10.63, -1],
+      ],
+      42,
+    );
+    const felt = material('#793029', 0.94);
+    form(
+      o,
+      felt,
+      [
+        [4.04, 8.1, 10.38, -1],
+        [5, 10.8, 11.08, -0.92, -1.36],
+        [6.42, 11.4, 11.94, -1, -1.95],
+        [8.6, 10.63, 11.75, -1, -1.74],
+        [11.64, 8.53, 9.1, -1, -0.88],
+        [12.91, 6.04, 6.3, -1.6],
+        [13.76, 0.04, 0.02, -1.86],
+      ],
+      42,
+      0.021,
+    );
+    badge(7.92, 10.65, -0.03, 1);
+  } else if (hat === 5) {
+    const brim = (u, v) => {
+      let a = u * TAU,
+        r = 1 - v;
+      return [
+        (8.75 + 5.8 * r) * sin(a),
+        4.1 + r * (1.03 * sin(3 * a) + 0.76 * sin(4 * a) - 1.18) + 0.49 * sin(r * PI),
+        -1 + (10.93 + 5.55 * r) * cos(a),
+      ];
+    };
+    for (let i = 0; i < 2; i++)
+      surface(
+        o,
+        i ? rib : shirt,
+        54,
+        6,
+        (u, v) => {
+          let [x, y, z] = brim(u, v);
+          return [x, y - 0.22 * i, z];
+        },
+        Boolean(i),
+      );
+    for (let v of [0, 0.23, 0.45])
+      line(
+        o,
+        rib,
+        v === 0 ? 0.2 : 0.063,
+        Array.from({ length: 56 }, (_, i) => brim(i / 55, v)),
+        64,
+      );
+    skullCap(shirt, [
+      [4.12, 7.31, 8.8, -1],
+      [4.1, 9.44, 11.84, -1],
+      [6.12, 9.58, 11.78, -1],
+      [10.02, 8.47, 10.27, -1.3],
+      [12.6, 7.11, 8.82, -1.5],
+      [13.43, 4.81, 6.22, -1.72],
+      [13.3, 0.04, 0.02, -1.57],
+    ]);
+    form(
+      o,
+      web,
+      [
+        [5.21, 9.88, 12, -1],
+        [7.59, 9.52, 11.66, -1.2],
+      ],
+      40,
+    );
+    for (let j = 0; j < 16; j++) {
+      let a = (j * TAU) / 16;
+      const strap = group(o, 9.64 * sin(a), 6.39, 11.8 * cos(a) - 1.13);
+      strap.rotation.y = a;
+      strap.rotation.x = -0.2;
+      box(strap, loop, 0, 0, 0, 2.78, 2.62, 0.52, 0.2);
+    }
+  } else if (hat === 8) {
+    const plastic = material('#d75426', 0.36, 0.19);
+    form(
+      o,
+      plastic,
+      [
+        [2.61, 8.13, 10.11, -1],
+        [2.68, 10.55, 13.59, -0.6],
+        [3.55, 10.26, 13.45, -0.79],
+        [4.57, 10.1, 12.33, -1],
+        [8.91, 9.21, 11.96, -1.33],
+        [11.38, 7.68, 9.93, -1.32],
+        [13.97, 5.43, 6.74, -1.33],
+        [15.2, 0.02, 0.03, -1.4],
+      ],
+      42,
+    );
+    round(rubber, 0.39, 2.8, 10.36, 13.48, -0.7);
+    form(
+      o,
+      ivory,
+      [
+        [5.58, 10.18, 12.44, -1],
+        [7.1, 9.89, 12.36, -1.17],
+      ],
+      40,
+    );
+    for (let s of [-1, 1]) {
+      line(
+        o,
+        plastic,
+        0.62,
+        [
+          [2.76 * s, 6.17, 10.8],
+          [3.05 * s, 11.73, 8.05],
+          [3.24 * s, 14.63, 1.61],
+          [3.24 * s, 14.19, -5.53],
+          [3.02 * s, 10.31, -10.74],
+        ],
+        20,
+      );
+      for (let i = -1; i <= 1; i++)
+        box(
+          o,
+          rubber,
+          (8.06 - 0.31 * Math.abs(i)) * s,
+          10.49,
+          -1.37 + i * 3.11,
+          0.66,
+          1.17,
+          2,
+          0.31,
+        ).rotation.z = 0.54 * s;
+    }
+    box(o, rubber, 0, 6.47, 11.48, 6.01, 4.25, 1.84, 0.61);
+    box(o, iron, 0, 6.47, 12.32, 5.53, 3.75, 0.99, 0.42);
+    box(o, ivory, 0, 6.47, 12.99, 4.81, 2.77, 0.56, 0.25);
+  } else {
+    // Six-panel field cap, bound peak and hand-sewn insignia.
+    skullCap(web, [
+      [3.86, 7.51, 9.78, -1],
+      [3.82, 8.62, 11.02, -1],
+      [4.62, 8.92, 11.38, -1],
+      [7.3, 8.52, 10.99, -1.05],
+      [10.05, 7.5, 9.6, -1.14],
+      [12.17, 6.11, 7.32, -1.3],
+      [13.62, 3.95, 4.34, -1.33],
+      [14.14, 0.03, 0.03, -1.42],
+    ]);
+    round(loop, 0.21, 4.15, 8.78, 11.23, -1);
+    const peak = (u, v) => {
+      const t = 2 * u - 1;
+      return [
+        (7.68 - 0.77 * v) * t,
+        4.45 - 0.73 * v - (1.01 - 0.32 * v) * t * t + 0.26 * sin(v * PI),
+        8.71 - 5.99 * t * t + v * (9.12 - 1.6 * t * t - 3.56 * t ** 6),
+      ];
+    };
+    for (const i of [0, 1])
+      surface(
+        o,
+        i ? bound : web,
+        34,
+        7,
+        (u, v) => {
+          let [x, y, z] = peak(u, v);
+          return [x, y - 0.31 * i, z];
+        },
+        i === 0,
+      );
+    for (let v of [1, 0.9, 0.81])
+      line(
+        o,
+        loop,
+        v === 1 ? 0.19 : 0.042,
+        Array.from({ length: 39 }, (_, i) => {
+          const [x, y, z] = peak(i / 38, v);
+          return [x, y - (v === 1 ? 0.15 : 0), z];
+        }),
+        48,
+      );
+    for (let s of [0, 1])
+      line(
+        o,
+        loop,
+        0.16,
+        Array.from({ length: 7 }, (_, i) => {
+          const [x, y, z] = peak(s, i / 6);
+          return [x, y - 0.14, z];
+        }),
+        8,
+      );
+    for (let i = 0; i < 6; i++) {
+      let a = (i * TAU) / 6;
+      const vent = group(o, 7.21 * sin(a), 10.53, -1.21 + 9.16 * cos(a));
+      vent.rotation.order = 'YXZ';
+      vent.rotation.y = a;
+      vent.rotation.x = -0.51;
+      egg(vent, loop, 0, 0, 0, 0.43, 0.43, 0.16);
+      egg(vent, rubber, 0, 0, 0.13, 0.29, 0.29, 0.11);
+    }
+    egg(o, loop, 0, 14.07, -1.42, 0.78, 0.38, 0.78);
+    badge(7.37, 9.94, -0.31, 1.15);
+  }
+}
+
+export function faceModel(head, p, mat, rng, portrait = true) {
   const { skin, rubber, iron, hair } = mat;
-  const light = material('#ffffff', 0.65, 0, { vertexColors: true });
+  const light = material('#ffffff', 0.61, 0, { vertexColors: true });
+  // Head-local grain follows animation. Fade the pore detail at small screen sizes.
+  light.onBeforeCompile = (shader) => {
+    shader.vertexShader =
+      'varying vec3 portraitP;\n' +
+      shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\nportraitP=position;',
+      );
+    shader.fragmentShader =
+      `varying vec3 portraitP;
+      float poreNoise(vec3 p){
+        vec3 f=fract(p*.1031);f+=dot(f,f.yzx+33.33);
+        return fract((f.x+f.y)*f.z);
+      }
+    ` +
+      shader.fragmentShader
+        .replace(
+          '#include <color_fragment>',
+          `#include <color_fragment>
+      float closeUp=1.-smoothstep(.09,.43,length(fwidth(portraitP)));
+      float pores=poreNoise(floor(portraitP*12.))-.5;
+      float freckles=poreNoise(floor(portraitP*6.7));
+      diffuseColor.rgb*=1.+closeUp*(.199*pores-.173*step(.967,freckles));
+    `,
+        )
+        .replace(
+          '#include <roughnessmap_fragment>',
+          `#include <roughnessmap_fragment>
+      roughnessFactor+=closeUp*.115*pores;
+    `,
+        );
+  };
   const base = color(p.skin),
     pig = color(p.hairColor),
     rosy = base.clone().multiply(color('#ffb4ab'));
@@ -169,6 +546,12 @@ function faceModel(head, p, mat, rng) {
       0.15 * E(0, -8.1, 1.76, 0.46) +
       0.73 * E(0, -9.8, 2.37, 1.39) -
       0.19 * E(2.42, -6.91, 0.41, 0.35);
+    // Tear trough, folds beside the mouth, sublabial crease and brow.
+    f -=
+      0.13 * E(3.11, -0.95 + 0.12 * (x - 3.1) ** 2, 1.56, 0.21) +
+      0.19 * E(1.84 - 0.36 * (y + 4.13), -5.9, 0.29, 1.76) +
+      0.085 * E(0.49, 2.04, 0.23, 1.19) +
+      0.071 * E(0, 3.75 + 0.039 * x * x, 3.33, 0.14);
     return f;
   }
   function front(x, y) {
@@ -183,13 +566,20 @@ function faceModel(head, p, mat, rng) {
   }
   function beardAt(x, y, a) {
     if (p.beard === 1) return 0;
-    let f = smooth(-4.95, -5.7, y) * smooth(3.13, 2.02, x) * smooth(-6.69, -6.28, y);
-    let ly = -8.82 + 0.092 * x * x + 1.28 * smooth(2.18, 3.7, x) + 5.32 * smooth(0.92, 1.43, a);
+    let f =
+      smooth(-4.83 - 0.13 * x, -5.47 - 0.22 * x, y) *
+      smooth(3.5, 2.6, x) *
+      smooth(-6.97 - 0.086 * x, -6.45 - 0.079 * x, y);
+    let ly = -8.37 + 0.14 * x * x + 1.16 * smooth(1.84, 3.3, x) + 5.32 * smooth(0.92, 1.43, a);
     f = max(f, smooth(ly + 0.31, ly - 0.88, y)) * smooth(1.89, 1.36, a);
-    f = max(f, 0.81 * gauss((x - 2.33) / 0.51, (y + 6.97) / 1.3));
+    f = max(
+      f,
+      0.89 * gauss(x / 0.96, (y + 8.07) / 1.12),
+      0.96 * gauss((x - 2.71) / 0.74, (y + 6.97) / 1.71),
+    );
     return f * smooth(0.17, 0.8, abs(y + 7.07) + 0.116 * x * x);
   }
-  surface(head, light, 156, 138, (u, v) => {
+  surface(head, light, portrait ? 156 : 76, portrait ? 138 : 68, (u, v) => {
     const a = (u - 0.5) * TAU,
       y = -12.3 + 23.92 * v;
     let [x, yy, z] = skull(a, y),
@@ -199,7 +589,7 @@ function faceModel(head, p, mat, rng) {
     let yc = -7.02 + 0.17 * pow(X / 2.6, 2);
     let complexion = base
       .clone()
-      .lerp(rosy, 0.26 * E(4.62, -2.84, 2.45, 1.52) + 0.44 * E(0, -4.22, 1.7, 0.9));
+      .lerp(rosy, 0.43 * E(4.62, -2.54, 2.33, 1.52) + 0.52 * E(0, -4.22, 1.7, 0.9));
     const lipEdge = 0.44 + 0.14 * sin(min(PI, 3.4 * X));
     complexion.lerp(
       lip,
@@ -209,12 +599,19 @@ function faceModel(head, p, mat, rng) {
         smooth(lipEdge + 0.09, lipEdge - 0.1, abs(y - yc - 0.02 + 0.15 * (y < yc))),
     );
     const occlude =
-      0.57 * E(3.31, 0.1, 2.16, 1.34) +
+      0.12 * E(3.09, -1.03 + 0.1 * (X - 3.1) ** 2, 1.91, 0.26) +
+      0.135 * E(1.88 - 0.34 * (y + 4.18), -5.97, 0.33, 1.71) +
+      0.065 * E(0.55, 2.3, 0.29, 1.21) +
+      0.06 * E(0, 3.75 + 0.039 * X * X, 3.31, 0.17) +
+      0.55 * E(3.31, 0.1, 2.16, 1.34) +
       0.34 * E(0.6, -4.85, 1.56, 0.46) +
       0.32 * E(2.44, -6.93, 0.51, 0.35) +
       0.13 * E(0, -8.2, 2, 0.42);
     let stubble = beardAt(X, y, A);
-    complexion.lerp(pig, p.beard === 2 ? stubble * (0.82 + 0.17 * rng()) : stubble * (0.13 + 0.43 * rng()));
+    complexion.lerp(
+      pig,
+      p.beard === 2 ? stubble * (0.906 + 0.088 * rng()) : stubble * (0.13 + 0.43 * rng()),
+    );
     complexion.lerp(pig, smooth(0.6, 1.42, A) * smooth(1.86, 3.8, y) * 0.38);
     complexion.lerp(pig, smooth(-0.023, 0.1, y - sample(hairline, A)[0]));
     let fur = p.beard === 2 ? stubble * (0.41 + 0.155 * rng()) : 0;
@@ -222,12 +619,64 @@ function faceModel(head, p, mat, rng) {
       x + fur * sin(a),
       yy - 0.87 * fur,
       z + fur * cos(a),
-      complexion.multiplyScalar(0.94 - occlude + 0.1 * rng()),
+      complexion.multiplyScalar(0.875 - occlude + 0.178 * rng()),
     ];
   });
+  const whiteHair = color(0xb2ad9c);
+  if (p.beard !== 1) {
+    // Short tapered tufts conform to the jaw and moustache. One mesh per beard.
+    const fibers = [],
+      tones = [],
+      tex = [],
+      idx = [];
+    const strand = material('#ffffff', 0.83, 0, { vertexColors: true, side: T.DoubleSide });
+    for (let i = 0; i < (p.beard === 2 ? 6600 : 1300) * (portrait ? 1 : 0.33); i++) {
+      let a = (rng() - 0.5) * 3.42,
+        y = -12.05 + 10.52 * rng();
+      const [x, , z] = skull(a, y),
+        k = beardAt(abs(x), y, abs(a));
+      if (k < 0.3 + rng() * 0.48) continue;
+      const long = p.beard === 2;
+      const h = long ? k * (0.416 + 0.161 * rng()) : 0.035,
+        along = sin(a),
+        ahead = cos(a),
+        X = x + (h - 0.04) * along,
+        Y = y - 0.87 * h,
+        Z = z + (h - 0.04) * ahead,
+        w = (long ? 0.057 : 0.033) * (1 + rng() * 0.52),
+        length = (long ? (y > -7 ? 0.35 : 0.53) : 0.13) * (0.33 + rng()),
+        hue = pig
+          .clone()
+          .multiplyScalar(0.61 + rng() * 0.84)
+          .lerp(whiteHair, rng() > 0.966 ? 0.36 : 0),
+        xt = Y > -7.41 && abs(x) < 2.71 ? Math.sign(x) * 0.72 : -0.33 * along;
+      let at = fibers.length / 3;
+      fibers.push(
+        X - w * ahead,
+        Y,
+        Z + w * along,
+        X + w * ahead,
+        Y,
+        Z - w * along,
+        X + length * (xt + 0.37 * along),
+        Y - length,
+        Z + length * 0.33 * ahead,
+      );
+      for (let b of [0.63, 0.82, 1.1]) tones.push(hue.r * b, hue.g * b, hue.b * b);
+      tex.push(0, 1, 1, 1, 0.5, 0);
+      idx.push(at, at + 2, at + 1);
+    }
+    const g = new T.BufferGeometry();
+    g.setAttribute('position', new T.Float32BufferAttribute(fibers, 3));
+    g.setAttribute('color', new T.Float32BufferAttribute(tones, 3));
+    g.setAttribute('uv', new T.Float32BufferAttribute(tex, 2));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    mesh(head, g, strand);
+  }
   const lids = [],
-    iris = material('#514635', 0.23),
-    white = material('#c5bcb0', 0.33);
+    iris = material('#5c604a', 0.23),
+    white = material('#aaa29a', 0.33);
   const shadow = material(tint(p.skin, 0.36)),
     warm = material(tint(p.skin, 0.72));
   const ink = material('#211716'),
@@ -276,14 +725,14 @@ function faceModel(head, p, mat, rng) {
     lids.push(eye);
     const center = 3.26;
     function eyePoint(t, f) {
-      const x = center + t * 1.5,
-        y = 0.095 * t + (-0.405 + 0.94 * f) * pow(max(0, 1 - t * t), 0.72);
-      const d = 0.08 + 0.46 * max(0, 1 - t * t) * sin(PI * f);
+      const x = center + t * 1.58,
+        y = 0.153 * t + (-0.364 + 0.703 * f + 0.05 * f * t) * pow(max(0, 1 - t * t), 0.86);
+      const d = 0.08 + 0.31 * max(0, 1 - t * t) * sin(PI * f);
       return [s * x, y, front(x, y) + d];
     }
     for (let k = 0; k < 2; k++) {
       const edge = Array.from({ length: 17 }, (_, j) => eyePoint(j / 8 - 1, k));
-      line(eye, k ? ink : warm, k ? 0.084 : 0.05, edge, 18);
+      line(eye, k ? ink : warm, k ? 0.066 : 0.056, edge, 18);
     }
     // Iris conforms to the cornea, with a small painted catchlight.
     surface(
@@ -294,18 +743,54 @@ function faceModel(head, p, mat, rng) {
       (u, v) => {
         let t = u * 2 - 1,
           [x, y, z] = eyePoint(t, v),
-          d = Math.hypot(x - s * (center + 0.016), y - 0.126);
+          d = Math.hypot(x - s * (center + 0.016) - 0.085, y - 0.047);
         return [
           x,
           y,
           z + 0.021,
-          d < 0.267 ? color('#0c1010') : d < 0.52 ? iris.color : d < 0.628 ? ink.color : white.color,
+          (d < 0.288 ? color('#0c1010') : d < 0.48 ? iris.color : d < 0.573 ? ink.color : white.color)
+            .clone()
+            .multiplyScalar(0.91 - 0.41 * v + 0.09 * sin(19.1 * x)),
         ];
       },
       s < 0,
     );
     let [x, y, z] = eyePoint(-0.109 * s, 0.769);
     egg(eye, glint, x, y, z + 0.089, 0.094, 0.081, 0.076, 8).castShadow = false;
+    stroke(
+      shadow,
+      0.041,
+      [
+        [1.89 * s, 0.31],
+        [2.76 * s, 0.56],
+        [3.53 * s, 0.61],
+        [4.31 * s, 0.52],
+        [4.81 * s, 0.32],
+      ],
+      0.017,
+    );
+    stroke(
+      warm,
+      0.035,
+      [
+        [2.04 * s, -0.62],
+        [3.02 * s, -0.81],
+        [3.91 * s, -0.71],
+        [4.74 * s, -0.34],
+      ],
+      0.018,
+    );
+    for (let i = 0; i < 2; i++)
+      stroke(
+        warm,
+        0.026,
+        [
+          [4.73 * s, 0.09],
+          [5.22 * s, 0.13 - i * 0.19],
+          [5.63 * s, 0.21 - i * 0.48],
+        ],
+        0.012,
+      );
     // Tapered eyebrow with a stronger medial end.
     surface(
       head,
@@ -314,7 +799,12 @@ function faceModel(head, p, mat, rng) {
       4,
       (t, v) => {
         const x = 1.19 + 4.46 * t;
-        const y = 0.99 + 1.11 * t - 0.94 * t ** 3 + (v - 0.5) * (0.76 - 0.66 * t) * smooth(-0.04, 0.1, t);
+        const y =
+          0.65 +
+          s * 0.077 +
+          1.65 * t -
+          0.94 * t ** 3 +
+          (v - 0.5) * (0.89 - 0.79 * t) * smooth(-0.04, 0.1, t);
         return [s * x, y, front(x, y) + 0.055 + 0.08 * sin(v * PI)];
       },
       s < 0,
@@ -337,35 +827,38 @@ function faceModel(head, p, mat, rng) {
     const yt = (0.048 + body * smooth(0.03, 0.95, t)) * (1 + 0.23 * sin(a) * sin(t * PI));
     return [x + sin(a) * extrude * (1 - t), y + yt, z + cos(a) * extrude * (1 - t)];
   }
-  surface(head, light, 116, 38, (u, v) => {
-    const a = (u - 0.5) * TAU,
-      k = smooth(1.04, 1.52, abs(a)) * smooth(2.07, 1.5, abs(a)) * (1 - v);
-    return [
-      ...crown(a, v),
-      pig
-        .clone()
-        .multiplyScalar(0.71 + rng() * 0.56)
-        .lerp(base, 0.52 * k),
-    ];
-  });
-  if (p.hair !== 1) {
-    let count = p.hair === 2 ? 32 : 40;
-    for (let i = 0; i < count; i++) {
-      let start = -1.09 + (2.18 * (i + 0.4 * rng())) / count,
-        wide = 0.061 + 0.045 * rng();
-      let length = 0.47 + 0.39 * rng(),
-        high = (0.12 + 0.24 * rng()) * (p.hair === 2 ? 3.7 : 1);
-      const c = pig.clone().multiplyScalar(0.68 + rng() * 0.69);
-      surface(head, light, 5, 10, (u, v) => {
-        let a = start + wide * (2 * u - 1) * (1 - v * 0.83) + v * (p.hair === 2 ? 0.81 : 0.27);
-        let h = sin(u * PI) * sin(v * PI) * high - 0.013;
-        let pt = crown(a, 0.006 + length * v, h);
-        pt[1] += h * v;
-        pt[0] += v * v * 0.48;
-        return [...pt, c];
-      });
+  const hat = p.outfit >= 3;
+  if (!hat) {
+    surface(head, light, portrait ? 116 : 60, portrait ? 38 : 22, (u, v) => {
+      const a = (u - 0.5) * TAU,
+        k = smooth(1.04, 1.52, abs(a)) * smooth(2.07, 1.5, abs(a)) * (1 - v);
+      return [
+        ...crown(a, v),
+        pig
+          .clone()
+          .multiplyScalar(0.71 + rng() * 0.56)
+          .lerp(base, 0.52 * k),
+      ];
+    });
+    if (p.hair !== 1) {
+      let count = p.hair === 2 ? 32 : 40;
+      for (let i = 0; i < count; i++) {
+        let start = -1.09 + (2.18 * (i + 0.4 * rng())) / count,
+          wide = 0.061 + 0.045 * rng();
+        let length = 0.47 + 0.39 * rng(),
+          high = (0.12 + 0.24 * rng()) * (p.hair === 2 ? 3.7 : 1);
+        const c = pig.clone().multiplyScalar(0.68 + rng() * 0.69);
+        surface(head, light, 5, 10, (u, v) => {
+          let a = start + wide * (2 * u - 1) * (1 - v * 0.83) + v * (p.hair === 2 ? 0.81 : 0.27);
+          let h = sin(u * PI) * sin(v * PI) * high - 0.013;
+          let pt = crown(a, 0.006 + length * v, h);
+          pt[1] += h * v;
+          pt[0] += v * v * 0.48;
+          return [...pt, c];
+        });
+      }
     }
-  }
+  } else headwear(head, p, mat);
   if (p.accessory === 1) {
     const lens = material('#263d3a', 0.11, 0.26);
     for (const s of [-1, 1]) {
@@ -385,18 +878,19 @@ function faceModel(head, p, mat, rng) {
     box(head, rubber, 0, 0.61, 10.21, 3.02, 0.49, 0.54, 0.14);
   } else if (p.accessory === 2) {
     for (const s of [-1, 1]) {
-      line(
-        head,
-        rubber,
-        0.26,
-        [
-          [0, 14.2, -1],
-          [6.43 * s, 12, -0.85],
-          [8.89 * s, 7.1, -1],
-          [9.34 * s, 0, -1],
-        ],
-        18,
-      );
+      if (!hat)
+        line(
+          head,
+          rubber,
+          0.26,
+          [
+            [0, 14.2, -1],
+            [6.43 * s, 12, -0.85],
+            [8.89 * s, 7.1, -1],
+            [9.34 * s, 0, -1],
+          ],
+          18,
+        );
       const unit = group(head, 8.6 * s, -1.33, -1);
       egg(unit, rubber, 0, 0, 0, 2.6, 4.74, 3.61, 18);
       egg(unit, mat.web, s * 1.4, 0, 0, 1.89, 4.14, 3.15, 16);
@@ -407,14 +901,15 @@ function faceModel(head, p, mat, rng) {
       let a = (j / 14 - 0.5) * PI;
       return [8.91 * sin(a), 6.47 + 7.65 * cos(a), -1];
     });
-    for (let o of [-1.3, -0.16, 0.95])
-      line(
-        head,
-        rubber,
-        0.72,
-        path.map(([x, y, z]) => [x, y, z + o]),
-        26,
-      );
+    if (!hat)
+      for (let o of [-1.3, -0.16, 0.95])
+        line(
+          head,
+          rubber,
+          0.72,
+          path.map(([x, y, z]) => [x, y, z + o]),
+          26,
+        );
   } else {
     const unit = group(head, 7.69, -1.53, 0.21);
     egg(unit, rubber, 0, 0, 0, 1.14, 1.65, 1.41);
@@ -442,7 +937,8 @@ function faceModel(head, p, mat, rng) {
 // A woven cotton pattern, including an optional camouflage print.
 // All maps are made locally so the wardrobe also works in the offline build.
 function clothMap(rng, print) {
-  let t = texture(256, 256, (ctx) => {
+  let t = texture(512, 512, (ctx) => {
+    ctx.scale(2, 2);
     ctx.fillStyle = '#eeeeee';
     ctx.fillRect(0, 0, 256, 256);
     if (print) {
@@ -460,12 +956,16 @@ function clothMap(rng, print) {
         }
       }
     }
-    const image = ctx.getImageData(0, 0, 256, 256),
+    const image = ctx.getImageData(0, 0, 512, 512),
       d = image.data;
-    for (let y = 0; y < 256; y++)
-      for (let x = 0; x < 256; x++) {
-        let f = 1.027 + (0.5 - rng()) * 0.17 + ((x + y) % 4 < 2 ? 0.035 : -0.073);
-        for (let k = 0; k < 3; k++) d[(x + y * 256) * 4 + k] *= f;
+    for (let y = 0; y < 512; y++)
+      for (let x = 0; x < 512; x++) {
+        let f =
+          1.027 +
+          (0.5 - rng()) * 0.17 +
+          ((x + y) % 4 < 2 ? 0.042 : -0.078) +
+          (x % 6 === 0 || y % 7 === 0 ? -0.042 : 0);
+        for (let k = 0; k < 3; k++) d[(x + y * 512) * 4 + k] *= f;
       }
     ctx.putImageData(image, 0, 0);
   });
@@ -491,7 +991,7 @@ function buildTags(name, accent) {
 }
 function uniform(p, rng) {
   const weave = clothMap(rng, false),
-    print = p.outfit === 2 ? clothMap(rng, true) : weave;
+    print = [2, 5, 7].includes(p.outfit) ? clothMap(rng, true) : weave;
   const textile = (color, map = weave) => material(color, 0.85, 0, { map, bumpMap: map, bumpScale: 0.012 });
   const tag = material('#efeada', 0.81, 0, { map: buildTags(p.name, p.accent) });
   return {
@@ -672,9 +1172,205 @@ function glove(o, s, p, m) {
     box(watch, accent, -0.66, -0.43, 1.35, 1.95, 0.26, 0.04);
   }
 }
+// Elliptical layers wrap the collar. The front hangs lower than the nape.
+function scarf(o, p, m) {
+  if (p.outfit < 3) return;
+  const deep = p.outfit === 5 || p.outfit === 7;
+  const thick = p.outfit === 3 || p.outfit === 4;
+  let cloth = thick ? m.web : m.bound;
+  if (deep) {
+    const map = texture(384, 192, (ctx) => {
+      ctx.fillStyle = '#f0e8db';
+      ctx.fillRect(0, 0, 384, 192);
+      // Interlaced herringbone, with a denser weave at the selvage.
+      for (let i = 0; i < 48; i++) {
+        ctx.fillStyle = i % 4 === 0 ? '#bdafa1' : '#d1c5b6';
+        ctx.fillRect(i * 8, 0, 1.3, 192);
+        for (let j = -1; j < 12; j++) {
+          const x = i * 8,
+            y = j * 16;
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          ctx.lineTo(x + 8, y + (i % 2 ? 8 : -8));
+          ctx.lineTo(x + 8, y + (i % 2 ? 13 : -3));
+          ctx.lineTo(x, y + 5);
+          ctx.closePath();
+          ctx.fillStyle = j % 2 ? '#beb4a0' : '#e4dac8';
+          ctx.fill();
+        }
+      }
+      for (let i of [0, 6, 19, 171, 184, 190]) {
+        ctx.fillStyle = '#615e54';
+        ctx.fillRect(0, i, 384, 2);
+      }
+      for (let i = 0; i < 24; i++) {
+        ctx.fillStyle = '#7c7564';
+        for (let j of [10, 174]) ctx.fillRect(i * 16, j, 9, 5);
+      }
+    });
+    map.repeat.set(2.7, 1);
+    cloth = material(p.cloth, 0.92, 0, { map, bumpMap: map, bumpScale: 0.013 });
+  }
+  const stitch = deep ? m.seam : thick ? m.loop : m.rib;
+  const base = p.gear === 1 ? 16.82 : 18.63;
+  function wrap(u, v) {
+    const a = TAU * u,
+      side = sin(a),
+      front = cos(a),
+      apron = max(0, front) ** 3,
+      drape = v * (1 - v),
+      bias = deep ? 1.65 * side * front : 0,
+      y =
+        48.27 +
+        10.1 * v +
+        (deep ? -10.27 : thick ? -5 : -3.3) * apron * (1 - v) -
+        4.26 * v * apron +
+        bias +
+        1.69 * drape * sin(a * 5 + v * 3),
+      w = 13.5 - 4.17 * v + 5.4 * drape,
+      d = 12.71 - 2.03 * v + ((deep ? base : base - 2.2) - 12.71) * apron * (1 - v) + 4.22 * drape,
+      wrinkles =
+        sin(v * 21 + front * 2.4 + side * 2.5 + 1.54 * sin(3 * a - 7 * v)) * drape * 2.88 +
+        0.18 * sin(15 * a + v * 7);
+    return [side * (w + wrinkles), y, front * (d + wrinkles), undefined, u, v];
+  }
+  surface(o, cloth, 84, 32, wrap);
+  for (let end of [0, 1]) {
+    surface(
+      o,
+      cloth,
+      84,
+      3,
+      (u, v) => {
+        const [x, y, z] = wrap(u, end);
+        let r = 1 - (end ? 0.49 : 0.23) * v;
+        return [x * r, y + (end ? -3 : 2) * v, z * r];
+      },
+      !end,
+    );
+    line(
+      o,
+      stitch,
+      0.116,
+      Array.from({ length: 85 }, (_, j) => wrap(j / 84, end).slice(0, 3)),
+      88,
+    );
+  }
+  if (deep) {
+    for (const v of [0.071, 0.12, 0.92]) {
+      line(
+        o,
+        m.web,
+        0.083,
+        Array.from({ length: 85 }, (_, j) => wrap(j / 84, v).slice(0, 3)),
+        88,
+      );
+    }
+    for (let j = -11; j <= 11; j++) {
+      const [x, y, z] = wrap(j / 124, 0);
+      line(
+        o,
+        stitch,
+        0.072,
+        [
+          [x, y, z],
+          [x + 0.08, y - 0.73, z - 0.27],
+          [x + 0.32 * sin(j * 1.8), y - 1.06 - 0.31 * cos(j * 2), z - 0.42],
+        ],
+        4,
+      );
+    }
+  }
+  if (thick) {
+    for (let s of [-1, 1]) {
+      line(o, m.loop, 0.18, [
+        [s * 7.6, 46, 12],
+        [s * 8.63, 43, 14],
+        [s * 9.1, 40, 17],
+        [s * 9.23, 37.73, 16.82],
+      ]);
+      box(o, m.rubber, s * 9.12, 39.41, 17, 1.13, 1.67, 1.09, 0.39);
+      box(o, m.accent, s * 9.23, 37.83, 16.82, 0.62, 1.09, 0.61, 0.19);
+    }
+  }
+}
+function sleeves(o, s, p, m) {
+  if (p.outfit < 3) return;
+  if ([3, 4].includes(p.outfit)) {
+    // Quilted jacket panels, gathered between the seams.
+    for (let i = 0; i < 5; i++) {
+      const y = i * 5.52 - 24.5,
+        w = 6.36 + i * 0.42;
+      form(
+        o,
+        p.outfit === 4 ? m.shirt : m.web,
+        [
+          [y, w, w + 0.56],
+          [y + 0.87, w + 1.24, w + 1.61],
+          [y + 2.75, w + 1.7, w + 2.1],
+          [y + 4.6, w + 1.19, w + 1.59],
+          [y + 5.6, w + 0.33, w + 0.79],
+        ],
+        24,
+        0.017,
+      );
+    }
+  } else if (p.outfit === 5 || p.outfit === 7) {
+    const pouch = group(o, 1.42 * s, -12.16, 7.96);
+    pouch.rotation.y = s * 0.18;
+    pouch.rotation.x = -0.14;
+    box(pouch, m.rib, 0, 0, 0, 7.06, 8.92, 1.33, 0.56);
+    box(pouch, m.shirt, 0, -0.12, 0.67, 6.59, 8.57, 1.06, 0.43);
+    box(pouch, m.rib, 0, 2.87, 1.12, 6.98, 3.16, 0.86, 0.31);
+    box(pouch, m.web, 0, 2.29, 1.53, 2.18, 2.31, 0.42, 0.13);
+    egg(pouch, m.iron, 0, 2.2, 1.81, 0.45, 0.45, 0.13);
+  } else {
+    const rescue = p.outfit === 8;
+    const bright = rescue ? m.ivory : m.accent;
+    form(
+      o,
+      rescue ? m.accent : m.web,
+      [
+        [-24, 6.69, 7.19],
+        [-21, 7.04, 7.59],
+        [-18.2, 7.43, 7.92],
+      ],
+      28,
+      0.018,
+    );
+    for (let j = 0; j < 2; j++) {
+      const y = -23.49 + j * 3.21,
+        w = 6.85 + 0.42 * j;
+      form(
+        o,
+        bright,
+        [
+          [y, w, w + 0.43],
+          [y + 0.99, w + 0.17, w + 0.63],
+        ],
+        28,
+      );
+    }
+    if (rescue)
+      form(
+        o,
+        m.accent,
+        [
+          [-2.48, 8.68, 9.36],
+          [2.22, 8.33, 9.13],
+          [5.66, 6.87, 7.78],
+          [8.46, 3.28, 3.73],
+          [8.55, 0.02, 0.02],
+        ],
+        26,
+        0.017,
+      );
+  }
+}
+
 function arm(torso, s, p, m) {
   const { skin, shirt, rib, seam, web, loop, rubber, accent } = m;
-  let o = group(torso, 21.4 * s, 42, -0.88);
+  let o = group(torso, 20.95 * s, 41.3 - s * 0.36, 0.18);
   o.rotation.z = s * 0.177;
   // Shoulder to elbow and overlapping cloth folds at the joint.
   if (p.outfit === 1) {
@@ -730,10 +1426,13 @@ function arm(torso, s, p, m) {
         [-15.6, 7.5, 7.82],
         [-10.6, 7.31, 8.31],
         [-5.86, 8.05, 8.68],
-        [0.7, 8.23, 8.8],
-        [4.64, 7.27, 8.29],
-        [7.35, 4.65, 5.06],
-        [8, 0.71, 0.92],
+        [0.7, 8.33, 9.47],
+        [3.51, 7.54, 8.48, 0.28, -0.14 * s],
+        [5.62, 6.63, 7.22, 0.16, -0.78 * s],
+        [7.11, 5.73, 5.96, 0.12, -1.73 * s],
+        [8.14, 4.73, 4.65, 0, -2.62 * s],
+        [8.82, 3.24, 3.41, 0, -3.77 * s],
+        [9.13, 0.02, 0.02, 0, -4.63 * s],
       ],
       20,
       0.042,
@@ -757,7 +1456,33 @@ function arm(torso, s, p, m) {
       23,
     );
   }
-  const patch = group(o, s * 6.07, -6, 4.82);
+  // Double top stitch follows the cut from the front to the shoulder.
+  if (p.outfit !== 3 && p.outfit !== 4) {
+    for (let k = 0; k < 2; k++) {
+      const x = k * 0.44;
+      line(
+        o,
+        k ? rib : seam,
+        k ? 0.068 : 0.104,
+        [
+          [(-3.3 + x) * s, -9, 7.72],
+          [(-2.93 + x) * s, -4, 8.42],
+          [(-2.66 + x) * s, 0.92, 9.19],
+          [(-2.41 + x) * s, 4.16, 8.12],
+          [(-2.12 + x) * s, 6.33, 6.79],
+          [(-2.1 + x) * s, 8.13, 4.67],
+          [(-2.8 + x) * s, 9.22, 1.48],
+          [(-2.86 + x) * s, 8.72, -3.39],
+          [(-2.16 + x) * s, 5.47, -7.04],
+          [(-2.21 + x) * s, 0.17, -8.83],
+        ],
+        22,
+      );
+    }
+  }
+  sleeves(o, s, p, m);
+  const padded = p.outfit === 3 || p.outfit === 4;
+  const patch = group(o, s * (padded ? 7.32 : 6.07), -6, padded ? 5.62 : 4.82);
   patch.rotation.y = s * 0.95;
   box(patch, rib, 0, 0, 0, 10.42, 12.14, 1.98, 0.64);
   box(patch, web, 0, -0.1, 1.09, 9.81, 10.96, 0.86, 0.37);
@@ -1001,6 +1726,16 @@ function chest(root, p, m) {
       side.rotation.y = s;
       box(side, bound, 0, 0, 0.31, 7.54, 3.44, 1.03, 0.42);
     }
+    for (let k = 0; k < 3; k++) {
+      const t = (11 + k) / 32,
+        d = curve.getTangent(t),
+        b = curve.getPoint(t);
+      const band = group(o, b.x, b.y - 2.34 * d.z, b.z + 2.34 * d.y);
+      band.rotation.x = Math.atan2(d.z, d.y);
+      box(band, bound, 0, 0, 0, 6.87, 1.79, 0.58, 0.18);
+      box(band, loop, 0, 0, 0.26, 6.46, 1.37, 0.58, 0.16);
+      for (let t of [-1, 1]) box(band, seam, t * 2.81, 0, 0.59, 0.093, 1.03, 0.046);
+    }
     const buckle = group(o, s * 13.94, 41.48, 13.73);
     buckle.rotation.x = -0.4;
     box(buckle, rubber, 0, 0, 0, 6.66, 6.01, 2.15, 0.57);
@@ -1029,13 +1764,14 @@ function chest(root, p, m) {
     [
       [15.41, 32, 16.22],
       [16.76, 37.32, 14.61],
-      [17.71, 42.83, 8.57],
-      [17.68, 47.77, 5.6],
+      [16.35, 42.83, 9.36],
+      [16.48, 47.77, 6.03],
       [16.64, 50.38, 1.7],
       [13.45, 48.96, -7.47],
     ],
     25,
   );
+  scarf(o, p, m);
   return o;
 }
 // Combine rigid parts per joint and material. Only seven transforms are animated.
@@ -1080,18 +1816,18 @@ function clearGeometry(root) {
   textures.forEach((t) => t.dispose());
   root.clear();
 }
-const defaults = {
+export const avatarDefaults = {
   name: 'Stefanino',
   skin: '#c68a63',
   hairColor: '#362a25',
-  cloth: '#48554a',
+  cloth: '#a09375',
   vest: '#293533',
   gloves: '#23292a',
-  accent: '#eab259',
-  face: 0,
+  accent: '#cf623d',
+  face: 1,
   hair: 0,
-  beard: 0,
-  outfit: 0,
+  beard: 2,
+  outfit: 7,
   accessory: 0,
   gear: 0,
 };
@@ -1117,8 +1853,9 @@ export function createAvatar(canvas) {
       scene.add(l, l.target);
       return l;
     };
-  scene.add(new T.HemisphereLight(0xe3f4ff, 0xb09784, 1.57));
-  const key = light(-88, 73, 102, 0xffdfbb, 3.11);
+  const sky = new T.HemisphereLight(0xdcecff, 0xbd9174, 1.41);
+  scene.add(sky);
+  const key = light(-117, 53, 101, 0xffe2c8, 3.48);
   key.castShadow = true;
   Object.assign(key.shadow.camera, { left: -84, right: 84, top: 84, bottom: -84, near: 12, far: 340 });
   key.shadow.camera.updateProjectionMatrix();
@@ -1126,9 +1863,31 @@ export function createAvatar(canvas) {
   key.shadow.bias = -0.00031;
   key.shadow.normalBias = 0.132;
   key.shadow.radius = 2.35;
-  light(102, 51, -116, 0xacddfa, 4.43);
-  light(-65, 42, -151, 0xffc383, 2.12);
-  light(78, 10, 102, 0xcfdfff, 0.74);
+  const edge = light(105, 47, -120, 0xbaddff, 5.2);
+  const rim = light(-65, 42, -151, 0xffb768, 3.63);
+  const bounce = light(78, 4, 102, 0xd2e7ff, 0.58);
+  let homeView = false;
+  function home(value = true) {
+    if (homeView === !!value) return;
+    homeView = !!value;
+    reset();
+    if (time === 0) {
+      zoom = zoomGoal;
+      yaw = yawGoal;
+    }
+  }
+  function night(value = 0) {
+    const t = T.MathUtils.clamp(value, 0, 1);
+    sky.color.set(0xdcecff).lerp(color(0x809acb), t);
+    sky.intensity = 1.41 - 0.41 * t;
+    key.color.set(0xffe2c8).lerp(color(0xffb570), t);
+    key.intensity = 3.48 - 0.86 * t;
+    rim.color.set(0xffb768).lerp(color(0xff4b1b), t);
+    rim.intensity = 3.63 + 3 * t;
+    edge.color.set(0xbaddff).lerp(color(0x6ccafa), t);
+    edge.intensity = 5.2 + 2 * t;
+    bounce.color.set(0xd2e7ff).lerp(color(0x7fccf1), t);
+  }
   let yaw = -0.295,
     yawGoal = yaw,
     zoom = 0,
@@ -1159,13 +1918,13 @@ export function createAvatar(canvas) {
   }
   function customize(profile = {}) {
     if (closed) return;
-    let p = { ...defaults, ...profile };
+    let p = { ...avatarDefaults, ...profile };
     for (const k of ['skin', 'cloth', 'gloves', 'hairColor', 'vest', 'accent'])
-      if (!p[k]) p[k] = defaults[k];
+      if (!p[k]) p[k] = avatarDefaults[k];
     for (const k of ['face', 'hair', 'beard', 'outfit', 'accessory', 'gear'])
-      p[k] = Math.max(0, Math.min(2, p[k] | 0));
+      p[k] = Math.max(0, Math.min(k === 'outfit' ? 8 : 2, p[k] | 0));
     p.name = String(p.name || 'Stefanino');
-    if (prev && Object.keys(defaults).every((k) => k === 'name' || p[k] === prev[k])) {
+    if (prev && Object.keys(avatarDefaults).every((k) => k === 'name' || p[k] === prev[k])) {
       if (p.name !== prev.name) {
         const m = materialSet.tag;
         m.map.dispose();
@@ -1212,8 +1971,8 @@ export function createAvatar(canvas) {
     zoomGoal = T.MathUtils.clamp(zoomGoal - e.deltaY * (e.deltaMode === 1 ? 0.067 : 0.00198), 0, 1);
   }
   function reset() {
-    zoomGoal = 0;
-    yawGoal = Math.round(yaw / TAU) * TAU - 0.295;
+    zoomGoal = homeView ? 0.43 : 0;
+    yawGoal = Math.round(yaw / TAU) * TAU - (homeView ? 0.45 : 0.295);
   }
   const events = {
     pointerdown: down,
@@ -1240,22 +1999,24 @@ export function createAvatar(canvas) {
       drift = sin(time * 0.86 + 0.22);
     root.rotation.y = yaw + 0.017 * drift;
     root.position.x = 0.57 * drift;
-    torso.rotation.z = 0.008 * drift;
+    torso.rotation.z = -0.015 + 0.008 * drift;
     torso.rotation.x = -0.012 + 0.005 * breath;
     torso.scale.set(1 + 0.004 * breath, 1 + 0.0065 * breath, 1 + 0.012 * breath);
     headTurn +=
-      (0.077 + 0.074 * sin(time * 0.72) + 0.032 * sin(time * 2.1) - headTurn) * (1 - exp(-dt * 3.2));
+      ((homeView ? 0.19 : 0.077) + 0.074 * sin(time * 0.72) + 0.032 * sin(time * 2.1) - headTurn) *
+      (1 - exp(-dt * 3.2));
     head.rotation.set(0.026 + 0.016 * sin(time * 1.48), headTurn, -0.033 + 0.022 * sin(time * 0.91));
     for (let i = 0; i < 2; i++) {
       const a = shoulders[i],
         s = i * 2 - 1;
-      a.rotation.x = 0.055 + 0.023 * sin(time * 1.22 + i * 2);
-      a.rotation.z = s * (0.177 + 0.012 * breath + 0.006 * drift * s);
+      a.rotation.x = -0.098 + 0.065 * s + 0.028 * sin(time * 1.22 + i * 2);
+      a.rotation.z = s * (0.13 + 0.017 * breath + 0.009 * drift * s);
     }
     if (time > blink + 0.14) blink = time + 2.2 + 2.67 * (1 + sin(time * 5)) * 0.5;
     for (const e of eyes) e.scale.y = max(0.021, 1 - 0.98 * exp(-((time - blink) ** 2) / 0.0024));
-    const size = max(116 - 69 * zoom, (75 - 32 * zoom) / camera.aspect),
-      mid = 125.5 + 33.8 * zoom;
+    // Anchor framing to the crown, including headwear, even in narrow windows.
+    const size = max(119 - 69 * zoom, (74 - 36 * zoom) / camera.aspect),
+      mid = 181.5 - size * 0.397;
     camera.position.set(0, mid + 12 - 8 * zoom, (size * 0.5) / Math.tan((camera.fov * PI) / 360));
     camera.lookAt(0, mid, 0);
     renderer.render(scene, camera);
@@ -1269,5 +2030,5 @@ export function createAvatar(canvas) {
     renderer.dispose();
   }
   resize();
-  return { customize, resize, update, dispose };
+  return { customize, resize, update, dispose, home, night };
 }

@@ -34,6 +34,7 @@ const css =
     )
     .join('\n') +
   txt('src/style.css') +
+  txt('src/tramonto.css') +
   txt('src/geodebug.css');
 const code =
   '/*\n' +

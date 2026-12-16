@@ -2,6 +2,26 @@
 // monofonici in memoria. Le sorgenti nello spazio sono tutte in metri Three.js.
 import * as T from 'three';
 
+// Impronte delle 15 luci in ordine di catalogo. Ogni riga definisce
+// fondamentale, inizio/fine del glissato, echi armonici e colore del rumore.
+const timbri = [
+  [97, 1370, 254, [1, 2], 4700], // Prisma
+  [116, 2601, 496, [1, 1.5, 2], 6100], // Eco
+  [162, 3440, 1790, [2, 4], 9100], // Lucciola
+  [133, 1460, 1980, [3, 2, 3, 4], 7200], // Coro
+  [79, 4750, 671, [6, 4, 3], 10700], // Gelo
+  [141, 540, 1710, [1, 1.25, 1.5], 2960], // Vortice
+  [67, 2770, 216, [1, 2, 4, 2, 1], 8370], // Specchio
+  [114, 663, 353, [1, 1.5, 1.025], 3330], // Onda
+  [100, 1920, 686, [1.5, 2.5, 3, 4], 4110], // Petalo
+  [63, 925, 143, [2.17, 2, 1], 2200], // Eclisse
+  [123, 480, 1040, [2.5, 3.5, 4.5], 5470], // Spirale
+  [89, 2360, 870, [1, 3, 5], 6400], // Corona
+  [53, 716, 96, [1.22, 1, 1.02], 1920], // Crosta
+  [153, 3100, 1320, [3.2, 4.3, 3.8, 5.1], 9500], // Spiccioli
+  [88, 1320, 328, [3, 2.4, 2, 1.5, 1], 5490], // Amaro
+];
+
 const TAU = Math.PI * 2,
   R = Math.random;
 const range = (a, b) => a + (b - a) * R();
@@ -26,6 +46,16 @@ function synth(ctx, kind, mat, weapon) {
   const len =
     {
       bell: 2.48,
+      shutter: 1.25,
+      bark: 1.18,
+      laugh: 1.83,
+      radio: 2.23,
+      groan: 1.77,
+      thunder: 3.61,
+      power: 0.94,
+      moan: 0.73,
+      heart: 0.53,
+      chime: 1.35,
       bird: 1.11,
       insects: 1.06,
       breath: 1.38,
@@ -128,18 +158,32 @@ function synth(ctx, kind, mat, weapon) {
     }
   };
   switch (kind) {
-    case 'shot':
-      // Due timbri distinti per le pulsazioni elettriche.
-      snap(0, 0.8, weapon ? 1.27 : 0.81);
-      noise(0, 0.053, 1.32, 640, 14300, 0.0003);
-      noise(0.001, 0.203, 1.17, 80, 4700, 0.0017);
-      noise(0.023, 0.5, 0.68, 80, 1050, 0.012);
-      note(0, 0.047, 0.5, weapon ? 466 : 374, 124, 0.0007, 3.5);
-      note(0.003, 0.32, 0.62, weapon ? 116 : 97, 43, 0.003, 6.3);
-      note(0.004, 0.114, 0.168, weapon ? 2601 : 1370, weapon ? 496 : 254);
-      note(0.015, 0.213, 0.132, weapon ? 987 : 524, weapon ? 340 : 160, 0.005);
-      note(0.078, 0.294, 0.063, weapon ? 533 : 289, weapon ? 589 : 252, 0.009);
+    case 'shot': {
+      const [root, from, to, partials, cut] = timbri[weapon] || timbri[0];
+      const short = root > 120;
+      snap(0, short ? 0.48 : 0.72, root / 112);
+      noise(0, 0.039, 1.18, 460, cut * 1.4, 0.00035);
+      noise(0.001, short ? 0.123 : 0.215, 0.96, 80, cut, 0.0015);
+      noise(0.023, 0.46, 0.59, 53, root * 9, 0.012);
+      note(0, 0.041, 0.47, root * 3.73, root, 0.0007, 3.5);
+      note(0.003, short ? 0.16 : 0.32, 0.62, root, root * 0.48, 0.003, 5.6);
+      note(0.004, short ? 0.082 : 0.154, 0.223, from, to, 0.003, 3.2);
+      partials.forEach((r, i) =>
+        note(
+          0.015 + i * (short ? 0.018 : 0.041),
+          0.256,
+          0.138 / (1 + i * 0.25),
+          root * 5 * r,
+          to * r,
+          0.004,
+          4.3,
+        ),
+      );
+      if (weapon === 12)
+        for (let i = 0; i < 18; i++) noise(0.014 + R() * 0.16, 0.046, 0.51, 160, range(1300, 3600));
+      if (weapon === 13) impact(0.044, 0.32);
       break;
+    }
     case 'step':
     case 'land': {
       const landing = kind === 'land',
@@ -261,6 +305,73 @@ function synth(ctx, kind, mat, weapon) {
         noise(t, 0.026, 0.059, 3910, 7130, 0.006, 3);
       }
       break;
+    case 'bark':
+      for (const t of [0, 0.29, 0.79]) {
+        const pitch = range(320, 464);
+        noise(t, 0.2, 0.92, 170, 1600, 0.016);
+        for (let k = 1; k <= 4; k++) note(t, 0.232, 0.27 / k, k * pitch, k * pitch * 0.36, 0.026, 4.3);
+        note(t, 0.065, 0.29, pitch * 0.5, pitch, 0.012, 1.9);
+      }
+      break;
+    case 'shutter':
+      for (const t of [0.04, 0.118, 0.734]) {
+        for (const hz of [612, 1495, 2084]) note(t, 0.32, 0.08, hz, hz * 1.17, 0.078, 3);
+        noise(t, 0.18, 0.53, 350, 1790, 0.042);
+        impact(t + 0.28, 0.65);
+        note(t + 0.279, 0.224, 0.34, 168, 93, 0.01);
+      }
+      break;
+    case 'power':
+      for (let i = 1; i <= 5; i++) note(0, 0.56, 0.21 / i, 50 * i, 29 * i, 0.002, 1.82);
+      for (const t of [0, 0.085, 0.112, 0.315]) snap(t, 0.79);
+      note(0.18, 0.66, 0.34, 226, 26, 0.031, 4);
+      break;
+    case 'thunder':
+      noise(0.01, 0.13, 1.2, 180, 4050, 0.004);
+      for (const t of [0, 0.11, 0.29, 0.66, 0.86, 1.47]) {
+        noise(t, 2.1, 2.76, 19, 175, 0.042, 2.94);
+        noise(t, 1.68, 0.82, 115, 620, 0.027, 4.7);
+        note(t, 1.47, 0.144, range(49, 83), range(27, 42), 0.072, 2.7);
+      }
+      break;
+    case 'radio':
+      noise(0, 2.2, 0.48, 1240, 6030, 0.009, 0.26);
+      for (let k = 0; k < 14; k++) {
+        const t = 0.118 + k * 0.13;
+        if (k % 5 === 0) snap(t, 0.53);
+        noise(t, 0.131, 0.48, 1697, 3000, 0.028, 1.7);
+        note(t, 0.135, 0.112, range(360, 710), range(338, 618), 0.041, 2);
+        note(t, 0.162, 0.046, 1520, 1437, 0.026, 2.4);
+      }
+      note(1.93, 0.13, 0.26, 1090, 1088);
+      break;
+    case 'groan':
+    case 'laugh':
+    case 'moan': {
+      const laugh = kind === 'laugh',
+        n = laugh ? 6 : kind === 'moan' ? 1 : 2;
+      for (let i = 0; i < n; i++) {
+        const t = laugh ? 0.16 * i + 0.019 * i * i : 0.52 * i,
+          d = laugh ? 0.264 : 0.71;
+        const f = laugh ? 345 - 24 * i : range(80, 126);
+        for (let k = 1; k <= 10; k++) {
+          note(t, d, 0.19 / Math.sqrt(k), f * k, 0.51 * f * k, 0.048, 2.5);
+          note(t + 0.02, d, 0.096 / Math.sqrt(k), f * k * 1.027, 0.48 * f * k, 0.039, 3.1);
+        }
+        noise(t, d, 0.88, 175, 1740, 0.029, 3);
+        noise(t + 0.049, d, 0.36, 760, 3570, 0.06, 3.4);
+      }
+      break;
+    }
+    case 'heart':
+      for (const t of [0, 0.178]) {
+        note(t, 0.25, 0.44, 83, 39, 0.018);
+        noise(t, 0.224, 0.86, 31, 177, 0.008);
+      }
+      break;
+    case 'chime':
+      [196, 294, 392, 587.3].forEach((hz, i) => note(0.09 * i, 1.05, 0.21, hz, hz * 1.001, 0.029));
+      break;
     case 'bell':
       for (const [i, hz] of [233, 469, 562, 711, 932, 1252, 1619, 2212].entries())
         note(0.01, 2.4, 0.16 / (1 + 0.11 * i), hz, hz * 0.999, 0.003, 4.6 + i * 0.38);
@@ -274,6 +385,8 @@ function synth(ctx, kind, mat, weapon) {
 export function createAudio() {
   let ctx,
     master,
+    gate,
+    village,
     ambience,
     fx,
     room,
@@ -281,6 +394,18 @@ export function createAudio() {
     outdoors,
     stereoBed,
     paused = false;
+  const pauseListeners = new Set();
+  let nocturne = false;
+  function atmosphere(night, duck, silence) {
+    nocturne = night;
+    if (!ctx) return;
+    smooth(village.gain, duck, 0.1);
+    const volume = gate.gain,
+      t = ctx.currentTime;
+    volume.cancelScheduledValues(t);
+    volume.setValueAtTime(volume.value, t);
+    volume.linearRampToValueAtTime(silence ? 0 : 1, t + 0.038);
+  }
   const levels = [0.85, 0.62, 0.84],
     pool = new Map(),
     voices = new Set();
@@ -366,10 +491,12 @@ export function createAudio() {
     comp.ratio.value = 5;
     comp.attack.value = 0.004;
     comp.release.value = 0.132;
-    comp.connect(master);
+    gate = gain(1, master);
+    comp.connect(gate);
     ambience = gain(levels[1], comp);
     fx = gain(levels[2], comp);
-    outdoors = gain(1, ambience);
+    village = gain(1, ambience);
+    outdoors = gain(1, village);
     // Riflessioni ampie fra i palazzi. Il locale ha invece una risposta stereo corta.
     square = gain(0.205, comp);
     room = gain(0, comp);
@@ -439,6 +566,7 @@ export function createAudio() {
     paused = !!flag;
     if (!ctx || ctx.state === 'closed') return;
     if (paused) {
+      for (const fn of pauseListeners) fn();
       for (const voice of voices) voice.stop();
       return ctx.suspend().catch(() => {});
     }
@@ -446,16 +574,17 @@ export function createAudio() {
   }
   function play(kind, data = {}) {
     if (!ctx || paused || ctx.state === 'closed') return;
-    const ambient = kind === 'bird' || kind === 'insects' || kind === 'bell';
+    const ambient = data.ambient || kind === 'bird' || kind === 'insects' || kind === 'bell';
     const feet = kind === 'land' || kind === 'step',
       mat = feet || kind === 'hit' || kind === 'vault' ? surface(data.material) : 'stone';
-    const w = kind === 'reload' && data.empty ? 2 : kind === 'shot' && data.weapon ? 1 : 0;
+    const w =
+      kind === 'reload' && data.empty ? 2 : kind === 'shot' && timbri[data.weapon] ? data.weapon : 0;
     const intensity = Number.isFinite(data.intensity) ? unit(data.intensity) : 1;
-    const variant = kind === 'bell' || kind === 'ui' ? 0 : Math.floor(R() * 3);
+    const variant = ambient || kind === 'ui' || kind === 'shot' ? 0 : Math.floor(R() * 3);
     const key = [kind, mat, w, variant].join('/');
-    if (!pool.has(key)) pool.set(key, synth(ctx, kind, mat, w));
+    if (!data.buffer && !pool.has(key)) pool.set(key, synth(ctx, kind, mat, w));
     const src = ctx.createBufferSource();
-    src.buffer = pool.get(key);
+    src.buffer = data.buffer || pool.get(key);
     src.playbackRate.value =
       kind === 'bell'
         ? 1
@@ -464,6 +593,7 @@ export function createAudio() {
           : kind === 'bird'
             ? range(0.82, 1.21)
             : range(0.959, 1.049);
+    if (data.rate > 0) src.playbackRate.value = data.rate;
     const strength =
       {
         shot: 0.93,
@@ -485,7 +615,7 @@ export function createAudio() {
     if (data.position && Number.isFinite(data.position.x + data.position.y + data.position.z)) {
       pan = spatial(
         data.position,
-        kind === 'bell' ? 36 : ambient ? 7 : kind === 'target' ? 13 : 5,
+        data.reference || (kind === 'bell' ? 36 : ambient ? 7 : kind === 'target' ? 13 : 5),
         ambient ? 0.77 : 0.5,
       );
     } else if (feet || kind === 'swap' || kind === 'reload') {
@@ -508,11 +638,11 @@ export function createAudio() {
       vol.disconnect();
       pan?.disconnect();
     };
-    src.start();
+    src.start(ctx.currentTime + (data.delay || 0));
+    return src;
   }
-  function update(dt, s, cam) {
-    if (!ctx || paused) return;
-    dt = Math.min(0.12, Math.max(0, dt));
+  function listener(cam) {
+    if (!ctx || paused || !cam?.getWorldPosition) return;
     const l = ctx.listener;
     cam.getWorldPosition(place);
     cam.getWorldDirection(look);
@@ -531,6 +661,11 @@ export function createAudio() {
       l.setPosition(place.x, place.y, place.z);
       l.setOrientation(look.x, look.y, look.z, up.x, up.y, up.z);
     }
+  }
+  function update(dt, s, cam) {
+    if (!ctx || paused) return;
+    dt = Math.min(0.12, Math.max(0, dt));
+    listener(cam);
     const roomMix = unit(+s.indoor || 0),
       speed = unit(s.speed || 0);
     if (Math.abs(roomMix - inside) > 0.024) {
@@ -550,6 +685,7 @@ export function createAudio() {
       play('breath', { intensity: exertion * 0.82 });
       nextBreath = 1.77 - 0.75 * exertion + range(-0.069, 0.06);
     }
+    if (nocturne) return;
     nextBird -= dt;
     nextBell -= dt;
     if (nextBird < 0) {
@@ -567,5 +703,29 @@ export function createAudio() {
       nextBell = range(65, 133);
     }
   }
-  return { unlock, volume, suspend, update, play };
+  return {
+    unlock,
+    volume,
+    suspend,
+    update,
+    play,
+    listener,
+    atmosphere,
+    onPause(fn) {
+      pauseListeners.add(fn);
+      return () => pauseListeners.delete(fn);
+    },
+    get context() {
+      return paused || ctx?.state === 'closed' ? null : ctx;
+    },
+    get ambience() {
+      return ambience;
+    },
+    get outdoors() {
+      return outdoors;
+    },
+    get speechLevel() {
+      return levels[0] * levels[2];
+    },
+  };
 }

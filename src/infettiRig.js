@@ -1,0 +1,1052 @@
+import * as T from 'three';
+import { faceModel, avatarDefaults } from './avatar.js';
+
+const { sin, cos, abs, pow, PI, min, max, exp } = Math;
+const palette = [
+  [0x804442, 0x404951, 0x382922],
+  [0x3a6563, 0x403f36, 0x281f18],
+  [0x81876c, 0x5b6060, 0x453932],
+  [0x887552, 0x383833, 0x261e1c],
+  [0x476588, 0x545445, 0x3b2116],
+  [0x654853, 0x38363a, 0x665340],
+  [0xaea793, 0x5b5141, 0x443733],
+].map((row) => row.map((c) => new T.Color(c)));
+const skins = [0xa6a288, 0xa6ac9b, 0x837461, 0x6b715d, 0xbfb395].map((c) => new T.Color(c));
+const shadeGround = new T.Color(0x080808),
+  pale = new T.Color(0xc9cb9f),
+  white = new T.Color(0xffffff);
+const colors = {
+  campanaro: [0x53535e, 0x33363d, 0x999387],
+  merenda: [0xa39d8c, 0x5c4732, 0x532e22],
+  edicola: [0x3d6675, 0x3e4342, 0x422521],
+  nebbia: [0x534772, 0x3b3245, 0xaaa5ad],
+};
+for (const k in colors) colors[k] = colors[k].map((c) => new T.Color(c));
+
+// Build once in centimetres, with normals and variation baked per vertex.
+// All members share these joint meshes, across outfits, gait and scale.
+class Tailor {
+  constructor(near = true) {
+    this.near = near;
+    this.v = [];
+    this.c = [];
+    this.i = [];
+  }
+  add(x, y, z, c, k = 1) {
+    this.v.push(x, y, z);
+    this.c.push(c.r * k, c.g * k, c.b * k);
+  }
+  // Section = height, width, depth, offset Z, offset X, optional tint.
+  tube(sections, tint = 0xffffff, n = 12, wrinkle = 0, ragged = 0) {
+    n = this.near ? n : max(5, Math.ceil(n * 0.52));
+    const first = this.v.length / 3;
+    for (let j = 0; j < sections.length; j++) {
+      const [y, w, d, z = 0, x = 0, color = tint] = sections[j];
+      const dye = new T.Color(color);
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * 2 * PI;
+        const wobble = 1 + wrinkle * (0.55 * sin(6 * a + y * 0.56) + 0.47 * sin(11 * a - y * 1.28));
+        const grime = wrinkle ? 0.91 + 0.078 * sin(2.7 * y + a * 7) + 0.082 * cos(5 * a - y * 0.97) : 1;
+        const tear = j < 2 ? ragged * (0.36 - 0.36 * cos(i * 5.3) + 0.15 * sin(i * 8.7)) : 0;
+        this.add(x + w * wobble * sin(a), y - tear, z + d * wobble * cos(a), dye, grime);
+        if (j > 0) {
+          const u = first + (j - 1) * n + i,
+            v = first + (j - 1) * n + ((i + 1) % n);
+          this.i.push(u, v, u + n, u + n, v, v + n);
+        }
+      }
+    }
+    const last = first + n * (sections.length - 1);
+    for (let j = 1; j < n - 1; j++)
+      this.i.push(first, first + j + 1, first + j, last, last + j, last + j + 1);
+    return this;
+  }
+  // Ellipsoids, welts and rivets share the same topology generator.
+  oval(x, y, z, w, h, d, c, n = 10, rows = 6) {
+    const arr = [];
+    if (!this.near) rows = 4;
+    for (let j = 0; j <= rows; j++) {
+      const a = PI * (j / rows - 0.5),
+        factor = max(0.003, cos(a));
+      arr.push([y + h * sin(a), w * factor, d * factor, z, x]);
+    }
+    return this.tube(arr, c, n);
+  }
+  mesh(geo, mat, transform) {
+    const start = this.v.length / 3;
+    const tint = mat.color,
+      colors = geo.attributes.color,
+      p = geo.attributes.position;
+    const vertex = new T.Vector3(),
+      color = new T.Color();
+    for (let i = 0; i < p.count; i++) {
+      vertex.fromBufferAttribute(p, i).applyMatrix4(transform);
+      if (colors) color.fromBufferAttribute(colors, i).multiply(tint);
+      else color.copy(tint);
+      this.add(vertex.x, vertex.y, vertex.z, color);
+    }
+    if (geo.index) for (const i of geo.index.array) this.i.push(start + i);
+    else for (let i = 0; i < p.count; i++) this.i.push(start + i);
+  }
+  box(x, y, z, w, h, d, tint, roll = 0, pitch = 0, yaw = 0) {
+    const t = new T.Matrix4().makeRotationFromEuler(new T.Euler(pitch, yaw, roll)).setPosition(x, y, z);
+    this.mesh(new T.BoxGeometry(w, h, d), { color: new T.Color(tint) }, t);
+    return this;
+  }
+  geo() {
+    const g = new T.BufferGeometry();
+    g.setAttribute('position', new T.Float32BufferAttribute(this.v, 3));
+    g.setAttribute('color', new T.Float32BufferAttribute(this.c, 3));
+    g.setIndex(this.i);
+    g.computeVertexNormals();
+    return g;
+  }
+}
+
+function body(near) {
+  const draft = () => new Tailor(near);
+  const jacket = draft(),
+    pants = draft(),
+    upper = draft(),
+    fore = draft(),
+    calf = draft(),
+    head = draft(),
+    hair = draft();
+  jacket.tube(
+    near
+      ? [
+          [-7, 18, 12, 0, 0, 0x978976],
+          [-5, 18.5, 12.5, 0, 0, 0xd7c6ad],
+          [1, 17, 11],
+          [5, 16, 11, -0.25, 0, 0xa8a3a0],
+          [8, 16.8, 11.5],
+          [11, 16, 11, 0, 0, 0xc7c6b7],
+          [14, 16.7, 11.9],
+          [23, 17.9, 13.3, 0.8],
+          [32, 19.3, 13.4, 1.1],
+          [41, 20.7, 12.5, 1.2],
+          [48, 20.8, 10.9, 0, 0, 0xe8e4d9],
+          [51.5, 12, 9, -0.5],
+          [53, 5.1, 5.6, -0.5],
+        ]
+      : [
+          [-7, 18, 12],
+          [8, 16, 11],
+          [32, 19, 13, 1],
+          [47, 21, 10],
+          [53, 5, 5],
+        ],
+    0xf6f2e8,
+    20,
+    0.042,
+    6,
+  );
+  jacket.tube(
+    [
+      [48, 8, 8],
+      [53, 8.75, 8],
+      [55, 7.2, 7.8],
+      [55.5, 6.9, 7],
+    ],
+    0x948a79,
+    16,
+    0.053,
+  );
+  if (near) {
+    // Frayed front seam, collar lapels and buttons. Fine surface wear belongs
+    // to the fabric, and remains independent of the phase of movement.
+    jacket.box(0, 29.2, 14.16, 1.02, 21, 0.31, 0xc7bdb0, 0, 0.008);
+    for (let i = 0; i < 4; i++) jacket.oval(0, 22 + i * 5.6, 14.62, 0.38, 0.38, 0.21, 0x5d5f56, 6, 4);
+    for (const s of [-1, 1]) {
+      jacket.box(3.7 * s, 46, 11.1, 4.6, 11.6, 1.66, 0xe6e1ce, -0.58 * s, -0.28);
+      jacket.box(9.15 * s, 33, 12.45, 7.5, 8, 1.55, 0xa9a699, 0.06 * s, 0.04, 0.29 * s);
+      jacket.box(9.15 * s, 36.6, 13.12, 7.64, 2.6, 1.6, 0xc3c1b6, 0.06 * s, 0.02, 0.29 * s);
+    }
+    for (let j = 0; j < 8; j++)
+      jacket.box(
+        4.2 + j * 0.55,
+        20.4 - j * 0.92,
+        13.55 - j * 0.41,
+        2.78 - j * 0.12,
+        0.61,
+        0.54,
+        0x50392b,
+        0.35,
+        0,
+        0.39,
+      );
+    jacket.box(-3, 1, 12.7, 4.6, 2, 0.82, 0x92877a, 0.27);
+  }
+  pants.tube(
+    near
+      ? [
+          [-45, 6.65, 7.21],
+          [-42, 7.95, 8.2],
+          [-39, 7.45, 7.8],
+          [-36, 7.7, 8.35],
+          [-32, 7.05, 8.6, 0, 0, 0xc5bfb4],
+          [-30, 7.9, 9.2],
+          [-20, 8.3, 10.5],
+          [-8, 9.18, 11.42],
+          [1, 8.95, 11.75],
+          [5, 7.4, 9.1],
+        ]
+      : [
+          [-45, 6.9, 7.1],
+          [-30, 7.9, 8.4],
+          [-14, 8.7, 10.2],
+          [4, 9.1, 10.1],
+        ],
+    0xe5e2d8,
+    12,
+    0.058,
+  );
+  if (near) {
+    pants.box(0, -24, 9.8, 9, 9, 1.4, 0xb8b1a8, 0.08);
+    pants.box(0, -20, 10.82, 9.6, 2.25, 1.24, 0xdbd6c8, 0.08);
+    pants.box(0, -36, 7.9, 6, 0.91, 1.2, 0x473b39, 0.12);
+  }
+  calf.tube(
+    near
+      ? [
+          [-37, 6.21, 6.28, -1.6],
+          [-35, 6.65, 6.65, -1.4],
+          [-32, 5.53, 5.67, -0.8],
+          [-26, 5.6, 6.2, -0.9],
+          [-21, 6.61, 7.66, -1.62],
+          [-11, 7.27, 7.88, -1.4],
+          [-7, 7.12, 7.95, -0.68],
+          [-3, 6.7, 7.4],
+          [1, 7.64, 8.01],
+          [4, 6.5, 6.8],
+        ]
+      : [
+          [-37, 5.98, 6.2, -0.7],
+          [-19, 6.53, 7.7, -1.38],
+          [3, 7.66, 7.75],
+        ],
+    0xd6d4c9,
+    12,
+    0.065,
+  );
+  calf.tube(
+    [
+      [-47, 6.4, 12.6, 4.6],
+      [-45, 6.79, 13.4, 4.51],
+      [-41, 6.35, 13.1, 4.3],
+      [-37, 6.55, 8.8, 1.07],
+      [-33, 6.43, 7.9, -1.06],
+    ],
+    0x797369,
+    12,
+  );
+  if (near) {
+    calf.tube(
+      [
+        [-47.45, 6.97, 13.1, 4.74],
+        [-45.1, 7.12, 13.59, 4.53],
+      ],
+      0x414441,
+    );
+    for (let i = 0; i < 4; i++)
+      calf.box(0, -39 + i * 1.28, 12 - i * 1.8, 6.13, 0.99, 0.84, 0x968e7e, i % 2 ? 0.06 : -0.06);
+  }
+  upper.tube(
+    near
+      ? [
+          [-31.2, 5.39, 5.72],
+          [-28, 5.77, 6.15],
+          [-25, 5.9, 5.83, 0, 0, 0xb2aca0],
+          [-23.7, 6.47, 6.33],
+          [-20.4, 5.91, 6.81],
+          [-10, 7.28, 8.01],
+          [-1, 7.5, 7.8],
+          [4.7, 6.1, 6.4],
+          [6.9, 1.1, 2.7],
+        ]
+      : [
+          [-31, 5.2, 5.8],
+          [-12, 6.8, 7.2],
+          [3.8, 7.3, 7],
+        ],
+    0xf3f2e4,
+    12,
+    0.07,
+    2.8,
+  );
+  fore.tube(
+    near
+      ? [
+          [-27, 3.06, 2.9],
+          [-21, 3.58, 3.4, 0.1],
+          [-12, 4.66, 4.43, 0.9],
+          [-6, 5.18, 5.25, 0.41],
+          [-1, 4.65, 5.25],
+          [3, 4.98, 4.75],
+          [4, 2.87, 2.62],
+        ]
+      : [
+          [-26, 3.4, 2.9],
+          [-5, 4.8, 5.5],
+          [2, 5.1, 4.8],
+        ],
+    0xdfd9cd,
+    10,
+    0.027,
+  );
+  fore.oval(0, -30.3, 0.62, 4.1, 6.42, 2.53, 0xebdfd4);
+  if (near) {
+    const bandage = 0x908471;
+    for (let j = 0; j < 3; j++) {
+      const y = -12 - j * 1.86;
+      fore.tube(
+        [
+          [y - 1.2, 4.53 - j * 0.19, 4.69 - j * 0.15, 0.59],
+          [y + 0.84, 4.84 - j * 0.21, 4.86 - j * 0.14, 0.59],
+        ],
+        bandage,
+        12,
+        0.036,
+      );
+    }
+    for (let i = 0; i < 4; i++) {
+      const x = (i - 1.5) * 1.94,
+        fn = i === 3 ? 1.9 : 0;
+      fore.tube(
+        [
+          [-41 + fn, 0.54, 0.64, 3.6, x * 1.38],
+          [-39 + fn, 0.92, 0.86, 3.4, x * 1.31],
+          [-36.5, 0.97, 1.13, 0.87, x * 1.19],
+          [-33.74, 0.98, 1.5, 0.32, x],
+        ],
+        0xcabbad,
+        7,
+      );
+    }
+    fore.oval(-4.21, -31.1, -0.5, 1.5, 4.22, 1.33, 0xcab7a3);
+  } else fore.oval(0, -36, 1.83, 3.1, 5, 1.7, 0xc9c0b0, 6);
+  head.tube(
+    [
+      [-18, 6.1, 6.1, -1],
+      [-12, 5.24, 5.5, -1],
+      [-7, 6.5, 5.98, -0.89],
+    ],
+    0xc9c0b0,
+  );
+  head.tube(
+    near
+      ? [
+          [-12.4, 2.53, 3.77, 3.55, 0, 0x927c6b],
+          [-11.07, 5.1, 6.98, 1.54],
+          [-7.4, 6.5, 8.9, 0.52],
+          [-4.7, 6.55, 9.53, 0.1],
+          [-2.25, 7.7, 9.88, -0.25],
+          [0, 7.37, 9.29, -0.31, 0, 0xaaa899],
+          [2.1, 7.74, 10.27, -0.55],
+          [6.2, 7.81, 10.24, -1.23],
+          [9.1, 6.62, 8.22, -1.51],
+          [11.7, 3.15, 4.04, -1.42],
+          [12, 1, 1, -1],
+        ]
+      : [
+          [-12, 5.17, 7.7, 1.69],
+          [-3, 7.5, 10],
+          [6.3, 7.54, 9.75, -1.2],
+          [10.7, 5.3, 6.4, -1.2],
+        ],
+    0xf2efde,
+    20,
+    0.014,
+  );
+  for (const s of [-1, 1]) {
+    head.oval(s * 7.42, -2.25, -0.27, 1.1, 3.08, 1.98, 0xb7a699);
+    head.oval(s * 3.28, -0.04, 8.75, 2.83, 1.94, 1.06, 0x493832);
+    if (near) {
+      head.box(s * 3.35, 1.74, 9.1, 4.83, 0.83, 1.9, 0x624f42, 0.174 * s, 0, 0.39 * s);
+      head.oval(3.7 * s, -2.97, 8.5, 2.55, 1.6, 1.01, 0xd3c6b6);
+      head.oval(1.05 * s, -4.45, 10.18, 0.52, 0.29, 0.54, 0x271c16);
+      for (let i = 0; i < 4; i++)
+        head.box(
+          s * (2.9 + 0.21 * i),
+          -2.98 - i * 0.88,
+          9.53 - i * 0.27,
+          1.49 - i * 0.23,
+          1.2,
+          0.41,
+          0x69413a,
+          0.31 * s,
+          0,
+          0.44 * s,
+        );
+    }
+  }
+  head.tube(
+    [
+      [-4.6, 1.84, 1.33, 9.83],
+      [-3.7, 1.59, 2.12, 10.12],
+      [-1.78, 0.84, 1.5, 9.84],
+      [2.1, 0.91, 0.81, 9.34],
+    ],
+    0xd9bca7,
+    9,
+  );
+  head.oval(0.18, -7.38, 9.33, 2.86, 1.56, 0.523, 0x251418, 12);
+  if (near)
+    for (let i = -2; i <= 2; i++)
+      head.box(i * 0.86, -6.68 + 0.09 * i, 0.199 + 9.58, 0.71, 0.78, 0.26, 0xcfba92, 0.06 * i);
+  hair.tube(
+    [
+      [6.24, 7.92, 10.68, -1.28],
+      [9.18, 7.12, 9.42, -1.65],
+      [12.01, 4.5, 6.2, -1.42],
+      [13, 1.2, 1.9, -1.86],
+    ],
+    0xeee1cb,
+    14,
+    0.087,
+  );
+  hair.oval(0, 2.05, -6.74, 7.04, 9.62, 5.66, 0xefe2d2);
+  for (const s of [-1, 1]) hair.oval(7.35 * s, 5.41, -1.53, 1.21, 5.19, 5.46, 0xe1d3c5);
+  const eyes = draft(),
+    iris = draft();
+  for (const s of [-1, 1]) {
+    eyes.oval(3.22 * s, 0.16, 9.94, near ? 1.42 : 2.1, 0.755, 1.08, 0xfffdfa, 8, 4);
+    iris.oval(3.18 * s, 0.1, 10.97, 0.48, 0.72, 0.21, 0xffffef, 6, 4);
+  }
+  return { jacket, pants, upper, fore, calf, head, hair, eyes, iris };
+}
+
+// Distinctive silhouettes are visible before HUD text appears.
+function garments() {
+  const braces = new Tailor();
+  for (const s of [-1, 1]) {
+    braces.box(11.5 * s, 35.9, 11.79, 4.4, 28.5, 2, 0xd0c4ac, -s * 0.144);
+    braces.box(11.5 * s, 34, -11.59, 4.4, 30.8, 1.9, 0xd0c4ac, -s * 0.144);
+    braces.box(13.5 * s, 49.9, 0.21, 4.55, 3.09, 22.5, 0xc0beba);
+    braces.box(11.5 * s, 36, 13.2, 5.02, 3.01, 1.11, 0x827769);
+  }
+  braces.tube(
+    [
+      [6, 17.3, 12.5],
+      [10, 17.93, 12.97],
+    ],
+    0x5f5852,
+    18,
+  );
+  const vest = new Tailor();
+  vest.tube(
+    [
+      [9, 17.32, 14],
+      [15, 18.12, 14.5],
+      [27, 20, 16.45, 1],
+      [39, 21, 16.7, 1],
+      [43, 18, 14.9],
+    ],
+    0xe9e2d1,
+    18,
+    0.032,
+  );
+  for (let j = 0; j < 3; j++) {
+    vest.box(0, 27 + 3 * j, 17.97, 26, 1.97, 1.9, 0xb4af9e);
+    for (let i = -3; i <= 3; i++) vest.box(i * 3.56, 27 + 3 * j, 19, 1.8, 1.94, 0.8, 0x888578);
+    vest.box((j - 1) * 9.49, 16, 15.4, 8.69, 13, 5.16, 0xdcd9cc, 0, 0.019, 0.24 * (j - 1));
+  }
+  const cap = new Tailor()
+    .tube(
+      [
+        [3.4, 8.66, 11.22, -1],
+        [8.3, 8.77, 11.99, -1],
+        [12.2, 6.7, 9.41, -1.1],
+        [14.2, 2.1, 2.1, -1],
+      ],
+      0xfcf3e4,
+      14,
+      0.032,
+    )
+    .oval(0, 4.6, 10.91, 8.61, 0.76, 7.3, 0xa9a9a0, 12);
+  const stole = new Tailor().tube(
+    [
+      [-21, 27, 19],
+      [-12, 21, 15],
+      [3, 19, 13],
+      [15, 16.7, 12.7],
+    ],
+    0x343444,
+    20,
+    0.061,
+    8,
+  );
+  for (const s of [-1, 1]) {
+    stole.box(s * 7, 33, 14.82, 6.1, 34, 2.47, 0x862939, 0.11 * s);
+    stole.box(s * 6.1, 16, 15.9, 6.45, 2, 0.96, 0xe5c482);
+    stole.box(s * 6.1, 22, 15.9, 6.18, 1.12, 0.96, 0xe5c482);
+    for (let i = 0; i < 4; i++) {
+      const x = s * (12 + i * 4.3);
+      stole.tube(
+        [
+          [40 + i * 2, 2.89, 2.89, -5, x],
+          [41 + i * 2, 3.23, 3.23, -5, x],
+          [42 + i * 2, 2.24, 2.24, -5, x],
+          [45 + i * 2, 1.8, 1.8, -5, x],
+        ],
+        0xc5a979,
+        10,
+      );
+    }
+  }
+  stole.box(0, 49.2, 9.91, 4.81, 3.22, 1.47, 0xe6e7dd);
+  const apron = new Tailor().tube(
+    [
+      [-25, 22.6, 18],
+      [-12, 21, 16],
+      [6, 19.2, 14.46],
+      [8.4, 18, 13.94],
+    ],
+    0xe2d9bb,
+    20,
+    0.051,
+    5.2,
+  );
+  apron.box(0, 25.3, 15.27, 24.92, 32.61, 2.69, 0xc5ab8e).box(0, 16.3, 16.64, 17.75, 10.1, 2.89, 0x9c8267);
+  for (const x of [-1, 1]) apron.box(9.78 * x, 43.2, 13, 3.3, 15.89, 2.1, 0xd3cab2, -0.226 * x, -0.22);
+  apron.box(0, 48, 10.5, 11.66, 6, 5.61, 0xa0202a);
+  const toque = new Tailor().tube(
+    [
+      [5.6, 9.39, 11.03],
+      [12, 9.17, 11.79],
+      [16.1, 12.47, 12.15],
+      [21.2, 12.77, 12.96],
+      [25, 9.6, 10.82],
+    ],
+    0xf8ebd1,
+    24,
+    0.105,
+  );
+  const news = new Tailor()
+    .box(-11, 11, 16.1, 23, 20, 9.1, 0x633f2a, -0.12)
+    .box(0, 35, 15, 4.3, 48, 3.21, 0x5b4031, -0.68);
+  for (let i = 0; i < 3; i++) {
+    const x = -18 + i * 7;
+    news.tube(
+      [
+        [17, 2.44, 2.44, 17.4, x],
+        [26 + 2 * i, 2.41, 2.41, 17.4, x],
+      ],
+      0xc8c5a9,
+      8,
+    );
+    news.box(x, 22, 19.97, 3.17, 0.75, 0.42, 0x615e55);
+  }
+  const glasses = new Tailor();
+  for (const s of [-1, 1]) {
+    glasses.oval(3.41 * s, 0.11, 9.83, 3.42, 2.88, 0.444, 0x5f453b);
+    glasses.oval(3.41 * s, 0.11, 10.12, 2.91, 2.5, 0.413, 0x242124);
+  }
+  const mist = new Tailor()
+    .tube(
+      [
+        [-19, 27, 18],
+        [-6, 21, 17],
+        [20, 21, 16],
+        [42, 25, 17],
+        [49, 19, 14],
+      ],
+      0x564563,
+      22,
+      0.091,
+      11,
+    )
+    .tube(
+      [
+        [44, 25, 18],
+        [51, 19, 16],
+        [57, 11.5, 11],
+      ],
+      0x7e7394,
+      16,
+      0.112,
+    );
+  for (let j = 0; j < 7; j++) mist.oval(0, 15 + j * 4.5, 18.17, 1.11, 1.7, 1.25, 0xc8a875);
+  const hood = new Tailor().oval(0, 1.7, -5, 10.86, 14.63, 10.86, 0x655875);
+  for (const s of [-1, 1]) hood.oval(8.39 * s, 1.5, 0.05, 3.13, 13.6, 9.88, 0x584b68);
+  hood.oval(0, 11.7, 0.2, 9.25, 4.91, 10.26, 0x6f5f78);
+  const shard = new Tailor().tube(
+    [
+      [0, 2.48, 2.16],
+      [16, 3.44, 2.25, -4],
+      [26, 0.16, 0.22, -8],
+    ],
+    0xfff8e1,
+    5,
+  );
+  return { braces, vest, cap, stole, apron, toque, news, glasses, mist, hood, shard };
+}
+
+function doubleHead(p) {
+  const portrait = new T.Group(),
+    model = new Tailor();
+  let seed = 78146;
+  const rng = () => (seed = (1664525 * seed + 1013904223) >>> 0) / 4294967296;
+  const mat = {};
+  const base = new T.Color(p.skin).lerp(new T.Color(0x889381), 0.58);
+  for (const [k, c] of Object.entries({
+    skin: base,
+    rubber: 0x202525,
+    iron: 0x626767,
+    hair: p.hairColor,
+    web: p.vest,
+    accent: p.accent,
+    shirt: p.cloth,
+    rib: new T.Color(p.cloth).multiplyScalar(0.63),
+    loop: new T.Color(p.vest).multiplyScalar(1.48),
+    seam: new T.Color(p.cloth).multiplyScalar(1.45),
+    ivory: 0xebe4d5,
+    bound: new T.Color(p.vest).multiplyScalar(0.53),
+  }))
+    mat[k] = new T.MeshStandardMaterial({ color: c });
+  faceModel(portrait, { ...p, skin: base }, mat, rng, false);
+  portrait.updateMatrixWorld(true);
+  const materials = new Set(Object.values(mat));
+  portrait.traverse((o) => {
+    if (!o.isMesh) return;
+    model.mesh(o.geometry, o.material, o.matrixWorld);
+    materials.add(o.material);
+    o.geometry.dispose();
+  });
+  for (const m of materials) m.dispose();
+  for (let j = 0; j < model.v.length; j += 3) {
+    const x = model.v[j],
+      y = model.v[j + 1],
+      z = model.v[j + 2];
+    if (z < 4.6 || y > 5) continue;
+    const dark =
+      0.53 * exp(-((abs(x) - 3.4) ** 2 * 0.26 + y * y * 0.52)) +
+      0.29 * exp(-(0.32 * (x + 4.2) ** 2 + 0.21 * (y + 3.3) ** 2));
+    const stain = dark + 0.07 * rng();
+    model.c[j] *= 1 - stain;
+    model.c[j + 1] *= 1 - stain;
+    model.c[j + 2] *= 1 - 0.87 * stain;
+    if (y < -7.1) model.v[j + 1] -= 0.53 * (1 - min(1, abs(x) * 0.12));
+  }
+  model.tube(
+    [
+      [-18, 5.7, 5.9, -1],
+      [-8, 5.03, 5.6, -2],
+    ],
+    base,
+    10,
+  );
+  return model.geo();
+}
+
+function shadowTexture() {
+  const pixels = new Uint8Array(64 * 64);
+  for (let j = 0; j < 64; j++)
+    for (let i = 0; i < 64; i++) {
+      const r = ((i - 31.5) ** 2 + (j - 31.5) ** 2) / 1024;
+      pixels[i + 64 * j] = Math.round(255 * max(0, 1 - r) ** 2);
+    }
+  const tex = new T.DataTexture(pixels, 64, 64, T.RedFormat);
+  tex.magFilter = tex.minFilter = T.LinearFilter;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+// Per-instance poses replace a skeleton per zombie. Every part is submitted
+// once per LOD, including all characters in that level of detail.
+export class CharacterVariantSystem {
+  constructor(engine, capacity) {
+    this.engine = engine;
+    this.capacity = capacity;
+    this.root = new T.Group();
+    this.root.name = 'Luco · Dopo il tramonto';
+    this.root.visible = false;
+    this.meshes = {};
+    this.visible = [];
+
+    this.pose = new T.Object3D();
+    this.matrices = Array.from({ length: 12 }, () => new T.Matrix4());
+    this.light = new T.Color();
+    this.shade = new T.Color();
+    engine.scene.add(this.root);
+    this.profile({});
+  }
+  profile(profile = {}) {
+    const p = { ...avatarDefaults, ...profile };
+    for (const field of ['face', 'hair', 'beard', 'accessory']) p[field] = min(2, max(0, p[field] | 0));
+    const k = [
+      p.skin,
+      p.hairColor,
+      p.accent,
+      p.face,
+      p.hair,
+      p.beard,
+      p.accessory,
+      p.vest,
+      p.outfit,
+      p.cloth,
+    ].join('_');
+    if (this.id === k && p.gloves === this.operator.gloves) return;
+    if (this.id !== k) {
+      this.id = k;
+      const old = this.meshes.double;
+      if (old) {
+        this.root.remove(old);
+        old.geometry.dispose();
+        old.dispose();
+        delete this.meshes.double;
+      }
+    }
+    this.operator = p;
+    this.palette = [p.cloth, p.vest, p.hairColor].map((c) => new T.Color(c));
+    this.hand = new T.Color(p.gloves);
+  }
+  add(key, geometry, material, cast = true, count = this.capacity * 2) {
+    const mesh = new T.InstancedMesh(geometry, material, count);
+    mesh.name = 'Presenze · ' + key;
+    mesh.frustumCulled = false;
+    mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
+    mesh.castShadow = cast;
+    mesh.receiveShadow = cast;
+    mesh.count = 0;
+    mesh.visible = false;
+    this.meshes[key] = mesh;
+    this.root.add(mesh);
+  }
+  build() {
+    // Grime is sampled in bind coordinates so it follows individual limbs.
+    const mat = (this.fabric = new T.MeshStandardMaterial({
+      vertexColors: true,
+      roughness: 0.87,
+      metalness: 0.006,
+      emissive: 0x0a0808,
+    }));
+    mat.onBeforeCompile = (shader) => {
+      shader.vertexShader =
+        'varying vec3 weave;\n' +
+        shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n weave=position;');
+      shader.fragmentShader =
+        'varying vec3 weave;\n' +
+        shader.fragmentShader.replace(
+          '#include <color_fragment>',
+          `#include <color_fragment>
+        float fold = sin(weave.y*.49 + sin(.38*weave.z)*3.2 + sin(weave.x*.81));
+        float cinder = sin(weave.z*.39+weave.y*.32 + sin(weave.x*.29)) * sin(weave.x*.44+fold);
+        float grit = fract(sin(dot(floor(weave.xyz*3.7), vec3(43.1,19.2,6.17)))*854.89);
+        diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.039,.021,.017),.48*smoothstep(.36,.86,cinder+grit*.11));
+        diffuseColor.rgb *= .94+.13*grit+.08*fold;
+        `,
+        );
+    };
+    const unlit = new T.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
+    const cheap = new T.MeshLambertMaterial({ vertexColors: true, emissive: 0x090807 });
+    this.glow = unlit;
+    for (const near of [true, false]) {
+      const parts = body(near);
+      for (const [key, builder] of Object.entries(parts)) {
+        const lit = key === 'eyes' || key === 'iris';
+        const geometry = builder.geo(),
+          prefix = near ? '' : 'far';
+        this.add(prefix + key, geometry, lit ? unlit : near ? mat : cheap, !lit && near);
+        if (key === 'fore') {
+          // Mirror the thumb in bind space. Instance transforms stay right-handed.
+          const left = geometry.clone().scale(-1, 1, 1),
+            idx = left.index.array;
+          for (let i = 0; i < idx.length; i += 3) [idx[i], idx[i + 1]] = [idx[i + 1], idx[i]];
+          this.add(prefix + 'foreL', left, near ? mat : cheap, near);
+        }
+      }
+    }
+    for (const [key, builder] of Object.entries(garments())) {
+      this.add(key, builder.geo(), key === 'shard' ? unlit : mat, key !== 'shard');
+    }
+    const tex = shadowTexture();
+    const shadow = new T.MeshBasicMaterial({
+      transparent: true,
+      map: tex,
+      opacity: 0.59,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1,
+    });
+    shadow.onBeforeCompile = (shader) => {
+      shader.fragmentShader = shader.fragmentShader.replace(
+        '#include <map_fragment>',
+        'diffuseColor.a*=texture2D(map,vMapUv).r;',
+      );
+    };
+    this.add('shadow', new T.PlaneGeometry(1, 1).rotateX(-PI * 0.5), shadow, false);
+    const ripple = new T.MeshBasicMaterial({
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0.68,
+      blending: T.AdditiveBlending,
+      side: T.DoubleSide,
+      depthWrite: false,
+      toneMapped: false,
+    });
+    this.add('pulse', new T.RingGeometry(0.958, 1, 52).rotateX(-PI * 0.5), ripple, false);
+    this.add(
+      'trace',
+      new T.SphereGeometry(1, 12, 8),
+      new T.MeshBasicMaterial({
+        transparent: true,
+        depthWrite: false,
+        opacity: 0.14,
+        blending: T.AdditiveBlending,
+      }),
+      false,
+    );
+    this.built = true;
+  }
+  hide() {
+    this.root.visible = false;
+  }
+  matrix(index, parent, x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) {
+    const o = this.pose,
+      m = this.matrices[index];
+    o.position.set(x, y, z);
+    o.rotation.set(rx, ry, rz, 'YXZ');
+    o.scale.set(sx, sy, sz);
+    o.updateMatrix();
+    return parent ? m.multiplyMatrices(parent, o.matrix) : m.copy(o.matrix);
+  }
+  put(key, m, c = white, k = 1) {
+    const mesh = this.meshes[key];
+    this.shade.copy(c).multiplyScalar(k);
+    mesh.setMatrixAt(mesh.count, m);
+    mesh.setColorAt(mesh.count, this.shade);
+    mesh.count++;
+  }
+  draw(actors, p, t) {
+    if (!this.built) this.build();
+    this.root.visible = true;
+    for (const mesh of this.root.children) mesh.count = 0;
+    const cam = this.engine.cam;
+    const list = this.visible;
+    list.length = 0;
+    for (const a of actors) {
+      const distance = cam ? Math.hypot(a.x - cam.position.x, a.z - cam.position.z) : a.playerDistance;
+      if (distance > 75 && p) continue;
+      const projected = p ? (a.x - p.x) * sin(p.yaw) - (a.z - p.z) * cos(p.yaw) : 0;
+      if (p && distance > 3 && !a.boss && projected < -distance * 0.32) continue;
+      a.renderDistance = distance;
+      a.priority = (distance + (projected < -0.14 ? 3 : 0)) * (a.detail ? 0.84 : 1);
+      list.push(a);
+    }
+    // Even when the whole crowd closes in, bound the detailed geometry.
+    // A small hysteresis avoids toggling when two actors trade positions.
+    list.sort((a, b) => a.priority - b.priority);
+    let budget = 11;
+    for (const a of list) {
+      a.detail = !p || (a.boss ? a.renderDistance < 29 : a.priority < 11 && budget > 0);
+      if (a.detail && !a.boss) budget--;
+      this.actor(a, t, a.detail);
+    }
+    for (const mesh of this.root.children) {
+      mesh.visible = mesh.count > 0;
+      if (!mesh.visible) continue;
+      const data = mesh.instanceMatrix;
+      data.clearUpdateRanges();
+      data.addUpdateRange(0, mesh.count * 16);
+      data.needsUpdate = true;
+      mesh.instanceColor.clearUpdateRanges();
+      mesh.instanceColor.addUpdateRange(0, mesh.count * 3);
+      mesh.instanceColor.needsUpdate = true;
+    }
+  }
+  actor(a, t, near) {
+    const self = a.id === 'specchio',
+      bell = a.id === 'campanaro',
+      apron = a.id === 'merenda',
+      paper = a.id === 'edicola',
+      mist = a.id === 'nebbia';
+    const key = near ? '' : 'far';
+    const uniform = self ? this.palette : colors[a.id] || palette[a.style];
+    const [cloth, leg, hair] = uniform;
+    const flesh = skins[a.skin];
+    const blink = sin(a.seed + t * 1.2);
+    const power = 1 + a.flinch * 0.65 + a.cast * 0.4 + a.pulse * 0.31;
+    const paleFactor = a.ghost > 0 && !self ? 0.38 : 1;
+    const bright = power * paleFactor * (a.boss ? 1.31 : 1.04);
+    const eye = this.light.set(a.color).multiplyScalar(1.56 + max(0, blink) + a.cast * 1.08);
+    const dead = min(1, a.death * 1.65),
+      collapse = dead * dead * (3 - 2 * dead);
+    const s = 0.01 * a.scale * (1 - 0.27 * max(0, a.death - 0.71));
+    const walk = a.walk,
+      swing = sin(a.swing * PI),
+      motion = a.aim * (1 - collapse),
+      lean = sin(walk);
+    const twitch = max(0, sin(a.age * 2.9 + a.seed)) ** 12 * sin(25 * a.age);
+    const tilt = sin(2 * a.seed + t * 1.4) * 0.071;
+    const low = a.pose === 1 ? 0.049 : 0;
+    const height =
+      (90.5 -
+        low * 100 +
+        abs(cos(walk)) * 2.6 * motion -
+        3.2 * motion +
+        0.9 * sin(a.seed + t * 2.9) -
+        a.cast * 6 -
+        3 * a.flinch +
+        (mist ? 3.3 + sin(t * 4.08) * 4.38 : 0)) *
+        (1 - collapse) +
+      collapse * 12.8;
+    const y = a.y + min(0, 0.38 - a.death * 0.6) - max(0, a.death - 0.88) * 1.52;
+    const rot = collapse * (a.seed % 2 < 1 ? 1.56 : -1.56);
+    const hips = this.matrix(
+      0,
+      null,
+      a.x,
+      y + (height - 15 * (1 - a.birth)) * s,
+      a.z,
+      rot,
+      a.yaw,
+      0.046 * lean * motion,
+      s * a.size,
+      s,
+      s,
+    );
+    const torso = this.matrix(
+      1,
+      hips,
+      0,
+      0,
+      0,
+      0.174 + low + 0.033 * sin(walk * 2) + 0.22 * swing - 0.15 * a.flinch + 0.12 * a.cast,
+      -0.145 * lean * motion + (paper ? 0.28 * sin(t * 2.41) : 0),
+      tilt + 0.056 * lean * motion + (apron ? 0.077 * cos(walk) : 0),
+    );
+    const face = this.matrix(
+      2,
+      torso,
+      0,
+      65.6,
+      4,
+      -0.21 + 0.21 * twitch - 0.24 * a.flinch + 0.098 * blink + 0.18 * a.cast,
+      0.14 * sin(t * 0.68 + a.seed) + 0.23 * twitch,
+      tilt + 0.115 * sin(a.seed) + 0.14 * twitch + (bell ? 0.31 * sin(t * 4) * a.cast : 0),
+      1 / a.size,
+      1,
+      1,
+    );
+    this.put(key + 'jacket', torso, cloth, bright);
+    if (self || a.style === 3 || a.style === 5) this.put('braces', torso, self ? leg : hair, bright);
+    if (self || a.type === 2) this.put('vest', torso, leg, bright);
+    if (bell) this.put('stole', torso, white, bright);
+    if (apron) this.put('apron', torso, white, bright);
+    if (paper) this.put('news', torso, white, bright);
+    if (mist) this.put('mist', torso, white, bright);
+    if (self && near) {
+      if (!this.meshes.double) this.add('double', doubleHead(this.operator), this.fabric, true, 2);
+      this.put('double', face, white, bright);
+    } else {
+      this.put(key + 'head', face, flesh, bright);
+      this.put(key + 'hair', face, hair, bright);
+      if (apron) this.put('toque', face, white, bright);
+      if (mist) this.put('hood', face, white, bright);
+      if (paper || (a.style === 1 && !a.boss)) this.put('cap', face, leg, bright);
+      if (paper || (a.style === 6 && !a.boss)) this.put('glasses', face, white, bright);
+    }
+    const eyes = self ? this.matrix(3, face, 0, 0, 0.25) : face;
+    this.put(key + 'eyes', eyes, eye, (1 - collapse) * (a.type === 3 ? 0.84 : 1));
+    if (near) this.put('iris', eyes, pale, (1 - collapse) * 2);
+    const selection = a.pose;
+    for (const side of [-1, 1]) {
+      const phase = walk + (side === 1 ? PI : 0);
+      const length = motion * (selection === 4 && side === 1 ? 0.54 : 1);
+      const stride = -0.398 * sin(phase) * length - 0.146 + 0.036 * sin(a.seed);
+      const knee = 0.265 + (0.33 + 0.31 * cos(phase)) * length + 0.13 * swing + low * 2;
+      const thigh = this.matrix(
+        4,
+        hips,
+        9.41 * side,
+        -0.54,
+        0,
+        stride,
+        side * 0.063,
+        side * (0.049 + 0.021 * cos(walk)),
+      );
+      this.put(key + 'pants', thigh, leg, bright);
+      const shin = this.matrix(5, thigh, 0, -42, 0, knee, 0, -side * 0.051);
+      this.put(key + 'calf', shin, leg, bright);
+      const forward = (selection === 2 || self ? 0.49 : 0.13) + (apron ? 0.14 : 0);
+      const lift = a.cast * (bell ? 1.77 : paper ? 0.8 : 1.09) + (a.pose === 3 && side === 1 ? 0.62 : 0);
+      const hand = side === (a.index % 2 ? 1 : -1) ? 1.1 : 0.61;
+      const angle =
+        -0.52 -
+        forward +
+        0.37 * sin(phase - 0.49) * length -
+        0.18 * sin(a.seed + side * 6.8) -
+        lift -
+        hand * swing;
+      const shoulder = this.matrix(
+        6,
+        torso,
+        side * 20.26,
+        44.41,
+        1.12,
+        angle,
+        -side * 0.109,
+        side * (0.145 + 0.188 * cos(phase) + 0.51 * a.cast + 0.12 * swing),
+      );
+      this.put(key + 'upper', shoulder, cloth, bright);
+      const elbow = this.matrix(
+        7,
+        shoulder,
+        0,
+        -29,
+        0,
+        -0.4 + 0.26 * sin(phase + 1.14) - 0.17 * blink + 0.18 * swing,
+        side * 0.133,
+        -side * (0.09 + 0.12 * twitch),
+      );
+      this.put(key + (side < 0 ? 'foreL' : 'fore'), elbow, self ? this.hand : flesh, bright);
+      if (a.boss)
+        for (let j = 0; j < a.stage; j++) {
+          const spark = this.matrix(
+            8,
+            torso,
+            side * (13 + j * 3),
+            46 - j * 5,
+            -7,
+            -0.29 - a.cast * 0.37,
+            0,
+            -side * (0.31 + j * 0.211),
+            0.62,
+            0.68 + 0.21 * blink + 0.21 * a.cast,
+            0.62,
+          );
+          this.put('shard', spark, eye, 0.4);
+        }
+    }
+    if (!a.dead) {
+      const shadow = this.matrix(
+        9,
+        null,
+        a.x,
+        a.y + 0.025,
+        a.z,
+        0,
+        a.yaw,
+        0,
+        a.scale * 0.96,
+        1,
+        a.scale * 1.29,
+      );
+      this.put('shadow', shadow, shadeGround);
+    }
+    if (a.pulse > 0) {
+      const r = (1 - a.pulse) * 4.12 + 0.31;
+      this.put('pulse', this.matrix(10, null, a.x, a.y + 0.13, a.z, 0, 0, 0, r, 1, r), eye, a.pulse);
+    }
+    if (a.ghost > 0 && self) {
+      this.put(
+        'trace',
+        this.matrix(11, null, a.ghostX, a.ghostY + 1.07, a.ghostZ, 0, 0, 0, 0.34, 0.96, 0.34),
+        eye,
+        a.ghost,
+      );
+    }
+  }
+}

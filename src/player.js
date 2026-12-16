@@ -16,12 +16,14 @@ export const defaults = {
   fire: 'Mouse0',
   aim: 'Mouse2',
   map: 'KeyM',
+  cycle: 'KeyQ',
+  inspect: 'KeyI',
 };
 export const tools = [
   { name: 'LUME 07', capacity: 28, cycle: 0.096, duration: [1.72, 2.14], force: 0.024 },
   { name: 'VELA 02', capacity: 14, cycle: 0.179, duration: [1.37, 1.71], force: 0.038 },
 ];
-export function makePlayer(level, audio) {
+export function makePlayer(level, audio, catalog = tools) {
   const cam = level.cam,
     position = cam.position,
     dir = new T.Vector3(),
@@ -67,7 +69,8 @@ export function makePlayer(level, audio) {
     hits: 0,
     bob: 1,
     stamina: 1,
-    mag: [28, 14],
+    inspect: 0,
+    mag: catalog.map((t) => t.capacity),
     scores: [0, 0, 0, 0, 0],
   };
   let winded = false,
@@ -111,7 +114,7 @@ export function makePlayer(level, audio) {
     driftY += y * k;
   }
   function reload() {
-    if (s.reload >= 0 || swapTime >= 0 || s.mag[s.weapon] === tools[s.weapon].capacity || lunge) return;
+    if (s.reload >= 0 || swapTime >= 0 || s.mag[s.weapon] === catalog[s.weapon].capacity || lunge) return;
     s.reload = 0;
     s.empty = s.mag[s.weapon] === 0;
     audio.play('reload', { weapon: s.weapon, empty: s.empty });
@@ -124,7 +127,20 @@ export function makePlayer(level, audio) {
     if (key === 'reload') reload();
     if (key === 'one' || key === 'two') {
       const w = key === 'one' ? 0 : 1;
-      if (w === s.weapon || swapTime >= 0 || lunge) return;
+      equip(w);
+    }
+    if (key === 'inspect' && s.reload < 0) s.inspect = 1;
+  }
+  function equip(w, fast = false) {
+    if (!catalog[w]) return;
+    if (fast) {
+      s.reload = -1;
+      swapTime = -1;
+      s.swap = 0;
+      s.weapon = next = w;
+      s.ammo = s.mag[w];
+      s.maxAmmo = catalog[w].capacity;
+    } else if (w !== s.weapon && swapTime < 0 && !lunge) {
       s.reload = -1;
       swapTime = 0;
       next = w;
@@ -132,6 +148,10 @@ export function makePlayer(level, audio) {
     }
   }
   function locomotion(dt, key, opt) {
+    s.inspect = Math.max(
+      0,
+      s.inspect - dt * (key.aim || key.fire || s.reload >= 0 || swapTime >= 0 ? 7 : 0.52),
+    );
     const f = Number(!!key.forward) - Number(!!key.back),
       r = Number(!!key.right) - Number(!!key.left);
     const norm = Math.max(1, Math.hypot(f, r));
@@ -254,7 +274,7 @@ export function makePlayer(level, audio) {
         audio.play('ready', { weapon: s.weapon });
       }
     }
-    const tool = tools[s.weapon];
+    const tool = catalog[s.weapon];
     s.ammo = s.mag[s.weapon];
     s.maxAmmo = tool.capacity;
     if (s.reload >= 0) {
@@ -334,6 +354,7 @@ export function makePlayer(level, audio) {
   }
   return {
     s,
+    equip,
     moveTo,
     look,
     press,

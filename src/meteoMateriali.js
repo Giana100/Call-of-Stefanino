@@ -1,0 +1,203 @@
+// Stato condiviso fra le superfici originali e i settori caricati dopo l'avvio.
+// Non cambiamo i parametri PBR del GLB quando inizia una partita.
+const version = 'luco.temporale.4';
+const numbers = [
+  'tempoLuco',
+  'notteLuco',
+  'rovinaLuco',
+  'bagnatoLuco',
+  'energiaLuco',
+  'incuboLuco',
+  'ventoLuco',
+];
+const declarations = 'varying vec3 paeseP; uniform float ' + numbers.join(',') + ';\n';
+const noise = `
+// Proiezione sul piano dominante. La somma x+z annullerebbe la larghezza
+// delle facciate a 45 gradi, stirando le crepe fino ai bordi del fabbricato.
+vec2 profiloBorgo(vec3 p){
+ vec3 n=abs(cross(dFdx(p),dFdy(p)));
+ return vec2((n.x>n.z?p.z:p.x),p.y);
+}
+float granaBorgo(vec2 x){
+ vec3 v=fract(vec3(x.xyx)*vec3(.1031,.1030,.0973));
+ v+=dot(v,v.yzx+33.33);
+ return fract((v.x+v.y)*v.z);
+}
+float nubeBorgo(vec2 x){
+ vec2 k=floor(x),t=fract(x);
+ t=t*t*(3.-2.*t);
+ return mix(mix(granaBorgo(k),granaBorgo(k+vec2(1.,0.)),t.x),
+ mix(granaBorgo(k+vec2(0.,1.)),granaBorgo(k+1.),t.x),t.y);
+}
+`;
+const pavimento = `
+float piscina=0.;
+if(bagnatoLuco+rovinaLuco>.001){
+ vec2 p=paeseP.xz;
+ float r=nubeBorgo(p*vec2(.56,.84)+3.2);
+ float macchia=.58*r+.27*nubeBorgo(p*1.8)+.15*nubeBorgo(p*6.);
+ piscina=smoothstep(.45,.68,macchia+.116*bagnatoLuco)*bagnatoLuco;
+ roughnessFactor=mix(roughnessFactor,.12+.13*r,piscina);
+ diffuseColor.rgb*=1.-.44*bagnatoLuco-.19*piscina;
+ vec2 a=p*.74;
+ float crepa=abs(nubeBorgo(a+vec2(.25*nubeBorgo(5.*a),.3*macchia))-.5);
+ float paura=1.-smoothstep(.002,.012+.007*length(fwidth(a)),crepa);
+ diffuseColor.rgb*=1.-.78*paura*smoothstep(.48,.75,r)*smoothstep(.26,.7,rovinaLuco);
+}
+`;
+const riflesso = `
+if(piscina>.012){
+ vec3 r=normalize(inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix));
+ vec2 q=paeseP.xz*vec2(5.1,2.6);
+ float sottile=nubeBorgo(q+tempoLuco*.17);
+ float f=.057+.39*pow(max(.0,1.-abs(dot(normalize(vViewPosition),normal))),2.6);
+ float skyline=.21+.075*sin(r.x*7.+r.z*5.)+.063*sin(21.*r.z)+.12*(sottile-.5);
+ vec3 refl=mix(vec3(.022,.029,.041),lucoRiflesso,smoothstep(skyline-.16,skyline+.17,r.y));
+ float incidenza=pow(max(0.,dot(r,lucoRaggio)),64.);
+ refl+=vec3(.51,.56,.62)*incidenza;
+ outgoingLight=mix(outgoingLight,refl,clamp((f+.073*sottile)*piscina,0.,.58));
+}
+`;
+const facciate = `
+if(rovinaLuco>.01){
+ vec2 p=profiloBorgo(paeseP);
+ float fumo=nubeBorgo(p*vec2(.683,.35));
+ float g=nubeBorgo(p*1.45);
+ float n=nubeBorgo(p*6.7);
+ float pat=.54*fumo+.31*g+.15*n;
+ float danno=smoothstep(.89-.44*rovinaLuco,.984-.42*rovinaLuco,pat);
+ float fil=abs(nubeBorgo(vec2(p.x+g*.24+.075*n,p.y*.38+.085*n))-.52);
+ float taglio=(1.-smoothstep(.004,.014+.013*length(fwidth(p)),fil))*smoothstep(.29,.72,fumo);
+ diffuseColor.rgb*=1.-rovinaLuco*(.26*fumo+.56*danno);
+ diffuseColor.rgb*=1.-.86*taglio*smoothstep(.07,.48,rovinaLuco);
+ if(rovinaLuco>.37){
+   vec2 giunto=p*vec2(3.2,8.0);giunto.x+=floor(giunto.y)*.5;
+   vec2 piede=abs(fract(giunto)-.5);
+   float malta=smoothstep(.394,.49,max(piede.x,piede.y));
+   float blocco=.52+.36*granaBorgo(floor(giunto));
+   vec3 laterizio=mix(vec3(.239,.088,.043)*blocco,vec3(.18,.148,.11),malta);
+   float scaglia=smoothstep(.78,.854,pat+.18*rovinaLuco+.067*n);
+   diffuseColor.rgb=mix(diffuseColor.rgb,laterizio,.73*scaglia*smoothstep(.39,.83,rovinaLuco));
+ }
+}
+`;
+const vetri = `
+if(notteLuco>.001){
+ vec2 cell=profiloBorgo(paeseP);
+ float idLuce=granaBorgo(floor(cell/vec2(3.7,3.24)));
+ float t=.94+.06*sin(tempoLuco*9.+idLuce*28.);
+ #ifdef LUCO_AUTO
+ float lamp=0.;
+ #else
+ float lamp=smoothstep(.74,.80,idLuce)*energiaLuco;
+ #endif
+ float windowMask=smoothstep(.015,.066,diffuseColor.b)*(1.-smoothstep(.147,.32,diffuseColor.r));
+ outgoingLight+=windowMask*lamp*t*vec3(.79,.34,.092);
+ if(rovinaLuco>.04){
+   vec2 pane=cell*vec2(1.19,.92);
+   float chance=granaBorgo(floor(pane));
+   vec2 st=fract(pane)-vec2(.34+.24*chance,.39);
+   float rd=length(st);
+   float zz=atan(st.y,st.x+.0001);
+   float raggio=fract(zz*1.91+chance+.25*nubeBorgo(st*9.));
+   float bord=1.-smoothstep(.006,.024,abs(rd-.22-.11*granaBorgo(floor(vec2(zz*1.91)))));
+   float rete=max(bord,1.-smoothstep(.008,.034,min(raggio,1.-raggio)));
+   float rotto=smoothstep(1.-.66*rovinaLuco,1.04-.64*rovinaLuco,chance)*(1.-smoothstep(.25,.49,rd));
+   outgoingLight=mix(outgoingLight,vec3(.009,.011,.016),rotto*(1.-smoothstep(.11,.13,rd+.075*cos(zz*7.))));
+   outgoingLight+=vec3(.173,.201,.234)*rotto*rete;
+   outgoingLight*=1.-.43*rovinaLuco;
+ }
+}
+`;
+const auto = `
+if(rovinaLuco>.04){
+ vec2 st=vec2(paeseP.x+paeseP.y,paeseP.z-paeseP.y);
+ float macchia=nubeBorgo(st*3.)+.33*nubeBorgo(st*31.);
+ float rust=smoothstep(.96-.41*rovinaLuco,1.09-.36*rovinaLuco,macchia);
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.162,.052,.025),rust*.91);
+ roughnessFactor=mix(roughnessFactor,.94,rust);
+}
+`;
+const vegetazione = `
+if(incuboLuco>.001){
+ float fluorescenza=.5+.5*sin(paeseP.y*3.7+paeseP.x+2.6*tempoLuco+paeseP.z*.36);
+ outgoingLight*=vec3(1.,1.-.27*incuboLuco,1.);
+ outgoingLight+=vec3(.094,.004,.023)*pow(fluorescenza,7.)*(.22+.78*nubeBorgo(paeseP.xz*3.))*incuboLuco;
+}
+`;
+const oscillazione = `
+vec3 pLuco = transformed;
+#ifdef USE_INSTANCING
+ vec3 baseLuco=instanceMatrix[3].xyz;
+ float forzaLuco=smoothstep(.043,.86,transformed.y);
+ float vsLuco=sin(tempoLuco*2.5+baseLuco.z*.41+baseLuco.x*.36);
+ transformed.x+=forzaLuco*(.0083+.034*ventoLuco)*vsLuco;
+ transformed.z+=forzaLuco*(.0034+.014*ventoLuco)*cos(tempoLuco*1.37+baseLuco.z*.41);
+ pLuco=(instanceMatrix*vec4(transformed,1.)).xyz;
+#endif
+paeseP=(modelMatrix*vec4(pLuco,1.)).xyz;
+`;
+export function aggiornaMateriali(engine) {
+  const u = Object.fromEntries(numbers.map((key) => [key, { value: 0 }]));
+  u.lucoRiflesso = engine.skyMat.uniforms.horizon;
+  u.lucoRaggio = engine.skyMat.uniforms.lightdir;
+  const seen = new Set();
+  engine.model.traverse((o) => {
+    const m = o.material;
+    if (!o.isMesh || !m?.isMeshStandardMaterial || seen.has(m)) return;
+    seen.add(m);
+    const strada = ['Strade', 'Marciapiedi', 'Sentieri', 'Parcheggi', 'Piazze'].includes(m.name);
+    const muro = [
+      'Intonaco',
+      'Calce',
+      'Sasso',
+      'Pietre',
+      'Pietra a vista',
+      'Laterizio',
+      'Muratura',
+      'Annessi',
+    ].includes(m.name);
+    const vetro = ['Serramenti', 'Vetro botteghe', 'Cristalli auto'].includes(m.name);
+    const vernice = m.name === 'Vernice auto';
+    const albero = ['Alberi', 'Erbe', 'Siepe'].includes(m.name);
+    if (!strada && !muro && !vetro && !vernice && !albero) return;
+    const precedente = m.onBeforeCompile,
+      key = m.customProgramCacheKey();
+    m.onBeforeCompile = function (shader, renderer) {
+      precedente.call(this, shader, renderer);
+      Object.assign(shader.uniforms, u);
+      shader.vertexShader =
+        declarations +
+        shader.vertexShader.replace(
+          '#include <project_vertex>',
+          (albero ? oscillazione : 'paeseP=(modelMatrix*vec4(transformed,1.)).xyz;\n') +
+            '#include <project_vertex>',
+        );
+      shader.fragmentShader =
+        declarations +
+        noise +
+        '\nuniform vec3 lucoRiflesso,lucoRaggio;\n' +
+        shader.fragmentShader
+          .replace(
+            '#include <metalnessmap_fragment>',
+            (strada ? pavimento : muro ? facciate : vernice ? auto : '') +
+              '\n#include <metalnessmap_fragment>',
+          )
+          .replace(
+            '#include <opaque_fragment>',
+            (strada
+              ? riflesso
+              : vetro
+                ? m.name === 'Cristalli auto'
+                  ? '\n#define LUCO_AUTO\n' + vetri
+                  : vetri
+                : albero
+                  ? vegetazione
+                  : '') + '\n#include <opaque_fragment>',
+          );
+    };
+    m.customProgramCacheKey = () => key + '.' + version + '.' + m.name;
+    m.needsUpdate = true;
+  });
+  return u;
+}

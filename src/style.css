@@ -758,45 +758,6 @@ kbd {
   }
 }
 @media (max-width: 715px) {
-  body[data-mode='menu'] {
-    overflow-y: auto;
-  }
-  #menu {
-    position: absolute;
-    min-height: 980px;
-  }
-  header {
-    inset: 16px 5vw auto;
-  }
-  .identity span {
-    font-size: 9px;
-  }
-  .settings {
-    font-size: 0;
-    gap: 0 !important;
-  }
-  .box .settings {
-    font-size: 18px;
-  }
-  #avatar {
-    left: 0;
-    width: 100%;
-    height: 45%;
-    top: 3%;
-  }
-  main {
-    inset: 420px auto auto 50%;
-    transform: translateX(-50%);
-    width: 90%;
-    min-width: 0;
-    --r: 39px;
-    background: #101a1bef;
-    padding: 16px 20px;
-  }
-  h1 {
-    font-size: 63px;
-    margin-bottom: 22px;
-  }
   .spin {
     display: none;
   }

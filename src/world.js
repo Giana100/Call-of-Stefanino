@@ -140,11 +140,13 @@ function alt(x, z, mat = false) {
   }
   return 0;
 }
+import { correggiVicolo } from './vicolo.js';
+let vicoloBlocked = (x, z, b) => b;
 let extraBlocked = () => false;
 function blocked(x, z) {
   if (x < -996 || x > 996 || z < -846 || z > 946) return true;
   const k = Math.floor((z + 850) * 2) * 4000 + Math.floor((x + 1000) * 2);
-  return extraBlocked(x, z) || !!(nav[k >> 3] & (1 << (k % 8)));
+  return vicoloBlocked(x, z, extraBlocked(x, z) || !!(nav[k >> 3] & (1 << (k % 8))));
 }
 function build() {
   renderer = new T.WebGLRenderer({
@@ -515,6 +517,7 @@ export async function createWorld(canvas, progress) {
   const extra = aggiungiEdifici(T, scene, alt, model, detailCells);
   extra.push(...aggiungiMuri(T, model, alt));
   botteghe(T, model, alt, extra);
+  vicoloBlocked = correggiVicolo(T, model, alt, ripetuti);
   valeri(T, model, alt);
   patina(T, model, alt);
   extraBlocked = collisions(extra);
@@ -565,7 +568,7 @@ export async function createWorld(canvas, progress) {
     luci6(cam.position, evening);
     renderer.info.reset();
     renderer.autoClear = true;
-    if (occlusion && sulPosto)
+    if ((occlusion || (quality > 0 && scene.userData.atmosfera?.cinema)) && sulPosto)
       sulPosto(
         scene,
         cam,
@@ -573,6 +576,7 @@ export async function createWorld(canvas, progress) {
         blur ? s.lookX : 0,
         blur ? s.lookY : 0,
         quality === 2 && !s.indoor ? skyMat.uniforms.lightdir.value : null,
+        occlusion,
       );
     else renderer.render(scene, cam);
     if (vm) {
@@ -621,6 +625,11 @@ export async function createWorld(canvas, progress) {
     return bins.hit(ray, reach);
   }
   return {
+    sun,
+    fill,
+    skyMat,
+    segni6,
+    wind,
     geoView,
     prime: sectors.prime,
     setRange(scale) {

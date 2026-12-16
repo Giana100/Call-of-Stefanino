@@ -1,0 +1,109 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { createHash } from 'node:crypto';
+import * as T from 'three';
+import { luci, ProgressionManager } from '../src/catalogo.js';
+import { LootManager } from '../src/arsenale.js';
+import { makePlayer } from '../src/player.js';
+import { createViewmodel } from '../src/viewmodel.js';
+import { createEffects } from '../src/effetti.js';
+
+test('Profilo · acquisizione unica, equipaggiamento, persistenza e recupero con dati corrotti', () => {
+  let value = '{"found":[-2,0,0,99],"current":74,"record":500}';
+  const disk = {
+    getItem() {
+      return value;
+    },
+    setItem(_, s) {
+      value = s;
+    },
+  };
+  const p = new ProgressionManager(disk);
+  assert.deepEqual(p.data.found, [0, 1]);
+  assert.equal(p.equip(14), false);
+  assert.ok(p.discover(14));
+  assert.equal(p.discover(14), false);
+  assert.ok(p.equip(14));
+  assert.equal(p.record(250), 500);
+  assert.equal(new ProgressionManager(disk).data.current, 14);
+  assert.equal(p.record(1023), 1023);
+  assert.equal(new ProgressionManager(disk).data.record, 1023);
+  value = '{';
+  assert.deepEqual(new ProgressionManager(disk).data.found, [0, 1]);
+});
+
+test('Depositi · occlusione, interni e rimozione dopo la scoperta', () => {
+  const p = new ProgressionManager(),
+    engine = { scene: new T.Scene() };
+  const barrier = (x, z) => Math.abs(x - 67) < 0.13 && z < 0;
+  const loot = new LootManager(engine, { alt: () => 0, blocked: barrier }, p);
+  assert.equal(loot.items.length, luci.length - 2);
+  const item = loot.items[0];
+  loot.update(0.016, { x: 68, z: item.z });
+  assert.equal(loot.near, null);
+  loot.update(0.016, { x: item.x, z: item.z, indoor: 1 });
+  assert.equal(loot.near, null);
+  for (const e of loot.items) {
+    loot.update(0.016, e);
+    assert.equal(loot.near.id, e.spec.id);
+    p.discover(e.spec.id);
+    loot.update(0.016, e);
+    assert.equal(loot.near, null);
+  }
+  assert.equal(loot.draws[0].mesh.count, 0);
+});
+
+test('15 modelli con geometria distinta, ispezione animata, carica e ripristino', () => {
+  const vm = createViewmodel(),
+    seen = new Set();
+  const level = { cam: new T.PerspectiveCamera(), alt: () => 0, blocked: () => false, hit: () => null };
+  const audio = { play() {} };
+  const player = makePlayer(level, audio, luci);
+  const opt = { fov: 69, shake: 0.75, bob: 0.7 };
+  for (const l of luci) {
+    player.equip(l.id, true);
+    const s = player.s;
+    assert.equal(s.maxAmmo, l.capacity);
+    assert.equal(s.ammo, l.capacity);
+    player.press('inspect');
+    for (let i = 0; i < 28; i++) {
+      player.update(1 / 30, {}, opt);
+      vm.update(1 / 30, s);
+    }
+    assert.ok(s.inspect > 0 && s.inspect < 1);
+    const root = vm.scene.getObjectByName(l.name);
+    assert.ok(root.visible);
+    const digest = createHash('sha256');
+    root.traverse((o) => {
+      if (!o.geometry) return;
+      const p = o.geometry.attributes.position.array;
+      assert.ok(p.every(Number.isFinite));
+      digest.update(p);
+    });
+    seen.add(digest.digest('hex'));
+    const ray = player.update(0.04, { fire: true }, opt);
+    assert.ok(ray);
+    assert.equal(s.ammo, l.capacity - 1);
+    vm.update(0.04, s);
+    assert.ok(vm.muzzle.toArray().every(Number.isFinite));
+    player.press('reload');
+    for (let j = 0; j < 95; j++) player.update(1 / 30, {}, opt);
+    assert.equal(s.ammo, l.capacity);
+  }
+  assert.equal(seen.size, 15);
+});
+
+test('Nessun segno sospeso su infetti e nessun effetto residuo alla nuova partita', () => {
+  const fx = createEffects(new T.Scene(), () => 0, { play() {} });
+  const cam = new T.PerspectiveCamera();
+  fx.shoot(cam, 8);
+  fx.hit(new T.Vector3(0, 0, -10), new T.Vector3(0, 0, 1), 'Infetto');
+  for (let i = 0; i < 60; i++) fx.update(0.09, {}, cam);
+  assert.ok(fx.root.children.every((e) => !e.visible));
+  fx.shoot(cam);
+  fx.update(0.016, {}, cam);
+  assert.ok(fx.root.children.some((e) => e.visible));
+  fx.reset();
+  assert.ok(fx.root.children.every((e) => !e.visible));
+  fx.dispose();
+});

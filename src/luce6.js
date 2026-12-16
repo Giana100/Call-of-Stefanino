@@ -130,7 +130,11 @@ export function luciSerali(T, scene, lamps = [], shops = []) {
   let last = 0;
   const here = new T.Vector3(1e5, 1e5, 1e5);
   return function aggiorna(camera, evening) {
-    if (!evening) {
+    const meteo = scene.userData.atmosfera;
+    const intensita = meteo?.power ?? (evening ? 1 : 0);
+    // Conserviamo la configurazione di luci durante le intermittenze. Il cambio
+    // del numero di sorgenti farebbe ricompilare tutti gli shader dei materiali.
+    if (!meteo?.cinema && intensita <= 0) {
       if (layer.visible) {
         layer.visible = false;
         for (const slot of slots) {
@@ -147,7 +151,7 @@ export function luciSerali(T, scene, lamps = [], shops = []) {
     const dt = fresh ? 1 / 60 : Math.min(0.067, Math.max(0.002, (now - last) * 0.001));
     last = now;
     layer.visible = true;
-    fade.value = Math.min(1, fade.value + dt * 3.8);
+    fade.value = meteo ? intensita : Math.min(1, fade.value + dt * 3.8);
     if (fresh || here.distanceToSquared(camera) > 0.01) {
       select(camera);
       here.copy(camera);
@@ -160,7 +164,10 @@ export function luciSerali(T, scene, lamps = [], shops = []) {
       slot.f += T.MathUtils.clamp(target - slot.f, -step, step);
       if (Math.abs(slot.f - target) < 1e-5) slot.f = target;
       if (src) {
-        light.intensity = src.power * slot.f;
+        const tremolio = meteo
+          ? 1 - meteo.flick * 0.57 * Math.pow(0.5 + 0.5 * Math.sin(meteo.time * 14.68 + src.p.x * 1.6), 3)
+          : 1;
+        light.intensity = src.power * slot.f * intensita * tremolio;
         if (slot.f !== target) active = true;
         if (slot.f === 0) {
           src.held = false;

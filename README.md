@@ -6,7 +6,7 @@ FPS originale per browser desktop ambientato a Luco di Mugello. Si parte davanti
 
 ## Prima partita
 
-Personalizza l’operatore, trascina il personaggio per ruotarlo e usa la rotella per avvicinare il volto. Premi **Entra a Luco**. Avvicinati alla porta centrale del bar e premi **F** per entrare. La mappa **M** collega Valeri, Bar Jimmy e bersagli. Il menu **Esc** permette di modificare il profilo senza perdere la sessione.
+Da **Personaggio** personalizza l’operatore, trascina il personaggio per ruotarlo e usa la rotella per avvicinare il volto. Premi **Entra a Luco**. Avvicinati alla porta centrale del bar e premi **F** per entrare. La mappa **M** collega Valeri, Bar Jimmy e bersagli. Il menu **Esc** permette di modificare il profilo senza perdere la sessione.
 
 | Comandi iniziali | Funzione |
 |---|---|
@@ -16,13 +16,29 @@ Personalizza l’operatore, trascina il personaggio per ruotarlo e usa la rotell
 | C, Ctrl sinistro | Accovacciato, prono |
 | Mouse sinistro, destro | Tiro, mira |
 | R, 1, 2 | Ricarica, Lume 07, Vela 02 |
-| F, M, Esc | Interazione, mappa, pausa |
+| F, M, Esc | Interazione o raccolta, mappa, pausa |
+| Q, I | Scorri gli oggetti acquisiti, ispeziona il modello |
+| F8, F9 | Rilievo geografico, sessione di prova della sopravvivenza |
 
 Quando il blocco del puntatore non è disponibile, le frecce consentono una rotazione continua. In Impostazioni si possono rimappare tasti e pulsanti, attivare la mira a interruttore, regolare visuale, suoni, oscillazione e qualità video. Le preferenze e l’operatore si salvano in locale per origine. L’HTML offline non richiede un server. Il browser deve supportare WebGL 2 e DecompressionStream.
 
 Sul server di gioco il modello di Luco pesa 26,9 MB. Il primo accesso mostra la percentuale ricevuta. Il browser scarica i 26 blocchi in gruppi di massimo quattro, riutilizza i blocchi già in cache e ritenta i singoli trasferimenti interrotti. È possibile personalizzare il personaggio durante il caricamento. L’HTML offline contiene già tutta la scena.
 
-## Versione 0.1
+## Versione 0.2 · Dopo il tramonto
+
+Il menu inquadra il Valeri in tempo reale. Passa su **Dopo il tramonto** per vedere il paese cambiare, anche usando il tasto Tab. Il pulsante in alto a destra abilita la musica del menu. Il browser richiede un primo gesto per l’audio. Nel guardaroba trovi nove divise con colori, accessori e corpetti configurabili. Ogni divisa ricorda le sue ultime scelte.
+
+**Entra a Luco** conserva l'esplorazione diurna, l'interno ricostruito del bar, i bersagli e la mappa con gli spostamenti rapidi. L'arsenale raccoglie quindici dispositivi di fantasia. Due sono già disponibili e tredici si trovano nei depositi luminosi. Nella scheda di ciascun oggetto c'è un indizio. Scoperte e record si salvano nel browser su questa origine, separatamente dall'operatore. Il file offline e il sito hanno archivi diversi.
+
+**Dopo il tramonto** apre con una sequenza nel paese, saltabile con Invio, Spazio o Esc. Si parte nello stesso punto al Valeri e si prosegue a piedi all'aperto. Ogni ondata include un boss. Le cinque varianti ruotano in ordine casuale prima di poter ricomparire. Il Doppio riprende il profilo del giocatore. Gli altri quattro boss, le battute e i temi musicali sono originali. In assenza di sintesi vocale italiana locale restano i sottotitoli e le vocalizzazioni generate in Web Audio.
+
+Tra le ondate ci sono 24 secondi di tregua e il recupero della salute. La difficoltà è configurabile in `WAVE_CONFIG` in `src/incubo.js`. Con il crescere della popolazione, il motore mantiene fino a 38 infetti ordinari attivi più un boss e riusa gli stessi modelli. I cedimenti modificano tetti e cornicioni selezionati sulla stessa mappa. Riflessi e luce volumetrica sono simulati a basso costo. I rottami piccoli sono decorativi. Nelle strettoie gli NPC possono fare coda.
+
+**F9** apre i controlli di verifica temporanei dal menu o durante il gioco. Imposta l’ondata e, se occorre, seleziona un boss per anticiparne l'ingresso. Orario, meteo e stadio ambientale possono essere indipendenti dal numero di ondata. La sessione di prova riparte dal Valeri e non registra record. Il contatore misura intervalli fra i fotogrammi, risorse WebGL e, sui browser che lo espongono, heap JavaScript.
+
+In via Raffaello Farnocchia la strettoia segue due tratti cartografici e la segnalazione sul posto. Rimossi scala, pianerottolo e giardino visibile. Il confine e le collisioni seguono la sezione di circa 2,8 m. Altezza e finiture della delimitazione sono stimate.
+
+## Funzioni della versione 0.1
 
 - Due dispositivi sportivi di fantasia, mani scheletriche animate, celle espulse, particelle e impatti per materiale.
 - Collisioni su griglia da 50 cm integrate da ostacoli locali e verifiche sul percorso di scavalcamento. Intersezioni dei colpi sulle superfici principali del modello. Foglie e decorazioni minute sono semplificate.
@@ -60,12 +76,14 @@ Aprire http://127.0.0.1:8798. Il comando `npm run build` genera la pagina web `i
 | geodebug, territorio | Viste di verifica, filtri, misure, caricamento dei settori e visibilità |
 | edifici, muri, patina, botteghe, valeri | Correzioni ambientali in scala metrica |
 | level, effetti, audio | Oggetti interattivi, ambiente, bersagli, effetti e audio |
+| modalita, incubo, infettiNav, infettiRig | Regia, modalità, ondate, boss, percorso e animazioni |
+| catalogo, arsenale | Inventario, salvataggio, depositi e anteprima 3D |
+| atmosfera, meteoCielo, meteoMateriali, meteoRovine, suono | Ciclo di luce, danni, meteo e audio dinamico |
+| vicolo | Correzione locale del passaggio di via Farnocchia |
 
 ## Verifiche
 
-59 test Node coprono il controller a 30, 60 e 120 Hz, il modello glTF, gli asset, gli ostacoli, gli accessi al Valeri, Banco e Poste, lo streaming, i settori e la visibilità in ortografica.
-
-Con la revisione geografica in prova nel browser integrato di macOS, profilo Alta, finestra 1280 × 720 e buffer finale 1792 × 1007, il contatore ha registrato 119,3 FPS medi su 4.654 intervalli, P95 finale 9,6 ms. La misura riguarda una sessione locale dopo il riscaldamento, con pause escluse. Per ripeterla selezionare **Impostazioni → Video → Mostra prestazioni**. Nel browser integrato sono stati usati i comandi da tastiera poiché il blocco del puntatore non era disponibile. I risultati dipendono dalla macchina e dall’area del paese.
+La suite Node verifica il controller a 30, 60 e 120 Hz, il modello glTF, la carta e le collisioni, la gestione dei download, la persistenza, le geometrie dei quindici oggetti, le nove divise, i timbri sintetici, il meteo e la rotazione dei boss. Un test in arena simulata esaurisce le ondate 1, 5, 10, 15, 20 e 30 fino alla tregua e al passaggio successivo. La simulazione sulla griglia del borgo controlla gli ingorghi e il numero di NPC ad alto dettaglio. Le prestazioni effettive dipendono dalla macchina e dalla zona del paese.
 
 ## Crediti
 

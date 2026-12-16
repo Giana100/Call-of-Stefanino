@@ -1,3 +1,4 @@
+import { avatarDefaults } from './avatar.js';
 import { defaults } from './player.js';
 const $ = (s) => document.getElementById(s),
   key = 'stefanino.1';
@@ -6,19 +7,7 @@ try {
   saved = JSON.parse(localStorage.getItem(key)) || {};
 } catch {}
 export const profile = {
-  name: 'Stefanino',
-  skin: '#c68a63',
-  hairColor: '#362a25',
-  cloth: '#48554a',
-  vest: '#293533',
-  gloves: '#23292a',
-  accent: '#eab259',
-  face: 0,
-  hair: 0,
-  beard: 0,
-  outfit: 0,
-  accessory: 0,
-  gear: 0,
+  ...avatarDefaults,
   ...saved.profile,
 };
 export const opt = {
@@ -39,6 +28,37 @@ export const opt = {
   ...saved.opt,
 };
 export const binds = { ...defaults, ...saved.binds };
+// I comandi personalizzati dei profili precedenti hanno la precedenza.
+for (const name of ['cycle', 'inspect']) {
+  if (!saved.binds?.[name] && Object.entries(binds).some(([k, v]) => k !== name && v === binds[name]))
+    binds[name] = Array.from('VBNJKLHGUYPOZXTEASDFRWCMQI', (c) => 'Key' + c).find(
+      (v) => !Object.values(binds).includes(v),
+    );
+}
+const gearFields = ['cloth', 'vest', 'gloves', 'accent', 'gear'];
+const divise = Array.from({ length: 9 }, (_, i) => saved.divise?.[i] ?? null);
+const colori = [
+  [0, 0, 0, 0, 0],
+  [3, 2, 2, 1, 1],
+  [0, 4, 1, 3, 2],
+  [2, 1, 0, 2, 1],
+  [4, 3, 4, 4, 2],
+  [0, 2, 1, 3, 2],
+  [1, 1, 3, 0, 1],
+  [4, 0, 0, 1, 0],
+  [3, 0, 0, 1, 2],
+];
+function conservaDivisa() {
+  divise[profile.outfit] = gearFields.map((k) => profile[k]);
+}
+function divisa(i) {
+  conservaDivisa();
+  profile.outfit = i;
+  gearFields.forEach((field, j) => {
+    const initial = j === 4 ? colori[i][j] : data[1][j + 1][2][colori[i][j]];
+    profile[field] = divise[i]?.[j] ?? initial;
+  });
+}
 export const pretty = (k) =>
   ({
     ShiftLeft: 'Maiusc',
@@ -58,6 +78,8 @@ const labels = {
   crouch: 'Accovacciati',
   prone: 'Posizione prona',
   reload: 'Ricarica',
+  cycle: 'Prossimo dispositivo',
+  inspect: 'Ispeziona',
   one: 'Lume 07',
   two: 'Vela 02',
   fire: 'Spara',
@@ -74,7 +96,21 @@ const data = [
     ['hairColor', 'Colore capelli', ['#1d1c1a', '#362a25', '#77472d', '#b88d5a', '#a9a69a']],
   ],
   [
-    ['outfit', 'Divisa', ['Tecnica', 'Maniche corte', 'Mimetica']],
+    [
+      'outfit',
+      'Divisa',
+      [
+        'Tecnica',
+        'Maniche corte',
+        'Mimetica',
+        'Notturna',
+        'Alta quota',
+        'Bosco',
+        'Contrada',
+        'Crinale',
+        'Soccorso',
+      ],
+    ],
     ['cloth', 'Tessuto', ['#48554a', '#324a5e', '#252829', '#886950', '#a09375']],
     ['vest', 'Corpetto', ['#293533', '#242b36', '#2e2a27', '#6a5942', '#858367']],
     ['gloves', 'Guanti', ['#23292a', '#464f41', '#815837', '#4a5562', '#b79f73']],
@@ -112,7 +148,7 @@ const settings = [
 ];
 function save() {
   try {
-    localStorage.setItem(key, JSON.stringify({ profile, opt, binds }));
+    localStorage.setItem(key, JSON.stringify({ profile, opt, binds, divise }));
   } catch {
     $('saved').textContent = 'SESSIONE';
   }
@@ -127,6 +163,7 @@ export function menu(avatar, onchange) {
     return b;
   };
   function apply() {
+    conservaDivisa();
     save();
     avatar.customize(profile);
   }
@@ -144,7 +181,8 @@ export function menu(avatar, onchange) {
     for (const [k, title, values] of data[i]) {
       const row = document.createElement('div');
       row.className = 'choice';
-      row.textContent = title;
+      row.textContent =
+        k === 'outfit' ? title + '  ' + (profile.outfit + 1) + ' / ' + values.length : title;
       const choices = document.createElement('div');
       row.appendChild(choices);
       if (values[0].startsWith('#')) {
@@ -163,7 +201,9 @@ export function menu(avatar, onchange) {
         }
       } else {
         const change = (d) => {
-          profile[k] = (profile[k] + d + values.length) % values.length;
+          const next = (profile[k] + d + values.length) % values.length;
+          if (k === 'outfit') divisa(next);
+          else profile[k] = next;
           apply();
           panel(i);
         };
@@ -171,7 +211,10 @@ export function menu(avatar, onchange) {
           b = button('›', () => change(1)),
           out = document.createElement('output');
         a.setAttribute('aria-label', title + ' precedente');
-        b.setAttribute('aria-label', title + ' successivo');
+        b.setAttribute(
+          'aria-label',
+          title + (k === 'outfit' || k === 'beard' ? ' successiva' : ' successivo'),
+        );
         out.textContent = values[profile[k]];
         choices.append(a, out, b);
       }
@@ -243,12 +286,12 @@ export function menu(avatar, onchange) {
       );
     } else {
       body.innerHTML =
-        '<p>CALL OF STEFANINO · 0.1<br>Gioco originale, esplorazione e tiro su bersagli. Il bar è una ricostruzione interpretativa. Il suo interno e gli elementi ludici sono di fantasia.</p><p>Territorio modellato da dati di <a href="https://www.regione.toscana.it/-/geoscopio-wms" target="_blank">Regione Toscana</a>, DTM Firenze CC BY 3.0 IT, DSM 2021, uso del suolo 2019 e banca dati edifici. Particelle rielaborate da Agenzia delle Entrate, CC BY 4.0. Meta e WRI, CHMv2 2026, immagini © 2016 Vantor, CC BY 4.0. Contiene dati Copernicus Sentinel-2 modificati (2025). Cartografia © <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap contributors</a> ODbL 1.0. Ortofoto 2022 copyright AGEA in consultazione.</p><p>Three.js · MIT. Barlow e IBM Plex Mono · OFL. Licenze incluse.</p>';
+        '<p>CALL OF STEFANINO<br>Esplorazione di Luco e sopravvivenza a ondate. Personaggi e creature di fantasia. Il bar è una ricostruzione interpretativa. Il suo interno e gli elementi ludici sono di fantasia.</p><p>Territorio modellato da dati di <a href="https://www.regione.toscana.it/-/geoscopio-wms" target="_blank">Regione Toscana</a>, DTM Firenze CC BY 3.0 IT, DSM 2021, uso del suolo 2019 e banca dati edifici. Particelle rielaborate da Agenzia delle Entrate, CC BY 4.0. Meta e WRI, CHMv2 2026, immagini © 2016 Vantor, CC BY 4.0. Contiene dati Copernicus Sentinel-2 modificati (2025). Cartografia © <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap contributors</a> ODbL 1.0. Ortofoto 2022 copyright AGEA in consultazione.</p><p>Three.js · MIT. Barlow e IBM Plex Mono · OFL. Licenze incluse.</p>';
     }
   }
   function captureKey(code) {
     if (!capture) return false;
-    if (code !== 'Escape') {
+    if (!['Escape', 'F8', 'F9'].includes(code)) {
       const collision = Object.keys(binds).find((k) => binds[k] === code);
       if (collision) binds[collision] = binds[capture];
       binds[capture] = code;

@@ -6,9 +6,11 @@ const V = () => new T.Vector3(),
   TAU = Math.PI * 2,
   R = Math.random;
 const rnd = (a, b) => a + R() * (b - a);
-const tint = [0xffad35, 0x43e3dd];
+import { luci } from './catalogo.js';
+const tint = luci.map((x) => x.color);
 const profile = {
   // colore dei frammenti, fumo, scintille, schegge, dimensione del segno
+  energia: [0x77d8b7, 0x77d8b7, 9, 0, 0],
   metal: [0x989b98, 0x8b8581, 17, 6, 0.064],
   glass: [0xbbdddc, 0xadc8ce, 5, 14, 0.144],
   grass: [0x5f733e, 0xb1ad7e, 0, 14, 0],
@@ -280,7 +282,7 @@ export function createEffects(scene, ground, audio) {
   }
   function shoot(cam, weapon = 0, muzzle) {
     axes(cam);
-    gun = weapon ? 1 : 0;
+    gun = weapon;
     const span = Math.tan(((cam.fov || 62) * Math.PI) / 360) / Math.tan((54 * Math.PI) / 360);
     const e = traces.acquire(0.052);
     const offset = muzzle?.isVector3 && muzzle.z < -0.12;
@@ -323,7 +325,7 @@ export function createEffects(scene, ground, audio) {
       pending.v.copy(point);
       pending = null;
     }
-    const type = isTarget ? 'metal' : surface(material);
+    const type = isTarget ? 'metal' : material === 'Infetto' ? 'energia' : surface(material);
     const [dust, smokeColor, sparks, bits, scar] = profile[type];
     n.copy(normal || forward);
     if (n.lengthSq() < 0.001) n.copy(forward).negate();
@@ -331,7 +333,7 @@ export function createEffects(scene, ground, audio) {
     if (n.dot(scratch.subVectors(point, eye)) > 0) n.negate();
     const d = eye.distanceTo(point),
       mult = 1 + Math.min(2.75, d * 0.028);
-    if (scar && !isTarget && d < 104) {
+    if (scar && !isTarget && material !== 'Infetto' && d < 104) {
       const mark = marks.acquire(rnd(24, 32));
       mark.p.copy(point).addScaledVector(n, 0.004);
       mark.c.set(
@@ -530,5 +532,12 @@ export function createEffects(scene, ground, audio) {
       if (o.isInstancedMesh) o.dispose();
     }
   }
-  return { update, shoot, hit, dispose };
+  function reset() {
+    for (const pool of [cells, traces, particles, smoke, marks, flashes])
+      for (const e of pool.items) e.alive = false;
+    for (const o of root.children) o.visible = false;
+    pending = null;
+    ads = 0;
+  }
+  return { root, update, shoot, hit, dispose, reset };
 }

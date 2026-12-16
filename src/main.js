@@ -2,7 +2,10 @@ import { createGeo } from './geodebug.js';
 import { createWorld } from './world.js';
 import { createAvatar } from './avatar.js';
 import { createLevel } from './level.js';
-import { makePlayer, tools } from './player.js';
+import { GameModeManager, durata } from './modalita.js';
+import { vetrina } from './arsenale.js';
+import { luci, ProgressionManager } from './catalogo.js';
+import { makePlayer } from './player.js';
 import { createViewmodel } from './viewmodel.js';
 import { createAudio } from './audio.js';
 import { createEffects } from './effetti.js';
@@ -24,6 +27,13 @@ addEventListener('unhandledrejection', (e) => report(e.reason));
 const avatar = createAvatar($('avatar')),
   audio = createAudio(),
   editor = menu(avatar, configure);
+const progress = new ProgressionManager();
+let manager,
+  showroom,
+  hover = false,
+  editing = false,
+  monitor = false,
+  music = false;
 let geo,
   engine,
   level,
@@ -56,7 +66,7 @@ const toMs = () => performance.now();
 function configure(k) {
   audio.volume(opt.master, opt.ambience, opt.fx);
   if (!k || ['quality', 'ao', 'evening', 'blur', 'dynamic'].includes(k)) engine?.tune(opt);
-  $('perf').hidden = !opt.stats;
+  $('perf').hidden = !(opt.stats || monitor);
 }
 function resize() {
   avatar.resize();
@@ -77,14 +87,23 @@ function locationLabel(text) {
 function controls(on) {
   $('menu').hidden = on;
   $('hud').hidden = !on;
-  game.hidden = !on;
+  game.hidden = false;
   document.body.dataset.mode = on ? 'play' : 'menu';
 }
 function panel(name = '') {
   view = name;
   $('overlay').hidden = !name;
-  for (const k of ['pause', 'settings', 'mapBox']) $(k).hidden = name !== k;
+  for (const k of ['pause', 'settings', 'mapBox', 'over', 'dev', 'arsenal']) $(k).hidden = name !== k;
   if (name === 'settings') editor.section(0);
+  if (name === 'arsenal') {
+    showroom ??= vetrina(progress, (id) => {
+      if (progress.equip(id)) {
+        player?.equip(id, true);
+        countOwned();
+      }
+    });
+    showroom.open();
+  }
 }
 function resetInput() {
   keys = {};
@@ -96,8 +115,9 @@ function lock() {
   if (document.pointerLockElement === game || lockTried) return;
   lockTried = true;
   const fallback = () => {
+    lockTried = false;
     if (mode === 'play' && !warned) {
-      display('Mouse libero   /   Frecce per ruotare senza limiti', 3);
+      display('Clic per catturare il mouse   /   Frecce per ruotare', 3);
       warned = true;
     }
   };
@@ -123,7 +143,17 @@ function play() {
   if (fresh) {
     started = true;
     locationLabel('Valeri');
-    display('M   Mappa e bersagli     /     Esc   Pausa', 3.5);
+    display(
+      manager.night
+        ? 'Resisti fino alla tregua'
+        : pretty(binds.map) +
+            '   Mappa    /    Esc   Pausa    /    ' +
+            pretty(binds.cycle) +
+            '   Dotazione    /    ' +
+            pretty(binds.inspect) +
+            '   Ispeziona',
+      3.5,
+    );
   }
   if (profile.name !== $('username').textContent) $('username').textContent = profile.name;
   vm.customize(profile);
@@ -141,34 +171,155 @@ function pause(page = 'pause') {
   audio.suspend(true);
   if (document.pointerLockElement) document.exitPointerLock();
   const s = player.s;
-  $('recap').textContent =
-    s.shots +
-    ' colpi   ·   ' +
-    s.hits +
-    ' centri   ·   ' +
-    Math.floor(s.time / 60) +
-    ' min ' +
-    Math.floor(s.time % 60) +
-    ' s' +
-    (opt.stats ? '\n' + statText : '');
+  $('recap').textContent = manager.night
+    ? 'Ondata ' +
+      manager.game.state.wave +
+      '    /    ' +
+      durata(manager.t) +
+      '    /    ' +
+      manager.kills +
+      ' eliminati    /    ' +
+      manager.bosses +
+      ' boss'
+    : s.shots +
+      ' colpi   ·   ' +
+      s.hits +
+      ' centri   ·   ' +
+      Math.floor(s.time / 60) +
+      ' min ' +
+      Math.floor(s.time % 60) +
+      ' s' +
+      (opt.stats ? '\n' + statText : '');
   panel(page);
 }
 function closePanel() {
+  if (view === 'over') return toMenu();
   if (mode === 'menu') panel();
   else if (view === 'mapBox') play();
   else panel('pause');
 }
-function edit() {
-  mode = 'menu';
-  controls(false);
-  panel();
-  $('play').disabled = false;
-  $('startText').textContent = 'TORNA IN GIOCO';
+function countOwned() {
+  text('owned', String(progress.data.found.length).padStart(2, '0') + ' / ' + luci.length);
+  text('handle', profile.name);
+}
+function edit(on = true) {
+  editing = on;
+  hover = false;
+  $('menu').classList.toggle('editing', on);
+  $('wardrobe').hidden = !on;
+  $('hub').hidden = on;
+  if (started) {
+    if (!on) {
+      manager.game.zombies.rig.profile(profile);
+      return play();
+    }
+    mode = 'menu';
+    controls(false);
+    panel();
+  }
+  countOwned();
+  avatar.home?.(!on);
   avatar.resize();
   last = 0;
 }
-$('edit').onclick = edit;
-$('play').onclick = play;
+function resetSession() {
+  if (player?.s.indoor) level.changeRoom(player);
+  manager.clear();
+  fx.reset();
+  resetInput();
+  stats = [];
+  allFrames = allMs = nframes = windowMs = promptTime = hitTime = seenTime = 0;
+  lastHud = 0;
+  started = false;
+  monitor = false;
+  statText = '';
+  text('perf', '');
+  text('event', '');
+  text('message', '');
+  $('fade').style.opacity = 0;
+  $('perf').hidden = !opt.stats;
+  $('discovery').style.opacity = 0;
+  hover = false;
+  manager.mix = 0;
+  if (document.pointerLockElement) document.exitPointerLock();
+  actualLock = false;
+  panel();
+}
+function toMenu() {
+  mode = 'menu';
+  resetSession();
+  controls(false);
+  edit(false);
+  audio.suspend(!music);
+  engine.resize(opt.quality === 0 ? 0.74 : 0.9);
+  if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+}
+function start(night, test = null, skip = false) {
+  if (!manager || $('play').disabled) return;
+  resetSession();
+  audio.unlock();
+  audio.volume(opt.master, opt.ambience, opt.fx);
+  player = makePlayer(level, audio, luci);
+  player.equip(progress.data.current, true);
+  engine.resize(opt.quality === 0 ? 0.84 : 1);
+  engine.setRange(1);
+  if (night && !test && !skip) {
+    mode = 'intro';
+    controls(true);
+    $('hud').hidden = true;
+    $('cut').hidden = false;
+    $('fade').style.opacity = 1;
+    last = 0;
+    return;
+  }
+  monitor = !!test && $('monitor').checked;
+  $('perf').hidden = !(monitor || opt.stats);
+  manager.start(night, test);
+  play();
+}
+function skipIntro() {
+  if (mode !== 'intro') return;
+  manager.start(true);
+  play();
+}
+function gameOver() {
+  mode = 'over';
+  actualLock = false;
+  resetInput();
+  if (document.pointerLockElement) document.exitPointerLock();
+  manager.finish();
+  $('hud').hidden = true;
+  panel('over');
+}
+function syncMusic() {
+  $('listen').setAttribute('aria-pressed', music);
+  $('listen').setAttribute('aria-label', music ? 'Disattiva audio del menu' : 'Attiva audio del menu');
+  $('listen').querySelector('span').textContent = music ? 'AUDIO ON' : 'AUDIO OFF';
+}
+$('listen').onclick = () => {
+  music = !music;
+  if (music) audio.unlock();
+  else audio.suspend(true);
+  syncMusic();
+};
+$('skip').onclick = skipIntro;
+$('edit').onclick = $('person').onclick = () => edit(true);
+$('doneEdit').onclick = () => edit(false);
+$('play').onclick = $('dayAgain').onclick = () => start(false);
+$('night').onmouseenter = $('night').onfocus = () => (hover = true);
+$('night').onmouseleave = $('night').onblur = () => (hover = false);
+$('night').onclick = () => start(true);
+$('retry').onclick = () => start(true, null, true);
+document.querySelectorAll('.return').forEach((b) => (b.onclick = toMenu));
+document.querySelectorAll('.arm').forEach((b) => (b.onclick = () => panel('arsenal')));
+$('testWave').onclick = () =>
+  start(true, {
+    wave: Math.max(1, Math.floor(Number($('jump').value) || 1)),
+    boss: $('force').value || null,
+    stage: +$('stage').value || null,
+    hour: $('hour').value === '' ? undefined : +$('hour').value,
+    weather: $('weather').value,
+  });
 $('continue').onclick = play;
 document.querySelectorAll('.settings').forEach((b) => (b.onclick = () => panel('settings')));
 document.querySelectorAll('.close,.closePanel').forEach((b) => (b.onclick = closePanel));
@@ -182,6 +333,7 @@ $('mapBtn').onclick = map;
 function survey() {
   if (!engine || !started || mode === 'geo') return;
   if (mode === 'play') pause();
+  manager.survey(true, fx);
   level.survey(true);
   panel();
   mode = 'geo';
@@ -189,6 +341,7 @@ function survey() {
   geo ??= createGeo(engine, () => {
     geo.close();
     level.survey(false);
+    manager.survey(false, fx);
     mode = 'pause';
     $('hud').hidden = false;
     const s = player.s;
@@ -207,6 +360,7 @@ function survey() {
 }
 $('geoBtn').onclick = survey;
 function jumpTo(destination) {
+  fx.reset();
   if (player.s.indoor) level.changeRoom(player);
   const spots = {
     range: [...level.rangePoint, level.rangeYaw, level.rangePitch, 'Area bersagli'],
@@ -234,6 +388,24 @@ function action(code, down) {
   }
   if (down && !keys[k]) {
     if (k === 'map') return map();
+    if (k === 'cycle') {
+      const ids = progress.data.found;
+      player.equip(ids[(ids.indexOf(player.s.weapon) + 1) % ids.length]);
+      return;
+    }
+    if (k === 'interact' && manager.loot.near) {
+      const l = manager.loot.near;
+      if (progress.discover(l.id)) {
+        progress.equip(l.id);
+        player.equip(l.id);
+        manager.items.push(l.name);
+        display('SCOPERTA    /    ' + l.name + '     ·     ' + pretty(binds.inspect) + '   Ispeziona', 3);
+        audio.play('interact');
+        countOwned();
+      }
+      return;
+    }
+    if (k === 'interact' && manager.night) return;
     if (k === 'interact' && level.context(player.s) && level.context(player.s) !== 'Scavalca') {
       if (!transfer) {
         transfer = 0.28;
@@ -248,6 +420,27 @@ function action(code, down) {
 }
 document.addEventListener('keydown', (e) => {
   if (mode === 'geo') return;
+  if (mode === 'intro') {
+    if (['Escape', 'Enter', 'Space'].includes(e.code)) {
+      e.preventDefault();
+      skipIntro();
+    }
+    return;
+  }
+  if (
+    e.code === 'F9' &&
+    !e.repeat &&
+    manager &&
+    !editing &&
+    mode !== 'over' &&
+    (!view || ['pause', 'dev'].includes(view))
+  ) {
+    e.preventDefault();
+    if (view === 'dev') closePanel();
+    else if (mode === 'menu') panel('dev');
+    else pause('dev');
+    return;
+  }
   if ((mode === 'play' || view === 'pause') && e.code === 'F8' && !e.repeat) {
     e.preventDefault();
     survey();
@@ -261,6 +454,7 @@ document.addEventListener('keydown', (e) => {
     if (mode === 'play') pause();
     else if (view === 'pause') play();
     else if (view) closePanel();
+    else if (editing) edit(false);
     return;
   }
   if (mode !== 'play') {
@@ -297,6 +491,9 @@ document.addEventListener('mousemove', (e) => {
     if (Math.abs(dx) + Math.abs(dy) < 1250) player.look(dx, dy, opt);
   }
 });
+document.addEventListener('pointerlockerror', () => {
+  lockTried = false;
+});
 document.addEventListener('pointerlockchange', () => {
   if (document.pointerLockElement === game) {
     actualLock = true;
@@ -311,6 +508,8 @@ addEventListener('blur', () => {
 });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && mode === 'play') pause();
+  else if ((mode === 'menu' && !started && music) || mode === 'intro' || mode === 'over')
+    audio.suspend(document.hidden);
 });
 function text(id, t) {
   if ($(id).textContent !== t) $(id).textContent = t;
@@ -331,8 +530,8 @@ function hud(dt, s) {
   $('endurance').style.transform = 'scaleX(' + s.stamina + ')';
   if ((lastHud -= dt) > 0) return;
   lastHud = 0.036;
-  const name = tools[s.weapon].name;
-  text('gearName', '0' + (s.weapon + 1) + '   /   ' + name);
+  const name = luci[s.weapon].name;
+  text('gearName', String(s.weapon + 1).padStart(2, '0') + '   /   ' + name);
   text('ammo', String(s.ammo).padStart(2, '0'));
   text('total', String(s.maxAmmo));
   text(
@@ -369,12 +568,14 @@ function hud(dt, s) {
       String(deg).padStart(3, '0') +
       '°',
   );
-  const ctx = level.context(s);
+  let ctx = level.context(s);
+  if (manager.night && ctx !== 'Scavalca') ctx = '';
+  if (manager.loot.near) ctx = 'Apri deposito';
   const line = ctx
     ? '<kbd>' + pretty(ctx === 'Scavalca' ? binds.jump : binds.interact) + '</kbd>' + ctx
     : '';
   if ($('context').innerHTML !== line) $('context').innerHTML = line;
-  $('score').hidden = !level.near(s);
+  $('score').hidden = manager.night || !level.near(s);
   text('score', 'BERSAGLI    ' + s.scores.filter(Boolean).length + ' / 5   ·   ' + s.hits + ' CENTRI');
 }
 function track(ms) {
@@ -420,6 +621,23 @@ function track(ms) {
   engine.setRange(
     opt.dynamic && engine.ratio < 0.82 ? 0.78 : opt.dynamic && engine.ratio < 0.94 ? 0.91 : 1,
   );
+  if (monitor) {
+    const m = engine.renderer.info.memory,
+      heap = performance.memory;
+    statText +=
+      '\n' +
+      manager.game.state.active +
+      ' NPC  /  ' +
+      manager.game.state.total +
+      ' previsti\n' +
+      m.geometries +
+      ' geometrie  ·  ' +
+      m.textures +
+      ' texture\n' +
+      (heap ? Math.round(heap.usedJSHeapSize / 1048576) + ' MiB JS' : 'Heap JS non esposto') +
+      '  ·  Fase ' +
+      manager.env.state.stage;
+  }
   text('perf', statText);
   nframes = windowMs = maxDt = 0;
 }
@@ -427,7 +645,14 @@ function tick(t) {
   const ms = last ? t - last : 0;
   last = t;
   const dt = Math.min(0.06, Math.max(0.001, (ms || 16.67) * 0.001));
-  if (mode === 'menu' && !view) avatar.update(dt);
+  if (view === 'arsenal') showroom.frame(dt);
+  if (mode === 'menu' && !view) {
+    if (manager && !started) manager.background(dt, hover && !editing, avatar);
+    avatar.update(dt);
+  }
+  if (mode === 'intro' && !document.hidden && manager.intro(dt)) skipIntro();
+  if (mode === 'over')
+    manager.sound.update(dt, { mode: 'over', cam: engine.cam, night: 1, player: player.s });
   if (mode === 'geo') geo.frame(dt);
   if (mode === 'play') {
     if (transfer > 0) {
@@ -435,12 +660,13 @@ function tick(t) {
       transfer = Math.max(0, transfer - dt);
       $('fade').style.opacity = transfer > 0.14 ? 1 : 0;
       if (transfer <= 0.14 && before > 0.14) {
+        fx.reset();
         level.changeRoom(player);
         locationLabel(player.s.indoor ? 'Bar Pizzeria Valeri' : 'Via Traversi');
       }
     }
     const s = player.s;
-    s.evening = opt.evening;
+    s.evening = manager.night || opt.evening;
     const keyX = (arrow.ArrowRight ? 1 : 0) - (arrow.ArrowLeft ? 1 : 0),
       keyY = (arrow.ArrowDown ? 1 : 0) - (arrow.ArrowUp ? 1 : 0);
     if (keyX || keyY) player.look(keyX * 995 * dt, keyY * 702 * dt, opt);
@@ -448,7 +674,13 @@ function tick(t) {
     const shot = player.update(dt, keys, opt);
     vm.update(dt, s);
     if (shot) {
-      const h = level.hit(shot);
+      const wall = level.hit(shot);
+      const hit = manager.night && manager.game.hit(shot, wall?.distance ?? 190, luci[s.weapon].power);
+      const h = hit || wall;
+      if (hit) {
+        hitTime = 0.25;
+        text('event', hit.killed ? (hit.boss ? 'BOSS   +1000' : 'ELIMINATO   +100') : '');
+      }
       fx.shoot(engine.cam, s.weapon, vm.muzzle);
       if (h) {
         const ok = h.target !== undefined;
@@ -465,13 +697,16 @@ function tick(t) {
     }
     fx.update(dt, s, engine.cam);
     audio.update(dt, s, engine.cam);
+    manager.step(dt, s);
     engine.draw(dt, s, vm);
     hud(dt, s);
     track(ms);
+    if (manager.hp <= 0) gameOver();
   }
   requestAnimationFrame(tick);
 }
 controls(false);
+edit(false);
 requestAnimationFrame(tick);
 async function init() {
   engine = await createWorld(game, (txt, percent) => {
@@ -480,7 +715,8 @@ async function init() {
   });
   level = createLevel(engine);
   engine.geoBlocked = level.geoBlocked;
-  player = makePlayer(level, audio);
+  player = makePlayer(level, audio, luci);
+  player.equip(progress.data.current, true);
   vm = createViewmodel();
   fx = createEffects(engine.scene, level.alt, audio);
   configure();
@@ -490,7 +726,9 @@ async function init() {
   player.update(0.016, {}, opt);
   vm.update(0.016, player.s);
   engine.draw(0.016, player.s, vm);
-  $('play').disabled = false;
-  text('startText', 'ENTRA A LUCO');
+  manager = new GameModeManager(engine, level, audio, progress, profile, opt, display);
+  $('play').disabled = $('night').disabled = false;
+  text('startText', 'Esplorazione libera');
+  $('menu').classList.add('ready');
 }
 init().catch(report);

@@ -1,0 +1,173 @@
+// A shared flood field on the same half-metre lattice as the map. One search
+// serves the entire group. Movement still tests the continuous level colliders.
+const size = 141,
+  radius = (size - 1) / 2,
+  cells = size * size;
+const deltas = [1, size, -1, -size];
+export class FlowField {
+  constructor(level) {
+    this.level = level;
+    this.cost = new Int16Array(cells);
+    this.route = new Int32Array(cells);
+    this.queue = new Int32Array(cells);
+    this.old = new Int8Array(cells);
+    this.mask = new Int8Array(cells);
+    this.clear();
+  }
+  clear() {
+    this.ox = this.oz = -20000;
+    this.length = this.time = 0;
+    this.cost.fill(-1);
+    this.mask.fill(0);
+    this.old.fill(0);
+  }
+  x(i) {
+    return (this.ox + (i % size) + 0.5) * 0.5;
+  }
+  z(i) {
+    return (this.oz + Math.floor(i / size) + 0.5) * 0.5;
+  }
+  index(x, z) {
+    const i = Math.floor(2 * x) - this.ox,
+      j = Math.floor(2 * z) - this.oz;
+    return i < 0 || i >= size || j < 0 || j >= size ? -1 : i + size * j;
+  }
+  blocked(i) {
+    if (this.mask[i] === 0) {
+      const x = this.x(i),
+        z = this.z(i);
+      // The half-cell centres are aligned with the raster. For slim boundaries
+      // test the exact oriented boxes via the conservative player clearance.
+      this.mask[i] = this.level.blocked(x, z) ? 2 : 1;
+    }
+    return this.mask[i] === 2;
+  }
+  update(dt, p) {
+    const ox = Math.floor(2 * p.x) - radius,
+      oz = Math.floor(2 * p.z) - radius;
+    const dx = ox - this.ox,
+      dz = oz - this.oz;
+    this.time -= dt;
+    if (this.length && ((!dx && !dz) || (this.time > 0 && Math.abs(dx) + Math.abs(dz) < 5))) return;
+    this.time = 0.17;
+    [this.old, this.mask] = [this.mask, this.old];
+    this.mask.fill(0);
+    if (Math.abs(dx) < size && Math.abs(dz) < size) {
+      const lo = Math.max(0, -dx),
+        hi = Math.min(size, size - dx);
+      for (let j = Math.max(0, -dz); j < Math.min(size, size - dz); j++) {
+        const offset = (j + dz) * size + dx;
+        this.mask.set(this.old.subarray(offset + lo, offset + hi), j * size + lo);
+      }
+    }
+    this.ox = ox;
+    this.oz = oz;
+    const { cost, route, queue } = this;
+    cost.fill(-1);
+    let root = radius + radius * size;
+    if (this.blocked(root)) {
+      let nearest = 5;
+      for (let j = -2; j <= 2; j++)
+        for (let i = -2; i <= 2; i++) {
+          const k = radius + i + (radius + j) * size,
+            d = (this.x(k) - p.x) ** 2 + (this.z(k) - p.z) ** 2;
+          if (d < nearest && !this.blocked(k)) {
+            nearest = d;
+            root = k;
+          }
+        }
+    }
+    queue[0] = root;
+    cost[root] = 0;
+    route[root] = root;
+    let n = 1;
+    for (let i = 0; i < n; i++) {
+      const k = queue[i],
+        u = k % size;
+      if (u === 0 || u === size - 1 || k < size || k >= cells - size) continue;
+      for (let a = 0; a < 4; a++) {
+        const v = k + deltas[a];
+        if (cost[v] >= 0 || this.blocked(v)) continue;
+        cost[v] = cost[k] + 1;
+        route[v] = k;
+        queue[n++] = v;
+      }
+    }
+    this.length = n;
+  }
+  clearLine(x, z, X, Z) {
+    const n = Math.ceil(Math.hypot(X - x, Z - z) * 7);
+    for (let s = 1; s < n; s++) {
+      const u = x + ((X - x) * s) / n,
+        v = z + ((Z - z) * s) / n;
+      // Both sides of a diagonal shortcut must be open at each cell crossing.
+      if (this.level.blocked(u, v)) return false;
+      if (X !== x && Z !== z) {
+        const dx = ((X - x) * 0.51) / n,
+          dz = ((Z - z) * 0.51) / n;
+        if (this.level.blocked(u + dx, v - dz) || this.level.blocked(u - dx, v + dz)) return false;
+      }
+    }
+    return true;
+  }
+  steer(a, p) {
+    let k = this.index(a.x, a.z);
+    if (k < 0) return false;
+    if (this.cost[k] < 0) {
+      let near = Infinity,
+        idx = -1;
+      for (let i = -1; i <= 1; i++)
+        for (let j = -1; j <= 1; j++) {
+          const id = k + i + j * size;
+          if (
+            this.cost[id] >= 0 &&
+            this.cost[id] < near &&
+            this.clearLine(a.x, a.z, this.x(id), this.z(id))
+          ) {
+            near = this.cost[id];
+            idx = id;
+          }
+        }
+      if (idx < 0) return false;
+      k = idx;
+    }
+    if (this.cost[k] <= 16 && this.clearLine(a.x, a.z, p.x, p.z)) {
+      a.tx = p.x;
+      a.tz = p.z;
+      return true;
+    }
+    let step = k;
+    // Traverse up to six parent edges. Reject corner cutting through walls.
+    for (let i = 0; i < 6; i++) {
+      const next = this.route[step];
+      if (step === next || !this.clearLine(a.x, a.z, this.x(next), this.z(next))) break;
+      step = next;
+    }
+    a.tx = this.x(step);
+    a.tz = this.z(step);
+    return true;
+  }
+  pick(p, actors, minDist, maxDist, rng) {
+    if (!this.length) return null;
+    let best = -Infinity,
+      index = -1;
+    for (let i = 0; i < 54; i++) {
+      const k = this.queue[Math.floor(this.length * rng())],
+        x = this.x(k),
+        z = this.z(k);
+      const d = Math.hypot(x - p.x, z - p.z);
+      if (this.cost[k] > maxDist * 3 || d < Math.min(3, minDist)) continue;
+      if (actors.some((a) => !a.dead && (x - a.x) ** 2 + (z - a.z) ** 2 < 1.25)) continue;
+      const score =
+        (d >= minDist && d <= maxDist ? 12 : -Math.abs(d - (minDist + maxDist) / 2)) +
+        rng() * 3 -
+        Math.abs(this.cost[k] / 2 - d) * 0.22;
+      if (score > best) {
+        best = score;
+        index = k;
+      }
+    }
+    if (index < 0) return null;
+    return { x: this.x(index), z: this.z(index) };
+  }
+}

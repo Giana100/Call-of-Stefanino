@@ -15,19 +15,33 @@
 <div id="poster"></div><div class="grain"></div>
 <canvas id="avatar" aria-label="Anteprima 3D ruotabile del personaggio"></canvas>
 <header><div class="identity"><svg><use href="#bolt"/></svg><span>LUCO DI MUGELLO <i>/</i> ITALIA</span></div>
-<button class="settings" aria-label="Impostazioni"><svg><use href="#gear"/></svg> IMPOSTAZIONI</button></header>
+<button id="listen" aria-label="Attiva audio del menu" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 10v4m4-8v12m5-16v20m5-16v12m4-8v4"/></svg><span>AUDIO OFF</span></button></header>
 <main>
+<div id="hub">
 <h1><small>CALL OF</small>STEFANINO</h1>
+<div id="launch">
+<button id="play" disabled><svg viewBox="0 0 36 36"><path d="M3 30h30M7 30V15l6-4v19m0-13 9-5 7 5v13M20 30v-7h4v7M7 15V8l3-6 3 6v4M16 20h1M10 20v1m0 3v1"/></svg><span>ENTRA A LUCO<small id="startText">CARICAMENTO</small></span><svg><use href="#arrow"/></svg></button>
+<button id="night" disabled><svg viewBox="0 0 36 36"><path d="M6 20C1 1 35-4 30 20l-4 4v5l-5 3h-6l-5-3v-5ZM15 31v-4m6 4v-4m-4-4 1-2 1 2"/><path fill="currentColor" d="m10 15 5 2q-1 6-5 2Zm16 0-5 2q1 6 5 2Z"/></svg><span>DOPO IL TRAMONTO<small>Sopravvivenza zombie</small></span><svg><use href="#arrow"/></svg></button>
+</div>
+<div class="links">
+<button id="person"><svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="5"/><path d="M3 22v-3q0-5 9-5t9 5v3Z"/></svg> PERSONAGGIO</button>
+<button class="arm"><svg viewBox="0 0 24 24"><path d="M2 7h20v14H2zM8 7V3h8v4M2 12h20M7 11v4m10-4v4"/></svg> ARSENALE <span id="owned"></span></button>
+<button class="settings"><svg><use href="#gear"/></svg> IMPOSTAZIONI</button></div></div>
+<div id="wardrobe" hidden><h2>PERSONAGGIO</h2>
 <div class="subhead"><b>Il tuo operatore</b><span id="saved">SALVATO</span></div>
 <label class="callsign"><span>NOMINATIVO</span><input maxlength="18" id="name" spellcheck="false" aria-label="Nome del personaggio" autocomplete="off"><svg><use href="#pen"/></svg></label>
 <nav id="tabs"><button data-tab="0" class="active">Aspetto</button><button data-tab="1">Abbigliamento</button><button data-tab="2">Accessori</button></nav>
 <div id="options"></div>
-<button class="start" id="play" disabled><span id="startText">CARICAMENTO</span><svg><use href="#arrow"/></svg></button>
-<div id="startPlace"><svg><use href="#pin"/></svg>Bar Pizzeria Valeri <em>·</em> Esplorazione libera</div>
+<button class="start" id="doneEdit">FATTO <svg><use href="#arrow"/></svg></button></div>
 </main>
+<footer><span><svg><use href="#pin"/></svg> BAR PIZZERIA VALERI</span><span id="handle"></span></footer>
 <div class="spin"><svg><use href="#rotate"/></svg> TRASCINA PER RUOTARE <i>/</i> ROTELLA PER ZOOM</div>
 </section>
+<div id="cut" hidden><span>LUCO DI MUGELLO <i> / </i> DOPO IL TRAMONTO</span><button id="skip">SALTA &nbsp; ↵</button></div>
 <div id="hud" hidden>
+<div id="wounds"></div>
+<div id="survival" hidden><div id="count"></div><div id="bodyhp"><b></b></div><div id="infected"></div><div id="boss" hidden><span></span><b></b></div>
+<div id="cue" hidden><small></small><strong></strong><span></span></div></div>
 <div id="sight"><b></b><b></b><b></b><b></b><i></i></div><div id="marker">╳</div>
 <div id="score" hidden></div><div id="perf" hidden></div>
 <div id="direction"><span id="compass"></span></div>
@@ -41,8 +55,23 @@
 <section class="box" id="pause" hidden><div class="eyebrow">CALL OF STEFANINO</div><h2>PAUSA</h2>
 <button id="continue" class="start">RIPRENDI <svg><use href="#arrow"/></svg></button>
 <button id="toRange">Vai ai bersagli</button><button id="home">Torna al Valeri</button><button id="edit">Modifica operatore</button>
-<button class="settings">Impostazioni e comandi</button><button id="mapBtn">Mappa del paese</button><button id="geoBtn">Rilievo geografico <small>F8</small></button><p id="recap"></p>
+<button class="settings">Impostazioni e comandi</button><button id="mapBtn">Mappa del paese</button><button id="geoBtn">Rilievo geografico <small>F8</small></button><button class="arm">Arsenale</button><button class="return">Menu principale</button><p id="recap"></p>
 </section>
+<section id="arsenal" class="box wide" hidden><button class="close" aria-label="Chiudi arsenale">×</button>
+<div class="eyebrow">COLLEZIONE &nbsp; <em id="collection"></em></div><h2>ARSENALE</h2>
+<div class="showroom"><div id="cards"></div><div class="object"><canvas id="campione" aria-label="Ruota il modello 3D"></canvas><p><svg><use href="#rotate"/></svg> TRASCINA PER RUOTARE</p></div>
+<div class="spec"><div class="eyebrow" id="rarity"></div><h3 id="objName"></h3><div id="gauges"></div><p id="clue"></p><button id="equip" class="start"></button></div></div></section>
+<section id="over" class="box wide" hidden><div class="eyebrow">DOPO IL TRAMONTO &nbsp; / &nbsp; RAPPORTO FINALE</div><h2>LUCO È CADUTA</h2><div id="results"></div><div id="lootList"></div>
+<div class="decision"><button id="retry" class="start">RIPROVA</button><button id="dayAgain">TORNA A LUCO</button><button class="return">MENU PRINCIPALE</button></div></section>
+<section id="dev" class="box wide" hidden><button class="close" aria-label="Chiudi verifica">×</button>
+<div class="eyebrow">F9 &nbsp; / &nbsp; PROVA SENZA RECORD</div><h2>VERIFICA</h2>
+<label>Ondata<input type="number" id="jump" min="1" value="1"></label>
+<label>Boss<select id="force"><option value="">Estrazione casuale</option></select></label>
+<label>Decadimento<select id="stage"><option value="">Segui l’ondata</option><option value="1">I · Tramonto</option><option value="5">II · Abbandono</option><option value="10">III · Collasso</option><option value="15">IV · Notte nera</option><option value="20">V · Luco perduta</option><option value="30">VI · Incubo</option></select></label>
+<label>Orario<select id="hour"><option value="">Automatico</option><option value="0">Giorno</option><option value=".32">Tramonto</option><option value="1">Notte</option></select></label>
+<label>Meteo<select id="weather"><option value="auto">Automatico</option><option>sereno</option><option>pioggia</option><option>temporale</option><option>cenere</option></select></label>
+<label>Monitora FPS, memoria e NPC<input id="monitor" type="checkbox" checked></label>
+<button class="start" id="testWave">AVVIA PROVA</button></section>
 <section class="box wide" id="settings" hidden><button class="close" aria-label="Chiudi impostazioni">×</button>
 <div class="eyebrow">CALL OF STEFANINO</div><h2>IMPOSTAZIONI</h2>
 <nav id="sections"><button class="active">Gioco</button><button>Video</button><button>Audio</button><button>Comandi</button><button>Crediti</button></nav>
@@ -50,7 +79,7 @@
 </section>
 <section id="mapBox" class="box wide" hidden><button class="close" aria-label="Chiudi mappa">×</button><div class="eyebrow">LUCO DI MUGELLO</div><h2>MAPPA</h2>
 <div id="mapArea"><img id="mapImg" alt="Mappa del paese"><span id="mapYou">▲</span>
-<button id="goVal">Valeri</button><button id="goJim">Bar Jimmy</button><button id="goRan">Bersagli</button></div><p>Seleziona una destinazione per raggiungerla. Il triangolo indica la tua posizione e la direzione dello sguardo.</p></section>
+<button id="goVal">Valeri</button><button id="goJim">Bar Jimmy</button><button id="goRan">Bersagli</button></div><p id="mapHint">Seleziona una destinazione per raggiungerla. Il triangolo indica la tua posizione e la direzione dello sguardo.</p></section>
 </div>
 <pre id="fail" hidden></pre>
 <script type="application/json" id="packets" data-local="0">PACKETS</script><script type="application/octet-stream" id="payload">DATA</script>

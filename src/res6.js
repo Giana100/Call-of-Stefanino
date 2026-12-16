@@ -88,6 +88,11 @@ export function post6(T, renderer, coarse) {
         sera: { value: 0 },
         deltaLook: { value: new T.Vector2() },
         sunNdc: { value: new T.Vector3() },
+        exposure: { value: null },
+        status: { value: new T.Vector4() },
+        enableAO: { value: 1 },
+        grade: { value: new T.Vector3() },
+        lightView: { value: new T.Vector3() },
       },
       depthTest: false,
       depthWrite: false,
@@ -97,7 +102,10 @@ export function post6(T, renderer, coarse) {
   uniform vec2 vp,fv,nf,deltaLook;
   uniform vec3 sunNdc;
   uniform sampler2D rgba,depth6;
-  uniform float sera;
+  uniform float sera, enableAO;
+  uniform sampler2D exposure;
+  uniform vec4 status;
+  uniform vec3 grade,lightView;
   vec3 eye(vec2 q){
    float dz=texture2D(depth6,q).x;
    float z=nf.x*nf.y/(nf.y-dz*(nf.y-nf.x));
@@ -123,11 +131,30 @@ export function post6(T, renderer, coarse) {
     ao+=harm*max(0.,1.-d/radius);
     vec=mat2(-.73737,.67549,-.67549,-.73737)*vec;
    }
-   return min(.425,ao*.137)*(1.-smoothstep(45.,106.,z));
+   // Traccia cortissima verso la sorgente per saldare piedi e arredi al terreno.
+   float contatto=0.;
+   if(z<21.&&dot(N,lightView)>.03){
+     for(int k=1;k<=6;k++){
+       float lung=.013+(float(k)+u)*.058;
+       vec3 tratto=p+N*.017+lightView*lung;
+       vec2 screenP=vec2(.5)+.5*fv*tratto.xy/max(.01,-tratto.z);
+       vec3 vero=eye(screenP);
+       float distacco=vero.z-tratto.z;
+       float occ=smoothstep(.002,.017,distacco)*(1.-smoothstep(.044,.186,distacco));
+       contatto=max(contatto,occ);
+     }
+   }
+   return min(.52,ao*.141+.169*contatto*(1.-smoothstep(13.,21.,z)))*(1.-smoothstep(45.,106.,z));
   }
   void main(){
    vec3 p=eye(t);
-   vec3 c=max(vec3(0.),texture2D(rgba,t).rgb);
+   vec2 tex=t;
+   float ora=status.x, luci=status.y, terrore=status.z;
+   if(terrore>.01) {
+      float onda=smoothstep(.71,.996,sin(ora*1.79+status.w));
+      tex+=terrore*onda*.006*vec2(sin(19.*t.y+ora*3.6),sin(14.*t.x-ora*4.23));
+   }
+   vec3 c=max(vec3(0.),texture2D(rgba,tex).rgb);
    vec3 gleam=vec3(0.);
    for(int j=0;j<4;j++){
     vec2 dir=vec2(j<2?1.:-1.,(j==0||j==2)?1.:-1.);
@@ -135,15 +162,32 @@ export function post6(T, renderer, coarse) {
    }
    c+=min(gleam*.031,vec3(.19));
    if(dot(deltaLook,deltaLook)>0.0000004)c=mix(c,.5*(texture2D(rgba,t-deltaLook).rgb+texture2D(rgba,t+deltaLook).rgb),.43);
-   if(-p.z<106.)c*=vec3(1.)-obscurity(p)*vec3(.99,.947,.863);
+   if(enableAO>.5&&-p.z<106.)c*=vec3(1.)-obscurity(p)*vec3(.99,.947,.863);
    float dist2=dot(t-.5,t-.5);
-   c*=1.075-.158*dist2;
+   float gain=texture2D(exposure,vec2(.5)).r;
+   c*=clamp(gain,.72,1.94)*(1.086-(.22+.45*terrore+.23*luci)*dist2);
    float luma=dot(c,vec3(.2126,.7152,.0722));
-   c=mix(vec3(luma),c,.93);
-   c=max(vec3(0.),c-.003);
+   c=mix(vec3(luma),c,.931+.054*sera-.061*luci);
+   vec3 bassi=mix(vec3(.84,.942,1.04),vec3(.817,.918,1.161),luci);
+   c*=mix(bassi,vec3(1.061,1.012,.945),smoothstep(.025,.45,luma));
+   c*=grade;
+   c=max(vec3(0.),c-vec3(.0027,.0017,.0012));
    // Dispersione radiale nella foschia, campionata sulla profondità della scena.
    if(sunNdc.z>.0){
     vec2 d=sunNdc.xy-t;
+    float solar=smoothstep(.99994,.999998,texture2D(depth6,sunNdc.xy).r);
+    vec2 aspect=vec2(vp.x/vp.y,1.);
+    float distSun=length(aspect*d);
+    vec2 toCentre=(sunNdc.xy-.5)*aspect;
+    vec2 centreUV=(t-.5)*aspect;
+    float ghost=length(centreUV+.69*toCentre);
+    float orb=length(centreUV+1.22*toCentre);
+    vec3 flare=vec3(.044,.056,.031)*exp(-pow(49.*abs(ghost-.081),2.));
+    flare+=vec3(.041,.061,.093)*(1.-smoothstep(.033,.038,orb));
+    flare+=vec3(.192,.078,.016)*exp(-27.*distSun);
+    flare+=vec3(.117,.078,.025)*exp(-245.*abs(d.y)-5.*abs(d.x));
+    c+=flare*solar*sunNdc.z*(1.-.84*luci);
+
     float shaft=0.;
     float shift=fract(dot(gl_FragCoord.xy,vec2(.75487,.56984)));
     for(int j=0;j<11;j++){
@@ -156,7 +200,9 @@ export function post6(T, renderer, coarse) {
    vec3 bright=max(vec3(0.),c-.51);
    c=min(c,vec3(.51))+.49*bright/(bright+.49);
    c*=mix(vec3(1.014,1.,.989),vec3(1.03,1.,.978),sera);
-   gl_FragColor=vec4(c,1.);
+   float gr=fract(52.982*fract(dot(gl_FragCoord.xy+floor(ora*25.),vec2(.06711,.005837))));
+   c+=vec3(gr-.5)*(.0026+.0021*luci)*smoothstep(.01,.082,luma);
+   gl_FragColor=vec4(max(c,vec3(0.)),1.);
    #include <colorspace_fragment>
   }`,
     });
@@ -164,7 +210,46 @@ export function post6(T, renderer, coarse) {
   quad.frustumCulled = false;
   const ortho = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   const worldSun = new T.Vector3();
-  return function (scene, cam, evening, dx, dy, sun) {
+  // Esposimetro su due target 1 × 1 distinti. Il valore precedente rimane sulla
+  // GPU e si adatta alla media logaritmica di 49 campioni a prevalenza centrale.
+  const meterRT = () => new T.WebGLRenderTarget(1, 1, { type: T.HalfFloatType, depthBuffer: false });
+  let eyeA = meterRT(),
+    eyeB = meterRT(),
+    prevTime = 0;
+  const metering = new T.Mesh(
+    quad.geometry,
+    new T.ShaderMaterial({
+      uniforms: {
+        frame: { value: rt.texture },
+        previous: { value: eyeA.texture },
+        param: { value: new T.Vector3() },
+      },
+      depthWrite: false,
+      depthTest: false,
+      vertexShader: mat.vertexShader,
+      fragmentShader: `
+      uniform sampler2D frame,previous;
+      uniform vec3 param;
+      void main(){
+        float luma=0.;
+        for(int j=0;j<7;j++){
+          for(int i=0;i<7;i++){
+            vec2 pt=vec2(.11)+vec2(float(i),float(j))*.13;
+            vec3 rgb=texture2D(frame,pt).rgb;
+            luma+=log(clamp(dot(rgb,vec3(.2126,.7152,.0722)),.007,1.));
+          }
+        }
+        float target=mix(.169,.086,param.y);
+        float gain=clamp(pow(target/exp(luma/49.),.43),.76,1.92);
+        float old=texture2D(previous,vec2(.5)).r;
+        float result=mix(old,gain,param.x);
+        if(param.z>.5) result=1.;
+        gl_FragColor=vec4(result,0.,0.,1.);
+      }`,
+    }),
+  );
+  metering.frustumCulled = false;
+  return function (scene, cam, evening, dx, dy, sun, ao = true) {
     renderer.getDrawingBufferSize(wh);
     if (rt.width !== wh.x || rt.height !== wh.y) rt.setSize(wh.x, wh.y);
     const u = mat.uniforms;
@@ -187,10 +272,29 @@ export function post6(T, renderer, coarse) {
     );
     u.vp.value.copy(wh);
     u.nf.value.set(cam.near, cam.far);
-    u.sera.value = +evening;
+    const state = scene.userData.atmosfera;
+    const hour = state?.night ?? +evening * 0.33;
+    const dark = T.MathUtils.smoothstep(hour, 0.39, 0.88);
+    u.sunNdc.value.z *= 1 - T.MathUtils.smoothstep(hour, 0.37, 0.69) * 0.91;
+    u.enableAO.value = +ao;
+    u.sera.value = T.MathUtils.smoothstep(hour, 0.07, 0.37);
+    u.status.value.set(state?.time || 0, dark, state?.horror || 0, state?.wave || 0);
+    u.grade.value.set(1 + 0.057 * (state?.scarlet || 0), 1 - 0.039 * dark, 1 + 0.051 * dark);
+    const dir = state?.direction || sun;
+    if (dir) u.lightView.value.copy(dir).transformDirection(cam.matrixWorldInverse);
+    else u.lightView.value.set(0.18, 0.68, 0.7);
     u.fv.value.set(cam.projectionMatrix.elements[0], cam.projectionMatrix.elements[5]);
     renderer.setRenderTarget(rt);
     renderer.render(scene, cam);
+    const now = performance.now();
+    const meter = metering.material.uniforms;
+    meter.previous.value = eyeA.texture;
+    meter.param.value.set(1 - Math.exp(-Math.min(100, now - prevTime) * 0.0029), dark, +!prevTime);
+    prevTime = now;
+    renderer.setRenderTarget(eyeB);
+    renderer.render(metering, ortho);
+    u.exposure.value = eyeB.texture;
+    [eyeA, eyeB] = [eyeB, eyeA];
     renderer.setRenderTarget(null);
     renderer.render(quad, ortho);
   };

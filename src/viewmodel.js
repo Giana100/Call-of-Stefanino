@@ -289,6 +289,9 @@ function arm(scene, rig, side) {
         '#include <color_fragment>',
         `
    #include <color_fragment>
+   vec3 vp=sleevePosition;
+   float leather=sin(3.5*vp.x+vp.y*2.)*sin(3.5*vp.z-vp.y*2.);
+   diffuseColor.rgb*=.94+.045*leather+.09*fract(sin(dot(floor(vp.xyz*1.5),vec3(3.21,18.32,53.71)))*346.25);
    if(sleevePosition.z>65. && uniformStyle!=1.){
     vec3 p=sleevePosition;
     float rip=sin(p.z*1.55)*sin((p.x+p.y)*1.6);
@@ -296,8 +299,8 @@ function arm(scene, rig, side) {
     float seam=abs(p.x*.64+p.y*.77+sin(p.z*.037)*2.8);
     float shadow=1.-.29*exp(-seam*.5)+.15*exp(-abs(seam-3.))*(.5+.5*sin(p.z*1.6));
     diffuseColor.rgb *= (.95+.05*rip+.09*grain)*shadow;
-    if(uniformStyle==2.){
-     vec3 v=floor(p*.2)*.32;
+    if(uniformStyle==2.||uniformStyle==5.||uniformStyle==7.){
+     vec3 v=uniformStyle==5.?p*.04:floor(p*.2)*.32;
      float f=sin(v.x+sin(v.z*1.4))+sin(v.z+v.x*.42)*cos(v.y)+.45*cos(v.x*3.-v.z*2.);
      diffuseColor.rgb *= f<-.79?vec3(.42,.49,.44):f>.44?vec3(1.72,1.42,1.07):vec3(.83,.88,.71);
     }
@@ -347,7 +350,8 @@ function arm(scene, rig, side) {
   return { pose, customize };
 }
 
-function display(root, small, color) {
+import { luci } from './catalogo.js';
+function display(root, small, color, spec) {
   const board = typeof document !== 'undefined' ? document.createElement('canvas') : null;
   if (!board) return () => {};
   board.width = 512;
@@ -372,7 +376,7 @@ function display(root, small, color) {
     ctx.fillRect(0, 0, 512, 256);
     ctx.fillStyle = ink;
     ctx.font = 'bold 45px monospace';
-    ctx.fillText(small ? 'VELA 02' : 'LUME 07', 28, 64);
+    ctx.fillText(spec.name, 28, 64, 402);
     ctx.fillStyle = '#e1f3eb';
     ctx.font = 'bold 146px monospace';
     ctx.fillText(loading ? '••' : String(n).padStart(2, '0'), 21, 191);
@@ -391,11 +395,12 @@ function display(root, small, color) {
     ctx.stroke();
     ctx.fillStyle = ink;
     ctx.font = 'bold 73px monospace';
-    ctx.fillText(small ? '2' : '1', 362, 135);
+    ctx.fillText(String(spec.id + 1), 362, 135, 80);
     map.needsUpdate = true;
   };
 }
-function device(rig, small) {
+export function device(rig, small, id = +small) {
+  const spec = luci[id];
   const root = group(rig),
     core = batch(),
     leds = batch(),
@@ -403,13 +408,13 @@ function device(rig, small) {
     cap = batch(),
     slide = group(root),
     moving = batch();
-  const color = new T.Color(small ? 0x43e3dd : 0xffb035);
-  root.name = small ? 'Vela 02' : 'Lume 07';
+  const color = new T.Color(spec.color);
+  root.name = spec.name;
   const glow = led(color),
     coating = mat(0.36, 0.42),
     base = small ? 0x444955 : 0x384144;
-  const shell = small ? 0xb5bcb8 : 0x657269,
-    accent = small ? 0x318484 : 0xbb6430;
+  const shell = spec.shell,
+    accent = id > 1 ? new T.Color(spec.color).multiplyScalar(0.54).getHex() : small ? 0x318484 : 0xbb6430;
   coating.onBeforeCompile = (shader) => {
     shader.vertexShader =
       'varying vec3 panelUV;\n' +
@@ -518,7 +523,7 @@ function device(rig, small) {
 
   // Mirino ad anello sospeso con punto sul centro ottico.
   const radius = small ? 33 : 36;
-  const fac = small ? 8 : 16;
+  const fac = [16, 8, 6, 12, 24, 10, 8, 18, 9, 6, 18, 12, 6, 24, 10][id];
   for (const z of [-23, 4, 20]) ring(z === 4 ? base : coal, 0, 0, z, radius + 2, z === 4 ? 5 : 6, 'z', fac);
   for (let k = 0; k < fac; k++) {
     const f = (PI * 2 * (k + 0.5)) / fac;
@@ -545,6 +550,80 @@ function device(rig, small) {
   for (const sign of [-1, 1]) {
     box(coal, sign * 25, -29, 3, 9, 25, 45, 3, [0, 0, sign * 0.26]);
     leds.box(0xffffff, sign * 25, -26, 26, 3, 7, 2, 0, [0, 0, sign * 0.26]);
+  }
+  // Moduli di diffrazione. La gabbia, le pale e le scie ruotano attorno al fascio.
+  const rotor = group(root);
+  rotor.position.set(0, -83, end + (small ? 57 : 93));
+  if (id > 1) {
+    const wheel = batch(),
+      prism = batch(),
+      n = [0, 0, 3, 12, 5, 4, 6, 7, 5, 3, 9, 8, 6, 11, 4][id];
+    const rad = 44 + (id % 4) * 3,
+      length = small ? 64 : 102;
+    for (let j of [-1, 1]) {
+      const z = j * length * 0.5;
+      wheel.ring(shell, 0, 0, z, rad - 5, 6, 'z', fac);
+      prism.ring(0xffffff, 0, 0, z + 2, rad + 1, 1.3, 'z', fac);
+    }
+    for (let i = 0; i < n; i++) {
+      const a = (i * PI * 2) / n;
+      const x = Math.cos(a),
+        y = Math.sin(a),
+        rot = [0, ((id % 3) - 1) * 0.2, a];
+      switch (id) {
+        case 2:
+        case 7:
+        case 13:
+          wheel.cyl(coal, x * rad, y * rad, 9, id === 2 ? 15 : 9, length, 'z', 8);
+          prism.cyl(0xffffff, x * rad, y * rad, 0, id === 2 ? 11 : 7, length * 1.25, 'z', 8);
+          break;
+        case 4:
+        case 6:
+        case 9:
+        case 12:
+          wheel.box(accent, x * rad, y * rad, 0, 19, 23, length + 8, 3, rot);
+          for (let k = -1; k <= 1; k++)
+            prism.box(0xffffff, x * (rad + 10), y * (rad + 10), k * 18, 3, 16, 6, 1, [0, 0, a]);
+          break;
+        case 3:
+        case 8:
+        case 11:
+          wheel.oval(shell, x * rad, y * rad, 0, 18, 10, length * 0.76, 0, rot);
+          prism.oval(0xffffff, x * (rad + 14), y * (rad + 14), 0, 6, 4, length * 0.51, 0, rot);
+          break;
+        default:
+          for (let k = -4; k <= 4; k++) {
+            const p = a + k * 0.136;
+            wheel.box(
+              id === 10 ? steel : shell,
+              Math.cos(p) * rad,
+              Math.sin(p) * rad,
+              (k * length) / 9,
+              10,
+              22,
+              14,
+              2,
+              [0, 0, p],
+            );
+            prism.box(
+              0xffffff,
+              Math.cos(p) * (rad + 5),
+              Math.sin(p) * (rad + 5),
+              (k * length) / 9,
+              4,
+              12,
+              9,
+              1,
+              [0, 0, p],
+            );
+          }
+      }
+    }
+    wheel.finish(rotor, coating);
+    prism.finish(rotor, glow);
+    for (const j of [-1, 1])
+      for (let i = 0; i < (id % 5) + 2; i++)
+        box(i % 2 ? accent : shell, 44 * j, -80, 40 - i * 13, 7, 57, 9, 2, [0.2, 0, 0]);
   }
   core.finish(root, coating);
   leds.finish(root, glow);
@@ -574,8 +653,8 @@ function device(rig, small) {
   cap.finish(cell, coating);
   const band = mesh(cell, new T.BoxGeometry(16, 6, 2), glow);
   band.position.set(-4, 10, 28);
-  const monitor = display(root, small, color);
-  return { root, monitor, color, cell, slide, aim, end, grip, bar, watch };
+  const monitor = display(root, small, color, spec);
+  return { root, rotor, monitor, color, cell, slide, aim, end, grip, bar, watch };
 }
 
 function burst() {
@@ -677,10 +756,10 @@ export function createViewmodel() {
       ammo = 0,
       maxAmmo = 30,
     } = state;
-    const active = weapon === 1 ? 1 : 0,
-      kit = kits[active];
-    kits[0].root.visible = !active;
-    kits[1].root.visible = !!active;
+    const active = +luci[weapon].compact;
+    const kit = (kits[weapon] ??= device(rig, !!active, weapon));
+    for (const k of kits) if (k) k.root.visible = k === kit;
+    kit.rotor.rotation.z = time * (0.13 + weapon * 0.037) + kick * 0.44 + Math.max(reload, 0) * PI * 2;
     const { root, grip, cell, slide, end } = kit;
     const fade = 1 - Math.exp(-dt * 15),
       den = Math.max(dt, 0.004);
@@ -778,7 +857,15 @@ export function createViewmodel() {
       0.31 * swap +
       0.29 * vault -
       0.065 * prone * hip;
-    rig.rotation.set(pitch, yaw, bank, 'YXZ');
+    const check = Math.sin(PI * (state.inspect || 0)) ** 2 * (1 - aim) * (1 - busy);
+    rig.position.y += check * 61;
+    rig.position.x += check * 28;
+    rig.rotation.set(
+      pitch + 0.09 * check,
+      yaw + check * (0.63 + weapon * 0.013),
+      bank + check * (-0.52 + 0.18 * Math.cos(time * 3 + weapon)),
+      'YXZ',
+    );
     slide.position.z = 12 * kick + 22 * emptyTrip + 3 * busy;
     kit.aim.visible = aim > 0.27;
     cell.position.set(
