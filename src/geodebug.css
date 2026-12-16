@@ -1,0 +1,303 @@
+body.gd-active #game {
+  cursor: grab;
+  touch-action: none;
+}
+body.gd-active:has(.gd-measuring) #game {
+  cursor: crosshair;
+}
+body.gd-active #game.gd-drag {
+  cursor: grabbing;
+}
+#geoDebug {
+  --gd-card: #101b1ff2;
+  --gd-border: #d1e9ea28;
+  --gd-pad: clamp(10px, 1.65vw, 24px);
+  --gd-width: clamp(248px, 24vw, 290px);
+  position: fixed;
+  inset: 0;
+  z-index: 12;
+  pointer-events: none;
+  font:
+    600 14px barlow,
+    Arial,
+    sans-serif;
+  color: #faf9f0;
+}
+#geoDebug aside,
+.gd-exit,
+.gd-info,
+.gd-bottom,
+.gd-alert {
+  position: absolute;
+  background: var(--gd-card);
+  border: 1px solid var(--gd-border);
+  box-shadow: 0 6px 19px #0003;
+  backdrop-filter: blur(7px);
+}
+#geoDebug aside {
+  left: var(--gd-pad);
+  top: var(--gd-pad);
+  width: var(--gd-width);
+  max-height: calc(100% - 2 * var(--gd-pad));
+  overflow: auto;
+  overscroll-behavior: contain;
+  pointer-events: auto;
+  padding: 12px 14px 14px;
+  border-top: 2px solid var(--amber);
+  scrollbar-width: thin;
+}
+#geoDebug .gd-title,
+.gd-row,
+.gd-flex {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+#geoDebug .gd-title,
+.gd-row {
+  justify-content: space-between;
+}
+#geoDebug .gd-title b {
+  font: 800 21px var(--head);
+  letter-spacing: 0.5px;
+}
+#geoDebug .gd-title b i {
+  padding: 0 3px;
+}
+#geoDebug button,
+#geoDebug input:not([type='checkbox']),
+#geoDebug select {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font-size: 13px;
+  line-height: 1.16;
+  min-height: 32px;
+  min-width: 32px;
+  border-radius: 2px;
+  background: #fff1;
+  border: 1px solid var(--gd-border);
+  color: inherit;
+  padding: 5px 8px;
+}
+#geoDebug select,
+#geoDebug input:not([type='checkbox']) {
+  background: #091417d9;
+  color: #fbf5e8;
+  flex: 1;
+  min-width: 0;
+}
+#geoDebug select option {
+  background: #111b1e;
+  color: white;
+}
+#geoDebug input::placeholder {
+  color: #b1bfbe;
+}
+#geoDebug input[type='checkbox'] {
+  accent-color: var(--amber);
+  margin: 0;
+  width: 15px;
+  height: 15px;
+}
+#geoDebug button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+#geoDebug button[aria-pressed='true'] {
+  background: var(--amber);
+  border-color: var(--amber);
+  color: #111e20;
+}
+#geoDebug button:not(:disabled):hover {
+  border-color: var(--amber);
+  color: var(--amber);
+}
+#geoDebug button[aria-pressed='true']:hover {
+  background: #ffce78;
+  color: #142228;
+}
+#geoDebug button svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+#geoDebug .gd-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  margin-top: 10px;
+}
+#geoDebug .gd-modes button:nth-child(-n + 2) {
+  flex: 1;
+}
+#geoDebug .gd-row {
+  font-size: 13px;
+}
+#geoDebug [data-g='id'],
+#geoDebug [data-g='status'],
+.gd-caption,
+.gd-ref {
+  font: 500 11px var(--mono);
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+#geoDebug [data-g='id'] {
+  color: #fbf3da;
+}
+#geoDebug [data-g='next'] {
+  margin-top: -4px;
+  border: none;
+  min-height: 22px;
+  justify-content: space-between;
+  color: var(--amber);
+  background: none;
+  padding: 0;
+}
+#geoDebug .gd-row:has(input) {
+  justify-content: flex-start;
+  gap: 8px;
+  cursor: pointer;
+  padding: 3px 0;
+}
+#geoDebug .gd-layers,
+.gd-caption,
+.gd-line {
+  border-top: 1px solid var(--gd-border);
+  padding-top: 10px;
+  margin-top: 2px;
+}
+#geoDebug .gd-layers button {
+  flex: 1;
+  flex-direction: column;
+  font-size: 12px;
+  min-height: 46px;
+  padding: 6px 2px;
+}
+#geoDebug .gd-layers button svg {
+  width: 18px;
+  height: 18px;
+}
+#geoDebug .gd-caption {
+  color: #bccfce;
+}
+#geoDebug [data-g='legend'] {
+  justify-content: space-around;
+  font: 500 12px var(--mono);
+}
+#geoDebug .gd-note {
+  font-size: 12px;
+  color: #b7c7c9;
+  line-height: 1.33;
+}
+#geoDebug [data-g='guide'] {
+  color: #f0e5d6;
+}
+#geoDebug .gd-exit {
+  pointer-events: auto;
+  top: var(--gd-pad);
+  right: var(--gd-pad);
+}
+#geoDebug .gd-exit button {
+  font: 600 17px var(--head);
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  min-height: 38px;
+  padding: 6px 14px;
+}
+#geoDebug .gd-bottom,
+.gd-info {
+  right: var(--gd-pad);
+  max-width: calc(100% - var(--gd-width) - 3 * var(--gd-pad));
+  text-align: right;
+  padding: 10px 14px;
+  font: 500 12px var(--mono);
+  line-height: 1.65;
+}
+#geoDebug .gd-bottom {
+  bottom: var(--gd-pad);
+}
+#geoDebug .gd-info {
+  top: calc(var(--gd-pad) + 49px);
+}
+#geoDebug .gd-info:has([data-g='point']:empty) {
+  display: none;
+}
+#geoDebug .gd-info span {
+  display: block;
+}
+#geoDebug .gd-coords {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  column-gap: 12px;
+  align-items: center;
+  white-space: pre-wrap;
+}
+#geoDebug .gd-ref {
+  font-size: 10px;
+  color: #a5c0c1;
+}
+#geoDebug [data-g='scale'] {
+  margin: 0 0 6px auto;
+  line-height: 1;
+  font-size: 11px;
+  white-space: nowrap;
+  text-align: center;
+  border: 1px solid #fff;
+  border-top: none;
+  padding-bottom: 3px;
+}
+#geoDebug [data-g='result'] {
+  font-size: 14px;
+  color: var(--amber);
+  margin-bottom: 6px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--gd-border);
+}
+#geoDebug .gd-alert {
+  background: var(--amber);
+  color: #101419;
+  right: var(--gd-pad);
+  top: 40%;
+  padding: 8px 12px;
+}
+#geoDebug.gd-compact {
+  --gd-width: 196px;
+}
+#geoDebug.gd-compact .gd-tools {
+  display: none;
+}
+#geoDebug.gd-compact [data-g='fold'] svg {
+  transform: rotate(180deg);
+}
+@media (max-height: 660px), (max-width: 850px) {
+  #geoDebug .gd-tools {
+    gap: 6px;
+  }
+  #geoDebug aside {
+    padding: 8px 10px;
+  }
+  #geoDebug .gd-bottom,
+  #geoDebug .gd-info {
+    font-size: 11px;
+    padding: 7px 10px;
+  }
+  #geoDebug .gd-caption,
+  #geoDebug .gd-line,
+  #geoDebug .gd-layers {
+    padding-top: 6px;
+  }
+}
+@media (max-width: 640px) {
+  #geoDebug:not(.gd-compact) .gd-bottom,
+  #geoDebug:not(.gd-compact) .gd-info {
+    max-width: calc(100% - 2 * var(--gd-pad));
+    z-index: -1;
+  }
+  #geoDebug.gd-compact .gd-bottom,
+  #geoDebug.gd-compact .gd-info {
+    max-width: calc(100% - 2 * var(--gd-pad));
+  }
+}

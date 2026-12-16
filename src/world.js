@@ -1,3 +1,9 @@
+import { aggiungiMuri } from './muri.js';
+import { aggiungiEdifici } from './edifici.js';
+import { collisions, territorio, visibility } from './territorio.js';
+import { patina } from './patina.js';
+import { botteghe } from './botteghe.js';
+import { valeri } from './valeri.js';
 import * as T from 'three';
 
 import { luciSerali } from './luce6.js';
@@ -134,10 +140,11 @@ function alt(x, z, mat = false) {
   }
   return 0;
 }
+let extraBlocked = () => false;
 function blocked(x, z) {
   if (x < -996 || x > 996 || z < -846 || z > 946) return true;
   const k = Math.floor((z + 850) * 2) * 4000 + Math.floor((x + 1000) * 2);
-  return !!(nav[k >> 3] & (1 << (k % 8)));
+  return extraBlocked(x, z) || !!(nav[k >> 3] & (1 << (k % 8)));
 }
 function build() {
   renderer = new T.WebGLRenderer({
@@ -354,7 +361,7 @@ function updateDetails() {
   const distance = [50, 78, 115][quality];
   for (const o of detailCells) {
     const limit = distance + (o.visible ? 20 : 0);
-    const show = details && o.geometry.boundingBox.distanceToPoint(cam.position) < limit;
+    const show = details && (o.boundingBox ?? o.geometry.boundingBox).distanceToPoint(cam.position) < limit;
     if (o.visible !== show) {
       o.visible = show;
       shadowDirty = true;
@@ -459,11 +466,17 @@ function prepareModel() {
   model.updateMatrixWorld(true);
 }
 function shadow() {
-  const c = walking
-    ? cam.position.clone().addScaledVector(cam.getWorldDirection(v()), 8)
-    : orbit.target.clone();
+  const c = cam.isOrthographicCamera
+    ? v(cam.position.x, alt(cam.position.x, cam.position.z), cam.position.z)
+    : walking
+      ? cam.position.clone().addScaledVector(cam.getWorldDirection(v()), 8)
+      : orbit.target.clone();
   const distance = walking ? 60 : orbit.getDistance();
-  const r = walking ? 52 : Math.round(clamp(distance * 0.68, 46, 1150) / 15) * 15;
+  const r = cam.isOrthographicCamera
+    ? Math.max(40, Math.hypot(cam.right, cam.top) * 1.08)
+    : walking
+      ? 52
+      : Math.round(clamp(distance * 0.68, 46, 1150) / 15) * 15;
   if (!shadowDirty && shadowWidth === r && c.distanceTo(shadowFocus) < r * 0.22) return;
   shadowFocus.copy(c);
   shadowWidth = r;
@@ -499,7 +512,24 @@ export async function createWorld(canvas, progress) {
   model = await unpack(progress);
   progress('Geometrie');
   prepareModel();
-  const bins = cells(model);
+  const extra = aggiungiEdifici(T, scene, alt, model, detailCells);
+  extra.push(...aggiungiMuri(T, model, alt));
+  botteghe(T, model, alt, extra);
+  valeri(T, model, alt);
+  patina(T, model, alt);
+  extraBlocked = collisions(extra);
+  model.updateMatrixWorld(true);
+  const tiles = new T.Group();
+  tiles.name = 'Territorio';
+  model.add(tiles);
+  const sectors = territorio(model, tiles, alt, () => {
+    shadowDirty = true;
+  });
+  let rangeFactor = 1;
+  function sectorUpdate(camera) {
+    sectors.update(camera, quality, rangeFactor);
+  }
+  const bins = cells(model, visibility(alt));
   let occlusion = true,
     blur = 0,
     old = 0,
@@ -525,7 +555,8 @@ export async function createWorld(canvas, progress) {
     wind.value += dt;
     sky.position.copy(cam.position);
     updateDetails();
-    if (bins.cull(cam, quality)) shadowDirty = true;
+    sectorUpdate(cam);
+    if (bins.cull(cam, quality, rangeFactor)) shadowDirty = true;
     if ((t += dt) - old > 0.1 && quality > 0) {
       old = t;
       shadowDirty = true;
@@ -551,10 +582,50 @@ export async function createWorld(canvas, progress) {
       renderer.autoClear = true;
     }
   }
+  function geoView(camera) {
+    const restore = cam;
+    const aerial = camera.isOrthographicCamera;
+    cam = camera;
+    camera.updateMatrixWorld(true);
+    const temp = camera.position.y,
+      fog = scene.fog;
+    if (aerial) {
+      camera.position.y = alt(camera.position.x, camera.position.z) + 2;
+      scene.fog = null;
+      sky.visible = false;
+    }
+    updateDetails();
+    if (aerial) {
+      for (const o of detailCells)
+        o.visible =
+          camera.top < 135 &&
+          (o.boundingBox ?? o.geometry.boundingBox).distanceToPoint(camera.position) <
+            Math.hypot(camera.right, camera.top) + 12;
+    }
+    sectorUpdate(camera);
+    if (aerial) camera.position.y = temp;
+    if (bins.cull(camera, quality)) shadowDirty = true;
+    sky.position.copy(camera.position);
+    shadowDirty = true;
+    shadow();
+    luci6(camera.position, evening);
+    renderer.info.reset();
+    renderer.autoClear = true;
+    renderer.render(scene, camera);
+    sky.visible = true;
+    scene.fog = fog;
+    cam = restore;
+    shadowDirty = true;
+  }
   function hit(ray, reach) {
     return bins.hit(ray, reach);
   }
   return {
+    geoView,
+    prime: sectors.prime,
+    setRange(scale) {
+      rangeFactor = scale;
+    },
     scene,
     cam,
     renderer,

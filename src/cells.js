@@ -1,7 +1,7 @@
 import * as T from 'three';
 // Raggruppa le superfici per cella e per materiale una sola volta, senza duplicare vertici.
 // I raggi utilizzano i triangoli originali anche quando il livello grafico cambia.
-export function cells(root) {
+export function cells(root, visibility) {
   const buckets = [],
     collidable = [],
     a = new T.Vector3(),
@@ -54,15 +54,33 @@ export function cells(root) {
   const last = new T.Vector3(1e5, 1e5, 1e5),
     forward = new T.Vector3(),
     now = forward.clone();
-  let prev = -1;
-  function cull(camera, q) {
+  let prev = -1,
+    zoom,
+    scale;
+  function cull(camera, q, range = 1) {
     camera.getWorldDirection(now);
-    if (q === prev && last.distanceToSquared(camera.position) < 36 && forward.dot(now) > 0.981)
+    const ortho = camera.isOrthographicCamera;
+    const zoomKey = ortho ? camera.right / camera.zoom : camera.fov * camera.aspect * range;
+    if (
+      zoomKey === zoom &&
+      scale === ortho &&
+      q === prev &&
+      last.distanceToSquared(camera.position) < (ortho ? 0.000001 : 36) &&
+      forward.dot(now) > 0.981
+    )
       return false;
+    zoom = zoomKey;
+    scale = ortho;
+    const frustum = ortho
+      ? new T.Frustum().setFromProjectionMatrix(
+          new T.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
+        )
+      : null;
     prev = q;
     last.copy(camera.position);
     forward.copy(now);
-    const max = [145, 230, 370][q],
+    const hide = !ortho && visibility?.(camera.position);
+    const max = [145, 230, 370][q] * range,
       fov = Math.atan(Math.tan((camera.fov * Math.PI) / 360) * Math.hypot(camera.aspect, 1));
     const cos = Math.cos(Math.min(1.52, fov + 0.37));
     let changed = false;
@@ -72,7 +90,11 @@ export function cells(root) {
         const { center, radius } = item.sphere;
         a.subVectors(center, last);
         const d = a.length();
-        const on = d - radius < max && (d < radius + 66 || a.dot(forward) + radius + 26 > cos * d);
+        const on = ortho
+          ? frustum.intersectsBox(item.box)
+          : d - radius < max &&
+            (d < radius + 66 || a.dot(forward) + radius + 26 > cos * d) &&
+            (!hide || d < 80 || !hide(item.sphere));
         if (item.on !== on) {
           item.on = on;
           update = true;

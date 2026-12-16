@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { build } from 'esbuild';
 import { readFileSync as read, writeFileSync as write, mkdirSync } from 'node:fs';
 const { outputFiles } = await build({
@@ -31,9 +32,13 @@ const css =
         w +
         ';font-display:swap}',
     )
-    .join('\n') + txt('src/style.css');
+    .join('\n') +
+  txt('src/style.css') +
+  txt('src/geodebug.css');
 const code =
   '/*\n' +
+  txt('assets/crediti.txt') +
+  '\n' +
   txt('THREE-LICENSE.txt') +
   '\n' +
   license +
@@ -42,10 +47,21 @@ const code =
 const page = txt('src/shell.html')
   .replace('/*CSS*/', () => css)
   .replace('/*CODE*/', () => code);
-write('index.html', page.replace('>DATA<', '><'));
+const chunks = JSON.parse(txt('src/settori.json'));
+const table = {};
+mkdirSync('dist/settori', { recursive: true });
+for (const [k, chunk] of Object.entries(chunks)) {
+  const data = JSON.stringify(chunk),
+    hash = createHash('sha256').update(data).digest('hex').slice(0, 24);
+  table[k] = hash;
+  write('dist/settori/' + hash + '.json', data);
+}
+write('dist/settori-index.json', JSON.stringify(table));
+const localPage = page.replace('data-local="0">PACKETS', 'data-local="1">' + JSON.stringify(chunks));
+write('index.html', page.replace('>DATA<', '><').replace('>PACKETS<', '>' + JSON.stringify(table) + '<'));
 if (!process.argv.includes('--fast')) {
   mkdirSync('dist', { recursive: true });
-  const offline = page
+  const offline = localPage
     .replace('>DATA<', () => '>' + base('assets/luco.bin') + '<')
     .replace('assets/valeri.jpg', () => 'data:image/jpeg;base64,' + base('assets/valeri.jpg'));
   write('dist/Call_of_Stefanino.html', offline);

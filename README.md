@@ -30,6 +30,16 @@ Sul server di gioco il modello di Luco pesa 26,9 MB. Il primo accesso mostra la 
 - L’interno giocabile del Valeri, gli arredi mobili e l’area dei bersagli sono interpretazioni originali per il gioco. L’ingresso avviene con una breve dissolvenza. Il resto del paese è rappresentato dall’esterno. Le facciate combinano riferimenti visivi, cartografia e stime.
 - Versione per singolo giocatore, senza combattimento obbligatorio. Nessun dato del personaggio è inviato al server.
 
+## Verifica geografica
+
+Parti dal Valeri e premi **F8**, oppure apri la verifica dal menu di pausa. La simulazione si ferma. Il ritorno ripristina anche l’eventuale interno. Usa **WASD** per muoverti, **Q/E** per la quota, trascina per guardarti intorno e usa la rotella per lo zoom. **V** alterna volo e vista ortografica. **G** mostra la griglia, **F** il reticolo dei triangoli, **C** le collisioni e **M** misura fra due punti. Con **H** riduci i comandi. Puoi cercare un settore come V15, salvare viste in questo browser ed esportare immagini.
+
+Ogni unità è un metro. L’area di 3,60 km² è divisa in 1.440 settori da 50 × 50 m. L’origine locale in EPSG 3003 è E 1.692.132,60553 m, N 4.874.694,63562 m, quota 304 m. X cresce verso est, Z verso sud e Y verso l’alto. Il registro distingue il riscontro visivo mirato su un fronte dal controllo parziale e dalle zone ancora da verificare. Un riscontro mirato riguarda solo il soggetto visibile dalla postazione.
+
+Le classi indicano l’affidabilità dell’elemento selezionato. A riguarda la geometria metrica della sagoma, B la presenza confermata da più viste, C una stima parziale e D una ricostruzione provvisoria. La vernice, l’usura e gli interni sono interpretazioni grafiche. Le misure non hanno valore catastale.
+
+Le correzioni di 178 coperture, i pluviali, le delimitazioni e i dettagli vengono applicati al caricamento. Le superfici e le piante aggiunte in 489 celle arrivano per vicinanza in 68 pacchetti con identificativo basato sul contenuto. L’HTML autonomo incorpora anche questi pacchetti. Gli asset originali e i loro indici rimangono il riferimento per la scena di base.
+
 ## Sviluppo
 
 Usare Node.js 24 e npm. Dalla cartella del repository:
@@ -47,11 +57,15 @@ Aprire http://127.0.0.1:8798. Il comando `npm run build` genera la pagina web `i
 | main, menu, avatar | Sessione, input, profilo e interfaccia |
 | player, viewmodel | Movimento, tiro, transizioni e animazione in prima persona |
 | world, cells, res6, luce6 | Caricamento, partizione, materiali, postproduzione e luci |
+| geodebug, territorio | Viste di verifica, filtri, misure, caricamento dei settori e visibilità |
+| edifici, muri, patina, botteghe, valeri | Correzioni ambientali in scala metrica |
 | level, effetti, audio | Oggetti interattivi, ambiente, bersagli, effetti e audio |
 
 ## Verifiche
 
-49 test Node coprono il controller a 30, 60 e 120 Hz, la validazione Khronos dell’asset, il caricamento da rete, la navigazione e le intersezioni con gli ostacoli. In una prova di 31 s nel browser integrato di macOS, profilo Bilanciata, viewport 1920 × 1080 e buffer 1813 × 1020, il contatore ha registrato 119,5 FPS medi su 3.544 intervalli con P95 di 9,0 ms. Una seconda prova di 55 s con profilo Alta, viewport 1280 × 720 e buffer finale 1792 × 1007 ha registrato 119,1 FPS medi su 6.391 intervalli. Sono intervalli di requestAnimationFrame dopo il riscaldamento e con pause escluse. La misura dipende da dispositivo, scena e impostazioni. Per ripeterla selezionare **Impostazioni → Video → Mostra prestazioni**. Il test ha usato anche le associazioni da tastiera per tiro continuo e mira, poiché il browser integrato non ha concesso Pointer Lock.
+59 test Node coprono il controller a 30, 60 e 120 Hz, il modello glTF, gli asset, gli ostacoli, gli accessi al Valeri, Banco e Poste, lo streaming, i settori e la visibilità in ortografica.
+
+Con la revisione geografica in prova nel browser integrato di macOS, profilo Alta, finestra 1280 × 720 e buffer finale 1792 × 1007, il contatore ha registrato 119,3 FPS medi su 4.654 intervalli, P95 finale 9,6 ms. La misura riguarda una sessione locale dopo il riscaldamento, con pause escluse. Per ripeterla selezionare **Impostazioni → Video → Mostra prestazioni**. Nel browser integrato sono stati usati i comandi da tastiera poiché il blocco del puntatore non era disponibile. I risultati dipendono dalla macchina e dall’area del paese.
 
 ## Crediti
 

@@ -1,3 +1,4 @@
+import { createGeo } from './geodebug.js';
 import { createWorld } from './world.js';
 import { createAvatar } from './avatar.js';
 import { createLevel } from './level.js';
@@ -23,7 +24,8 @@ addEventListener('unhandledrejection', (e) => report(e.reason));
 const avatar = createAvatar($('avatar')),
   audio = createAudio(),
   editor = menu(avatar, configure);
-let engine,
+let geo,
+  engine,
   level,
   player,
   vm,
@@ -59,6 +61,7 @@ function configure(k) {
 function resize() {
   avatar.resize();
   engine?.resize();
+  geo?.resize();
   vm?.resize(innerWidth / innerHeight);
 }
 addEventListener('resize', resize);
@@ -176,6 +179,33 @@ function map() {
     'left:' + (s.x + 1000) * 0.05 + '%;top:' + (s.z + 850) / 18 + '%;transform:rotate(' + s.yaw + 'rad)';
 }
 $('mapBtn').onclick = map;
+function survey() {
+  if (!engine || !started || mode === 'geo') return;
+  if (mode === 'play') pause();
+  level.survey(true);
+  panel();
+  mode = 'geo';
+  $('hud').hidden = true;
+  geo ??= createGeo(engine, () => {
+    geo.close();
+    level.survey(false);
+    mode = 'pause';
+    $('hud').hidden = false;
+    const s = player.s;
+    engine.draw(0, s, vm);
+    pause();
+  });
+  if (player.s.indoor) {
+    const pos = engine.cam.position.clone(),
+      quaternion = engine.cam.quaternion.clone();
+    engine.cam.position.set(68.35661, engine.alt(68.35661, -137.95406) + 1.68, -137.95406);
+    engine.cam.rotation.set(0.08, 0.806, 0, 'YXZ');
+    geo.open();
+    engine.cam.position.copy(pos);
+    engine.cam.quaternion.copy(quaternion);
+  } else geo.open();
+}
+$('geoBtn').onclick = survey;
 function jumpTo(destination) {
   if (player.s.indoor) level.changeRoom(player);
   const spots = {
@@ -217,6 +247,12 @@ function action(code, down) {
   keys[k] = down;
 }
 document.addEventListener('keydown', (e) => {
+  if (mode === 'geo') return;
+  if ((mode === 'play' || view === 'pause') && e.code === 'F8' && !e.repeat) {
+    e.preventDefault();
+    survey();
+    return;
+  }
   if (!e.repeat && view === 'settings' && editor.captureKey(e.code)) {
     e.preventDefault();
     return;
@@ -381,6 +417,9 @@ function track(ms) {
       engine.renderer.info.render.calls +
       ' draw';
   }
+  engine.setRange(
+    opt.dynamic && engine.ratio < 0.82 ? 0.78 : opt.dynamic && engine.ratio < 0.94 ? 0.91 : 1,
+  );
   text('perf', statText);
   nframes = windowMs = maxDt = 0;
 }
@@ -389,6 +428,7 @@ function tick(t) {
   last = t;
   const dt = Math.min(0.06, Math.max(0.001, (ms || 16.67) * 0.001));
   if (mode === 'menu' && !view) avatar.update(dt);
+  if (mode === 'geo') geo.frame(dt);
   if (mode === 'play') {
     if (transfer > 0) {
       const before = transfer;
@@ -439,6 +479,7 @@ async function init() {
     if (percent != null) $('play').style.setProperty('--download', percent + '%');
   });
   level = createLevel(engine);
+  engine.geoBlocked = level.geoBlocked;
   player = makePlayer(level, audio);
   vm = createViewmodel();
   fx = createEffects(engine.scene, level.alt, audio);

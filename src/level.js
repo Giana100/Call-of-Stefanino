@@ -326,6 +326,12 @@ export function createLevel(engine) {
   }
   return {
     cam,
+    survey(enabled) {
+      room.visible = inside && !enabled;
+      range.visible = !inside && !enabled;
+      engine.model.visible = !inside || enabled;
+    },
+    geoBlocked: (x, z) => engine.blocked(x, z) || coll(...local(x, z), solid),
     blocked,
     vault,
     hit,

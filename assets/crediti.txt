@@ -79,3 +79,25 @@ https://chieseitaliane.chiesacattolica.it/chieseitaliane/AccessoEsterno.do?code=
 
 Three.js r187 è incluso sotto licenza MIT. Testo completo nell'HTML e nei
 sorgenti. Conservare le attribuzioni nella versione del gioco distribuita.
+
+AGGIORNAMENTO GEOGRAFICO · DICEMBRE 2026
+
+La griglia di 40 × 36 settori copre il medesimo territorio in metri.
+Il gioco completa il modello di base con il registro in src/geo.json,
+le correzioni in src/edifici.json, i limiti in src/muri.json e i
+raccordi di suolo e vegetazione in src/settori.json. I dati del
+territorio sono stime con differenti gradi di affidabilità.
+
+Regione Toscana, Database Topografico 1:2.000 di Borgo San Lorenzo,
+voli 2009–2013 e riscontri 1997, CC BY 4.0. Ritaglio, selezione e
+adattamento di assi lineari, arredo, superfici, punti quotati e alberi.
+Regione Toscana, CTR 1:2.000, sezione 20401 del 1998, CC BY 3.0 IT.
+Ritaglio e confronto delle delimitazioni, sagome, strade e quote.
+https://www502.regione.toscana.it/geoscopio/servizi/wms/CARTOTECA.htm
+https://creativecommons.org/licenses/by/4.0/
+https://creativecommons.org/licenses/by/3.0/it/
+
+Regione Toscana, ortofoto 2024/25, livello rt_ofc.5k24.32bit.
+Consultazione per controlli di copertura e orientamento. Le foto
+non sono presenti nelle texture o nel pacchetto del gioco.
+https://www502.regione.toscana.it/geoscopio/servizi/wms/OFC_RT.htm

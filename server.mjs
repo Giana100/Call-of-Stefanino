@@ -32,6 +32,13 @@ for (let start = 0; start < pack.length; start += partBytes) {
     range: { start, end: start + length - 1 },
   });
 }
+const packets = JSON.parse(readFileSync(new URL('dist/settori-index.json', import.meta.url), 'utf8'));
+for (const hash of Object.values(packets)) {
+  const route = '/assets/settori/' + hash + '.json';
+  register(route, 'dist/settori/' + hash + '.json', 'application/json', true);
+  assets.get(route).immutable = true;
+}
+register('/src/settori.json', 'src/settori.json', 'application/json', true);
 register('/assets/valeri.jpg', 'assets/valeri.jpg', 'image/jpeg');
 register('/crediti', 'assets/crediti.txt', 'text/plain; charset=utf-8', true);
 register('/download', 'dist/Call_of_Stefanino.html', 'text/html; charset=utf-8', false, true);
@@ -60,7 +67,9 @@ const server = createServer((req, res) => {
   const tag = 'W/' + item.etag;
   res.setHeader(
     'Cache-Control',
-    item.range ? 'public, max-age=31536000, immutable' : 'public, max-age=0, must-revalidate',
+    item.range || item.immutable
+      ? 'public, max-age=31536000, immutable'
+      : 'public, max-age=0, must-revalidate',
   );
   if (item.version) res.setHeader('X-Luco-Version', item.version);
   res.setHeader('ETag', tag);
