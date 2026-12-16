@@ -3,6 +3,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import * as T from 'three';
+import { fermate } from '../src/fermate.js';
+import paline from '../src/fermate.json' with { type: 'json' };
+import { androne } from '../src/androni.js';
+import percorsi from '../assets/dati/percorsi8.json' with { type: 'json' };
 import { aggiungiMuri } from '../src/muri.js';
 import { aggiungiEdifici } from '../src/edifici.js';
 import { collisions, territorio } from '../src/territorio.js';
@@ -361,4 +365,214 @@ test('Ingressi a Luco · ringhiere, varchi del Banco e delle Poste, radici sui p
       assert.equal(blocked(x, z) || mask(x, z), false, 'accesso interrotto a ' + x + ',' + z);
     }
   }
+});
+
+test('Luco 08 · il bilancio della revisione copre tutte le celle senza promuovere le verifiche parziali', () => {
+  const counts = [0, 0, 0, 0, 0, 0];
+  for (const s of geo.sectors) {
+    assert.equal(s.audit.length, 6);
+    s.audit.forEach((v, i) => {
+      assert.ok(Number.isInteger(v) && (i === 2 || v >= 0));
+      counts[i] += v;
+    });
+  }
+  assert.equal(geo.sectors.filter((s) => s.status === 'verificato').length, 13);
+  assert.equal(geo.sectors.find((s) => s.id === 'N24').status, 'parziale');
+  assert.equal(geo.buildings.length, 988);
+  assert.equal(counts[0], 630);
+  assert.equal(counts[4], 325);
+  assert.equal(counts[5], 19);
+});
+test('Luco 08 · gli otto tracciati corretti hanno suolo continuo e sono percorribili', () => {
+  const { alt, mask, blocked } = map();
+  assert.equal(percorsi.features.length, 8);
+  for (const f of percorsi.features) {
+    let y0;
+    const path = f.geometry.coordinates;
+    for (let j = 1; j < path.length; j++) {
+      const [ax, ay] = path[j - 1],
+        [bx, by] = path[j];
+      const n = Math.ceil(Math.hypot(bx - ax, by - ay) / 0.086);
+      for (let i = 0; i <= n; i++) {
+        const x = ax + ((bx - ax) * i) / n,
+          z = -(ay + ((by - ay) * i) / n),
+          y = alt(x, z);
+        assert.equal(blocked(x, z) || (androne(x, z) ?? mask(x, z)), false, f.id + ' ' + x + ',' + z);
+        if (y0 !== undefined) assert.ok(Math.abs(y0 - y) < 0.06, f.id + ' ' + x + ',' + z);
+        y0 = y;
+      }
+    }
+  }
+});
+test('Luco 08 · le due volte ammettono il passaggio centrale e hanno spallette solide', () => {
+  for (const [ax, az, dx, dz, d, w] of [
+    [-259.326, -8.443, 0.76938, -0.6388, 6, 0.64],
+    [137.843, -114.597, -0.44756, 0.89425, 3.5, 1.3],
+  ]) {
+    const x = ax + d * dx,
+      z = az + d * dz;
+    assert.equal(androne(x, z), false);
+    for (const side of [-w, w]) assert.equal(androne(x + dz * side, z - dx * side), true);
+  }
+  assert.equal(androne(-430, 205), undefined);
+});
+test('Luco 08 · i quattro ponti conservano quota e passaggio sulla mappa distribuita', () => {
+  const { alt, mask, blocked } = map();
+  for (const [x, z, h] of [
+    [-941.591, -431.806, 295.67],
+    [1.774, 327.347, 286.001],
+    [239.543, 44.143, 293.565],
+    [-529.43, -117.496, 292.63],
+  ]) {
+    close(alt(x, z) + 304, h, 0.04);
+    assert.equal(mask(x, z) || blocked(x, z), false);
+  }
+});
+
+test('Luco 08 · dieci paline su una mesh, a quota suolo e senza collisioni preesistenti', () => {
+  const { alt, mask, blocked } = map();
+  const model = new T.Group(),
+    boxes = [],
+    words = [];
+  const canvas = {
+    save() {},
+    restore() {},
+    translate() {},
+    fillRect() {},
+    fillText(s) {
+      words.push(s);
+    },
+    strokeRect() {},
+  };
+  const old = globalThis.document;
+  try {
+    globalThis.document = {
+      createElement(tag) {
+        assert.equal(tag, 'canvas');
+        return { getContext: () => canvas };
+      },
+    };
+    fermate(T, model, alt, boxes);
+  } finally {
+    if (old === undefined) delete globalThis.document;
+    else globalThis.document = old;
+  }
+  assert.equal(new Set(paline.map((p) => p.id)).size, 10);
+  assert.equal(new Set(paline.map((p) => p.nome)).size, 5);
+  assert.equal(model.children.length, 1);
+  assert.equal(boxes.length, 10);
+  const mesh = model.children[0];
+  checkMesh(mesh);
+  assert.ok(mesh.geometry.index && mesh.material.map.isCanvasTexture);
+  const pos = mesh.geometry.attributes.position;
+  const hit = collisions(boxes);
+  for (const { id, nome, x, z, nx, nz } of paline) {
+    assert.ok(words.includes(nome.split(' ')[0].toUpperCase()));
+    close(Math.hypot(nx, nz), 1);
+    const item = geo.props.find((v) => v.id === id);
+    assert.equal(item.type, 'Fermata · ' + nome);
+    assert.deepEqual([item.x, item.z], [x, z]);
+    assert.ok(!mask(x, z) && !blocked(x, z), id);
+    assert.ok(hit(x, z), id);
+    const y = alt(x, z);
+    const heights = [];
+    for (let i = 0; i < pos.count; i++)
+      if (Math.hypot(pos.getX(i) - x, pos.getZ(i) - z) < 0.35) heights.push(pos.getY(i) - y);
+    close(Math.min(...heights), -0.05);
+    close(Math.max(...heights), 2.5715);
+  }
+  mesh.geometry.dispose();
+  mesh.material.map.dispose();
+  mesh.material.dispose();
+});
+
+test('Luco 08 · due ingressi, pilastro e fondo della loggia di San Pietro', () => {
+  const { alt, mask, blocked } = map();
+  const xy = (t, w) => [
+    135.65 - 0.37491383 * t - 0.92705966 * w,
+    -101.77 + 0.92705966 * t - 0.37491383 * w,
+  ];
+  const check = (t, w, solid) => {
+    const [x, z] = xy(t, w);
+    assert.equal(androne(x, z), solid, [t, w].join('/'));
+    if (!solid) assert.equal(blocked(x, z), false);
+    return alt(x, z);
+  };
+  for (const t of [1.467, 4.401]) {
+    let prev = check(t, 0.37, false);
+    for (let k = 0; k <= 24; k++) {
+      const w = 0.32 - k * 0.055;
+      const h = check(t, w, false);
+      assert.ok(Math.abs(prev - h) < 0.04);
+      assert.equal(mask(...xy(t, w)), false);
+      prev = h;
+    }
+    check(t, -2.23, true);
+  }
+  check(2.934, -0.05, true);
+  for (let i = 0; i <= 20; i++) check(1.467 + i * 0.1467, -0.93, false);
+  for (const x of [0.25, 5.57]) check(x, -0.65, true);
+  assert.equal(geo.walls.find((b) => b.id === 'R030').tipo, 'staccionata');
+  assert.equal(muri.assi.find((b) => b[0] === 'R030')[2], 'staccionata');
+});
+
+test('Suolo · superficie continua su tutti i settori, comprese le giunzioni tra materiali', () => {
+  const { ground, alt } = map();
+  const corners = new Map(),
+    edges = new Map();
+  let faces = 0,
+    surface = 0;
+  function point(x, z) {
+    const key = x + ',' + z;
+    if (!corners.has(key)) corners.set(key, corners.size);
+    return corners.get(key);
+  }
+  for (const o of ground.children) {
+    if (!o.name.startsWith('Suolo')) continue;
+    const g = o.geometry,
+      p = g.attributes.position,
+      ix = g.index.array;
+    const id = Array.from({ length: p.count }, (_, i) => point(p.getX(i), p.getZ(i)));
+    for (let i = 0; i < ix.length; i += 3) {
+      const a = ix[i],
+        b = ix[i + 1],
+        c = ix[i + 2];
+      const twice =
+        (p.getZ(b) - p.getZ(a)) * (p.getX(c) - p.getX(a)) -
+        (p.getX(b) - p.getX(a)) * (p.getZ(c) - p.getZ(a));
+      assert.ok(twice > 0, o.name);
+      surface += twice / 2;
+      faces++;
+      for (let j = 0; j < 3; j++) {
+        const u = ix[i + j],
+          v = ix[i + ((j + 1) % 3)];
+        const x = p.getX(u),
+          z = p.getZ(u);
+        const border =
+          (x === p.getX(v) && Math.abs(x) === 1000) || (z === p.getZ(v) && (z === -850 || z === 950));
+        const from = id[u],
+          to = id[v],
+          n = Math.min(from, to) * 1e6 + Math.max(from, to);
+        const prev = edges.get(n);
+        if (prev === undefined) edges.set(n, border ? 0 : from < to ? 1 : -1);
+        else {
+          assert.ok(
+            !border && prev === (from < to ? -1 : 1),
+            'Bordo multiplo o invertito in ' + x + ',' + z,
+          );
+          edges.set(n, 0);
+        }
+      }
+    }
+  }
+  assert.ok(corners.size < 1e6);
+  close(surface, 3600000, 0.000001);
+  assert.ok(
+    [...edges.values()].every((n) => n === 0),
+    'Lato interno non condiviso',
+  );
+  assert.equal(corners.size - edges.size + faces, 1);
+  // Regressione per il punto tra parcheggio e marciapiede di via Piave.
+  const h = alt(-295.08, 557.132);
+  for (const dx of [-0.005, 0.005]) close(h, alt(-295.08 + dx, 557.132), 0.01);
 });

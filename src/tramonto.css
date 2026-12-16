@@ -665,6 +665,7 @@ footer {
   border-left: 2px solid var(--amber);
   z-index: 2;
 }
+#mouseInfo[data-state='ripristino'],
 #mouseInfo[data-state='ripresa'] {
   bottom: 37%;
   font-size: clamp(13px, 1.15vw, 18px);

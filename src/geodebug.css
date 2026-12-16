@@ -146,6 +146,13 @@ body.gd-active #game.gd-drag {
 #geoDebug [data-g='id'] {
   color: #fbf3da;
 }
+#geoDebug [data-g='audit'] {
+  font: 500 11px/1.45 var(--mono);
+  color: #cfdfd2;
+  border-left: 2px solid #758e84;
+  padding-left: 8px;
+  margin-top: -3px;
+}
 #geoDebug [data-g='next'] {
   margin-top: -4px;
   border: none;

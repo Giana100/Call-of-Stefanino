@@ -117,13 +117,15 @@ const mouse = gestisciPuntatore(game, {
     node.hidden = !state;
     node.dataset.state = state;
     node.textContent =
-      state === 'ripresa'
-        ? 'Clic o un tasto di movimento per riprendere'
-        : state === 'libero'
-          ? 'Clic per bloccare il mouse  ·  Frecce per ruotare'
-          : state
-            ? 'Mouse libero  ·  Frecce per ruotare'
-            : '';
+      state === 'ripristino'
+        ? 'Ripristino del mouse…  ·  Esc per restare in pausa'
+        : state === 'ripresa'
+          ? 'Clic o un tasto di movimento per riprendere'
+          : state === 'libero'
+            ? 'Clic per bloccare il mouse  ·  Frecce per ruotare'
+            : state
+              ? 'Mouse libero  ·  Frecce per ruotare'
+              : '';
   },
 });
 function play(daEsc = false) {

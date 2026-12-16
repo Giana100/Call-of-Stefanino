@@ -1,7 +1,7 @@
 // Overlay sportivo. Le quote di questo spazio di animazione sono in millimetri.
 import * as T from 'three';
 import { luci } from './catalogo.js';
-import { proiettore } from './forme7.js';
+import { creaScultura } from './officina.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 const V = T.Vector3,
   PI = Math.PI,
@@ -53,9 +53,9 @@ function batch() {
       nor.push(a.normal.getX(i), a.normal.getY(i), a.normal.getZ(i));
       rgb.push(col.r, col.g, col.b);
       if (typeof bone === 'function') {
-        let n = bone(a.position.getZ(i)),
+        let n = bone(a.position.getZ(i), i),
           b = Math.floor(n);
-        bones.push(b, b + 1, 0, 0);
+        bones.push(b, n === b ? b : b + 1, 0, 0);
         weights.push(1 - (n - b), n - b, 0, 0);
       } else {
         bones.push(bone, 0, 0, 0);
@@ -136,6 +136,94 @@ function bones() {
   }
   return { joint, list };
 }
+// Un'unica superficie per dito, con una fascia morbida sulla piega.
+// La pesatura sfumata impedisce di aprire fessure tra le falangi in movimento.
+function dito(palm, side, y, d, size, j, bone) {
+  const curve = new T.CatmullRomCurve3(
+    [
+      [38, -15],
+      [34, -25],
+      [24, -33],
+      [10, -37],
+      [-6, -39],
+      [-21, -38],
+      [-31, -32],
+      [-34, -23],
+      [-34, -13 + (j === 3 ? -3 : 0)],
+    ].map(([x, z], k) => new V(x * side, y + k * [0.32, 0.16, -0.11, -0.38][j], z + d)),
+  );
+  const n = 12,
+    count = 19,
+    pos = [],
+    ids = [],
+    tangent = new V(),
+    out = new V(),
+    up = new V();
+  for (let k = 0; k <= count; k++) {
+    const t = k / count;
+    curve.getTangentAt(t, tangent);
+    out.crossVectors(tangent, new V(0, 1, 0)).normalize();
+    up.crossVectors(out, tangent);
+    const center = curve.getPointAt(t);
+    const rad =
+      size *
+      [
+        1, 1.08, 1.09, 1.08, 1, 0.94, 0.99, 1, 1, 0.97, 0.96, 0.91, 0.95, 0.96, 0.94, 0.91, 0.92, 0.88,
+        0.67, 0.18,
+      ][k];
+    for (let i = 0; i < n; i++) {
+      const a = (PI * 2 * i) / n,
+        stitch = i === 3 || i === 9;
+      const p = center
+        .clone()
+        .addScaledVector(up, 10.16 * rad * Math.cos(a))
+        .addScaledVector(out, (stitch ? 10.9 : 10.35) * rad * Math.sin(a));
+      pos.push(p.x, p.y, p.z);
+      const cur = k * n + i,
+        next = k * n + ((i + 1) % n);
+      if (k < count) ids.push(cur, next, cur + n, next, next + n, cur + n);
+    }
+  }
+  for (let i = 1; i < n - 1; i++) ids.push(0, i + 1, i, count * n, count * n + i, count * n + i + 1);
+  const geo = new T.BufferGeometry();
+  geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+  geo.setIndex(ids);
+  geo.computeVertexNormals();
+  palm.put(
+    geo,
+    ['gloves', 1.17],
+    0,
+    0,
+    0,
+    [0, 0, 0],
+    (_z, index) => bone + smooth(4, 10, Math.floor(index / n)),
+  );
+  palm.box(
+    ['gloves', 0.72],
+    -side * 42,
+    y + (j - 1) * -0.68,
+    -25 + d,
+    3.1,
+    12.72 * size,
+    14.61,
+    1.53,
+    [0, side * 0.262, 0],
+    bone + 1,
+  );
+  for (let i = -1; i <= 1; i++)
+    palm.box(
+      ['gloves', 1.28],
+      -side * 43.45,
+      y + (j - 1) * -0.68,
+      -25 + i * 3.9 + d,
+      1.4,
+      10.2 * size,
+      1.89,
+      0.57,
+      [0, side * 0.262, 0],
+      bone + 1,
+    );
+}
 function arm(scene, rig, side) {
   const left = side < 0,
     g = 'gloves',
@@ -144,6 +232,27 @@ function arm(scene, rig, side) {
   const textile = mat(0.025, 0.86),
     palm = batch(),
     fingers = bones();
+  textile.onBeforeCompile = (s) => {
+    s.vertexShader =
+      'varying vec3 tessuto8;\n' +
+      s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n tessuto8=position;');
+    s.fragmentShader =
+      'varying vec3 tessuto8;\n' +
+      s.fragmentShader.replace(
+        '#include <color_fragment>',
+        `
+      #include <color_fragment>
+      vec3 p8=tessuto8;
+      vec2 uv8=p8.yz+p8.xy*vec2(.82,.55);
+      float grain8=fract(52.982*fract(dot(floor(uv8*1.9),vec2(.06711,.005837))));
+      float detail8=1.-smoothstep(.3,1.9,length(fwidth(uv8)));
+      float cross8=sin(uv8.x*2.7)*sin(uv8.y*2.75);
+      float seams8=1.-smoothstep(.04,.21,abs(sin((p8.y+1.)*.17453)));
+      diffuseColor.rgb*=1.+detail8*(.14*cross8+.34*(grain8-.5))-.17*seams8;
+     `,
+      );
+  };
+  textile.customProgramCacheKey = () => 'officina.guanti.8';
   const { box, oval } = palm;
   fingers.joint('Carpo', -1, 0, 0, 0);
   // Palmo, dorso anatomico, protezione sulle nocche, pollice opponibile.
@@ -152,7 +261,7 @@ function arm(scene, rig, side) {
   box([g, 1.22], side * 49, 2, 2, 18, 66, 54, 8, [0, -side * 0.22, 0]);
   box('vest', side * 58, 3, 1, 6, 51, 37, 2, [0, -side * 0.22, 0]);
   for (let j = -1; j < 2; j++) box([g, 1.7], side * 61, 1 + j * 11, 1, 4, 5, 26, 1, [0, -side * 0.22, 0]);
-  box(a, side * 60, 26, 1, 5, 3, 20, 1);
+  box([a, 0.28], side * 60, 26, 1, 5, 3, 20, 1);
   const thumb = fingers.joint('Pollice', 0, side * 32, 24, 23);
   oval([g, 1.2], side * 36, 32, 17, 15, 19, 29, thumb, [0.5, 0, 0]);
   oval(g, side * 35, 47, -7, 13, 14, 25, thumb, [0.26, 0, 0]);
@@ -165,10 +274,8 @@ function arm(scene, rig, side) {
     const b = fingers.joint('Falange ' + j, 0, side * 33, y, -19 + d);
     const q = fingers.joint('Falange distale ' + j, b, -side * 23, 0, -14);
     knuckles.push([b, q]);
-    oval([g, 1.07], side * 24, y, -30 + d, 20, 10 * size, 12, b, [0, -side * 0.45, 0]);
+    dito(palm, side, y, d, size, j, b);
     box('vest', side * 40, y, -26 + d, 12, 16 * size, 17, 5, [0, side * 0.47, 0], b);
-    oval([g, 1.32], -side * 6, y, -36 + d, 22, 9 * size, 10, q, [0, side * 0.16, 0]);
-    oval([g, 0.88], -side * 24, y, -29 + d, 11, 8.9 * size, 13, q);
   }
   const hand = palm.finish(rig, textile, fingers.list);
   hand.name = left ? 'Guanto sinistro' : 'Guanto destro';
@@ -209,7 +316,7 @@ function arm(scene, rig, side) {
       [22, 36],
       [24, 36.3],
     ],
-    a,
+    [g, 1.7],
   );
   shape(
     [
@@ -258,7 +365,9 @@ function arm(scene, rig, side) {
     );
   sleeve.box('vest', 0, 33, 23, 27, 9, 23, 4);
   sleeve.box(edge, 0, 38, 23, 21, 5, 18, 3);
-  for (let j = 0; j < 3; j++) sleeve.box(a, -6 + j * 5, 41, 23, 2.8, 1, 9 - j * 1.2);
+  sleeve.box([g, 1.6], 0, 40.6, 23, 13.7, 0.84, 11.5, 0.36);
+  for (let j = -2; j <= 2; j++) sleeve.box([g, 0.51], j * 2.45, 41.15, 23, 0.96, 0.64, 8.47);
+  sleeve.box([a, 0.38], -8.43, 40.53, 23, 1.81, 0.65, 8.47);
   shape(
     [
       [68, 41],
@@ -313,7 +422,11 @@ function arm(scene, rig, side) {
     elbow = new V();
   function pose(x, y, z, open, reach, fire, run, t) {
     hand.position.set(x, y, z);
-    hand.rotation.set(-0.07 + reach * 0.21, side * (0.05 + reach * 0.24), -side * 0.065 - reach * 0.18);
+    hand.rotation.set(
+      (left ? -0.07 : -0.275) + reach * 0.21,
+      side * (0.05 + reach * 0.24),
+      -side * 0.065 - reach * 0.18,
+    );
     fingers.list[thumb].rotation.x = 0.26 * open - 0.04 * fire;
     fingers.list[thumb].rotation.y = -side * 0.18 * open;
     for (let j = 0; j < 4; j++) {
@@ -348,145 +461,17 @@ function arm(scene, rig, side) {
   return { pose, customize };
 }
 
-// Il monitor e le due targhette usano una sola mappa. Il gruppo si può
-// nascondere quando il catalogo mostra il profilo di una scoperta segreta.
-function display(badge, back, color, spec) {
-  if (typeof document === 'undefined') return () => {};
-  const board = document.createElement('canvas');
-  board.width = 512;
-  board.height = 384;
-  const ctx = board.getContext('2d');
-  if (!ctx) return () => {};
-  const map = new T.CanvasTexture(board);
-  map.anisotropy = 4;
-  map.colorSpace = T.SRGBColorSpace;
-  // Il bordo della cella copre la fascia inferiore della targhetta sinistra.
-  const panel = new T.BufferGeometry(),
-    pos = [],
-    uv = [],
-    index = [];
-  function face(left, right, y, h, low, high) {
-    const start = pos.length / 3;
-    for (const [x, z] of [left, right, right, left]) {
-      const bottom = pos.length / 3 - start < 2;
-      pos.push(x, y + (bottom ? -h : h), z);
-    }
-    uv.push(0, low, 1, low, 1, high, 0, high);
-    index.push(start, start + 1, start + 2, start, start + 2, start + 3);
-  }
-  face([-28, back + 0.15], [28, back + 0.15], -64, 14, 1 / 3, 1);
-  face([-47.15, -61], [-47.15, 28], -49.5, 7, 1 / 8, 1 / 3);
-  face([47.15, 28], [47.15, -61], -54, 10, 0, 1 / 3);
-  panel.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
-  panel.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
-  panel.setIndex(index);
-  mesh(badge, panel, new T.MeshBasicMaterial({ map, toneMapped: false }));
-  const serial = String(spec.id + 1).padStart(2, '0');
-  ctx.fillStyle = '#1b2020';
-  ctx.fillRect(0, 256, 512, 128);
-  ctx.fillStyle = '#' + color.getHexString();
-  ctx.fillRect(12, 279, 8, 82);
-  ctx.fillStyle = '#e1e1d4';
-  ctx.font = 'bold 60px monospace';
-  ctx.fillText(spec.name, 37, 328, 455);
-  ctx.fillStyle = '#b2b7ac';
-  ctx.font = 'bold 25px monospace';
-  ctx.fillText('LUCO   /   ' + serial + '   •   ' + spec.family.toUpperCase(), 38, 359, 415);
-  let prev = '';
-  return (n, max, loading) => {
-    const key = 4 * (n * 1000 + max) + Number(loading);
-    if (prev === key) return;
-    prev = key;
-    const ink = loading ? '#effdfa' : n <= max * 0.23 ? '#ff693f' : '#' + color.getHexString();
-    ctx.fillStyle = '#0d1314';
-    ctx.fillRect(0, 0, 512, 256);
-    ctx.fillStyle = ink;
-    ctx.font = 'bold 42px monospace';
-    ctx.fillText(spec.name, 21, 55, 362);
-    ctx.fillStyle = '#e3eee9';
-    ctx.font = 'bold 165px monospace';
-    ctx.fillText(loading ? '••' : String(n).padStart(2, '0'), 11, 191, 296);
-    ctx.fillStyle = '#98a6a0';
-    ctx.font = 'bold 40px monospace';
-    ctx.fillText(serial, 430, 55);
-    ctx.font = 'bold 56px monospace';
-    ctx.fillText('/ ' + max, 335, 188, 145);
-    for (let i = 0; i < 16; i++) {
-      ctx.fillStyle = i < Math.ceil((16 * n) / Math.max(1, max)) ? ink : '#273234';
-      ctx.fillRect(20 + i * 30, 212, 24, 17);
-    }
-    map.needsUpdate = true;
-  };
-}
-
+// Il contrassegno al centro resta un elemento dell'interfaccia di gioco.
 export function device(rig, small, id = +small) {
-  const spec = luci[id];
-  const root = group(rig),
-    badge = group(root),
-    cell = group(root),
-    slide = group(root),
-    rotor = group(root);
-  root.name = spec.name;
-  const core = batch(),
-    leds = batch(),
-    moving = batch(),
-    cap = batch(),
-    wheel = batch(),
-    prism = batch();
-  const { end, grip, watch, back, pane } = proiettore({ core, leds, moving, cap, wheel, prism, spec });
-  const color = new T.Color(spec.color),
-    glow = led(color),
-    coating = mat(0.26, 0.53);
-  // Vernice granulosa in coordinate locali, senza texture aggiuntive.
-  coating.onBeforeCompile = (shader) => {
-    shader.vertexShader =
-      'varying vec3 panelUV;\n' +
-      shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\npanelUV=position;');
-    shader.fragmentShader =
-      'varying vec3 panelUV;\n' +
-      shader.fragmentShader.replace(
-        '#include <color_fragment>',
-        [
-          '#include <color_fragment>',
-          'vec2 metalUV = panelUV.zx + panelUV.y * vec2(.79,-.442);',
-          'float patina = fract(52.982*fract(dot(floor(metalUV*1.38),vec2(.06711,.005837))));',
-          'float brushing = sin((metalUV.y+sin(metalUV.x*.004)) * 2.);',
-          'float grain = 1. - smoothstep(.8, 2.5, length(fwidth(metalUV)));',
-          'diffuseColor.rgb *= 1. + grain * (.16 * (patina - .5) + .032 * brushing);',
-        ].join('\n'),
-      );
-  };
-  core.finish(root, coating);
-  leds.finish(root, glow);
-  moving.finish(slide, coating);
-  cap.finish(cell, coating);
-  rotor.position.set(0, -83, end + 0.15);
-  wheel.finish(rotor, coating);
-  prism.finish(rotor, glow);
+  const scultura = creaScultura(rig, luci[id]);
   const ret = batch();
-  ret.cyl(0xffffff, 0, 0, 0, 1.5, 1, 'z', 12);
-  for (const d of [-1, 1]) ret.box(0xffffff, d * 11, 0, 0, 5, 1, 1);
-  ret.box(0xffffff, 0, -11, 0, 1, 5, 1);
-  const aim = ret.finish(root, led(0xff4e25));
-  const glass = mesh(
-    root,
-    pane,
-    new T.MeshBasicMaterial({
-      color: 0x88abb1,
-      opacity: 0.078,
-      transparent: true,
-      depthWrite: false,
-    }),
-  );
-  glass.position.z = -1;
-  const band = mesh(cell, new T.BoxGeometry(21, 3, 1.3), glow);
-  band.position.set(-4, 13, 26.4);
-  const bar = mesh(root, new T.BoxGeometry(1.4, 3, small ? 56 : 98), glow);
-  bar.position.set(-50.4, -58, watch);
-  const monitor = display(badge, back, color, spec);
-  return { root, badge, rotor, monitor, color, cell, slide, aim, end, grip, bar, watch };
+  ret.cyl(0xffefe0, 0, 0, 0, 1.1, 0.5, 'z', 12);
+  for (const d of [-1, 1]) ret.box(0xf8cf86, d * 9, 0, 0, 4, 0.85, 0.5);
+  ret.box(0xf8cf86, 0, -9, 0, 0.85, 4, 0.5);
+  const aim = ret.finish(scultura.root, led(0xce4828));
+  aim.visible = false;
+  return { ...scultura, aim };
 }
-
 function burst() {
   const size = 64,
     rgba = new Uint8Array(size * size * 4);
@@ -583,23 +568,20 @@ export function createViewmodel() {
       swap = 0,
       weapon = 0,
       wall = 0,
-      ammo = 0,
-      maxAmmo = 30,
     } = state;
     const active = +luci[weapon].compact;
     const kit = (kits[weapon] ??= device(rig, !!active, weapon));
     for (const k of kits) if (k) k.root.visible = k === kit;
-    kit.rotor.rotation.z = time * (0.13 + weapon * 0.037) + kick * 0.44 + Math.max(reload, 0) * PI * 2;
     const { root, grip, cell, slide, end } = kit;
     const fade = 1 - Math.exp(-dt * 15),
       den = Math.max(dt, 0.004);
     swayX = mix(swayX, clamp(lookX / den, -4, 4), fade);
     swayY = mix(swayY, clamp(lookY / den, -4, 4), fade);
     evening = mix(evening, state.evening ? 1 : 0, 1 - Math.exp(-dt * 5));
-    sun.intensity = 2.74 - evening * 1.12;
+    sun.intensity = 3.2 - evening * 1.39;
     sun.color.copy(daySun).lerp(darkSun, evening);
-    hemi.intensity = 1.34 - evening * 0.58;
-    rim.intensity = 2.05 - evening * 0.77;
+    hemi.intensity = 1.63 - evening * 0.83;
+    rim.intensity = 2.42 - evening * 0.85;
     const ease = (a, b) => smooth(a, b, reload);
     // Posa con curve d'ingresso e di uscita distinte per mano e dispositivo.
     const busy = ease(0.0, 0.22) - ease(empty ? 0.81 : 0.72, 1);
@@ -696,7 +678,7 @@ export function createViewmodel() {
       bank + check * (-0.52 + 0.18 * Math.cos(time * 3 + weapon)),
       'YXZ',
     );
-    slide.position.z = 12 * kick + 22 * emptyTrip + 3 * busy;
+    slide.position.z = 6 * kick + 8 * emptyTrip + 1.5 * busy;
     kit.aim.visible = aim > 0.27;
     cell.position.set(
       -51 - 57 * take - 41 * away,
@@ -704,18 +686,13 @@ export function createViewmodel() {
       -34 + 138 * away + 18 * take,
     );
     cell.rotation.set(0.55 * away, 0.22 * take, -0.4 * away);
-    const replacing = reload >= 0.27 && reload < 0.72;
-    const fraction = replacing ? 0.01 : clamp(ammo / Math.max(1, maxAmmo), 0.01, 1);
-    kit.bar.scale.z = fraction;
-    kit.bar.position.z = kit.watch + (1 - fraction) * (active ? 28 : 49);
-    kit.monitor(ammo, maxAmmo, replacing);
     // La mano libera accompagna la cella nel suo arco. Le dita si chiudono
     // prima del distacco e si riaprono solo dopo la restituzione.
     const curve = Math.sin(PI * reach);
     const reset = empty ? ease(0.715, 0.756) - ease(0.812, 0.856) : 0;
     left.pose(
-      mix(-22, cell.position.x, reach) - 45 * curve - 15 * reset,
-      mix(-144, cell.position.y - 5, reach) - 31 * curve + 29 * reset,
+      mix(-10, cell.position.x, reach) - 45 * curve - 15 * reset,
+      mix(-154, cell.position.y - 5, reach) - 31 * curve + 29 * reset,
       mix(grip, cell.position.z, reach) - 15 * curve + 48 * reset,
       palm + 0.44 * reset,
       reach,
@@ -723,7 +700,7 @@ export function createViewmodel() {
       s,
       time,
     );
-    right.pose(0, -147, 35, 0, 0, kick, s, time);
+    right.pose(0, -153, 17, 0, 0, kick, s, time);
     muzzle.set(0, -83, end).applyQuaternion(rig.quaternion).add(rig.position);
     flare.visible = flash > 0.006;
     if (flare.visible) {

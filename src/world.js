@@ -1,7 +1,10 @@
+import { fermate } from './fermate.js';
+import { androne } from './androni.js';
 import { aggiungiMuri } from './muri.js';
 import { aggiungiEdifici } from './edifici.js';
 import { collisions, territorio, visibility } from './territorio.js';
 import { patina } from './patina.js';
+import { foglie, torrente, suolo } from './paesaggio.js';
 import { botteghe } from './botteghe.js';
 import { valeri } from './valeri.js';
 import * as T from 'three';
@@ -111,7 +114,9 @@ function terrain(obj) {
       fx = cx - ax,
       fz = cz - az,
       d = ex * fz - fx * ez;
-    if (Math.abs(d) < 0.00001) continue;
+    // I raccordi sottili tra materiali sono triangoli validi. Scartare soltanto
+    // i lati collineari evita di perdere la quota lungo marciapiedi e argini.
+    if (d === 0) continue;
     const t = [ax, az, ay, ex, ez, fx, fz, 1 / d, pos[b + 1] - ay, pos[c + 1] - ay, obj.material.name];
     for (
       let i = Math.floor((Math.min(ax, bx, cx) + 1000) / 20);
@@ -146,7 +151,7 @@ let extraBlocked = () => false;
 function blocked(x, z) {
   if (x < -996 || x > 996 || z < -846 || z > 946) return true;
   const k = Math.floor((z + 850) * 2) * 4000 + Math.floor((x + 1000) * 2);
-  return vicoloBlocked(x, z, extraBlocked(x, z) || !!(nav[k >> 3] & (1 << (k % 8))));
+  return vicoloBlocked(x, z, extraBlocked(x, z) || (androne(x, z) ?? !!(nav[k >> 3] & (1 << (k % 8)))));
 }
 function build() {
   renderer = new T.WebGLRenderer({
@@ -228,11 +233,14 @@ let details = true;
 const ripetuti = [],
   ultimo = v(1e5, 1e5, 1e5);
 let statoHD = null,
+  larghezzaAerea = 0,
+  altezzaAerea = 0,
+  distanzaChiome = 0,
   vicini = 0,
   lontani = 0,
   arredi = 0,
   prati = 0;
-function profilo(spec) {
+function profilo(spec, aereo = false) {
   const w = [1.105, 1.295, 1.303, 0.362, 0.234, 1.325, 0.935, 0.755][spec];
   const mesh = new T.BufferGeometry(),
     p = [],
@@ -248,7 +256,11 @@ function profilo(spec) {
     ]) {
       const a = w * (x - 0.5),
         b = (h - 0.5) * 0.055;
-      p.push(i ? b : a, h - 0.008, i ? a : b);
+      if (aereo) {
+        // In pianta due sezioni sovrapposte mostrano la chioma anche dall'alto.
+        const d = ((h - 0.5) * 0.68 + 0.095) * w;
+        p.push(i ? d : a * 0.82, i ? 0.625 : 0.629, i ? -a * 0.82 : d);
+      } else p.push(i ? b : a, h - 0.008, i ? a : b);
       n.push(0, 1, 0);
       uv.push(((spec % 4) + 0.006 + 0.988 * x) / 4, (Math.floor(spec / 4) + 0.006 + 0.988 * (1 - h)) / 2);
       c.push(...(h ? [0.96, 0.99, 0.93] : [0.61, 0.64, 0.57]));
@@ -275,30 +287,8 @@ function registra(o) {
   o.receiveShadow = ruolo !== 'fronde';
   let far = null;
   if (ruolo === 'fronde') {
-    m.alphaTest = 0.31;
-    m.shadowSide = T.DoubleSide;
-    m.alphaToCoverage = false;
     m.map.anisotropy = coarse ? 2 : 4;
-    m.onBeforeCompile = (s) => {
-      s.uniforms.brezza = wind;
-      s.vertexShader =
-        'uniform float brezza;\n' +
-        s.vertexShader.replace(
-          '#include <project_vertex>',
-          `
-   #ifdef USE_INSTANCING
-   vec3 at6=instanceMatrix[3].xyz;
-   transformed.x+=.0027*sin(brezza*1.61+at6.z+transformed.y*3.18)*smoothstep(.23,.89,transformed.y);
-   #endif
-   #include <project_vertex>
-   `,
-        );
-      s.fragmentShader = s.fragmentShader.replace(
-        '#include <normal_fragment_begin>',
-        T.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;', ''),
-      );
-    };
-    m.customProgramCacheKey = () => 'chiome';
+    foglie(T, m, wind);
     far = new T.InstancedMesh(profilo(specie), m, o.count);
     far.instanceMatrix.setUsage(T.DynamicDrawUsage);
     far.frustumCulled = false;
@@ -306,10 +296,35 @@ function registra(o) {
     far.receiveShadow = false;
     scene.add(far);
   }
-  ripetuti.push({ o, a, ruolo, far, r2: distanza ** 2, mask: new Uint8Array(a.length / 16).fill(2) });
+  ripetuti.push({
+    o,
+    a,
+    ruolo,
+    far,
+    profiloStrada: far?.geometry,
+    profiloAlto: far && profilo(specie, true),
+    r2: distanza ** 2,
+    mask: new Uint8Array(a.length / 16).fill(3),
+  });
 }
 function livelli() {
-  if (statoHD === details && ultimo.distanceToSquared(cam.position) < 6.25) return;
+  const ortho = cam.isOrthographicCamera,
+    destra = ortho ? cam.right : 0,
+    alto = ortho ? cam.top : 0;
+  // Il limite comprende anche le chiome ai bordi della visuale, dove lo Z di nebbia è minore.
+  const distanza = ortho ? 0 : 80 * Math.ceil(3.8 / (80 * (scene.fog?.density || 0.0001)));
+  if (
+    distanza === distanzaChiome &&
+    statoHD === details &&
+    larghezzaAerea === destra &&
+    altezzaAerea === alto &&
+    ultimo.distanceToSquared(cam.position) < 6.25
+  )
+    return;
+  larghezzaAerea = destra;
+  altezzaAerea = alto;
+  distanzaChiome = distanza;
+  const vicino = alto < 135 && destra * alto <= 24000;
   statoHD = details;
   ultimo.copy(cam.position);
   const { x, y, z } = ultimo;
@@ -317,7 +332,10 @@ function livelli() {
   lontani = 0;
   arredi = 0;
   prati = 0;
-  for (const { o, a, ruolo, far, r2, mask } of ripetuti) {
+  for (const { o, a, ruolo, far, profiloStrada, profiloAlto, r2, mask } of ripetuti) {
+    if (far) far.geometry = ortho ? profiloAlto : profiloStrada;
+    const disegna = details && vicino && (ruolo !== 'prato' || alto < 58);
+    const dist2 = r2 * [0.16, 0.46, 1][quality];
     let changed = false,
       nearCount = 0,
       farCount = 0;
@@ -325,10 +343,16 @@ function livelli() {
       const dx = a[k + 12] - x,
         dy = a[k + 13] - y,
         dz = a[k + 14] - z;
-      const use =
-        details && dx * dx + dy * dy + dz * dz < r2 * [0.16, 0.46, 1][quality] * (mask[j] === 1 ? 1.2 : 1)
-          ? 1
-          : 0;
+      const d2 = dx * dx + dy * dy + dz * dz;
+      const fuori = ortho
+        ? Math.abs(dx) > destra + 28 || Math.abs(dz) > alto + 28
+        : d2 > distanza * distanza;
+      const dettaglio =
+        disegna &&
+        (ortho
+          ? Math.abs(dx) < destra + 14 && Math.abs(dz) < alto + 14
+          : d2 < dist2 * (mask[j] === 1 ? 1.2 : 1));
+      const use = dettaglio ? 1 : far && !fuori ? 0 : 2;
       if (mask[j] !== use) {
         mask[j] = use;
         changed = true;
@@ -336,6 +360,7 @@ function livelli() {
     }
     if (changed) {
       for (let k = 0, j = 0; k < a.length; k += 16, j++) {
+        if (mask[j] === 2) continue;
         const into = mask[j] ? o : far;
         if (!into) continue;
         const dst = into.instanceMatrix.array;
@@ -440,26 +465,10 @@ function prepareModel() {
     if (foliage && m.name === 'Alberi') {
       trees.push(o);
       o.geometry.computeBoundingSphere();
-      m.alphaTest = 0.31;
-      m.alphaToCoverage = false;
-      m.shadowSide = T.DoubleSide;
-      m.onBeforeCompile = (shader) => {
-        shader.fragmentShader = shader.fragmentShader.replace(
-          '#include <normal_fragment_begin>',
-          T.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;', ''),
-        );
-      };
-      m.customProgramCacheKey = () => 'chiome';
+      foglie(T, m, wind);
     }
-    if (m.name === 'Campagna') {
-      m.onBeforeCompile = (shader) => {
-        shader.fragmentShader = shader.fragmentShader.replace(
-          '#include <map_fragment>',
-          '#include <map_fragment>\nvec2 st=vMapUv*vec2(2000.,1800.); float damp=1.-smoothstep(12.,82.,length(vViewPosition));vec2 q=floor(st*18.);float n=fract(52.982*fract(dot(q,vec2(.06711,.005837))));vec2 q2=floor(st*3.1);float o=fract(89.432*fract(dot(q2,vec2(.01711,.03537))));float aa=1.-smoothstep(.32,1.55,length(fwidth(st*18.)));vec2 r=floor(st*vec2(56.,31.)+n);float b=fract(31.62*fract(dot(r,vec2(.08321,.03798))));float aa2=1.-smoothstep(.25,1.4,length(fwidth(st*45.)));diffuseColor.rgb*=1.+damp*((n-.5)*.46*aa+(o-.5)*.15+(b-.5)*.56*aa2);',
-        );
-      };
-      m.customProgramCacheKey = () => 'prato';
-    }
+    if (m.name === 'Torrenti') torrente(m, U, wind);
+    if (m.name === 'Campagna' || far) suolo(m, far);
     o.updateMatrix();
     o.matrixAutoUpdate = false;
   });
@@ -517,6 +526,7 @@ export async function createWorld(canvas, progress) {
   const extra = aggiungiEdifici(T, scene, alt, model, detailCells);
   extra.push(...aggiungiMuri(T, model, alt));
   botteghe(T, model, alt, extra);
+  fermate(T, model, alt, extra);
   vicoloBlocked = correggiVicolo(T, model, alt, ripetuti);
   valeri(T, model, alt);
   patina(T, model, alt);
@@ -529,8 +539,8 @@ export async function createWorld(canvas, progress) {
     shadowDirty = true;
   });
   let rangeFactor = 1;
-  function sectorUpdate(camera) {
-    sectors.update(camera, quality, rangeFactor);
+  function sectorUpdate(camera, range = rangeFactor) {
+    sectors.update(camera, quality, range);
   }
   const bins = cells(model, visibility(alt));
   let occlusion = true,
@@ -592,7 +602,13 @@ export async function createWorld(canvas, progress) {
     cam = camera;
     camera.updateMatrixWorld(true);
     const temp = camera.position.y,
-      fog = scene.fog;
+      fog = scene.fog,
+      density = fog.density;
+    // Allarga l’orizzonte solo in volo. A terra resta la distanza di gioco.
+    const height = temp - alt(camera.position.x, camera.position.z);
+    const flight = aerial ? 0 : clamp((height - 12) / 79, 0, 1);
+    const range = 1 + flight * 1.8;
+    fog.density = density * (1 - 0.6 * flight);
     if (aerial) {
       camera.position.y = alt(camera.position.x, camera.position.z) + 2;
       scene.fog = null;
@@ -606,9 +622,9 @@ export async function createWorld(canvas, progress) {
           (o.boundingBox ?? o.geometry.boundingBox).distanceToPoint(camera.position) <
             Math.hypot(camera.right, camera.top) + 12;
     }
-    sectorUpdate(camera);
+    sectorUpdate(camera, range);
     if (aerial) camera.position.y = temp;
-    if (bins.cull(camera, quality)) shadowDirty = true;
+    if (bins.cull(camera, quality, range)) shadowDirty = true;
     sky.position.copy(camera.position);
     shadowDirty = true;
     shadow();
@@ -618,6 +634,7 @@ export async function createWorld(canvas, progress) {
     renderer.render(scene, camera);
     sky.visible = true;
     scene.fog = fog;
+    fog.density = density;
     cam = restore;
     shadowDirty = true;
   }

@@ -249,3 +249,72 @@ test('Uscita senza pointerlockchange · un Esc rapido non congela la partita', (
   assert.equal(s.riavvii, 1);
   assert.ok(m.catturato);
 });
+
+test('Rientro rapido dopo Esc nativo · un singolo ritento e clic riservati fino alla conferma', async () => {
+  for (const input of ['Esc', 'pulsante']) {
+    const { m, s, esiti, evento, avanza, errore } = pagina('promise');
+    m.entra();
+    evento(true);
+    evento(false);
+    avanza(210);
+    m.entra(input === 'Esc');
+    esiti[1].reject(new DOMException('Uscita recente', 'SecurityError'));
+    await Promise.resolve();
+    errore();
+    assert.equal(s.msg, 'ripristino');
+    assert.ok(m.attesa);
+    assert.ok(m.clic());
+    m.tasto();
+    assert.ok(m.clic());
+    avanza(1100);
+    assert.equal(s.richieste, 2);
+    assert.equal(s.riavvii, 0);
+    avanza(300);
+    assert.equal(s.richieste, 3);
+    evento(true);
+    avanza(4000);
+    assert.equal(s.richieste, 3);
+    assert.equal(s.riavvii, 1);
+    assert.ok(m.catturato && !m.attesa);
+    assert.equal(s.msg, '');
+  }
+});
+
+test('Ripresa differita · una nuova pausa, il cambio di focus o un altro elemento la annullano', () => {
+  for (const caso of ['pausa', 'focus', 'nascosta', 'altro']) {
+    const { m, s, doc, avanza, evento, errore } = pagina();
+    m.entra();
+    evento(true);
+    evento(false);
+    avanza(200);
+    m.entra(true);
+    errore();
+    if (caso === 'pausa') m.esci();
+    if (caso === 'focus') doc.hasFocus = () => false;
+    if (caso === 'nascosta') doc.hidden = true;
+    if (caso === 'altro') doc.pointerLockElement = {};
+    avanza(3000);
+    assert.equal(s.richieste, 2);
+    assert.equal(s.riavvii, 0);
+    assert.equal(s.msg, caso === 'pausa' ? '' : 'ripresa');
+  }
+});
+
+test('Ripresa differita · un secondo rifiuto lascia esplicita la richiesta di un gesto', () => {
+  const { s, m, evento, avanza, errore } = pagina();
+  m.entra();
+  evento(true);
+  evento(false);
+  avanza(200);
+  m.entra(true);
+  errore();
+  avanza(1600);
+  errore();
+  avanza(12000);
+  assert.equal(s.richieste, 3);
+  assert.equal(s.msg, 'ripresa');
+  assert.equal(m.clic(), true);
+  evento(true);
+  assert.equal(s.riavvii, 1);
+  assert.ok(m.catturato);
+});

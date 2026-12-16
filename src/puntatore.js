@@ -15,12 +15,16 @@ export function gestisciPuntatore(
     timeout,
     timerUscita,
     scadenzaEsc = 0,
+    dopoUscitaNativa = 0,
+    ripresaDifferita,
     ritentaDaTastiera = false;
   const disponibile = typeof canvas.requestPointerLock === 'function';
   const nostro = () => doc.pointerLockElement === canvas;
   function annulla() {
     ++tentativo;
     timer.clearTimeout(timeout);
+    timer.clearTimeout(ripresaDifferita);
+    ripresaDifferita = undefined;
     timeout = undefined;
   }
   function continua() {
@@ -38,6 +42,7 @@ export function gestisciPuntatore(
     annulla();
     acquisito = true;
     continua();
+    dopoUscitaNativa = 0;
     primoClic = ritentaDaTastiera = false;
     avviso('');
   }
@@ -46,10 +51,35 @@ export function gestisciPuntatore(
     if (nostro() && !rilascio) return conferma();
     annulla();
     acquisito = false;
+    // Dopo lo sblocco nativo con Esc il browser può rifiutare anche un clic
+    // immediato. Riprova una volta per la ripresa già chiesta dal giocatore.
+    // Una nuova pausa, la perdita del focus o un'altra cattura la annullano.
+    const residuo = dopoUscitaNativa - timer.performance.now();
+    if (residuo > 0 && !doc.hidden && !doc.pointerLockElement) {
+      attesa = primoClic = ritentaDaTastiera = true;
+      avviso('ripristino');
+      ripresaDifferita = timer.setTimeout(() => {
+        ripresaDifferita = undefined;
+        dopoUscitaNativa = 0;
+        if (
+          !attivo ||
+          !attesa ||
+          doc.hidden ||
+          doc.hasFocus?.() === false ||
+          (doc.pointerLockElement && !nostro())
+        ) {
+          if (attivo && attesa) avviso('ripresa');
+          return;
+        }
+        chiedi();
+      }, residuo);
+      return;
+    }
     avviso(attesa ? 'ripresa' : primoClic ? 'libero' : 'alternativo');
   }
   function chiedi() {
-    if (!attivo || !disponibile || timeout !== undefined || rilascio) return;
+    if (!attivo || !disponibile || timeout !== undefined || ripresaDifferita !== undefined || rilascio)
+      return;
     if (doc.hidden) {
       avviso(attesa ? 'ripresa' : 'libero');
       return;
@@ -107,6 +137,7 @@ export function gestisciPuntatore(
     if (attivo && acquisito) {
       // In alcuni browser l'evento nativo precede il keydown dello stesso Esc.
       scadenzaEsc = timer.performance.now() + 110;
+      dopoUscitaNativa = timer.performance.now() + 1550;
       esci();
       pausa();
     }
@@ -123,7 +154,7 @@ export function gestisciPuntatore(
       attivo = true;
       scadenzaEsc = 0;
       annulla();
-      attesa = disponibile && daEsc;
+      attesa = disponibile && (daEsc || timer.performance.now() < dopoUscitaNativa);
       primoClic = ritentaDaTastiera = disponibile;
       avviso(disponibile ? '' : 'alternativo');
       if (rilascio && !nostro()) fineUscita();
@@ -147,6 +178,7 @@ export function gestisciPuntatore(
     // Sempre nello stesso evento di input, senza rinvii che perdano l'attivazione.
     tasto() {
       if (!attivo || !disponibile || this.catturato || !ritentaDaTastiera) return;
+      if (ripresaDifferita !== undefined) return;
       gesto();
       ritentaDaTastiera = false;
       if (timeout === undefined) chiedi();
@@ -155,6 +187,7 @@ export function gestisciPuntatore(
     clic() {
       if (!attivo || !disponibile || this.catturato) return false;
       // Un clic di recupero non deve azionare l'oggetto che si ha in mano.
+      if (ripresaDifferita !== undefined) return true;
       const recupero = primoClic;
       gesto();
       primoClic = ritentaDaTastiera = false;

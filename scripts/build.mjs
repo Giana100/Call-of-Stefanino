@@ -42,6 +42,8 @@ const code =
   txt('assets/crediti.txt') +
   '\n' +
   txt('THREE-LICENSE.txt') +
+  '\nfflate\n' +
+  txt('FFLATE-LICENSE.txt') +
   '\n' +
   license +
   '\n*/\n' +

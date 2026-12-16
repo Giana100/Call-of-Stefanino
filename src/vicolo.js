@@ -25,7 +25,7 @@ const bordo = (s) => {
 // Indici prima del culling, come in edifici.js. Togliere insieme rampa,
 // pianerottolo, ringhiere e modanature conservando infissi e pluviali.
 const scala = [
-  ['Borgo | Dettagli', 47224, 47408, 148345],
+  ['Borgo | Dettagli', 47186, 47370, 148325],
   ['Borgo | Ferro', 620, 628, 2960],
   ['Finiture -3_0 | Dettagli', 36353, 36545, 40847],
 ];

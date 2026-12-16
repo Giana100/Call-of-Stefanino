@@ -64,6 +64,7 @@ function controls() {
           ${button('origin', 'target', '', 'Torna alla visuale del giocatore')}
         </div>
         <div class="gd-row"><b data-g="id"></b><span data-g="status"></span></div>
+        <div data-g="audit" hidden title="Variazioni rispetto alla versione 7. Quota indica la variazione mediana assoluta, viabilità il saldo delle superfici."></div>
         <form class="gd-flex" data-g="search">
           <input data-g="query" maxlength="40" aria-label="Cerca settore o elemento" placeholder="Settore o elemento" autocomplete="off" spellcheck="false">
           <button type="submit" aria-label="Vai al settore o elemento">Vai</button>
@@ -531,6 +532,19 @@ export function createGeo(engine, leave) {
       currentID = s?.id;
       ui.id.textContent = 'SETTORE  ' + (currentID || '—');
       ui.status.textContent = s?.status === 'verificato' ? 'riscontro mirato' : s?.status || 'fuori area';
+      ui.audit.hidden = !s?.audit;
+      if (s?.audit) {
+        const [trees, hedges, way, height, tint, count] = s.audit;
+        const details = [
+          height && 'Scarto quota ' + height + ' cm',
+          way && 'Viabilità ' + (way > 0 ? '+' : '−') + Math.abs(way) + ' m²',
+          trees && 'Alberi +' + trees,
+          hedges && 'Siepi +' + hedges + ' m',
+          tint && 'Tetti ricolorati ' + tint,
+          count && 'Volumi +' + count,
+        ].filter(Boolean);
+        ui.audit.textContent = details.join(' · ') || 'Controllo cartografico completato';
+      }
       ui.status.style.color =
         s?.status === 'verificato' ? colors.A : s?.status === 'parziale' ? colors.C : colors.D;
     }

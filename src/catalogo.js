@@ -2,7 +2,7 @@
 export const rarita = ['Dotazione', 'Comune', 'Raro', 'Epico', 'Segreto'];
 export const luci = [
   // Gli ID rimangono stabili per riusare scoperte, depositi e oggetto equipaggiato.
-  ['Argine', 'Impulso', 28, 0.096, 1.72, 34, 0xf2b766, 0x545b49, 0, 'Basalto', 'Valeri'],
+  ['Argine', 'Impulso', 28, 0.096, 1.72, 34, 0xf2b766, 0x545b49, 0, 'Oliva', 'Valeri'],
   ['Vico', 'Compatte', 14, 0.179, 1.37, 55, 0x93d1db, 0x454747, 0, 'Grafite', 'Valeri'],
   [
     'Rondine',
@@ -29,12 +29,12 @@ export const luci = [
     0xf38654,
     0x584e44,
     1,
-    'Rame',
+    'Noce',
     'Piazzetta del Jimmy',
     -154.2,
     121.5,
   ],
-  ['Falco', 'Prisma', 18, 0.147, 1.56, 59, 0xbdd5eb, 0x757c79, 1, 'Pietra', 'Banco Fiorentino', -92, 82],
+  ['Falco', 'Prisma', 18, 0.147, 1.56, 59, 0xbdd5eb, 0x757c79, 1, 'Sabbia', 'Banco Fiorentino', -92, 82],
   ['Grecale', 'Impulso', 36, 0.082, 1.97, 39, 0x80c6ec, 0x394352, 2, 'Ferro', 'La Bottega', -133.2, 153.0],
   ['Orma', 'Eco', 9, 0.278, 1.42, 121, 0xd9b1f1, 0x464549, 2, 'Ardesia', 'Farmacia', -255.2, 250.4],
   [
@@ -110,7 +110,7 @@ export const luci = [
     0xffa699,
     0x623f37,
     4,
-    'Ruggine',
+    'Ciliegio',
     'La strettoia a ovest',
     -245.37,
     41.23,

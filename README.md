@@ -2,11 +2,11 @@
 
 FPS originale per browser desktop ambientato a Luco di Mugello. Si parte davanti al Bar Pizzeria Valeri. Il paese è esplorabile liberamente, con cinque bersagli sportivi facoltativi nel piazzale oltre la strada.
 
-[Gioca su Heroku](https://cod-fainiwarfare-c44912e1e736.herokuapp.com/) · [Scarica l’HTML offline](https://cod-fainiwarfare-c44912e1e736.herokuapp.com/download)
+[Gioca nel browser](https://callofstefanino.online/) · [Scarica l’HTML offline](https://callofstefanino.online/download)
 
 ## Prima partita
 
-Da **Personaggio** personalizza l’operatore, trascina il personaggio per ruotarlo e usa la rotella per avvicinare il volto. Premi **Entra a Luco**. Avvicinati alla porta centrale del bar e premi **F** per entrare. La mappa **M** collega Valeri, Bar Jimmy e bersagli. Il menu **Esc** permette di modificare il profilo senza perdere la sessione. Premi di nuovo **Esc** per tornare alla partita. Se il browser richiede un nuovo gesto per bloccare il puntatore, la simulazione resta ferma fino a un clic o a un comando di movimento. Il clic di recupero viene riservato alla cattura del mouse. Le frecce permettono di ruotare la visuale anche se il browser impedisce la cattura.
+Da **Personaggio** personalizza l’operatore, trascina il personaggio per ruotarlo e usa la rotella per avvicinare il volto. Premi **Entra a Luco**. Avvicinati alla porta centrale del bar e premi **F** per entrare. La mappa **M** collega Valeri, Bar Jimmy e bersagli. Il menu **Esc** permette di modificare il profilo senza perdere la sessione. Premi di nuovo **Esc** per tornare alla partita. Se il browser rifiuta una cattura troppo vicina allo sblocco nativo, il gioco attende brevemente e riprova una sola volta. Un altro **Esc** annulla la ripresa. Se il browser richiede un nuovo gesto per bloccare il puntatore, la simulazione resta ferma fino a un clic o a un comando di movimento. Il clic di recupero viene riservato alla cattura del mouse. Le frecce permettono di ruotare la visuale anche se il browser impedisce la cattura.
 
 | Comandi iniziali | Funzione |
 |---|---|
@@ -22,7 +22,13 @@ Da **Personaggio** personalizza l’operatore, trascina il personaggio per ruota
 
 Quando il blocco del puntatore non è disponibile, le frecce consentono una rotazione continua. In Impostazioni si possono rimappare tasti e pulsanti, attivare la mira a interruttore, regolare visuale, suoni, oscillazione e qualità video. Le preferenze e l’operatore si salvano in locale per origine. L’HTML offline non richiede un server. Il browser deve supportare WebGL 2 e DecompressionStream.
 
-Sul server di gioco il modello di Luco pesa 26,9 MB. Il primo accesso mostra la percentuale ricevuta. Il browser scarica i 26 blocchi in gruppi di massimo quattro, riutilizza i blocchi già in cache e ritenta i singoli trasferimenti interrotti. È possibile personalizzare il personaggio durante il caricamento. L’HTML offline contiene già tutta la scena.
+Sul server di gioco il modello di Luco pesa 29,9 MB. Il primo accesso mostra la percentuale ricevuta. Il browser scarica i 29 blocchi in gruppi di massimo quattro, riutilizza i blocchi già in cache e ritenta i singoli trasferimenti interrotti. È possibile personalizzare il personaggio durante il caricamento. L’HTML offline contiene già tutta la scena.
+
+## Officina e territorio · revisione 08
+
+Tutti i 15 posti dell’arsenale usano modelli originali realizzati in Blender. Le finiture simulano metallo brunito, tessuto, legno e polimero con ombre precalcolate. Il gioco carica un archivio di 276 KiB con forme condivise e ricostruisce soltanto i modelli necessari. I nomi, le meccaniche e gli identificativi dei salvataggi rimangono compatibili. Per generare i file di scena vedi [Officina](scripts/officina/README.md).
+
+Il paese comprende 988 volumi, di cui 19 aggiunti in questa revisione. Sono stati rivisti il colore di 325 coperture, sei tratti stradali, quattro ponti, i due passaggi di piazza Bati e San Pietro e la loggia sul sagrato. Fra i nuovi dettagli figurano 10 fermate, 630 alberi, 717 m di siepi e i raccordi dei parcheggi. I percorsi e le quote sono destinati alla simulazione. Le collocazioni puntuali sul bordo strada, i dettagli delle facciate e le altezze rimangono in parte stimati.
 
 ## Versione 0.2 · Dopo il tramonto
 
@@ -54,7 +60,7 @@ Ogni unità è un metro. L’area di 3,60 km² è divisa in 1.440 settori da 50 
 
 Le classi indicano l’affidabilità dell’elemento selezionato. A riguarda la geometria metrica della sagoma, B la presenza confermata da più viste, C una stima parziale e D una ricostruzione provvisoria. La vernice, l’usura e gli interni sono interpretazioni grafiche. Le misure non hanno valore catastale.
 
-Le correzioni di 178 coperture, i pluviali, le delimitazioni e i dettagli vengono applicati al caricamento. Le superfici e le piante aggiunte in 489 celle arrivano per vicinanza in 68 pacchetti con identificativo basato sul contenuto. L’HTML autonomo incorpora anche questi pacchetti. Gli asset originali e i loro indici rimangono il riferimento per la scena di base.
+Le correzioni di 178 coperture, i pluviali, le delimitazioni e i dettagli vengono applicati al caricamento. Le superfici e le piante aggiunte in 488 celle arrivano per vicinanza in 68 pacchetti con identificativo basato sul contenuto. L’HTML autonomo incorpora anche questi pacchetti. In F8 ogni settore mostra anche le modifiche locali di suolo, tetti, volumi e vegetazione. Il riscontro visivo mirato riguarda singoli soggetti in 13 settori. Altre 683 celle sono parziali e 744 restano da verificare visivamente. Il controllo cartografico e di continuità del suolo si estende a tutte le celle.
 
 ## Sviluppo
 
@@ -78,9 +84,9 @@ Aprire http://127.0.0.1:8798. Il comando `npm run build` genera la pagina web `i
 | level, effetti, audio | Oggetti interattivi, ambiente, bersagli, effetti e audio |
 | modalita, incubo, infettiNav, infettiRig | Regia, modalità, ondate, boss, percorso e animazioni |
 | puntatore | Blocco del mouse, pausa nativa, conferma della cattura e recupero dopo Esc |
-| catalogo, arsenale, forme7 | Inventario, salvataggio, depositi e anteprima 3D |
+| catalogo, arsenale, officina | Inventario, salvataggio, depositi e anteprima 3D |
 | atmosfera, meteoCielo, meteoMateriali, meteoRovine, suono | Ciclo di luce, danni, meteo e audio dinamico |
-| vicolo | Correzione locale del passaggio di via Farnocchia |
+| vicolo, androni, fermate, case8, paesaggio | Strettoie, portici, arredi, prospetti, vegetazione e suoli |
 
 ## Verifiche
 
@@ -88,4 +94,4 @@ La suite Node verifica il controller a 30, 60 e 120 Hz, il modello glTF, la cart
 
 ## Crediti
 
-Vedi [fonti e attribuzioni del modello](assets/crediti.txt) e [licenza Three.js](THREE-LICENSE.txt). Dati derivati © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/), inclusi in [assets/dati](assets/dati). Font Barlow, Barlow Condensed e IBM Plex Mono sotto licenza OFL inclusa nell’HTML. Il codice e i modelli del gioco sono originali. Le fotografie di Maps, Earth e Street View non sono incorporate.
+Vedi [fonti e attribuzioni del modello](assets/crediti.txt) e le licenze [Three.js](THREE-LICENSE.txt) e [fflate](FFLATE-LICENSE.txt). Dati derivati © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/), inclusi in [assets/dati](assets/dati). Font Barlow, Barlow Condensed e IBM Plex Mono sotto licenza OFL inclusa nell’HTML. Il codice e i modelli del gioco sono originali. Le fotografie di Maps, Earth e Street View non sono incorporate.

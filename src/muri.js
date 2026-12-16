@@ -51,7 +51,8 @@ export function aggiungiMuri(T, scene, alt) {
     quad(m, ...low.reverse(), scala(t, 0.6));
   }
   for (const [id, code, tipo, h, w, hex, coords] of dati.assi) {
-    const rete = code === '0502',
+    const legno = tipo === 'staccionata',
+      rete = code === '0502',
       siepe = code === '0503',
       secco = code === '0504';
     const m = rete ? 'Rete' : siepe ? 'Siepe' : tipo === 'intonaco' ? 'Calce' : 'Pietre';
@@ -68,7 +69,7 @@ export function aggiungiMuri(T, scene, alt) {
       if (L < 0.001) continue;
       collisioni.push({ x: (p[0] + q[0]) / 2, z: (p[1] + q[1]) / 2, w: L, d: w, a: -a, id });
       const n = normale(p, q);
-      const tagli = Math.max(1, Math.ceil(L / (rete ? 2.35 : 1.55)));
+      const tagli = Math.max(1, Math.ceil(L / (legno ? 2.44 : rete ? 2.35 : 1.55)));
       const sezione = (j) => {
         const x = p[0] + (dx * j) / tagli,
           z = p[1] + (dz * j) / tagli;
@@ -139,7 +140,69 @@ export function aggiungiMuri(T, scene, alt) {
             siepe ? 0.34 : 0.009,
           );
         };
-        if (rete) {
+        if (legno) {
+          // Il tratto R030 delimita il prato con due correnti di legno.
+          // I montanti appoggiano sul terreno, i correnti ne seguono la pendenza.
+          const anello = Array.from({ length: 6 }, (_, j) => {
+            const b = (j * Math.PI) / 3;
+            return [Math.cos(b), Math.sin(b)];
+          });
+          const tappo = (p) => {
+            quad('Arredo', p[0], p[1], p[2], p[3], scala(tinta, 1.23));
+            quad('Arredo', p[3], p[4], p[5], p[0], scala(tinta, 1.15));
+          };
+          for (const k of start ? [l, r] : [r]) {
+            const [px, py, pz] = k(0, 0);
+            const cerchio = (altezza) =>
+              anello.map(([u, v]) => [
+                px + 0.067 * (u * Math.cos(a) - v * Math.sin(a)),
+                py + altezza,
+                pz + 0.067 * (u * Math.sin(a) + v * Math.cos(a)),
+              ]);
+            const basso = cerchio(-0.09),
+              alto = cerchio(h);
+            for (let n = 0; n < 6; n++) {
+              const m = (n + 1) % 6;
+              quad(
+                'Arredo',
+                basso[m],
+                basso[n],
+                alto[n],
+                alto[m],
+                scala(tinta, 0.86 + (n % 3) * 0.11),
+                0,
+                1,
+                1,
+                0,
+                0.62,
+              );
+            }
+            tappo(alto.reverse());
+          }
+          for (const y of [h * 0.35, h * 0.79]) {
+            const verso = (k) => anello.map(([u, v]) => k(0.064 + u * 0.05, y + v * 0.05));
+            const sx = verso(l),
+              dx = verso(r);
+            for (let n = 0; n < 6; n++) {
+              const m = (n + 1) % 6;
+              quad(
+                'Arredo',
+                sx[n],
+                dx[n],
+                dx[m],
+                sx[m],
+                scala(tinta, 0.97 + 0.16 * anello[n][1]),
+                0,
+                1,
+                1,
+                0,
+                0.94,
+              );
+            }
+            if (start) tappo(sx);
+            if (end) tappo(dx.reverse());
+          }
+        } else if (rete) {
           quad(m, l(0, -0.08), r(0, -0.08), r(0, h), l(0, h), t, 0, 1, 0.497, 0.003, 0.7);
           for (const k of start ? [l, r] : [r]) {
             const [x, y, z] = k(0, -0.1);

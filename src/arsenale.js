@@ -160,7 +160,7 @@ export function distanzaVetrina(camera, rotazione, meta, base) {
 export function vetrina(progress, equip) {
   const canvas = $('campione'),
     scene = new T.Scene(),
-    cam = new T.PerspectiveCamera(34, 1, 5, 3500);
+    cam = new T.PerspectiveCamera(34, 1, 5, 8500);
   const renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true });
   renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.27;
@@ -269,11 +269,8 @@ export function vetrina(progress, equip) {
     }
     for (const model of models.values()) model.root.visible = model === item;
     item.cell.position.set(-51, -85, -34);
-    if (found) item.monitor(capacity, capacity, false);
-    if (item.badge) item.badge.visible = found;
     item.aim.visible = false;
     rig.rotation.set(0, 0, 0);
-    item.rotor.rotation.z = 0;
     anchor.position.set(0, 0, 0);
     anchor.updateWorldMatrix(true, false);
     const volume = new T.Box3().setFromObject(item.root);
@@ -303,7 +300,7 @@ export function vetrina(progress, equip) {
     for (const [label, n, v] of [
       ['Intensità', power, 232],
       ['Capacità', capacity, 61],
-      ['Impulsi al secondo', +(1 / cycle).toFixed(1), 20],
+      ['Ritmo', +(1 / cycle).toFixed(1), 20],
     ]) {
       const row = document.createElement('div');
       row.innerHTML =
@@ -364,7 +361,6 @@ export function vetrina(progress, equip) {
       const idle = spin && !drag ? Math.sin(time * 0.58) : 0;
       rig.rotation.set(pitch, yaw + 0.35 * idle, -0.085 + 0.025 * idle, 'XYZ');
       cam.position.z = distanzaVetrina(cam, rig.quaternion, meta, base);
-      item.rotor.rotation.z = time * (0.33 + 0.08 * selected);
       renderer.render(scene, cam);
     },
   };

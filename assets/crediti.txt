@@ -101,3 +101,38 @@ Regione Toscana, ortofoto 2024/25, livello rt_ofc.5k24.32bit.
 Consultazione per controlli di copertura e orientamento. Le foto
 non sono presenti nelle texture o nel pacchetto del gioco.
 https://www502.regione.toscana.it/geoscopio/servizi/wms/OFC_RT.htm
+
+
+OFFICINA E REVISIONE 08
+
+Quindici modelli di scena originali realizzati in Blender. Geometrie
+condivise, occlusione precalcolata e finitura procedurale per il browser.
+Il codice di decompressione fflate distribuito con Three.js è incluso
+con l'avviso di licenza MIT.
+
+Terreno e tetti. Aggiornamento delle stime con DBT, CTR, DSM 2021, DTM
+a 10 m, banca dati edifici, uso del suolo e ortofoto invernali 2024/25
+di Regione Toscana. Le texture non contengono le immagini delle fonti.
+https://www502.regione.toscana.it/geoscopio/servizi/wms/USO_E_COPERTURA_DEL_SUOLO.htm
+https://www502.regione.toscana.it/geoscopio/servizi/wms/Ricomposizione_CTR.htm
+https://www502.regione.toscana.it/geoscopio/servizi/wms/CATASTO.htm
+
+Tarquini et al., 2023, TINITALY, versione 1.1, INGV, CC BY 4.0.
+Ritaglio ed elaborazione delle quote per il paesaggio.
+https://doi.org/10.13127/tinitaly/1.1
+Contiene dati Copernicus Sentinel modificati (2025). Stima dei colori
+di campi e rilievi. https://dataspace.copernicus.eu/
+
+Fermate. Regione Toscana, dati GTFS Autolinee Toscane, CC BY 4.0.
+Selezione di dieci punti, riproiezione, arrotondamento e adattamento
+al bordo della strada. Simboli originali senza orari di servizio.
+https://dati.toscana.it/dataset/rt-oraritb
+Comune di Borgo San Lorenzo, Piano operativo, QC05, schede di Luco.
+Riferimenti visivi per arredo, percorsi e prospetti. Le proposte del
+Piano non sono state considerate come lavori già eseguiti.
+https://cloud.ldpgis.it/borgosanlorenzo/sites/borgosanlorenzo/files/po/ALL_18_QC_05_Disposizioni_per_abbattimento_barriere_architettoniche.pdf#page=63
+
+Assi corretti e passaggi coperti derivati da © OpenStreetMap contributors.
+Dati adattati in assets/dati/percorsi8.json, ODbL 1.0.
+https://www.openstreetmap.org/copyright
+https://opendatacommons.org/licenses/odbl/1-0/
