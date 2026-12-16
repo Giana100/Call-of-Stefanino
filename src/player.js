@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { luci } from './catalogo.js';
 const { clamp, damp } = T.MathUtils;
 export const defaults = {
   forward: 'KeyW',
@@ -19,10 +20,7 @@ export const defaults = {
   cycle: 'KeyQ',
   inspect: 'KeyI',
 };
-export const tools = [
-  { name: 'LUME 07', capacity: 28, cycle: 0.096, duration: [1.72, 2.14], force: 0.024 },
-  { name: 'VELA 02', capacity: 14, cycle: 0.179, duration: [1.37, 1.71], force: 0.038 },
-];
+export const tools = luci.slice(0, 2);
 export function makePlayer(level, audio, catalog = tools) {
   const cam = level.cam,
     position = cam.position,

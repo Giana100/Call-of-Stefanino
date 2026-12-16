@@ -1,16 +1,14 @@
 // Overlay sportivo. Le quote di questo spazio di animazione sono in millimetri.
 import * as T from 'three';
+import { luci } from './catalogo.js';
+import { proiettore } from './forme7.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 const V = T.Vector3,
   PI = Math.PI,
   clamp = T.MathUtils.clamp,
   mix = T.MathUtils.lerp;
 const smooth = (a, b, t) => T.MathUtils.smoothstep(t, a, b);
-const coal = 0x1a2024,
-  edge = 0x41494c,
-  steel = 0x858987,
-  black = 0x0d1114;
-const xyz = new V(),
+const edge = 0x41494c,
   axis = new V(0, 0, 1);
 function group(p) {
   let o = new T.Group();
@@ -350,71 +348,96 @@ function arm(scene, rig, side) {
   return { pose, customize };
 }
 
-import { luci } from './catalogo.js';
-function display(root, small, color, spec) {
-  const board = typeof document !== 'undefined' ? document.createElement('canvas') : null;
-  if (!board) return () => {};
+// Il monitor e le due targhette usano una sola mappa. Il gruppo si può
+// nascondere quando il catalogo mostra il profilo di una scoperta segreta.
+function display(badge, back, color, spec) {
+  if (typeof document === 'undefined') return () => {};
+  const board = document.createElement('canvas');
   board.width = 512;
-  board.height = 256;
-  const ctx = board.getContext('2d'),
-    map = new T.CanvasTexture(board);
+  board.height = 384;
+  const ctx = board.getContext('2d');
+  if (!ctx) return () => {};
+  const map = new T.CanvasTexture(board);
   map.anisotropy = 4;
   map.colorSpace = T.SRGBColorSpace;
-  const panel = mesh(
-    root,
-    new T.PlaneGeometry(56, 28),
-    new T.MeshBasicMaterial({ map, toneMapped: false }),
-  );
-  panel.position.set(0, -64, small ? 79.1 : 106.1);
+  // Il bordo della cella copre la fascia inferiore della targhetta sinistra.
+  const panel = new T.BufferGeometry(),
+    pos = [],
+    uv = [],
+    index = [];
+  function face(left, right, y, h, low, high) {
+    const start = pos.length / 3;
+    for (const [x, z] of [left, right, right, left]) {
+      const bottom = pos.length / 3 - start < 2;
+      pos.push(x, y + (bottom ? -h : h), z);
+    }
+    uv.push(0, low, 1, low, 1, high, 0, high);
+    index.push(start, start + 1, start + 2, start, start + 2, start + 3);
+  }
+  face([-28, back + 0.15], [28, back + 0.15], -64, 14, 1 / 3, 1);
+  face([-47.15, -61], [-47.15, 28], -49.5, 7, 1 / 8, 1 / 3);
+  face([47.15, 28], [47.15, -61], -54, 10, 0, 1 / 3);
+  panel.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+  panel.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+  panel.setIndex(index);
+  mesh(badge, panel, new T.MeshBasicMaterial({ map, toneMapped: false }));
+  const serial = String(spec.id + 1).padStart(2, '0');
+  ctx.fillStyle = '#1b2020';
+  ctx.fillRect(0, 256, 512, 128);
+  ctx.fillStyle = '#' + color.getHexString();
+  ctx.fillRect(12, 279, 8, 82);
+  ctx.fillStyle = '#e1e1d4';
+  ctx.font = 'bold 60px monospace';
+  ctx.fillText(spec.name, 37, 328, 455);
+  ctx.fillStyle = '#b2b7ac';
+  ctx.font = 'bold 25px monospace';
+  ctx.fillText('LUCO   /   ' + serial + '   •   ' + spec.family.toUpperCase(), 38, 359, 415);
   let prev = '';
   return (n, max, loading) => {
     const key = 4 * (n * 1000 + max) + Number(loading);
     if (prev === key) return;
     prev = key;
     const ink = loading ? '#effdfa' : n <= max * 0.23 ? '#ff693f' : '#' + color.getHexString();
-    ctx.fillStyle = '#091416';
+    ctx.fillStyle = '#0d1314';
     ctx.fillRect(0, 0, 512, 256);
     ctx.fillStyle = ink;
-    ctx.font = 'bold 45px monospace';
-    ctx.fillText(spec.name, 28, 64, 402);
-    ctx.fillStyle = '#e1f3eb';
-    ctx.font = 'bold 146px monospace';
-    ctx.fillText(loading ? '••' : String(n).padStart(2, '0'), 21, 191);
-    for (let i = 0; i < 12; i++) {
-      ctx.fillStyle = i < Math.ceil((12 * n) / max) ? ink : '#273234';
-      ctx.fillRect(29 + i * 38, 207, 31, 23);
+    ctx.font = 'bold 42px monospace';
+    ctx.fillText(spec.name, 21, 55, 362);
+    ctx.fillStyle = '#e3eee9';
+    ctx.font = 'bold 165px monospace';
+    ctx.fillText(loading ? '••' : String(n).padStart(2, '0'), 11, 191, 296);
+    ctx.fillStyle = '#98a6a0';
+    ctx.font = 'bold 40px monospace';
+    ctx.fillText(serial, 430, 55);
+    ctx.font = 'bold 56px monospace';
+    ctx.fillText('/ ' + max, 335, 188, 145);
+    for (let i = 0; i < 16; i++) {
+      ctx.fillStyle = i < Math.ceil((16 * n) / Math.max(1, max)) ? ink : '#273234';
+      ctx.fillRect(20 + i * 30, 212, 24, 17);
     }
-    ctx.lineWidth = 16;
-    ctx.strokeStyle = '#203436';
-    ctx.beginPath();
-    ctx.arc(385, 109, 69, 0, PI * 2);
-    ctx.stroke();
-    ctx.strokeStyle = ink;
-    ctx.beginPath();
-    ctx.arc(385, 109, 69, -PI / 2, PI * ((2 * n) / max - 0.5));
-    ctx.stroke();
-    ctx.fillStyle = ink;
-    ctx.font = 'bold 73px monospace';
-    ctx.fillText(String(spec.id + 1), 362, 135, 80);
     map.needsUpdate = true;
   };
 }
+
 export function device(rig, small, id = +small) {
   const spec = luci[id];
   const root = group(rig),
-    core = batch(),
-    leds = batch(),
+    badge = group(root),
     cell = group(root),
-    cap = batch(),
     slide = group(root),
-    moving = batch();
-  const color = new T.Color(spec.color);
+    rotor = group(root);
   root.name = spec.name;
-  const glow = led(color),
-    coating = mat(0.36, 0.42),
-    base = small ? 0x444955 : 0x384144;
-  const shell = spec.shell,
-    accent = id > 1 ? new T.Color(spec.color).multiplyScalar(0.54).getHex() : small ? 0x318484 : 0xbb6430;
+  const core = batch(),
+    leds = batch(),
+    moving = batch(),
+    cap = batch(),
+    wheel = batch(),
+    prism = batch();
+  const { end, grip, watch, back, pane } = proiettore({ core, leds, moving, cap, wheel, prism, spec });
+  const color = new T.Color(spec.color),
+    glow = led(color),
+    coating = mat(0.26, 0.53);
+  // Vernice granulosa in coordinate locali, senza texture aggiuntive.
   coating.onBeforeCompile = (shader) => {
     shader.vertexShader =
       'varying vec3 panelUV;\n' +
@@ -423,238 +446,45 @@ export function device(rig, small, id = +small) {
       'varying vec3 panelUV;\n' +
       shader.fragmentShader.replace(
         '#include <color_fragment>',
-        `
-    #include <color_fragment>
-    vec2 metalUV = panelUV.zx + panelUV.y * vec2(.79,-.442);
-    float patina = fract(52.982*fract(dot(floor(metalUV*1.6),vec2(.06711,.005837))));
-    float brushing = sin((metalUV.y+sin(metalUV.x*.004)) * 2.);
-    diffuseColor.rgb *= .945+.105*patina+.025*brushing;
-  `,
+        [
+          '#include <color_fragment>',
+          'vec2 metalUV = panelUV.zx + panelUV.y * vec2(.79,-.442);',
+          'float patina = fract(52.982*fract(dot(floor(metalUV*1.38),vec2(.06711,.005837))));',
+          'float brushing = sin((metalUV.y+sin(metalUV.x*.004)) * 2.);',
+          'float grain = 1. - smoothstep(.8, 2.5, length(fwidth(metalUV)));',
+          'diffuseColor.rgb *= 1. + grain * (.16 * (patina - .5) + .032 * brushing);',
+        ].join('\n'),
       );
   };
-  const end = small ? -283 : -466,
-    back = small ? 79 : 106,
-    grip = small ? -134 : -227;
-  const { box, cyl, ring } = core;
-  // Guscio a doppia parete e impugnature con nervature gommate.
-  box(coal, 0, -86, -28, 76, 86, 200, 15);
-  box(base, 0, -81, -34, 79, 71, 190, 11);
-  box(coal, 0, -150, 35, 44, 105, 61, 12, [-0.17, 0, 0]);
-  box(black, 0, -149, 33, 47, 73, 56, 9, [-0.17, 0, 0]);
-  box(edge, 0, -201, 46, 49, 15, 66, 6);
-  box(edge, -10, -119, grip + 5, 69, 36, 68, 11, [0, 0, -0.3]);
-  box(black, -22, -157, grip, 42, 84, 47, 11);
-  box(base, -22, -190, grip, 48, 14, 58, 6);
-  for (let j = 0; j < 5; j++) box(coal, -22, -132 - j * 12, grip, 45, 6, 49, 2);
-  // Vano posteriore rastremato, monitor protetto.
-  box(coal, 0, -83, back - 34, 81, 79, 60, 13);
-  box(base, 0, -70, back - 20, 78, 55, 38, 9);
-  box(black, 0, -65, back - 6, 65, 37, 12, 5);
-  box(steel, 0, -46, back - 12, 58, 2, 10, 1);
-  if (!small) {
-    box(coal, 0, -116, 146, 61, 51, 120, 11, [0.23, 0, 0]);
-    box(base, 0, -108, 161, 67, 27, 78, 9, [0.23, 0, 0]);
-    for (let i = 0; i < 5; i++) box(black, 0, -92 - i * 2, 138 + i * 10, 52, 5, 6, 2, [0.23, 0, 0]);
-  } else {
-    box(black, 0, -101, 73, 56, 23, 38, 6);
-    box(shell, 0, -103, 91, 48, 17, 7, 3);
-  }
-  // Scocca sfaccettata sul dorso. Il canale luminoso rimane libero.
-  const reach = -end - 45;
-  cyl(black, 0, -83, end + reach / 2 + 17, 35, reach, 'z', 12);
-  cyl(accent, 0, -83, end + 73, 36, 77, 'z', 12);
-  cyl(black, 0, -83, end + 39, 41, 18, 'z', 12);
-  cyl(base, 0, -83, end + 19, 39, 29, 'z', 12);
-  cyl(coal, 0, -83, end + 6, 40, 10, 'z', 12);
-  leds.cyl(0xffffff, 0, -83, end + 31, 40, 5, 'z', 12);
-  for (const j of [53, 65, 77, 89]) {
-    cyl(coal, 0, -83, end + j, 38, 7, 'z', 16);
-    leds.ring(0xffffff, 0, -83, end + j + 5, 35, 1.7);
-  }
-  if (!small) {
-    box(edge, 0, -74, -220, 73, 71, 247, 14);
-    box(black, 0, -82, -212, 77, 43, 235, 12);
-    box(shell, 0, -62, -228, 81, 43, 203, 10);
-    box(coal, 0, -49, -212, 41, 21, 258, 6);
-    for (let j = 0; j < 12; j++) box(base, 0, -38, -122 - j * 18, 39, 7, 12, 2);
-  } else {
-    box(shell, 0, -68, -129, 82, 72, 116, 16);
-    box(black, 0, -57, -113, 40, 33, 115, 8);
-    for (let j = 0; j < 5; j++) box(edge, 0, -41, -81 - j * 18, 32, 7, 12, 2);
-  }
-  for (const sign of [-1, 1]) {
-    box(coal, sign * 36, -69, -23, 19, 50, 144, 7);
-    box(shell, sign * 39, -61, -18, 18, 33, 143, 6);
-    box(black, sign * 47, -63, -20, 4, 14, 87, 2);
-    for (let j = 0; j < 7; j++) box(base, sign * 49, -63, -56 + j * 12, 3, 12, 7, 1, [0.3, 0, 0]);
-    box(accent, sign * 36, -62, 61, 14, 41, 19, 5);
-    box(edge, sign * 35, -67, back - 8, 5, 33, 10, 2);
-    cyl(steel, sign * 33, -47, back - 4, 3, 6, 'z', 8);
-    box(black, sign * 42, -75, small ? -134 : -231, 5, 26, small ? 81 : 180, 2);
-    for (let i = 0; i < (small ? 4 : 9); i++) {
-      box(edge, sign * 45, -67, -110 - i * 19, 5, 21, 9, 2, [0.43, 0, 0]);
-      leds.box(0xffffff, sign * 45, -81, -110 - i * 19, 4, 3, 13);
-    }
-    for (const at of [-83, 43]) {
-      cyl(black, sign * 48, -63, at, 5, 2, 'x', 10);
-      cyl(steel, sign * 49, -63, at, 3.2, 2.2, 'x', 6);
-    }
-    moving.box(shell, sign * 30, -54, -54, 16, 24, 87, 5);
-    for (let i = 0; i < 3; i++) moving.box(accent, sign * 30, -42, -48 + i * 12, 14, 2, 6);
-  }
-  box(coal, 0, -42, -19, 65, 14, 122, 6);
-  box(black, 0, -37, 3, 52, 12, 58, 4);
-  // Giunto laterale e indicatore continuo della riserva energetica.
-  const watch = small ? -134 : -206;
-  box(black, -42, -61, watch, 8, 23, small ? 76 : 122, 3);
-  box(steel, -46, -57, watch, 2, 1.6, small ? 72 : 115);
-  box(steel, -46, -66, watch, 2, 1.6, small ? 72 : 115);
-  const bar = mesh(root, new T.BoxGeometry(3, 4, small ? 56 : 98), glow);
-  bar.position.set(-47.5, -61, watch);
-  for (let i = -2; i <= 2; i++) box(coal, -49.4, -61, watch + i * (small ? 11 : 19), 1.15, 13, 2);
-  for (const w of [-1, 1]) {
-    const h = small ? 31 : 53;
-    cyl(edge, -47, -61, watch + w * h, 3, 3.4, 'x', 8);
-    cyl(black, -49, -61, watch + w * h, 1.6, 2, 'x', 6);
-  }
-  for (let i = 0; i < 4; i++) box(steel, -30, -44, 50 + i * 6, 6, 1.2, 2);
-  box(black, 0, -39, back - 37, 52, 4, 13, 1);
-  for (const q of [-1, 1]) box(edge, q * 22, -40, back - 37, 6, 11, 12, 2);
-
-  // Mirino ad anello sospeso con punto sul centro ottico.
-  const radius = small ? 33 : 36;
-  const fac = [16, 8, 6, 12, 24, 10, 8, 18, 9, 6, 18, 12, 6, 24, 10][id];
-  for (const z of [-23, 4, 20]) ring(z === 4 ? base : coal, 0, 0, z, radius + 2, z === 4 ? 5 : 6, 'z', fac);
-  for (let k = 0; k < fac; k++) {
-    const f = (PI * 2 * (k + 0.5)) / fac;
-    box(
-      base,
-      (radius + 3) * Math.sin(f),
-      (radius + 3) * Math.cos(f),
-      -2,
-      (2 * PI * (radius + 4)) / fac,
-      7,
-      44,
-      1,
-      [0, 0, -f],
-    );
-  }
-  ring(edge, 0, 0, 23, radius + 2, 3, 'z', fac);
-  ring(black, 0, 0, 24, radius - 1, 2.4, 'z', fac);
-  if (!small) {
-    cyl(coal, 38, -3, -3, 13, 16, 'x', 16);
-    cyl(edge, 47, -3, -3, 12, 8, 'x', 16);
-    for (let i = 0; i < 12; i++)
-      box(steel, 49, -3 + 11 * Math.sin((i * PI) / 6), -3 + 11 * Math.cos((i * PI) / 6), 5, 1.4, 2);
-  }
-  for (const sign of [-1, 1]) {
-    box(coal, sign * 25, -29, 3, 9, 25, 45, 3, [0, 0, sign * 0.26]);
-    leds.box(0xffffff, sign * 25, -26, 26, 3, 7, 2, 0, [0, 0, sign * 0.26]);
-  }
-  // Moduli di diffrazione. La gabbia, le pale e le scie ruotano attorno al fascio.
-  const rotor = group(root);
-  rotor.position.set(0, -83, end + (small ? 57 : 93));
-  if (id > 1) {
-    const wheel = batch(),
-      prism = batch(),
-      n = [0, 0, 3, 12, 5, 4, 6, 7, 5, 3, 9, 8, 6, 11, 4][id];
-    const rad = 44 + (id % 4) * 3,
-      length = small ? 64 : 102;
-    for (let j of [-1, 1]) {
-      const z = j * length * 0.5;
-      wheel.ring(shell, 0, 0, z, rad - 5, 6, 'z', fac);
-      prism.ring(0xffffff, 0, 0, z + 2, rad + 1, 1.3, 'z', fac);
-    }
-    for (let i = 0; i < n; i++) {
-      const a = (i * PI * 2) / n;
-      const x = Math.cos(a),
-        y = Math.sin(a),
-        rot = [0, ((id % 3) - 1) * 0.2, a];
-      switch (id) {
-        case 2:
-        case 7:
-        case 13:
-          wheel.cyl(coal, x * rad, y * rad, 9, id === 2 ? 15 : 9, length, 'z', 8);
-          prism.cyl(0xffffff, x * rad, y * rad, 0, id === 2 ? 11 : 7, length * 1.25, 'z', 8);
-          break;
-        case 4:
-        case 6:
-        case 9:
-        case 12:
-          wheel.box(accent, x * rad, y * rad, 0, 19, 23, length + 8, 3, rot);
-          for (let k = -1; k <= 1; k++)
-            prism.box(0xffffff, x * (rad + 10), y * (rad + 10), k * 18, 3, 16, 6, 1, [0, 0, a]);
-          break;
-        case 3:
-        case 8:
-        case 11:
-          wheel.oval(shell, x * rad, y * rad, 0, 18, 10, length * 0.76, 0, rot);
-          prism.oval(0xffffff, x * (rad + 14), y * (rad + 14), 0, 6, 4, length * 0.51, 0, rot);
-          break;
-        default:
-          for (let k = -4; k <= 4; k++) {
-            const p = a + k * 0.136;
-            wheel.box(
-              id === 10 ? steel : shell,
-              Math.cos(p) * rad,
-              Math.sin(p) * rad,
-              (k * length) / 9,
-              10,
-              22,
-              14,
-              2,
-              [0, 0, p],
-            );
-            prism.box(
-              0xffffff,
-              Math.cos(p) * (rad + 5),
-              Math.sin(p) * (rad + 5),
-              (k * length) / 9,
-              4,
-              12,
-              9,
-              1,
-              [0, 0, p],
-            );
-          }
-      }
-    }
-    wheel.finish(rotor, coating);
-    prism.finish(rotor, glow);
-    for (const j of [-1, 1])
-      for (let i = 0; i < (id % 5) + 2; i++)
-        box(i % 2 ? accent : shell, 44 * j, -80, 40 - i * 13, 7, 57, 9, 2, [0.2, 0, 0]);
-  }
   core.finish(root, coating);
   leds.finish(root, glow);
   moving.finish(slide, coating);
+  cap.finish(cell, coating);
+  rotor.position.set(0, -83, end + 0.15);
+  wheel.finish(rotor, coating);
+  prism.finish(rotor, glow);
   const ret = batch();
-  ret.cyl(0xffffff, 0, 0, 0, 1.75, 1, 'z', 12);
-  for (const d of [-1, 1]) ret.box(0xffffff, d * 12, 0, 0, 6, 1, 1);
-  ret.box(0xffffff, 0, -12, 0, 1, 6, 1);
+  ret.cyl(0xffffff, 0, 0, 0, 1.5, 1, 'z', 12);
+  for (const d of [-1, 1]) ret.box(0xffffff, d * 11, 0, 0, 5, 1, 1);
+  ret.box(0xffffff, 0, -11, 0, 1, 5, 1);
   const aim = ret.finish(root, led(0xff4e25));
-  const pane = mesh(
+  const glass = mesh(
     root,
-    new T.CircleGeometry(radius - 3, fac),
+    pane,
     new T.MeshBasicMaterial({
-      color: small ? 0x3e97aa : 0xc4af78,
-      opacity: 0.095,
+      color: 0x88abb1,
+      opacity: 0.078,
       transparent: true,
       depthWrite: false,
     }),
   );
-  pane.position.z = 3;
-  // Cellula a innesto magnetico, spie di stato e corona scanalata.
-  cap.box(coal, 0, 0, 0, 37, 61, 54, 9);
-  cap.box(shell, -7, 0, 0, 28, 60, 49, 6);
-  cap.box(accent, -3, 10, 0, 40, 16, 55, 5);
-  cap.box(black, -4, -19, 0, 39, 8, 52, 2);
-  for (let i = 0; i < 3; i++) cap.box(steel, -6, -14 + i * 7, 26, 19, 2, 2);
-  cap.finish(cell, coating);
-  const band = mesh(cell, new T.BoxGeometry(16, 6, 2), glow);
-  band.position.set(-4, 10, 28);
-  const monitor = display(root, small, color, spec);
-  return { root, rotor, monitor, color, cell, slide, aim, end, grip, bar, watch };
+  glass.position.z = -1;
+  const band = mesh(cell, new T.BoxGeometry(21, 3, 1.3), glow);
+  band.position.set(-4, 13, 26.4);
+  const bar = mesh(root, new T.BoxGeometry(1.4, 3, small ? 56 : 98), glow);
+  bar.position.set(-50.4, -58, watch);
+  const monitor = display(badge, back, color, spec);
+  return { root, badge, rotor, monitor, color, cell, slide, aim, end, grip, bar, watch };
 }
 
 function burst() {

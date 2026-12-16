@@ -1,0 +1,256 @@
+/* Il catalogo usa il carattere e la palette del menu già inclusi nella build. */
+#arsenal {
+  --step: clamp(31px, 3.85vh, 42px);
+  --stage: clamp(310px, 59vh, 610px);
+  padding: clamp(18px, 3vh, 34px) clamp(18px, 2.7vw, 40px);
+  background: radial-gradient(ellipse at 51% 48%, #374135, #141a15 66%, #0d100e);
+}
+#arsenal .close {
+  top: 14px;
+  right: 20px;
+}
+#arsenal h2 {
+  margin: 9px 0 14px;
+  font-size: clamp(34px, 5.5vh, 56px);
+}
+#arsenal .families {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+#arsenal .families button {
+  flex: 0 1 auto;
+  font: 600 clamp(15px, 1.2vw, 18px)/1 var(--head);
+  white-space: nowrap;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border: 1px solid #d8dfd42e;
+  color: #d8dcce;
+  padding: 10px clamp(8px, 1.2vw, 20px);
+}
+#arsenal .families button:last-child {
+  margin-left: auto;
+}
+#arsenal .families button:hover {
+  border-color: var(--amber);
+}
+#arsenal .families button[aria-pressed='true'] {
+  background: var(--amber);
+  border-color: var(--amber);
+  color: #161916;
+}
+#arsenal .showroom {
+  grid-template-columns: minmax(178px, 21%) minmax(0, 1fr) minmax(194px, 23%);
+  min-height: var(--stage);
+  gap: clamp(12px, 1.6vw, 25px);
+}
+#arsenal #cards {
+  scrollbar-width: thin;
+  scrollbar-color: #777e69 #151a15;
+  overscroll-behavior: contain;
+  min-width: 0;
+  height: var(--stage);
+  max-height: none;
+  background: #0b0f0c57;
+}
+#arsenal #cards button {
+  display: flex;
+  align-items: center;
+  height: var(--step);
+  gap: 10px;
+  white-space: nowrap;
+  font: 600 clamp(15px, 1.15vw, 19px)/1 var(--head);
+  outline-offset: -2px;
+  border-left-width: 3px;
+}
+#arsenal #cards small {
+  font: 500 11px var(--mono);
+  opacity: 0.75;
+}
+#arsenal #cards span {
+  text-transform: uppercase;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#arsenal #cards svg {
+  margin-left: auto;
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+#arsenal #cards .worn:not(:hover):not([aria-pressed='true']) svg {
+  color: var(--amber);
+}
+#arsenal .object {
+  align-self: stretch;
+  position: relative;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  background: radial-gradient(ellipse at center, #d4e0ca22, transparent 71%);
+}
+#arsenal .object:before {
+  position: absolute;
+  content: '';
+  inset: 0 0 34px;
+  pointer-events: none;
+  background:
+    linear-gradient(#eef5dd0b 1px, transparent 1px), linear-gradient(90deg, #eef5dd0b 1px, transparent 1px);
+  background-size: 36px 36px;
+  background-position: center;
+  mask-image: radial-gradient(ellipse, #000 30%, transparent 76%);
+}
+#arsenal #campione {
+  display: block;
+  position: relative;
+  min-width: 0;
+  height: calc(var(--stage) - 40px);
+  width: 100%;
+  outline-offset: -1px;
+}
+#arsenal #campione.sealed {
+  filter: saturate(0.62) brightness(0.93);
+}
+#arsenal #campione:active {
+  cursor: grabbing;
+}
+#arsenal .object p {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  white-space: normal;
+  font: 500 10px var(--mono);
+  margin: 0;
+  height: 40px;
+}
+#arsenal .spec {
+  min-width: 0;
+  border-top: 1px solid #b5ba9e44;
+  padding-top: 15px;
+}
+#arsenal .series {
+  font: 500 11px var(--mono);
+  letter-spacing: 0.1em;
+  color: #d1d7cc;
+  text-transform: uppercase;
+  margin-bottom: 13px;
+}
+#arsenal #objName {
+  font: 800 clamp(27px, 2.8vw, 43px)/1 var(--head);
+  overflow-wrap: anywhere;
+  margin: 5px 0 0;
+}
+#arsenal #rarity {
+  font: 500 12px var(--mono);
+  letter-spacing: 0.05em;
+  margin: 9px 0 23px;
+}
+#arsenal #gauges div {
+  font-size: 11.5px;
+}
+#arsenal #clue {
+  min-height: 2.8em;
+  font-size: 15px;
+  margin-top: 24px;
+}
+#arsenal #equip {
+  height: 46px;
+  letter-spacing: 0.045em;
+  margin-top: 13px;
+}
+#arsenal #equip:disabled {
+  color: #eeeade !important;
+  opacity: 1;
+  background: #c5ceb01c;
+}
+#arsenal #equip.worn {
+  color: #c3d8a8 !important;
+  background: #87af531a;
+}
+@media (max-width: 850px) {
+  #arsenal {
+    --stage: clamp(440px, 64vh, 610px);
+  }
+  #arsenal .showroom {
+    grid-template-columns: minmax(172px, 32%) minmax(0, 1fr);
+    grid-template-rows: 1fr auto;
+    gap: 10px 15px;
+  }
+  #arsenal .families button {
+    font-size: 14px;
+    padding: 9px 10px;
+    flex: 1 0 auto;
+  }
+  #arsenal #cards {
+    grid-row: 1 / 3;
+  }
+  #arsenal .spec {
+    grid-column: 2;
+    margin: 0;
+    padding-top: 10px;
+  }
+  #arsenal .object {
+    min-height: 170px;
+  }
+  #arsenal #campione {
+    height: calc(var(--stage) - 293px);
+    min-height: 142px;
+  }
+  #arsenal .object p {
+    height: 28px;
+  }
+  #arsenal #rarity,
+  #arsenal .series {
+    margin: 0;
+    font-size: 10px;
+  }
+  #arsenal #objName {
+    margin: 6px 0;
+  }
+  #arsenal #clue {
+    margin-top: 14px;
+    min-height: 0;
+  }
+  #arsenal #gauges div {
+    margin-top: 9px;
+  }
+  #arsenal #equip {
+    margin-top: 10px;
+    height: 38px;
+  }
+}
+@media (max-width: 505px) {
+  #arsenal {
+    --stage: 420px;
+    padding: 14px;
+  }
+  #arsenal .showroom {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  #arsenal #cards {
+    height: 111px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: start;
+    gap: 0 4px;
+  }
+  #arsenal #cards button {
+    height: 37px;
+    font-size: 13px;
+    padding: 4px;
+    gap: 5px;
+  }
+  #arsenal #cards small {
+    font-size: 9px;
+  }
+  #arsenal #cards svg {
+    width: 13px;
+  }
+  #arsenal .families button {
+    font-size: 13px;
+    padding: 8px 5px;
+  }
+}

@@ -107,3 +107,17 @@ test('Nessun segno sospeso su infetti e nessun effetto residuo alla nuova partit
   assert.ok(fx.root.children.every((e) => !e.visible));
   fx.dispose();
 });
+
+test('Il nuovo catalogo recupera gli indici della versione precedente e la scelta attiva', () => {
+  const found = [0, 1, 12, 2, 4, 3, 7, 8, 13, 6, 9, 5, 11, 14, 10];
+  const data = { found, current: 12, record: 357 };
+  const p = new ProgressionManager({
+    getItem(key) {
+      assert.equal(key, 'luco.scoperte.2');
+      return JSON.stringify(data);
+    },
+  });
+  assert.deepEqual(p.data, data);
+  assert.equal(new Set(luci.map((l) => l.name)).size, 15);
+  for (const i of found) assert.equal(luci[i].id, i);
+});

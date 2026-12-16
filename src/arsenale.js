@@ -99,15 +99,77 @@ export class LootManager {
     }
   }
 }
+const numero = (id) => String(id + 1).padStart(2, '0');
+const filtri = ['Tutte', ...new Set(luci.map((l) => l.family)), 'Disponibili'];
+
+function scheda(progress, l) {
+  const found = progress.has(l.id),
+    worn = progress.data.current === l.id;
+  const secret = !found && l.rank === 4;
+  return {
+    id: l.id,
+    name: secret ? 'Classificato' : l.name,
+    found,
+    worn,
+    stato: !found ? 'Da scoprire' : worn ? 'In uso' : 'Disponibile',
+  };
+}
+
+export function schede(progress, filtro) {
+  return luci
+    .filter(
+      (l) => filtro === 'Tutte' || (filtro === 'Disponibili' ? progress.has(l.id) : l.family === filtro),
+    )
+    .map((l) => scheda(progress, l));
+}
+
+// Si vedono al più tre modelli in successione senza ricreare le mesh.
+// Le geometrie della vetrina sono indipendenti da quelle in prima persona.
+function libera(root) {
+  const resources = new Set();
+  root.removeFromParent();
+  root.traverse((o) => {
+    if (!o.isMesh) return;
+    resources.add(o.geometry);
+    for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+      resources.add(m);
+      if (m.map) resources.add(m.map);
+    }
+  });
+  for (const resource of resources) resource.dispose();
+}
+
+// Proietta gli otto angoli del volume ruotato nel campo visivo. Solo le
+// inclinazioni più ampie richiedono di allontanare la camera dalla posa base.
+const vertice = new T.Vector3();
+export function distanzaVetrina(camera, rotazione, meta, base) {
+  const scala = 1.06 / Math.tan(T.MathUtils.degToRad(camera.fov * 0.5));
+  let dist = base;
+  for (let i = 0; i < 8; i++) {
+    vertice
+      .set(i & 1 ? meta.x : -meta.x, i & 2 ? meta.y : -meta.y, i & 4 ? meta.z : -meta.z)
+      .applyQuaternion(rotazione);
+    dist = Math.max(
+      dist,
+      vertice.z + scala * Math.max(Math.abs(vertice.x) / camera.aspect, Math.abs(vertice.y)),
+    );
+  }
+  return dist;
+}
+
 export function vetrina(progress, equip) {
   const canvas = $('campione'),
     scene = new T.Scene(),
     cam = new T.PerspectiveCamera(34, 1, 5, 3500);
   const renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true });
   renderer.toneMapping = T.ACESFilmicToneMapping;
-  scene.add(new T.HemisphereLight(0xe2f5ff, 0xb29985, 1.9));
+  renderer.toneMappingExposure = 1.27;
+  const dpr = Math.min(window.devicePixelRatio || 1, 1.65);
+  renderer.setPixelRatio(dpr);
+  scene.add(new T.HemisphereLight(0xe2f5ff, 0xb29985, 2.4));
   for (const [x, y, z, c, k] of [
     [2, 3, 1, 0xffebcf, 3],
+    [-2, 0.65, 3, 0xe6efff, 2.15],
     [-3, 1, -2, 0xcfebff, 4],
     [1, 0.5, -3, 0xff8546, 3],
   ]) {
@@ -117,34 +179,125 @@ export function vetrina(progress, equip) {
   }
   const rig = new T.Group(),
     anchor = new T.Group(),
-    models = [];
+    meta = new T.Vector3(),
+    models = new Map();
   scene.add(rig);
   rig.add(anchor);
-  let item,
+  const list = $('cards'),
+    slot = $('equip'),
+    family = document.createElement('div');
+  const nav = document.createElement('div');
+  nav.className = 'families';
+  nav.setAttribute('role', 'group');
+  nav.setAttribute('aria-label', 'Filtra la collezione');
+  family.className = 'series';
+  list.parentElement.before(nav);
+  $('objName').before(family);
+  $('objName').after($('rarity'));
+  $('objName').setAttribute('aria-live', 'polite');
+  canvas.tabIndex = 0;
+  canvas.setAttribute('aria-label', 'Anteprima 3D. Trascina o usa le frecce per ruotare.');
+  const noMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let filtro = 'Tutte',
+    item,
     selected,
     drag = null,
+    spin = true,
     yaw,
     pitch,
     time = 0;
+
+  for (const f of filtri) {
+    const b = document.createElement('button');
+    b.textContent = f;
+    b.setAttribute('aria-controls', 'cards');
+    b.onclick = () => {
+      filtro = f;
+      renderList(selected);
+    };
+    nav.append(b);
+  }
+  // I pulsanti rimangono stabili per preservare il focus durante la scelta.
+  const rows = luci.map((l) => {
+    const b = document.createElement('button');
+    b.style.setProperty('--rarity', pigmenti[l.rank]);
+    b.onclick = () => show(l.id);
+    list.append(b);
+    return b;
+  });
+
+  function renderList(preferred) {
+    const visible = schede(progress, filtro);
+    if (!visible.length) return;
+    for (const button of nav.children) button.setAttribute('aria-pressed', button.textContent === filtro);
+    $('collection').textContent = progress.data.found.length + ' / ' + luci.length;
+    for (const row of rows) row.hidden = true;
+    for (const { id, name, found, worn, stato } of visible) {
+      const row = rows[id];
+      row.hidden = false;
+      row.classList.toggle('found', found);
+      row.classList.toggle('worn', worn);
+      row.setAttribute('aria-label', numero(id) + ' ' + name + ' · ' + stato);
+      row.title = stato;
+      const path = worn
+        ? 'M12 2l3.1 6.4 6.9 1-5 5 1.2 7L12 18l-6.2 3.4 1.2-7-5-5 6.9-1Z'
+        : found
+          ? 'M4 13l5 5L21 6'
+          : 'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3m-4 4v3';
+      row.innerHTML =
+        '<small>' +
+        numero(id) +
+        '</small><span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="' +
+        path +
+        '"/></svg>';
+      row.children[1].textContent = name;
+    }
+    show(visible.find((l) => l.id === preferred)?.id ?? visible.find((l) => l.worn)?.id ?? visible[0].id);
+  }
   function show(id) {
     selected = id;
     const spec = luci[id],
-      { name, compact, rank, capacity, place, power, cycle } = spec;
-    const has = progress.has(id);
-    item = models[id] ??= device(anchor, compact, id);
-    for (const k of models) if (k) k.root.visible = k === item;
+      { compact, rank, capacity, place, power, cycle } = spec;
+    const { found, worn, name } = scheda(progress, spec);
+    item = models.get(id) ?? device(anchor, compact, id);
+    models.delete(id);
+    models.set(id, item);
+    if (models.size > 3) {
+      const oldest = models.keys().next().value;
+      libera(models.get(oldest).root);
+      models.delete(oldest);
+    }
+    for (const model of models.values()) model.root.visible = model === item;
     item.cell.position.set(-51, -85, -34);
-    item.monitor(capacity, capacity, false);
+    if (found) item.monitor(capacity, capacity, false);
+    if (item.badge) item.badge.visible = found;
     item.aim.visible = false;
-    anchor.position.set(0, 68, -(item.end + 82) / 2);
-    yaw = 1.12;
+    rig.rotation.set(0, 0, 0);
+    item.rotor.rotation.z = 0;
+    anchor.position.set(0, 0, 0);
+    anchor.updateWorldMatrix(true, false);
+    const volume = new T.Box3().setFromObject(item.root);
+    volume.getCenter(anchor.position).negate();
+    volume.getSize(meta).multiplyScalar(0.5);
+    yaw = 1.25;
     pitch = 0.17;
-    $('campione').classList.toggle('sealed', !has);
-    $('equip').disabled = !has;
-    $('equip').textContent = has ? (id === progress.data.current ? 'IN USO' : 'EQUIPAGGIA') : 'DA SCOPRIRE';
-    $('objName').textContent = !has && rank === 4 ? 'CLASSIFICATO' : name;
-    $('clue').textContent = (has ? 'Origine  /  ' : 'Indizio  /  ') + place;
-    $('rarity').textContent = rarita[rank] + (has ? '    /    ' + spec.pattern : '');
+    spin = true;
+    time = 0;
+    for (const [k, b] of rows.entries()) b.setAttribute('aria-pressed', k === id);
+    const row = rows[id],
+      r = row.getBoundingClientRect(),
+      box = list.getBoundingClientRect();
+    if (r.top < box.top) list.scrollTop += r.top - box.top;
+    else if (r.bottom > box.bottom) list.scrollTop += r.bottom - box.bottom;
+
+    canvas.classList.toggle('sealed', !found);
+    slot.disabled = !found || worn;
+    slot.classList.toggle('worn', worn);
+    slot.textContent = !found ? 'DA SCOPRIRE' : worn ? 'IN USO' : 'EQUIPAGGIA';
+    family.textContent = numero(id) + '   /   ' + spec.family;
+    $('objName').textContent = name.toUpperCase();
+    $('clue').textContent = (found ? 'Origine  /  ' : 'Indizio  /  ') + place;
+    $('rarity').textContent = rarita[rank] + (found ? '    /    ' + spec.pattern : '');
     $('rarity').style.color = pigmenti[rank];
     $('gauges').replaceChildren();
     for (const [label, n, v] of [
@@ -153,53 +306,64 @@ export function vetrina(progress, equip) {
       ['Impulsi al secondo', +(1 / cycle).toFixed(1), 20],
     ]) {
       const row = document.createElement('div');
-      row.innerHTML = label + ' <b>' + n + '</b><i style="width:' + Math.round((n / v) * 100) + '%"></i>';
+      row.innerHTML =
+        label + ' <b>' + n + '</b><i style="width:' + Math.min(100, Math.round((n / v) * 100)) + '%"></i>';
       $('gauges').append(row);
     }
-    const list = $('cards');
-    list.replaceChildren();
-    for (const l of luci) {
-      const b = document.createElement('button');
-      b.setAttribute('aria-pressed', id === l.id);
-      b.className = progress.has(l.id) ? 'found' : '';
-      b.style.setProperty('--rarity', pigmenti[l.rank]);
-      b.textContent =
-        String(l.id + 1).padStart(2, '0') + '   ' + (l.rank === 4 && !progress.has(l.id) ? '???' : l.name);
-      b.onclick = () => show(l.id);
-      list.append(b);
-    }
-    $('collection').textContent = progress.data.found.length + ' / ' + luci.length;
   }
-  $('equip').onclick = () => {
+  slot.onclick = () => {
     equip(selected);
-    show(selected);
+    renderList(selected);
   };
+  function rotate(dx, dy) {
+    if (spin) yaw += 0.35 * Math.sin(time * 0.58);
+    spin = false;
+    yaw += dx;
+    pitch = T.MathUtils.clamp(pitch + dy, -1.24, 1.24);
+  }
   canvas.onpointerdown = (e) => {
-    drag = e.pointerId;
-    canvas.setPointerCapture(drag);
+    if (e.button !== 0 || !e.isPrimary) return;
+    rotate(0, 0);
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    canvas.setPointerCapture(e.pointerId);
   };
   canvas.onpointermove = (e) => {
-    if (drag === e.pointerId) {
-      yaw += e.movementX * 0.014;
-      pitch = T.MathUtils.clamp(pitch + e.movementY * 0.01, -1.3, 1.3);
-    }
+    if (drag?.id !== e.pointerId) return;
+    rotate((e.clientX - drag.x) * 0.014, (e.clientY - drag.y) * 0.01);
+    drag.x = e.clientX;
+    drag.y = e.clientY;
   };
   canvas.onlostpointercapture = () => (drag = null);
+  canvas.onkeydown = (e) => {
+    const dx = Number(e.key === 'ArrowRight') - Number(e.key === 'ArrowLeft');
+    const dy = Number(e.key === 'ArrowDown') - Number(e.key === 'ArrowUp');
+    if (dx || dy) {
+      e.preventDefault();
+      rotate(dx * 0.12, dy * 0.12);
+    }
+  };
+  canvas.ondblclick = () => show(selected);
   return {
-    open: () => show(progress.data.current),
+    open() {
+      filtro = 'Tutte';
+      $('arsenal').scrollTop = 0;
+      renderList(progress.data.current);
+    },
     frame(dt) {
       const w = canvas.clientWidth,
         h = canvas.clientHeight;
       if (!w || !h) return;
-      if (canvas.width !== w || canvas.height !== h) {
+      if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
         renderer.setSize(w, h, false);
         cam.aspect = w / h;
         cam.updateProjectionMatrix();
       }
-      time += dt;
-      cam.position.z = Math.max(690, 1120 / cam.aspect) * (luci[selected].compact ? 0.81 : 1);
-      if (drag === null) yaw += dt * 0.16;
-      rig.rotation.set(pitch, yaw, -0.09 + 0.035 * Math.sin(time), 'XYZ');
+      if (!noMotion) time += dt;
+      const narrow = luci[selected].compact;
+      const base = Math.max(narrow ? 585 : 745, (narrow ? 865 : 1210) / cam.aspect);
+      const idle = spin && !drag ? Math.sin(time * 0.58) : 0;
+      rig.rotation.set(pitch, yaw + 0.35 * idle, -0.085 + 0.025 * idle, 'XYZ');
+      cam.position.z = distanzaVetrina(cam, rig.quaternion, meta, base);
       item.rotor.rotation.z = time * (0.33 + 0.08 * selected);
       renderer.render(scene, cam);
     },

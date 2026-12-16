@@ -1,3 +1,4 @@
+import { gestisciPuntatore } from './puntatore.js';
 import { createGeo } from './geodebug.js';
 import { createWorld } from './world.js';
 import { createAvatar } from './avatar.js';
@@ -47,11 +48,8 @@ let geo,
   promptTime = 0,
   hitTime = 0,
   seenTime = 0,
-  actualLock = false,
   transfer = 0;
-let lockTried = false,
-  warned = false,
-  holdAim = false,
+let holdAim = false,
   arrow = {},
   keys = {},
   stats = [],
@@ -111,34 +109,33 @@ function resetInput() {
   holdAim = false;
   player?.cancel();
 }
-function lock() {
-  if (document.pointerLockElement === game || lockTried) return;
-  lockTried = true;
-  const fallback = () => {
-    lockTried = false;
-    if (mode === 'play' && !warned) {
-      display('Clic per catturare il mouse   /   Frecce per ruotare', 3);
-      warned = true;
-    }
-  };
-  try {
-    if (game.requestPointerLock) game.requestPointerLock()?.catch(fallback);
-    else fallback();
-  } catch {
-    fallback();
-  }
-}
-function play() {
+const mouse = gestisciPuntatore(game, {
+  pausa: () => pause(),
+  riprendi: () => audio.unlock(),
+  avviso: (state) => {
+    const node = $('mouseInfo');
+    node.hidden = !state;
+    node.dataset.state = state;
+    node.textContent =
+      state === 'ripresa'
+        ? 'Clic o un tasto di movimento per riprendere'
+        : state === 'libero'
+          ? 'Clic per bloccare il mouse  ·  Frecce per ruotare'
+          : state
+            ? 'Mouse libero  ·  Frecce per ruotare'
+            : '';
+  },
+});
+function play(daEsc = false) {
   if (!engine || !player || $('play').disabled) return;
   const fresh = !started;
   mode = 'play';
-  lockTried = false;
   controls(true);
   panel();
   resetInput();
   game.focus({ preventScroll: true });
-  lock();
-  audio.unlock();
+  mouse.entra(daEsc === true);
+  if (!mouse.attesa) audio.unlock();
   audio.volume(opt.master, opt.ambience, opt.fx);
   if (fresh) {
     started = true;
@@ -166,10 +163,9 @@ function play() {
 function pause(page = 'pause') {
   if (!started || mode === 'menu') return;
   mode = 'pause';
-  actualLock = false;
   resetInput();
   audio.suspend(true);
-  if (document.pointerLockElement) document.exitPointerLock();
+  mouse.esci();
   const s = player.s;
   $('recap').textContent = manager.night
     ? 'Ondata ' +
@@ -202,7 +198,7 @@ function countOwned() {
   text('owned', String(progress.data.found.length).padStart(2, '0') + ' / ' + luci.length);
   text('handle', profile.name);
 }
-function edit(on = true) {
+function edit(on = true, daEsc = false) {
   editing = on;
   hover = false;
   $('menu').classList.toggle('editing', on);
@@ -211,7 +207,7 @@ function edit(on = true) {
   if (started) {
     if (!on) {
       manager.game.zombies.rig.profile(profile);
-      return play();
+      return play(daEsc);
     }
     mode = 'menu';
     controls(false);
@@ -241,8 +237,7 @@ function resetSession() {
   $('discovery').style.opacity = 0;
   hover = false;
   manager.mix = 0;
-  if (document.pointerLockElement) document.exitPointerLock();
-  actualLock = false;
+  mouse.esci();
   panel();
 }
 function toMenu() {
@@ -284,9 +279,8 @@ function skipIntro() {
 }
 function gameOver() {
   mode = 'over';
-  actualLock = false;
   resetInput();
-  if (document.pointerLockElement) document.exitPointerLock();
+  mouse.esci();
   manager.finish();
   $('hud').hidden = true;
   panel('over');
@@ -450,11 +444,17 @@ document.addEventListener('keydown', (e) => {
     e.preventDefault();
     return;
   }
-  if (e.code === 'Escape' && !e.repeat) {
+  if (e.code === 'Escape') {
+    if (mode === 'play' || view || editing) e.preventDefault();
+    if (e.repeat) return;
     if (mode === 'play') pause();
-    else if (view === 'pause') play();
-    else if (view) closePanel();
-    else if (editing) edit(false);
+    else {
+      if (view === 'pause') {
+        if (mouse.ripresaEsc()) play(true);
+      } else if (view === 'mapBox') play(true);
+      else if (view) closePanel();
+      else if (editing) edit(false, true);
+    }
     return;
   }
   if (mode !== 'play') {
@@ -463,9 +463,14 @@ document.addEventListener('keydown', (e) => {
   }
   if (e.metaKey || e.altKey || e.code === 'F5') return;
   e.preventDefault();
-  if (!e.repeat) action(e.code, true);
+  if (!e.repeat) {
+    if (e.code.startsWith('Arrow') || e.code === 'Enter' || Object.values(binds).includes(e.code))
+      mouse.tasto();
+    action(e.code, true);
+  }
 });
 document.addEventListener('keyup', (e) => {
+  if (e.code === 'Escape') mouse.fineEsc();
   if (mode === 'play') action(e.code, false);
 });
 document.addEventListener('contextmenu', (e) => {
@@ -478,29 +483,17 @@ document.addEventListener('mousedown', (e) => {
   }
   if (mode !== 'play' || e.target !== game) return;
   e.preventDefault();
-  if (!document.pointerLockElement) lock();
+  if (mouse.clic()) return;
   action('Mouse' + e.button, true);
 });
 document.addEventListener('mouseup', (e) => {
   if (mode === 'play') action('Mouse' + e.button, false);
 });
 document.addEventListener('mousemove', (e) => {
-  if (mode === 'play' && (document.pointerLockElement === game || e.target === game)) {
+  if (mode === 'play' && !mouse.attesa && (mouse.catturato || e.target === game)) {
     const dx = e.movementX,
       dy = e.movementY;
     if (Math.abs(dx) + Math.abs(dy) < 1250) player.look(dx, dy, opt);
-  }
-});
-document.addEventListener('pointerlockerror', () => {
-  lockTried = false;
-});
-document.addEventListener('pointerlockchange', () => {
-  if (document.pointerLockElement === game) {
-    actualLock = true;
-    if (mode !== 'play') document.exitPointerLock();
-  } else if (actualLock && mode === 'play') {
-    actualLock = false;
-    pause();
   }
 });
 addEventListener('blur', () => {
@@ -540,9 +533,7 @@ function hud(dt, s) {
       ? 'RICARICA  ' + Math.floor(s.reload * 100) + '%'
       : s.ammo < 5
         ? pretty(binds.reload) + '  RICARICA'
-        : s.weapon
-          ? 'IMPULSI   ·   ∞'
-          : 'RAFFICA   ·   ∞',
+        : luci[s.weapon].family.toUpperCase() + '   ·   ∞',
   );
   text(
     'stance',
@@ -654,7 +645,7 @@ function tick(t) {
   if (mode === 'over')
     manager.sound.update(dt, { mode: 'over', cam: engine.cam, night: 1, player: player.s });
   if (mode === 'geo') geo.frame(dt);
-  if (mode === 'play') {
+  if (mode === 'play' && !mouse.attesa) {
     if (transfer > 0) {
       const before = transfer;
       transfer = Math.max(0, transfer - dt);

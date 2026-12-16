@@ -6,7 +6,7 @@ FPS originale per browser desktop ambientato a Luco di Mugello. Si parte davanti
 
 ## Prima partita
 
-Da **Personaggio** personalizza l’operatore, trascina il personaggio per ruotarlo e usa la rotella per avvicinare il volto. Premi **Entra a Luco**. Avvicinati alla porta centrale del bar e premi **F** per entrare. La mappa **M** collega Valeri, Bar Jimmy e bersagli. Il menu **Esc** permette di modificare il profilo senza perdere la sessione.
+Da **Personaggio** personalizza l’operatore, trascina il personaggio per ruotarlo e usa la rotella per avvicinare il volto. Premi **Entra a Luco**. Avvicinati alla porta centrale del bar e premi **F** per entrare. La mappa **M** collega Valeri, Bar Jimmy e bersagli. Il menu **Esc** permette di modificare il profilo senza perdere la sessione. Premi di nuovo **Esc** per tornare alla partita. Se il browser richiede un nuovo gesto per bloccare il puntatore, la simulazione resta ferma fino a un clic o a un comando di movimento. Il clic di recupero viene riservato alla cattura del mouse. Le frecce permettono di ruotare la visuale anche se il browser impedisce la cattura.
 
 | Comandi iniziali | Funzione |
 |---|---|
@@ -15,7 +15,7 @@ Da **Personaggio** personalizza l’operatore, trascina il personaggio per ruota
 | Spazio | Salto o scavalcamento se il passaggio è libero |
 | C, Ctrl sinistro | Accovacciato, prono |
 | Mouse sinistro, destro | Tiro, mira |
-| R, 1, 2 | Ricarica, Lume 07, Vela 02 |
+| R, 1, 2 | Ricarica, Argine, Vico |
 | F, M, Esc | Interazione o raccolta, mappa, pausa |
 | Q, I | Scorri gli oggetti acquisiti, ispeziona il modello |
 | F8, F9 | Rilievo geografico, sessione di prova della sopravvivenza |
@@ -28,7 +28,7 @@ Sul server di gioco il modello di Luco pesa 26,9 MB. Il primo accesso mostra la 
 
 Il menu inquadra il Valeri in tempo reale. Passa su **Dopo il tramonto** per vedere il paese cambiare, anche usando il tasto Tab. Il pulsante in alto a destra abilita la musica del menu. Il browser richiede un primo gesto per l’audio. Nel guardaroba trovi nove divise con colori, accessori e corpetti configurabili. Ogni divisa ricorda le sue ultime scelte.
 
-**Entra a Luco** conserva l'esplorazione diurna, l'interno ricostruito del bar, i bersagli e la mappa con gli spostamenti rapidi. L'arsenale raccoglie quindici dispositivi di fantasia. Due sono già disponibili e tredici si trovano nei depositi luminosi. Nella scheda di ciascun oggetto c'è un indizio. Scoperte e record si salvano nel browser su questa origine, separatamente dall'operatore. Il file offline e il sito hanno archivi diversi.
+**Entra a Luco** conserva l'esplorazione diurna, l'interno ricostruito del bar, i bersagli e la mappa con gli spostamenti rapidi. L'arsenale raccoglie quindici dispositivi originali divisi in cinque famiglie (Impulso, Compatte, Flusso, Prisma, Eco). Seleziona una famiglia o **Disponibili** per filtrare la collezione. Trascina l’anteprima 3D o usa le frecce per ruotarla. Gli sblocchi, la scelta attiva e i record delle versioni precedenti restano validi. Due sono già disponibili e tredici si trovano nei depositi luminosi. Nella scheda di ciascun oggetto c'è un indizio. Scoperte e record si salvano nel browser su questa origine, separatamente dall'operatore. Il file offline e il sito hanno archivi diversi.
 
 **Dopo il tramonto** apre con una sequenza nel paese, saltabile con Invio, Spazio o Esc. Si parte nello stesso punto al Valeri e si prosegue a piedi all'aperto. Ogni ondata include un boss. Le cinque varianti ruotano in ordine casuale prima di poter ricomparire. Il Doppio riprende il profilo del giocatore. Gli altri quattro boss, le battute e i temi musicali sono originali. In assenza di sintesi vocale italiana locale restano i sottotitoli e le vocalizzazioni generate in Web Audio.
 
@@ -77,7 +77,8 @@ Aprire http://127.0.0.1:8798. Il comando `npm run build` genera la pagina web `i
 | edifici, muri, patina, botteghe, valeri | Correzioni ambientali in scala metrica |
 | level, effetti, audio | Oggetti interattivi, ambiente, bersagli, effetti e audio |
 | modalita, incubo, infettiNav, infettiRig | Regia, modalità, ondate, boss, percorso e animazioni |
-| catalogo, arsenale | Inventario, salvataggio, depositi e anteprima 3D |
+| puntatore | Blocco del mouse, pausa nativa, conferma della cattura e recupero dopo Esc |
+| catalogo, arsenale, forme7 | Inventario, salvataggio, depositi e anteprima 3D |
 | atmosfera, meteoCielo, meteoMateriali, meteoRovine, suono | Ciclo di luce, danni, meteo e audio dinamico |
 | vicolo | Correzione locale del passaggio di via Farnocchia |
 

@@ -1,4 +1,5 @@
 import { avatarDefaults } from './avatar.js';
+import { luci } from './catalogo.js';
 import { defaults } from './player.js';
 const $ = (s) => document.getElementById(s),
   key = 'stefanino.1';
@@ -80,8 +81,8 @@ const labels = {
   reload: 'Ricarica',
   cycle: 'Prossimo dispositivo',
   inspect: 'Ispeziona',
-  one: 'Lume 07',
-  two: 'Vela 02',
+  one: luci[0].name,
+  two: luci[1].name,
   fire: 'Spara',
   aim: 'Mira',
   interact: 'Interagisci',
