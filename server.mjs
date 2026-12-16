@@ -17,6 +17,21 @@ function register(url, file, type, compress = false, download = false) {
 register('/', 'index.html', 'text/html; charset=utf-8', true);
 assets.set('/index.html', assets.get('/'));
 register('/assets/luco.bin', 'assets/luco.bin', 'application/octet-stream');
+// Only this manifest is revalidated. Completed pieces can be reused across sessions and code releases.
+const pack = assets.get('/assets/luco.bin');
+pack.version = pack.etag.slice(1, -1);
+const partBytes = 1024 * 1024;
+for (let start = 0; start < pack.length; start += partBytes) {
+  const index = start / partBytes;
+  const length = Math.min(pack.length - start, partBytes);
+  assets.set(`/assets/luco-${pack.version}-${index}.bin`, {
+    path: pack.path,
+    type: pack.type,
+    length,
+    etag: `"${pack.version}-${index}"`,
+    range: { start, end: start + length - 1 },
+  });
+}
 register('/assets/valeri.jpg', 'assets/valeri.jpg', 'image/jpeg');
 register('/crediti', 'assets/crediti.txt', 'text/plain; charset=utf-8', true);
 register('/download', 'dist/Call_of_Stefanino.html', 'text/html; charset=utf-8', false, true);
@@ -43,7 +58,11 @@ const server = createServer((req, res) => {
   }
   const gzip = item.packed && /\bgzip\b/.test(req.headers['accept-encoding'] || '');
   const tag = 'W/' + item.etag;
-  res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
+  res.setHeader(
+    'Cache-Control',
+    item.range ? 'public, max-age=31536000, immutable' : 'public, max-age=0, must-revalidate',
+  );
+  if (item.version) res.setHeader('X-Luco-Version', item.version);
   res.setHeader('ETag', tag);
   if (item.packed) res.setHeader('Vary', 'Accept-Encoding');
   if (req.headers['if-none-match'] === tag) {
@@ -65,7 +84,7 @@ const server = createServer((req, res) => {
     res.end(item.packed);
     return;
   }
-  pipeline(createReadStream(item.path), res, () => {});
+  pipeline(createReadStream(item.path, item.range), res, () => {});
 });
 server.listen(Number(process.env.PORT || 8798), process.env.PORT ? '0.0.0.0' : '127.0.0.1', () =>
   console.log('Call of Stefanino · ' + server.address().port),

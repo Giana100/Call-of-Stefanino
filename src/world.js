@@ -8,6 +8,7 @@ import shops6 from './locali_luce6.json';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 import { cells } from './cells.js';
+import { downloadScene } from './download.js';
 const $ = (s) => document.getElementById(s),
   v = (...a) => new T.Vector3(...a);
 const clamp = T.MathUtils.clamp,
@@ -38,12 +39,12 @@ const ground = [],
 const grid = Array.from({ length: 100 * 90 }, () => []);
 let shadowFocus = v(1e4, 1e4, 1e4),
   shadowWidth = 0;
-async function unpack() {
+async function unpack(progress) {
   const payload = $('payload'),
     encoded = payload.textContent.trim();
   const bytes =
     encoded.length < 200
-      ? new Uint8Array(await (await fetch('assets/luco.bin')).arrayBuffer())
+      ? await downloadScene((n) => progress('LUCO   ' + n + '%', n))
       : Uint8Array.fromBase64
         ? Uint8Array.fromBase64(encoded)
         : decode64(encoded);
@@ -54,6 +55,7 @@ async function unpack() {
     return b;
   }
   payload.remove();
+  progress('Terreno');
   const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
   const buffer = await new Response(stream).arrayBuffer();
   const sizes = new Uint32Array(buffer, 0, 3);
@@ -494,7 +496,7 @@ export async function createWorld(canvas, progress) {
   progress('Terreno');
   build();
   resize(1);
-  model = await unpack();
+  model = await unpack(progress);
   progress('Geometrie');
   prepareModel();
   const bins = cells(model);

@@ -20,6 +20,8 @@ Personalizza l’operatore, trascina il personaggio per ruotarlo e usa la rotell
 
 Quando il blocco del puntatore non è disponibile, le frecce consentono una rotazione continua. In Impostazioni si possono rimappare tasti e pulsanti, attivare la mira a interruttore, regolare visuale, suoni, oscillazione e qualità video. Le preferenze e l’operatore si salvano in locale per origine. L’HTML offline non richiede un server. Il browser deve supportare WebGL 2 e DecompressionStream.
 
+Sul server di gioco il modello di Luco pesa 26,9 MB. Il primo accesso mostra la percentuale ricevuta. Il browser scarica i 26 blocchi in gruppi di massimo quattro, riutilizza i blocchi già in cache e ritenta i singoli trasferimenti interrotti. È possibile personalizzare il personaggio durante il caricamento. L’HTML offline contiene già tutta la scena.
+
 ## Versione 0.1
 
 - Due dispositivi sportivi di fantasia, mani scheletriche animate, celle espulse, particelle e impatti per materiale.
@@ -49,7 +51,7 @@ Aprire http://127.0.0.1:8798. Il comando `npm run build` genera la pagina web `i
 
 ## Verifiche
 
-43 test Node coprono il controller a 30, 60 e 120 Hz, la validazione Khronos dell’asset, la navigazione e le intersezioni con gli ostacoli. In una prova di 31 s nel browser integrato di macOS, profilo Bilanciata, viewport 1920 × 1080 e buffer 1813 × 1020, il contatore ha registrato 119,5 FPS medi su 3.544 intervalli con P95 di 9,0 ms. Sono intervalli di requestAnimationFrame dopo il riscaldamento e con pause escluse. La misura dipende da dispositivo, scena e impostazioni. Per ripeterla selezionare **Impostazioni → Video → Mostra prestazioni**. Il test ha usato anche le associazioni da tastiera per tiro continuo e mira, poiché il browser integrato non ha concesso Pointer Lock.
+49 test Node coprono il controller a 30, 60 e 120 Hz, la validazione Khronos dell’asset, il caricamento da rete, la navigazione e le intersezioni con gli ostacoli. In una prova di 31 s nel browser integrato di macOS, profilo Bilanciata, viewport 1920 × 1080 e buffer 1813 × 1020, il contatore ha registrato 119,5 FPS medi su 3.544 intervalli con P95 di 9,0 ms. Una seconda prova di 55 s con profilo Alta, viewport 1280 × 720 e buffer finale 1792 × 1007 ha registrato 119,1 FPS medi su 6.391 intervalli. Sono intervalli di requestAnimationFrame dopo il riscaldamento e con pause escluse. La misura dipende da dispositivo, scena e impostazioni. Per ripeterla selezionare **Impostazioni → Video → Mostra prestazioni**. Il test ha usato anche le associazioni da tastiera per tiro continuo e mira, poiché il browser integrato non ha concesso Pointer Lock.
 
 ## Crediti
 

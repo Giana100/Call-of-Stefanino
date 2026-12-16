@@ -342,6 +342,11 @@ nav button.active {
   width: 29px;
   height: 29px;
 }
+#play:disabled {
+  opacity: 1;
+  background: linear-gradient(to right, var(--amber) var(--download, 0%), #c69f5b var(--download, 0%));
+  font-size: clamp(16px, 2.7vh, 21px);
+}
 .start:not(:disabled):hover {
   background: #ffcc6c;
 }

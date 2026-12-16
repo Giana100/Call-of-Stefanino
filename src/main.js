@@ -11,8 +11,9 @@ const $ = (s) => document.getElementById(s),
   D = Math.PI / 180;
 const report = (e) => {
   $('fail').hidden = false;
-  $('fail').textContent =
-    'Avvio interrotto · ' + (e?.message || e) + '. Verifica WebGL 2 e ricarica la pagina.';
+  $('fail').textContent = e?.message?.startsWith('Download di Luco')
+    ? e.message
+    : 'Avvio interrotto · ' + (e?.message || e) + '. Verifica WebGL 2 e ricarica la pagina.';
   console.error(e);
 };
 addEventListener('error', (e) => {
@@ -433,7 +434,10 @@ function tick(t) {
 controls(false);
 requestAnimationFrame(tick);
 async function init() {
-  engine = await createWorld(game, (txt) => text('startText', 'Caricamento · ' + txt));
+  engine = await createWorld(game, (txt, percent) => {
+    text('startText', percent == null ? 'Caricamento · ' + txt : 'CARICAMENTO   /   ' + txt);
+    if (percent != null) $('play').style.setProperty('--download', percent + '%');
+  });
   level = createLevel(engine);
   player = makePlayer(level, audio);
   vm = createViewmodel();
