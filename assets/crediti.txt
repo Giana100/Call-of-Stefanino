@@ -1,0 +1,81 @@
+CALL OF STEFANINO   /   TERRITORIO E ATTRIBUZIONI
+
+Scena originale di Luco di Mugello, edizione Luoghi e botteghe.
+Il gioco usa il modello HD, con un interno interpretativo e oggetti
+ludici aggiuntivi. Le panoramiche di servizi esterni sono state
+consultate come riferimenti. Non sono incluse fra le texture.
+I dati stradali derivati si trovano in assets/dati/strade.json.
+Confini.geojson contiene le recinzioni, incluse le stime. La griglia
+del gioco non rappresenta i limiti legali delle proprietà.
+
+COORDINATE E SCALA
+
+Una unità corrisponde a un metro. L'origine planimetrica è il punto
+44.000130 N, 11.396039 E. Sistema Monte Mario / Italy zone 1, EPSG 3003.
+Est 1.692.132,60553 m e nord 4.874.694,63562 m. Zero verticale a 304 m.
+In Blender X è est reticolare, Y nord reticolare e Z verso l'alto.
+Nel GLB X è est, Y quota e Z sud. Il centro del riquadro non coincide con
+l'origine. La zona dettagliata si estende da -1.000 a +1.000 m in X e
+da -950 a +850 m in Y Blender. Area di 3,6 km². Le colline di sfondo
+coprono un riquadro più ampio di circa 8 × 7,8 km, a risoluzione ridotta.
+Il codice limita la camminata alla zona dettagliata.
+
+FONTI E ATTRIBUZIONI
+
+Regione Toscana, modello digitale delle superfici 2021, fotogrammetria
+a passo metrico. Elaborazione per terreno, profili stradali, coperture
+e vegetazione.
+https://www502.regione.toscana.it/geoscopio/servizi/wms/MORFOLOGIA.htm
+
+Agenzia delle Entrate. Cartografia catastale, CC BY 4.0. Particelle CP.CadastralParcel e sagome
+rielaborate, semplificate e integrate con altre fonti, dicembre 2026.
+https://geoportale.cartografia.agenziaentrate.gov.it/age-inspire/srv/ita/catalog.search
+https://creativecommons.org/licenses/by/4.0/
+
+Meta and World Resources Institute (WRI), 2026. Version 2 High Resolution
+Canopy Height Maps (CHMv2). Source imagery for CHM © 2016 Vantor.
+Accessed 16 December 2026. CC BY 4.0. Ritaglio, allineamento e stima
+delle chiome con DSM 2021.
+https://registry.opendata.aws/dataforgood-fb-forestsv2/
+
+Ortofoto 2022 copyright AGEA - licenza d'uso concessa a Regione Toscana con la convenzione del 11/07/2024.
+Consultazione visiva del cimitero. Nessuna immagine incorporata.
+
+Regione Toscana, GEOscopio. Banca dati edifici, unità volumetriche,
+strato rt_edif.unitavolumetriche. Ritaglio, semplificazione, estrusione,
+modellazione delle coperture e delle aperture.
+https://www.regione.toscana.it/-/banca-dati-edifici
+https://www502.regione.toscana.it/geoscopio/servizi/wms/EDIFICATO.htm
+
+Regione Toscana, uso e copertura del suolo 2019, scala 1 a 10.000.
+Rielaborazione in campiture, materiali e distribuzione della vegetazione.
+https://www502.regione.toscana.it/geoscopio/servizi/wms/USO_E_COPERTURA_DEL_SUOLO.htm
+https://www.regione.toscana.it/-/geoscopio-wms
+
+Regione Toscana – DG Governo del Territorio, Sistema Informativo Territoriale
+ed Ambientale. DTM 10 × 10 m, provincia di Firenze. CC BY 3.0 IT.
+Ritaglio, ricampionamento e modellazione 3D.
+https://dati.toscana.it/dataset/dem10mt
+https://creativecommons.org/licenses/by/3.0/it/deed.it
+
+© OpenStreetMap contributors. Viabilità, percorsi, servizi, corso dei torrenti,
+edifici integrativi, parcheggi e dettagli. Estratto, proiezione locale e
+rielaborazione. La banca dati OSM derivata inclusa è soggetta a ODbL 1.0.
+https://www.openstreetmap.org/copyright
+https://opendatacommons.org/licenses/odbl/1-0/
+
+Contiene dati Copernicus Sentinel-2 modificati (2025).
+S2A_32TPP_20250613_0_L2A del 13 giugno 2025. Modulazione dei colori
+delle colture e delle colline. Texture architettoniche e arboree originali.
+
+Il perimetro è stato scelto con riferimento allo screenshot fornito.
+Le immagini di Google Earth, Maps e Street View non sono incorporate nel modello.
+
+Per le architetture storiche sono state consultate le schede del Comune di
+Borgo San Lorenzo, della Regione e del censimento delle chiese italiane.
+https://cloud.ldpgis.it/borgosanlorenzo/sites/borgosanlorenzo/files/po/ALL_14_QC_04_Schedatura_Casaglia_Razzuolo_Grezzano_Luco_Ronta_fino_78.pdf#page=187
+https://www.regione.toscana.it/-/allegato-d-complesso-immobiliare-nel-comune-di-borgo-san-lorenzo-loc-luco-di-mugello
+https://chieseitaliane.chiesacattolica.it/chieseitaliane/AccessoEsterno.do?code=61633&mode=guest&type=auto
+
+Three.js r187 è incluso sotto licenza MIT. Testo completo nell'HTML e nei
+sorgenti. Conservare le attribuzioni nella versione del gioco distribuita.

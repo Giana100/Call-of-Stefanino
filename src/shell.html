@@ -1,0 +1,57 @@
+<!doctype html><html lang="it"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Call of Stefanino · Luco di Mugello</title>
+<meta name="theme-color" content="#151a1c"><link rel="icon" href="data:,"><style>/*CSS*/</style></head>
+<body data-mode="menu">
+<svg width="0" height="0" style="position:absolute" xmlns="http://www.w3.org/2000/svg"><defs>
+<symbol id="bolt" viewBox="0 0 42 44"><path d="M2 4 21 1 40 4 39 26 21 42 3 26Z"/><path d="M3 23 15 10 27 25M19 14 24 9 39 25M8 30 16 21 27 34M24 31 30 24 34 29M16 34l3-3"/></symbol>
+<symbol id="pin" viewBox="0 0 24 24"><path d="M12 22S4 14 4 9a8 8 0 0 1 16 0c0 5-8 13-8 13Z"/><circle cx="12" cy="9" r="2.8"/></symbol>
+<symbol id="gear" viewBox="0 0 24 24"><path d="M9 3V1h6v2l3 2 2-1 3 5-2 1v4l2 1-3 5-2-1-3 2v2H9v-2l-3-2-2 1-3-5 2-1v-4L1 9l3-5 2 1Z"/><circle cx="12" cy="12" r="3.7"/></symbol>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="M2 12h19m-7-7 7 7-7 7"/></symbol>
+<symbol id="rotate" viewBox="0 0 24 24"><path d="M18 8c3 1 5 2 5 4 0 3-5 5-11 5S1 15 1 12c0-2 2-4 5-4m10 5-4 4 4 4M10 4v9m4-9v6"/></symbol>
+<symbol id="pen" viewBox="0 0 24 24"><path d="m4 16-1 5 5-1L21 7l-4-4Zm10-10 4 4"/></symbol>
+</defs></svg>
+<canvas id="game" aria-label="Luco di Mugello in prima persona" tabindex="0"></canvas>
+<section id="menu">
+<div id="poster"></div><div class="grain"></div>
+<canvas id="avatar" aria-label="Anteprima 3D ruotabile del personaggio"></canvas>
+<header><div class="identity"><svg><use href="#bolt"/></svg><span>LUCO DI MUGELLO <i>/</i> ITALIA</span></div>
+<button class="settings" aria-label="Impostazioni"><svg><use href="#gear"/></svg> IMPOSTAZIONI</button></header>
+<main>
+<h1><small>CALL OF</small>STEFANINO</h1>
+<div class="subhead"><b>Il tuo operatore</b><span id="saved">SALVATO</span></div>
+<label class="callsign"><span>NOMINATIVO</span><input maxlength="18" id="name" spellcheck="false" aria-label="Nome del personaggio" autocomplete="off"><svg><use href="#pen"/></svg></label>
+<nav id="tabs"><button data-tab="0" class="active">Aspetto</button><button data-tab="1">Abbigliamento</button><button data-tab="2">Accessori</button></nav>
+<div id="options"></div>
+<button class="start" id="play" disabled><span id="startText">CARICAMENTO</span><svg><use href="#arrow"/></svg></button>
+<div id="startPlace"><svg><use href="#pin"/></svg>Bar Pizzeria Valeri <em>·</em> Esplorazione libera</div>
+</main>
+<div class="spin"><svg><use href="#rotate"/></svg> TRASCINA PER RUOTARE <i>/</i> ROTELLA PER ZOOM</div>
+</section>
+<div id="hud" hidden>
+<div id="sight"><b></b><b></b><b></b><b></b><i></i></div><div id="marker">╳</div>
+<div id="score" hidden></div><div id="perf" hidden></div>
+<div id="direction"><span id="compass"></span></div>
+<div id="discovery"><small>LUCO DI MUGELLO</small><strong id="landmark">Valeri</strong></div>
+<div id="context"></div><div id="event"></div><div id="message"></div>
+<div id="vitals"><b id="username"></b><span id="stance"></span><div class="line"><i id="endurance"></i></div></div>
+<div id="tool"><span id="gearName"></span><div><strong id="ammo"></strong> <em>/</em> <b id="total"></b></div><div id="loadmeter"></div><small id="charge"></small></div>
+</div>
+<div id="fade"></div>
+<div id="overlay" hidden>
+<section class="box" id="pause" hidden><div class="eyebrow">CALL OF STEFANINO</div><h2>PAUSA</h2>
+<button id="continue" class="start">RIPRENDI <svg><use href="#arrow"/></svg></button>
+<button id="toRange">Vai ai bersagli</button><button id="home">Torna al Valeri</button><button id="edit">Modifica operatore</button>
+<button class="settings">Impostazioni e comandi</button><button id="mapBtn">Mappa del paese</button><p id="recap"></p>
+</section>
+<section class="box wide" id="settings" hidden><button class="close" aria-label="Chiudi impostazioni">×</button>
+<div class="eyebrow">CALL OF STEFANINO</div><h2>IMPOSTAZIONI</h2>
+<nav id="sections"><button class="active">Gioco</button><button>Video</button><button>Audio</button><button>Comandi</button><button>Crediti</button></nav>
+<div id="settingsBody"></div><button class="start closePanel">FATTO<svg><use href="#arrow"/></svg></button>
+</section>
+<section id="mapBox" class="box wide" hidden><button class="close" aria-label="Chiudi mappa">×</button><div class="eyebrow">LUCO DI MUGELLO</div><h2>MAPPA</h2>
+<div id="mapArea"><img id="mapImg" alt="Mappa del paese"><span id="mapYou">▲</span>
+<button id="goVal">Valeri</button><button id="goJim">Bar Jimmy</button><button id="goRan">Bersagli</button></div><p>Seleziona una destinazione per raggiungerla. Il triangolo indica la tua posizione e la direzione dello sguardo.</p></section>
+</div>
+<pre id="fail" hidden></pre>
+<script type="application/octet-stream" id="payload">DATA</script>
+<script>/*CODE*/</script></body></html>
