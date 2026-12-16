@@ -28,7 +28,7 @@ Sul server di gioco il modello di Luco pesa 29,9 MB. Il primo accesso mostra la 
 
 Tutti i 15 posti dell’arsenale usano modelli originali realizzati in Blender. Le finiture simulano metallo brunito, tessuto, legno e polimero con ombre precalcolate. Il gioco carica un archivio di 276 KiB con forme condivise e ricostruisce soltanto i modelli necessari. I nomi, le meccaniche e gli identificativi dei salvataggi rimangono compatibili. Per generare i file di scena vedi [Officina](scripts/officina/README.md).
 
-Il paese comprende 988 volumi, di cui 19 aggiunti in questa revisione. Sono stati rivisti il colore di 325 coperture, sei tratti stradali, quattro ponti, i due passaggi di piazza Bati e San Pietro e la loggia sul sagrato. Fra i nuovi dettagli figurano 10 fermate, 630 alberi, 717 m di siepi e i raccordi dei parcheggi. I percorsi e le quote sono destinati alla simulazione. Le collocazioni puntuali sul bordo strada, i dettagli delle facciate e le altezze rimangono in parte stimati.
+Il paese comprende 988 volumi, di cui 19 aggiunti in questa revisione. Sono stati rivisti il colore di 325 coperture, sei tratti stradali, quattro ponti, i due passaggi di piazza Bati e San Pietro e la loggia sul sagrato. Fra i nuovi dettagli figurano 10 fermate, 630 alberi, 717 m di siepi e i raccordi dei parcheggi. A est di San Pietro il prato sportivo di circa 2.953 m² ha un padiglione con fronte rosso e 158 m di rete bassa. La scheda comunale S5 e gli assi del DBT regionale ne hanno guidato la ricostruzione. I percorsi e le quote sono destinati alla simulazione. Le collocazioni puntuali sul bordo strada, i dettagli delle facciate e le altezze rimangono in parte stimati.
 
 ## Versione 0.2 · Dopo il tramonto
 

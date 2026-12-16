@@ -117,17 +117,22 @@ https://www502.regione.toscana.it/geoscopio/servizi/wms/USO_E_COPERTURA_DEL_SUOL
 https://www502.regione.toscana.it/geoscopio/servizi/wms/Ricomposizione_CTR.htm
 https://www502.regione.toscana.it/geoscopio/servizi/wms/CATASTO.htm
 
-Tarquini et al., 2023, TINITALY, versione 1.1, INGV, CC BY 4.0.
+Tarquini S., I. Isola, M. Favalli, A. Battistini, G. Dotta (2023).
+TINITALY, a digital elevation model of Italy with a 10 meters cell size
+(Version 1.1). Istituto Nazionale di Geofisica e Vulcanologia (INGV).
+CC BY 4.0.
 Ritaglio ed elaborazione delle quote per il paesaggio.
 https://doi.org/10.13127/tinitaly/1.1
 Contiene dati Copernicus Sentinel modificati (2025). Stima dei colori
 di campi e rilievi. https://dataspace.copernicus.eu/
 
-Fermate. Regione Toscana, dati GTFS Autolinee Toscane, CC BY 4.0.
+Fermate. Regione Toscana, dati GTFS Autolinee Toscane, CC BY.
 Selezione di dieci punti, riproiezione, arrotondamento e adattamento
 al bordo della strada. Simboli originali senza orari di servizio.
 https://dati.toscana.it/dataset/rt-oraritb
 Comune di Borgo San Lorenzo, Piano operativo, QC05, schede di Luco.
+Prato sportivo a est di San Pietro, scheda S5. Fondo, prospetto e rete
+interpretati con il DBT regionale, classi attr_sp ed el_div.
 Riferimenti visivi per arredo, percorsi e prospetti. Le proposte del
 Piano non sono state considerate come lavori già eseguiti.
 https://cloud.ldpgis.it/borgosanlorenzo/sites/borgosanlorenzo/files/po/ALL_18_QC_05_Disposizioni_per_abbattimento_barriere_architettoniche.pdf#page=63

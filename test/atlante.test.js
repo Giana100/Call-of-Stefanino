@@ -516,6 +516,30 @@ test('Luco 08 · due ingressi, pilastro e fondo della loggia di San Pietro', () 
   assert.equal(muri.assi.find((b) => b[0] === 'R030')[2], 'staccionata');
 });
 
+test('Luco 08 · il prato sportivo di San Pietro ha due reti e un passaggio libero fra i lati corti', () => {
+  const { alt, mask, blocked } = map();
+  const campo = geo.props.find((p) => p.id === 'S5-00');
+  assert.equal(campo.grade, 'C');
+  for (const id of ['S5-N', 'S5-S']) {
+    const rete = geo.walls.find((w) => w.id === id);
+    assert.equal(rete.tipo, 'rete su pali');
+    const [[x, z], [u, v]] = rete.p;
+    assert.ok(blocked((x + u) / 2, (z + v) / 2), id);
+  }
+  for (const offset of [-2, 0, 2]) {
+    let previous;
+    for (let i = -180; i <= 180; i++) {
+      const x = campo.x + 0.208 * i + 0.54 * offset;
+      const z = campo.z - 0.134 * i + 0.84 * offset;
+      const h = alt(x, z);
+      assert.ok(Number.isFinite(h));
+      if (i > -180) assert.ok(Math.abs(h - previous) < 0.15, 'dislivello sul prato');
+      assert.equal(mask(x, z) || blocked(x, z), false, 'ostacolo sul prato in ' + x + ',' + z);
+      previous = h;
+    }
+  }
+});
+
 test('Suolo · superficie continua su tutti i settori, comprese le giunzioni tra materiali', () => {
   const { ground, alt } = map();
   const corners = new Map(),
