@@ -19,7 +19,17 @@ export class Collegamento {
     this.seq = this.delay = this.attempts = 0;
     this.live = false;
     this.busy = false;
-    this.stats = { ping: 0, jitter: 0, errors: 0, inBytes: 0, outBytes: 0, rx: 0, tx: 0, size: 0 };
+    this.stats = {
+      ping: 0,
+      jitter: 0,
+      errors: 0,
+      linkErrors: 0,
+      inBytes: 0,
+      outBytes: 0,
+      rx: 0,
+      tx: 0,
+      size: 0,
+    };
     this.me = 0;
     this.offset = 0;
     this.sent = this.got = 0;
@@ -111,7 +121,7 @@ export class Collegamento {
       if (this.delay) setTimeout(process, this.delay / 2);
       else process();
     };
-    ws.onerror = () => this.stats.errors++;
+    ws.onerror = () => this.stats.linkErrors++;
     ws.onclose = (e) => {
       if (this.socket !== ws) return;
       this.stop();

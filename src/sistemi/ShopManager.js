@@ -86,24 +86,70 @@ export const PRODUCTS = SHOPS.flatMap((s) =>
     shop: s.id,
   })),
 );
+export const cooperativi = [
+  {
+    shop: 'edicola',
+    id: 'credits',
+    name: 'Cassa del paese',
+    price: 420,
+    description: 'Stefanini raddoppiati per la squadra per 60 s.',
+    duration: 60,
+  },
+  {
+    shop: 'valeri',
+    id: 'rescue',
+    name: 'Tutti a tavola',
+    price: 880,
+    description: 'Rialza tutti i compagni a terra.',
+  },
+  {
+    shop: 'jimmy',
+    id: 'festival',
+    name: 'Sagra improvvisata',
+    price: 460,
+    description: 'Un rifornimento per la squadra e una sfida a tempo.',
+  },
+];
+export const comuni = new Set([
+  'slow',
+  'priority',
+  'learning',
+  'wide',
+  'reveal',
+  'credits',
+  'rescue',
+  'festival',
+  ...UAV.map((a) => a.id),
+]);
 export class ShopManager {
   constructor(run, radar, game, events) {
     Object.assign(this, { run, radar, game, events });
     this.forecast = null;
   }
   price(product) {
-    return Math.ceil(product.price * (this.events?.has('sale') ? 0.5 : 1));
+    return Math.ceil(
+      product.price * (this.events?.has?.('sale') ? 0.5 : 1) * (1 - (this.online?.discount || 0)),
+    );
   }
   list(id) {
-    return PRODUCTS.filter((t) => t.shop === id).map((t) => ({
-      ...t,
-      cost: this.price(t),
-      unavailable: this.reason(t),
-    }));
+    return (this.online ? [...PRODUCTS, ...cooperativi] : PRODUCTS)
+      .filter((t) => t.shop === id)
+      .map((t) => ({
+        ...t,
+        shared: !!this.online && comuni.has(t.id),
+        cost: this.price(t),
+        unavailable: this.reason(t),
+      }));
   }
   reason(item) {
     const r = this.run;
     if (r.ended) return 'Turno finito';
+    if (this.online) {
+      if (item.id === 'rescue' && !this.online.rescue) return 'Squadra in piedi';
+      if (item.id === 'festival' && this.online.festival) return 'In corso';
+      if (item.duration && r.timers[item.id] > 0) return 'Già attivo';
+      if (item.id.startsWith('uav') && this.radar?.left > 0) return 'Ape in volo';
+    }
     if (
       !r.night &&
       [
@@ -131,7 +177,9 @@ export class ShopManager {
     return '';
   }
   buy(shop, id) {
-    const i = PRODUCTS.find((p) => p.id === id && p.shop === shop);
+    const i = (this.online ? [...PRODUCTS, ...cooperativi] : PRODUCTS).find(
+      (p) => p.id === id && p.shop === shop,
+    );
     const r = this.run;
     if (!i) return { ok: false, reason: 'Prodotto assente' };
     const reason = this.reason(i);

@@ -33,6 +33,7 @@ export class EnvironmentalEventManager {
     this.air.reset();
     this.supplies.reset();
     this.mods.clear();
+    this.inverted = false;
     this.label = '';
     this.elapsed = 0;
     this.paid = true;
@@ -132,6 +133,8 @@ export class EnvironmentalEventManager {
       }
     }
     if (this.storm > 0) opt.weather = 'temporale';
+    if (this.c.coop?.last?.spell?.kind === 'dusk')
+      Object.assign(opt, { mist: true, blackout: 0.75, bloodMoon: true, weather: 'temporale' });
     return opt;
   }
   point(s, high) {

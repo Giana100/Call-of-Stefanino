@@ -1,4 +1,5 @@
 import { Group, Vector3, MathUtils } from 'three';
+import { Model } from '../sistemi/Scena.js';
 import { Corpo } from '../moto/Corpo.js';
 import { Locomozione } from '../moto/Locomozione.js';
 import { creaScultura } from '../officina.js';
@@ -18,6 +19,19 @@ function clearKit(a) {
   });
   a.pivot.clear();
   a.model = null;
+}
+function pagnotta(parent) {
+  const m = new Model();
+  m.oval([0, 0.96, 0], [1.05, 1.61, 0.92], 0x974321, null, 18);
+  m.oval([0, 1, 0.052], [1.025, 1.59, 0.92], 0xc9843c, null, 22);
+  for (let i = -2; i <= 2; i++) {
+    const h = i * 0.236,
+      r = Math.sqrt(1 - (h * h) / 0.64);
+    m.oval([0, 1 + h, r * 0.426 + 0.054], [0.61 * r, 0.092, 0.096], 0xfad59a, [0, 0, 0.385], 12);
+  }
+  m.oval([0, 1.42, 0.412], [0.48, 0.144, 0.13], 0x2d3338, null, 14);
+  for (const s of [-1, 1]) m.oval([s * 0.11, 1.42, 0.466], [0.15, 0.088, 0.063], 0x83aabc, null, 10);
+  return m.mesh(parent, undefined, true);
 }
 class Sopravvissuto {
   constructor(host, p) {
@@ -54,10 +68,17 @@ class Sopravvissuto {
   dispose() {
     clearKit(this);
     this.body.dispose();
+    if (this.bread) {
+      this.bread.removeFromParent();
+      this.bread.geometry.dispose();
+    }
+    this.mirage?.dispose();
     this.tag.remove();
   }
   show(value) {
     this.root.visible = value;
+    if (this.bread) this.bread.visible = false;
+    if (this.mirage) this.mirage.mesh.visible = false;
     this.tag.hidden = !value;
   }
   arms(p, s, dt) {
@@ -112,6 +133,24 @@ class Sopravvissuto {
       p.arto(k, false, target, pole.set(k ? 0.73 : -0.7, -0.27, 0.125));
     }
   }
+  illusion(dt, time, v, p, boss) {
+    const body = (this.mirage ??= new Corpo(p.profile, 0.29));
+    const angle = p.slot * 2.4 + time * 0.00075,
+      r = 2.14 + 0.33 * cos(angle * 3);
+    const x = boss.x + sin(angle) * r,
+      z = boss.z + cos(angle) * r;
+    if (this.host.c.level.blocked(x, z)) {
+      body.mesh.visible = false;
+      return;
+    }
+    body.mesh.visible = true;
+    body.mesh.material.transparent = true;
+    body.mesh.material.opacity = 0.63;
+    body.mesh.material.emissive?.setHex(0x644280);
+    body.place(x, boss.layer ? boss.y : this.host.c.level.alt(x, z), z, PI - v.yaw);
+    const pose = p.id === this.host.net.me ? this.host.c.operatore.body.poseData : this.body.poseData;
+    if (pose) body.pose(pose, dt, time / 1000, { simple: 1 });
+  }
   tick(dt, time, v, p, lobby) {
     const s = this.state,
       c = this.host.c;
@@ -141,9 +180,39 @@ class Sopravvissuto {
     s.feet = s.y;
     s.climbing = s.climb;
     s.onGround = !s.air;
+    if (!lobby && s.bread) {
+      this.root.visible = false;
+      const b = (this.bread ??= pagnotta(c.engine.scene));
+      b.visible = true;
+      b.position.set(s.x, s.feet + abs(sin(s.phase)) * 0.07, s.z);
+      b.rotation.set(0.19 * s.pitch, PI - s.yaw, 0.17 * sin(s.phase), 'YXZ');
+    }
     this.body.place(s.x, s.feet, s.z, PI - s.yaw);
     const k = this.motion.tick(dt, s, { alt: s.layer ? () => s.y : c.level.alt });
-    const armed = !lobby && s.life === 'up' && !s.climb;
+    const armed = !lobby && s.life === 'up' && !s.climb && !s.help && !s.carry && !s.action;
+    if (!lobby && (s.help || s.carry || (s.action && !s.climb))) {
+      const t = s.help ? s.progress : s.doing;
+      for (let i = 0; i < 2; i++) {
+        const sign = i ? 1 : -1;
+        const pulse = sin(t * PI * 8 + i * 0.31);
+        target.set(
+          sign * (s.carry ? 0.28 : 0.124),
+          s.carry ? 0.36 : -0.2 + 0.046 * pulse,
+          s.carry ? 0.11 : 0.47 + 0.02 * pulse,
+        );
+        k.arto(i, false, target, pole.set(sign * 0.55, -0.27, 0.162));
+      }
+    }
+    if (!lobby && s.carriedBy) {
+      const mate = this.host.replica.members.get(s.carriedBy)?.last;
+      if (mate)
+        this.body.place(
+          s.x + 0.09 * cos(mate.yaw),
+          s.feet + 1.04,
+          s.z + 0.09 * sin(mate.yaw),
+          PI * 1.5 - mate.yaw,
+        );
+    }
     this.pivot.visible = armed;
     if (armed) this.arms(k, s, dt);
     this.body.pose(k, dt, time / 1000, {
@@ -163,7 +232,7 @@ class Sopravvissuto {
       ? 'Assente'
       : lobby
         ? (p.ready ? '✓ Pronto  ' : '') + (p.ping ?? '–') + ' ms'
-        : Math.round(dist) + ' m';
+        : (s.life === 'down' ? '✚ ' + Math.ceil(s.bleed) + ' s  ·  ' : '') + Math.round(dist) + ' m';
     const text = top + '\n' + line;
     if (tag.textContent !== text) tag.textContent = text;
     tag.style.left = (point.x + 1) * 50 + '%';
@@ -193,9 +262,25 @@ export class Compagni {
     for (const p of room.players) {
       const a = this.list.get(p.id);
       const v = replica?.members.get(p.id)?.sample(time);
-      const visible = lobby || !!(v && v.id !== net.me && v.ready && v.life !== 'dead' && p.online);
+      const visible =
+        lobby ||
+        !!(
+          v &&
+          v.id !== net.me &&
+          v.id !== this.host.aid.follow &&
+          v.id !== replica.me?.carriedBy &&
+          v.carriedBy !== net.me &&
+          v.ready &&
+          v.life !== 'dead' &&
+          p.online
+        );
       a.show(visible);
       if (visible) a.tick(dt, time, v, p, lobby);
+      const spell = replica?.last?.spell;
+      if (!lobby && v && spell?.kind === 'mirage' && spell.ids.includes(p.id)) {
+        const boss = replica.horde.get(spell.serial)?.a;
+        if (boss) a.illusion(dt, time, v, p, boss);
+      }
     }
   }
 }

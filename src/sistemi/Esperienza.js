@@ -45,6 +45,7 @@ export class Esperienza {
       age: 0,
       picked: false,
     });
+    return a;
   }
   tick(dt, s) {
     const c = this.ctx,
@@ -62,6 +63,7 @@ export class Esperienza {
         z = s.z - a.z,
         y = s.feet - a.y;
       if (
+        !c.coop &&
         !a.picked &&
         a.layer === s.layer &&
         a.age > 0.12 &&

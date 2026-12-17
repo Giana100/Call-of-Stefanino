@@ -209,7 +209,7 @@ export function workShed(c, b, i) {
           if (c.run.night) c.game.zombies.director.signal(engine, 19, 'motore', 1.5);
         }
       }
-      if (b.stock && b.gate.open) {
+      if (!c.coop && b.stock && b.gate.open) {
         b.stock = false;
         c.loot.prize(placeNear(b, 3.13, -0.38), 1);
       }

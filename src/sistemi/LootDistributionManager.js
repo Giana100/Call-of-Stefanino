@@ -235,6 +235,24 @@ export class LootDistributionManager {
     });
     for (const m of materials) m.dispose();
   }
+  droppedModel(tool, yaw) {
+    if (this.c.engine.simulation) return new T.Group();
+    const pivot = new T.Group(),
+      item = creaScultura(pivot, tool);
+    item.root.rotation.set(0, 0.91 - yaw, tool.compact ? 0 : -1.42);
+    item.root.updateMatrixWorld(true);
+    const bounds = new T.Box3();
+    item.root.traverseVisible((o) => {
+      if (!o.isMesh) return;
+      bounds.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld));
+      o.receiveShadow = o.castShadow = true;
+    });
+    const center = bounds.getCenter(V());
+    item.root.position.set(-center.x, -bounds.min.y, -center.z);
+    pivot.scale.setScalar(0.001);
+    this.root.add(pivot);
+    return pivot;
+  }
   drop(s) {
     const id = s.weapon,
       tool = EQUIPMENT[id],
@@ -280,20 +298,7 @@ export class LootDistributionManager {
       () => {
         if (!c.loadout.items.includes(id) || !c.loadout.items.includes(next)) return;
         c.loadout.items = c.loadout.items.filter((k) => k !== id);
-        const pivot = new T.Group(),
-          item = creaScultura(pivot, tool);
-        item.root.rotation.set(0, 0.91 - s.yaw, tool.compact ? 0 : -1.42);
-        item.root.updateMatrixWorld(true);
-        const bounds = new T.Box3();
-        item.root.traverseVisible((o) => {
-          if (!o.isMesh) return;
-          bounds.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld));
-          o.receiveShadow = o.castShadow = true;
-        });
-        const center = bounds.getCenter(V());
-        item.root.position.set(-center.x, -bounds.min.y, -center.z);
-        pivot.scale.setScalar(0.001);
-        this.root.add(pivot);
+        const pivot = this.droppedModel(tool, s.yaw);
         const a = {
           id,
           x,
@@ -307,6 +312,7 @@ export class LootDistributionManager {
           age: 0,
           home: world.clone(),
           origin: V(s.x + 0.21 * sin(s.yaw), s.feet + s.eye * 0.55, s.z - 0.21 * cos(s.yaw)),
+          yaw: s.yaw,
           charge: s.mag[id],
         };
         pivot.position.copy(a.origin);
@@ -350,6 +356,7 @@ export class LootDistributionManager {
           if (i < 0) return;
           this.dropped.splice(i, 1);
           this.forget(a);
+          c.loadout.levels.set(a.id, max(c.loadout.levels.get(a.id) || 0, a.rank));
           if (!c.loadout.items.includes(a.id)) {
             c.loadout.items.push(a.id);
             s.mag[a.id] = a.charge;
@@ -370,6 +377,7 @@ export class LootDistributionManager {
       'pickup',
       v,
       () => {
+        if (a.taken) return;
         if (!a.open) {
           a.open = true;
           a.rank = drawRarity(() => a.roll, a.boost * c.run.powers.luck, a.min);

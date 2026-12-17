@@ -23,6 +23,7 @@ export const WAVE_CONFIG = {
 };
 export const REWARDS = {
   // Stefanini ed esperienza base. L'esperienza delle uccisioni cade nel mondo.
+  aid: [90, 14],
   common: [10, 8],
   special: [30, 13],
   elite: [75, 23],

@@ -104,7 +104,7 @@ export function vending(c, b, i) {
         0.415 + 0.192 * min(t * 1.71, 1),
       );
       can.rotation.z = 1.42 * (1 - min(1, t * 1.58));
-      plate.material.color.setScalar(0.86 + 0.14 * cos(t * 13));
+      plate.material?.color.setScalar(0.86 + 0.14 * cos(t * 13));
     },
   });
   dispenser.reset();
@@ -224,6 +224,10 @@ export function supplies(c, b, i) {
   const obj = box(-0.564, -0.24, 0.439, 0.443, 0.567, 1.063, {
     kind: 'pot',
     material: 'Ceramica',
+    applyNetwork(disabled) {
+      pot.visible = !disabled;
+      obj.disabled = disabled;
+    },
     hit: true,
     solid: false,
     label: 'Rompi il vaso',
@@ -289,7 +293,7 @@ export function supplies(c, b, i) {
     },
     update(dt, s) {
       barrelNode.visible = !s.indoor && s.layer >= 0 && distance2(a, s) < 3025;
-      if (a.awake) {
+      if (a.awake && !c.coop) {
         const tx = a.x + a.vx * dt,
           tz = a.z + a.vz * dt;
         a.ghost = true;
@@ -478,6 +482,14 @@ export function skylights(c, parent) {
         h: 0.34,
         aim: 0.32,
         kind: 'skylight',
+        get obtained() {
+          return b.found;
+        },
+        applyNetwork(open, found) {
+          o.open = open;
+          b.found = found;
+          kit.visible = !found;
+        },
         hit: true,
         label: () =>
           o.open ? (b.found ? 'Chiudi il lucernario' : 'Recupera la scorta') : 'Apri il lucernario',

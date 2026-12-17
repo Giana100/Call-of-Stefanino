@@ -63,6 +63,8 @@ export class RoguelikeProgression {
   }
   get speed() {
     return (
+      (this.teamSpeed || 1) *
+      (this.timers.bread ? 0.66 : 1) *
       (this.timers.frost ? 0.71 : 1) *
       (1 + 0.08 * this.lv.speed) *
       (1 + (this.timers.adrenaline ? 0.04 * this.lv.adrenaline : 0))
@@ -74,6 +76,7 @@ export class RoguelikeProgression {
   get damage() {
     const rage = this.hp <= this.maxHp * 0.35;
     return (
+      (this.teamDamage || 1) *
       (1 + 0.05 * this.lv.might + (rage ? 0.15 * this.lv.rage : 0)) *
       (this.syn.fury && this.timers.adrenaline ? 1.5 : 1) *
       (this.timers.power ? 2 : 1) *
@@ -109,6 +112,7 @@ export class RoguelikeProgression {
     return true;
   }
   gain(value) {
+    if (this.sharedGain) return this.sharedGain(value);
     if (!(value > 0 && Number.isFinite(value)) || this.ended || !this.night) return 0;
     const amount = round(value * this.multiplier);
     this.xp += amount;
@@ -142,7 +146,7 @@ export class RoguelikeProgression {
     this.hand.cards = this.powers.deal(this.hand.special, this.hand.cards);
     return true;
   }
-  reward(kind, drop = null) {
+  reward(kind, drop = null, xpEnabled = true) {
     if (this.ended || !REWARDS[kind]) return;
     const repeat = this.lv.doublePay && this.rng() < 0.06 * this.lv.doublePay ? 2 : 1;
     const money = this.economy.earn(
@@ -151,11 +155,12 @@ export class RoguelikeProgression {
     );
     this.diary?.inc('earned', money);
     const xp = REWARDS[kind][1] * repeat;
-    if (this.night) {
+    if (this.night && xpEnabled) {
       if (drop) this.emit('orb', { ...drop, xp, kind });
       else this.gain(xp);
     }
-    if (kind === 'boss' && this.night) this.pending.unshift({ special: true, level: this.level });
+    if (kind === 'boss' && this.night)
+      this.pending.splice(this.hand ? 1 : 0, 0, { special: true, level: this.level });
     return money;
   }
   discover(id, secret = false) {

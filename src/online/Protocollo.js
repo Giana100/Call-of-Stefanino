@@ -1,5 +1,5 @@
 // Dati condivisi. Il browser invia intenzioni, mai coordinate del giocatore o premi.
-export const PROTOCOLLO = 12;
+export const PROTOCOLLO = 13;
 export const POSTI = 8;
 export const HZ = 30,
   SNAP = 15;
@@ -40,6 +40,9 @@ export const errori = {
   missing: 'Stanza inesistente. Verifica il codice con il caposquadra.',
   expired: 'Stanza scaduta. Crea una nuova stanza.',
   seat: 'Posto non più riservato. Puoi entrare con il codice della stanza.',
+  reserved: 'Sei già in questa stanza. Usa Rientra in partita per recuperare il posto.',
+  abandoned: 'Hai lasciato questa partita. Puoi tornare alla prossima.',
+  finished: 'Partita finita. Attendi il ritorno in lobby.',
   full: 'Stanza piena. Anche i posti in riconnessione sono riservati.',
   closed: 'Il caposquadra ha bloccato gli ingressi.',
   started: 'La squadra non accetta nuovi ingressi durante la partita.',

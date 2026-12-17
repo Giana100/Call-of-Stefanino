@@ -57,17 +57,21 @@ export class TrafficManager {
     this.root = group(c.root, 'Vie del Mugello · circolazione');
     this.fleet = new Map();
     this.batches = [];
+    this.riders = [];
+    this.obstacles = [];
+    this.pose = new T.Object3D();
+    if (!c.engine.simulation) this.build();
+    this.register(c);
+  }
+  build() {
     this.shadow = groundShade(this.root, TRAFFIC.limit + 10);
     const unit = new Model().box([0, 0, 0], [1, 1, 1], 0xffffff);
     this.light = new Batch(this.root, unit, TRAFFIC.limit * 6, lit, true);
     this.hubs = new Batch(this.root, unit, TRAFFIC.limit * 4, steel, true);
-    this.riders = [];
     for (let j = 0; j < 6; j++) {
       const node = group(this.root, 'Pedalata');
       this.riders.push({ node, advance: bicyclePedals(node) });
     }
-    this.pose = new T.Object3D();
-    this.obstacles = [];
     for (const kind of bodies) {
       const options = [];
       const paints =
@@ -90,6 +94,8 @@ export class TrafficManager {
       }
       this.fleet.set(kind, options);
     }
+  }
+  register(c) {
     for (const item of this.driver.pool) {
       item.strike = () => {
         item.beep = 0.44;
@@ -119,7 +125,11 @@ export class TrafficManager {
     for (const b of this.obstacles) this.active.push(b);
     for (const p of c.under.portals) if (p.open) this.active.push(p);
     for (const a of c.game.zombies.actors) if (!a.dead && !a.layer) this.active.push(a);
-    d.tick(dt, s, this.active);
+    if (!c.coop) d.tick(dt, s, this.active);
+    if (c.engine.simulation) {
+      for (const car of d.fleet) car.y = c.level.alt(car.x, car.z);
+      return;
+    }
     this.root.visible = s.layer >= 0 && !s.indoor;
     const range = (c.low ? TRAFFIC.near : TRAFFIC.far) ** 2;
     const evening = (c.manager.env.state?.night || 0) > 0.24,

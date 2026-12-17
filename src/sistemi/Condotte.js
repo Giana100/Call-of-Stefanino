@@ -200,7 +200,7 @@ export class Condotte {
         this.fig.rotation.y = this.angle;
         c.foley.play('echo', a, 0.75, 0.45, 14);
         c.foley.play('stepiron', a, 0.62, 0.56, 12, 0.64);
-        if (this.net.visited.size > 2 && !c.run.known.has('Una presenza'))
+        if (!c.coop && this.net.visited.size > 2 && !c.run.known.has('Una presenza'))
           c.run.discover('Una presenza', true);
       }
     }

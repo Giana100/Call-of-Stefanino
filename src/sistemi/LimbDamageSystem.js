@@ -201,7 +201,7 @@ export class LimbDamageSystem {
       this.z.rig.detach(a, k, b.direction);
     }
     if (amount || options.push) colpo(a, amount, k, options, detached);
-    if (a.hp <= 0) {
+    if (a.hp <= 0 && !a.downUntil && !this.z.team?.comeback(a)) {
       a.dead = true;
       a.death = 0;
       this.z.ai.onDeath(a);

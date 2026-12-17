@@ -382,8 +382,11 @@ export function makePlayer(level, audio, catalog = tools, systems = {}) {
       else s.vz = 0;
       s.groundY = traversal ? traversal.floor(s, s.x, s.z) : level.alt(s.x, s.z);
       if (grounded && s.groundY < s.feet - 0.34 && traversal) grounded = false;
+      const invert = systems.events?.inverted && !s.traverse;
+      if (invert) grounded = false;
       if (!grounded) {
-        s.vertical -= 16.8 * gravity * dt;
+        if (invert) s.vertical = Math.min(5.6, Math.max(1.8, s.vertical) + dt * 12);
+        else s.vertical -= 16.8 * gravity * dt;
         if (run?.syn.bird && key.jump && s.vertical < 0 && s.glideTime < 1.8) {
           s.glideTime += dt;
           s.vertical = Math.max(-1.75, s.vertical);

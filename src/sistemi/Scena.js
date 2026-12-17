@@ -25,6 +25,17 @@ export const matte = new T.MeshLambertMaterial({ vertexColors: true });
 export const lit = new T.MeshBasicMaterial({ vertexColors: true });
 const emissiveTint = new T.MeshBasicMaterial();
 export const steel = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.58, metalness: 0.33 });
+// Il server costruisce le stesse interazioni senza materializzare i vertici.
+let soloVolumi = false;
+export function fisica(fn) {
+  const previous = soloVolumi;
+  soloVolumi = true;
+  try {
+    return fn();
+  } finally {
+    soloVolumi = previous;
+  }
+}
 export class Model {
   constructor() {
     this.v = [];
@@ -32,6 +43,7 @@ export class Model {
     this.c = [];
   }
   add(g, xyz, s, tint, rotation) {
+    if (soloVolumi) return this;
     if (rotation?.isQuaternion) rot.copy(rotation);
     else if (rotation) rot.setFromEuler(euler.set(...rotation, 'YXZ'));
     else rot.identity();
@@ -86,6 +98,7 @@ export class Model {
     );
   }
   tri(a, b, c, tint) {
+    if (soloVolumi) return this;
     const norm = V(...b)
       .sub(V(...a))
       .cross(V(...c).sub(V(...a)))

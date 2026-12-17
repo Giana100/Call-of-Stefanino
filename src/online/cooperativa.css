@@ -128,3 +128,281 @@
 .ally::first-line {
   font: 800 18px/1.1 var(--head);
 }
+
+#teamUpgrade {
+  position: absolute;
+  bottom: 13vh;
+  left: 50%;
+  transform: translateX(-50%);
+  font: 600 13px var(--mono);
+  text-transform: uppercase;
+  color: var(--amber);
+  background: #0b131ce0;
+  border-bottom: 2px solid;
+  padding: 10px 15px;
+}
+
+#aid {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  bottom: 22%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 12px 20px 13px;
+  min-width: min(344px, 94vw);
+  max-width: 94vw;
+  background: linear-gradient(95deg, #111c22f2, #0b161cea);
+  border-left: 3px solid #89e2ac;
+  color: #89e2ac;
+  text-align: left;
+}
+#aid strong {
+  font: 800 clamp(20px, 1.75vw, 33px)/1.22 var(--head);
+  display: block;
+  text-transform: uppercase;
+}
+#aid i {
+  font: 700 42px/1 var(--mono);
+}
+#aid div {
+  flex-grow: 1;
+}
+#aid span {
+  font: 600 clamp(11px, 0.84vw, 14px)/1.35 var(--mono);
+  color: white;
+}
+#aid div div {
+  background: #fff2;
+  margin-top: 9px;
+}
+#aid b {
+  display: block;
+  height: 5px;
+  background: currentColor;
+  transform-origin: left;
+  transition: transform 80ms linear;
+}
+#hud[data-aid='down'] #aid {
+  color: #ffb593;
+  border-color: #fe7e5c;
+}
+#hud[data-aid='spectator'] #aid {
+  color: #ffd28d;
+  border-color: #ffc87e;
+  bottom: 8%;
+}
+#hud[data-aid='spectator'] #aid i,
+#hud[data-aid]:not([data-aid='']) #context,
+#hud[data-life='dead']
+  :is(#sight, #vitals, #direction, #wounds, #tool, #bodyhp, #message, #purse, #towards, #perks),
+#hud[data-life='down'] :is(#tool, #sight, #message),
+#hud[data-aid='help'] #sight,
+#hud[data-aid='carry'] :is(#tool, #sight) {
+  display: none;
+}
+#hud[data-life='down'] {
+  box-shadow: inset 0 0 19vh #7a1b22a8;
+}
+
+#fallen {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 4vh max(5vw, calc((100vw - 1120px) / 2));
+  background: linear-gradient(120deg, #0a1118f7, #0c131ada 66%, #170b0c97);
+  pointer-events: auto;
+}
+.fallSheet {
+  overflow: auto;
+  min-height: 0;
+  scrollbar-width: thin;
+  padding: 0 8px 10px;
+}
+#squad #fallen h2 {
+  margin: 0.14em 0 0;
+  font-size: clamp(38px, 8vh, 83px);
+  letter-spacing: -0.022em;
+}
+#squad #fallen p {
+  padding: 3px 0 1.7vh;
+  color: #e0dfd8;
+}
+.resultsScroll {
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.matchData {
+  border-collapse: collapse;
+  width: 100%;
+  font: 500 clamp(11px, 0.95vw, 15px)/1.38 var(--mono);
+  text-align: right;
+  color: #e8ebe9;
+}
+.matchData thead {
+  background: #ffbd56;
+  color: #1b1b18;
+  text-transform: uppercase;
+  font: 800 15px var(--head);
+  letter-spacing: 0.04em;
+}
+.matchData th:first-child {
+  text-align: left;
+}
+.matchData :is(td, th) {
+  padding: 0.65vh 1.1vw;
+  white-space: nowrap;
+  border-bottom: 1px solid #ffffff29;
+}
+.matchData tbody tr {
+  background: #172529ba;
+}
+.matchData tbody tr.me {
+  background: #374646d4;
+}
+.matchData tbody th {
+  box-shadow: inset 3px 0 var(--member);
+  font: 700 clamp(15px, 1.18vw, 22px) var(--head);
+  color: var(--member);
+}
+.matchData th span {
+  display: block;
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#endTitles {
+  display: grid;
+  gap: 7px;
+  grid-template-columns: repeat(auto-fit, minmax(min(174px, 100%), 1fr));
+  margin-top: 2vh;
+}
+#endTitles div {
+  display: flex;
+  flex-direction: column;
+  border-top: 2px solid var(--member);
+  padding: 9px 10px;
+  background: #16242ae0;
+}
+#endTitles b {
+  text-transform: uppercase;
+  font: 700 16px var(--head);
+  color: var(--member);
+}
+#endTitles span {
+  font: 600 15px barlow;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+#squad #endTitles small {
+  font: 500 10px barlow;
+  letter-spacing: 0.03em;
+  color: #c7cfd0;
+}
+#fallen footer {
+  padding: 1.65vh 8px 0;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  border-top: 1px solid #ffffff3a;
+}
+#squad #fallen button {
+  padding: 9px 14px;
+  font-size: clamp(14px, 1.6vw, 20px);
+}
+#fallen button:last-child {
+  margin-left: auto;
+}
+@media (max-height: 530px) {
+  #fallen {
+    padding: 2vh 3vw;
+  }
+  #endTitles {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  #squad #fallen button {
+    padding: 5px 8px;
+  }
+}
+
+#lateRoom {
+  border: none;
+  margin: 3px 0 14px;
+  padding: 0;
+}
+#lateRoom legend {
+  font: 700 17px var(--head);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+#lateBuilds {
+  display: grid;
+  gap: 5px;
+  margin-bottom: 7px;
+}
+#squad #lateBuilds button {
+  display: flex;
+  flex-direction: column;
+  font: 600 13px barlow;
+  text-align: left;
+  text-transform: none;
+  letter-spacing: 0;
+  padding: 7px 10px;
+}
+#squad #lateBuilds button[aria-pressed='true'] {
+  border-color: #ffb135;
+  background: #352d1e;
+  color: #ffd391;
+  box-shadow: inset 3px 0 #ffb135;
+}
+#lateBuilds b {
+  font: 700 17px var(--head);
+  text-transform: uppercase;
+}
+#squad #lateRoom small {
+  font-size: 10px;
+  letter-spacing: 0.02em;
+}
+#joinRoom {
+  width: 100%;
+}
+
+#entrance:has(#preview:not([hidden])) > :is(p, h2, #createRoom, #findRoom, #rejoinRoom, small) {
+  display: none;
+}
+#squad #peekCode {
+  font: 800 31px/1.2 var(--head);
+  letter-spacing: 0.05em;
+}
+#squad #otherCode {
+  margin-top: 8px;
+  width: 100%;
+}
+#squad #peekText {
+  font: 600 15px/1.35 barlow;
+  margin-bottom: 4px;
+}
+@media (max-height: 680px) {
+  #entrance.recruit {
+    padding: 16px 21px;
+    gap: 8px;
+  }
+  #entrance button {
+    padding: 8px 12px;
+  }
+}
+
+#sagra {
+  position: absolute;
+  top: 24%;
+  right: 3vw;
+  background: #0b131cde;
+  color: #ffbc6c;
+  padding: 8px 12px;
+  font: 600 12px var(--mono);
+}

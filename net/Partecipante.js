@@ -5,7 +5,7 @@ import { RoguelikeProgression } from '../src/sistemi/RoguelikeProgression.js';
 import { CombatSystem } from '../src/sistemi/CombatSystem.js';
 import { EQUIPMENT, Loadout } from '../src/sistemi/Dispensa.js';
 import { stream } from '../src/sistemi/bilanciamento.js';
-import { TASTI, angolo, decodeKeys } from '../src/online/Protocollo.js';
+import { mask, TASTI, angolo, decodeKeys } from '../src/online/Protocollo.js';
 const DRY = Object.freeze({ play() {}, chord() {} });
 const OPTIONS = Object.freeze({ bob: 0.74, shake: 0.75, fov: 69 });
 const { hypot, sin, cos, min, max } = Math;
@@ -66,6 +66,7 @@ export class Partecipante {
     this.player = c.player = makePlayer(c.level, c.audio, EQUIPMENT, c);
     this.s = c.player.s;
     this.s.member = p.id;
+    sim.world.bind(this);
     sim.orda.link(c);
     this.player.equip(c.loadout.items[0], true);
     this.place(null, false);
@@ -118,12 +119,12 @@ export class Partecipante {
       this.guarded = true;
     }
   }
-  resetInput() {
+  resetInput(keepSequence = false) {
     this.queue.length = 0;
     this.held = 0;
     decodeKeys(0, this.keys);
     this.player.cancel();
-    this.received = this.ack = 0;
+    if (!keepSequence) this.received = this.ack = 0;
     this.noInput = 0;
   }
   input(m) {
@@ -139,6 +140,7 @@ export class Partecipante {
       Math.abs(m.pitch) > 1.58
     )
       return;
+    if (m.move !== undefined && m.move !== this.moveID) return;
     this.received = m.seq;
     if (this.queue.length === 5) {
       const first = this.queue.shift();
@@ -164,10 +166,12 @@ export class Partecipante {
       const press = t.press | (t.mask & ~this.held);
       this.held = t.mask;
       decodeKeys(t.mask, keys);
+      if (this.life === 'down' && press & mask.interact) sim.aid.signal(this);
       if (alive)
         for (let i = 0; i < TASTI.length; i++)
           if (press & (1 << i)) {
             const key = TASTI[i];
+            if ((this.carry || this.helping) && key !== 'discard' && key !== 'interact') continue;
             if (key === 'interact') sim.use(this);
             else if (key === 'discard') sim.drop(this);
             else if (key === 'cycle') {
@@ -181,6 +185,12 @@ export class Partecipante {
     }
     this.loud = max(0, this.loud - dt);
     if (!p.peer || !p.loaded || this.life === 'dead') return;
+    if (this.carriedBy) return;
+    if (this.carry || this.helping) {
+      for (const k of TASTI)
+        if (!['forward', 'back', 'left', 'right', 'interact'].includes(k)) keys[k] = false;
+      s.posture = this.carry ? 0 : 1;
+    }
     if (!alive) {
       s.posture = 2;
       for (const k of TASTI) if (!['forward', 'back', 'left', 'right'].includes(k)) keys[k] = false;
@@ -198,7 +208,7 @@ export class Partecipante {
     const shot = player.update(dt, keys, OPTIONS);
     this.stats.meters += min(0.7, hypot(s.x - x, s.z - z));
     c.engine.cam.updateMatrixWorld();
-    if (shot && alive) {
+    if (shot && alive && !this.carry && !this.helping) {
       if (this.guarded) {
         c.run.timers.grace = 0;
         this.guarded = false;

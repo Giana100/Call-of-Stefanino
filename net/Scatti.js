@@ -35,15 +35,24 @@ export function giocatore(a) {
     weapon: s.weapon,
     reload: n(s.reload),
     fire: a.shot || 0,
+    bread: !!r.timers.bread,
     health: n(r.hp),
     max: r.maxHp,
     shield: r.shield,
     life: a.life,
     grace: n(r.timers.grace),
     bleed: n(a.bleed),
+    limit: a.limit || 0,
+    help: a.helping || 0,
+    helper: a.helper || 0,
+    progress: a.helping ? n(a.aidTime / a.duration) : 0,
+    carry: a.carry || 0,
+    carriedBy: a.carriedBy || 0,
     money: r.economy.balance,
     ready: p.loaded,
     action: s.action?.kind || '',
+    doing: s.action ? n(s.action.t / s.action.duration) : 0,
+    ladder: s.climbing ? c.ladders.list.indexOf(c.ladders.active) : -1,
     eye: n(s.eye),
   };
 }
@@ -51,12 +60,26 @@ export function persona(a) {
   const { c, s } = a,
     r = c.run;
   return {
+    hint: a.hint || 0,
     consumed: c.loadout.consumed,
     weapons: c.loadout.items,
     tiers: [...c.loadout.levels],
     ammo: s.ammo,
     mag: s.mag,
     lv: r.lv,
+    earned: r.economy.earned,
+    speedBonus: r.teamSpeed || 1,
+    damageBonus: r.teamDamage || 1,
+    hand: r.hand
+      ? {
+          id: a.offerID,
+          special: r.hand.special,
+          level: r.hand.level,
+          cards: r.hand.cards.map((x) => x.id),
+        }
+      : null,
+    rerolls: r.rerolls,
+    freeRolls: r.freeRolls,
     lives: r.lives,
     dashes: r.dashes,
     timers: r.timers,
@@ -64,6 +87,12 @@ export function persona(a) {
     xp: r.xp,
     combo: r.combo,
     pending: r.pending.length,
+    reach: s.action?.world
+      ? [s.action.kind, n(s.action.t), s.action.duration, ...s.action.world.toArray().map(n)]
+      : null,
+    steps: s.climbing
+      ? [c.ladders.mode, c.ladders.up, n(c.ladders.u), n(c.ladders.height), s.autoDescend]
+      : null,
   };
 }
 export function fotografia(sim, p, full = false) {
@@ -80,7 +109,8 @@ export function fotografia(sim, p, full = false) {
     gone = [],
     updates = [],
     visible = new Set();
-  const observer = a.s;
+  const observer =
+    a.life === 'dead' ? sim.actors.get(a.observe)?.s || sim.people.find((q) => q.active)?.s || a.s : a.s;
   for (const target of sim.z.actors) {
     const id = target.serialNo,
       dist = (target.x - observer.x) ** 2 + (target.z - observer.z) ** 2;
@@ -138,8 +168,14 @@ export function fotografia(sim, p, full = false) {
           hp: n(s.boss.hp),
           maxHp: s.boss.maxHp,
           color: s.boss.color,
+          scale: s.boss.scale,
+          phase: s.boss.downUntil ? 0 : sim.spells.reprise ? 2 : 1,
         }
       : null,
+    market: sim.market.packet(),
+    orbs: sim.experience.packet(p),
+    spell: sim.spells.active,
+    cast: sim.spells.cast,
     world: sim.world.packet(p, full),
     spawn,
     gone,

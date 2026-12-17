@@ -196,7 +196,7 @@ function pause(page = 'pause') {
   if (!started || mode === 'menu' || mode === 'squad') return;
   mode = 'pause';
   resetInput();
-  $('geoBtn').hidden = $('motionBtn').hidden = !!manager.session.coop;
+  $('geoBtn').hidden = $('motionBtn').hidden = $('edit').hidden = !!manager.session.coop;
   if (['shop', 'journal', 'cards'].includes(page)) {
     audio.unlock();
     manager.sound.stopNotes();
@@ -342,8 +342,10 @@ $('listen').onclick = () => {
   syncMusic();
 };
 $('skip').onclick = skipIntro;
-$('edit').onclick = $('person').onclick = () => edit(true);
-$('doneEdit').onclick = () => edit(false);
+$('edit').onclick = $('person').onclick = () => {
+  if (!online?.room) edit(true);
+};
+$('doneEdit').onclick = () => (online?.changing ? online.done() : edit(false));
 $('play').onclick = $('dayAgain').onclick = () => start(false);
 $('night').onmouseenter = $('night').onfocus = () => (hover = true);
 $('night').onmouseleave = $('night').onblur = () => (hover = false);
@@ -466,6 +468,7 @@ function action(code, down) {
   }
   if (down && !keys[k]) {
     if (online?.playing) {
+      if (!online.aid.allow(k)) return;
       online.replica.press(k);
       if (k === 'interact' || k === 'discard') {
         keys[k] = true;
@@ -868,7 +871,8 @@ function tick(t) {
     if (keyX || keyY) player.look(keyX * 995 * dt, keyY * 702 * dt, opt);
     level.update(dt);
     const net = manager.session.coop;
-    const held = mode === 'play' && !mouse.attesa ? keys : {};
+    const input = mode === 'play' && !mouse.attesa ? keys : {};
+    const held = net ? online.aid.filter(input) : input;
     net?.adjust(dt);
     const shot = player.update(dt, held, opt);
     net?.input(dt, held);
@@ -879,12 +883,13 @@ function tick(t) {
       else if (EQUIPMENT[s.weapon].food)
         manager.session.foley.emit('fireFood', { tool: EQUIPMENT[s.weapon] });
     }
+    if (net) online.aid.view(dt, s);
     fx.update(dt, s, engine.cam);
     audio.update(dt, s, engine.cam);
     manager.step(dt, s);
     manager.session.operatore.tick(dt, s, vm);
     if (regia.live) regia.draw(dt, s, vm);
-    else engine.draw(dt, s, vm);
+    else engine.draw(dt, s, net?.me && (net.me.life !== 'up' || net.me.carry) ? null : vm);
     hud(dt, s);
     track(ms);
     if (net) online.hud?.(dt, s);
@@ -980,6 +985,14 @@ async function init() {
     },
     get player() {
       return player;
+    },
+    wardrobe: (on) => {
+      started = false;
+      mode = on ? 'menu' : 'squad';
+      controls(false);
+      panel();
+      edit(on);
+      $('menu').hidden = !on;
     },
     prepare: (r) =>
       start(

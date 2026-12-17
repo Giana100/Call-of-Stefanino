@@ -111,7 +111,9 @@ const server = createServer((req, res) => {
   pipeline(createReadStream(item.path, item.range), res, () => {});
 });
 spazio();
-const live = rete(server, { game: (room) => new Partita(room) });
+const local = process.env.LUCO_DEV === '1' && !process.env.DYNO && process.env.NODE_ENV !== 'production';
+const lab = local ? await import('./net/Collaudo.js') : null;
+const live = rete(server, { game: (room) => new Partita(room), dev: lab?.prova, auto: lab?.autoInput });
 server.listen(
   Number(process.env.PORT || 8798),
   process.env.PORT && process.env.LUCO_DEV !== '1' ? '0.0.0.0' : '127.0.0.1',

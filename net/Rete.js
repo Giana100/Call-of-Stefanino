@@ -71,7 +71,10 @@ export function rete(server, opts = {}) {
     };
   }
   hub.metrics = sample;
-  hub.dev = opts.dev;
+  if (debug) {
+    hub.dev = opts.dev;
+    hub.auto = opts.auto;
+  }
   const step = 1000 / HZ;
   const timer = setInterval(() => {
     const now = performance.now();

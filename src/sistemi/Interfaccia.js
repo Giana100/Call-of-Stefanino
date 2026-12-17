@@ -106,6 +106,7 @@ export class Interfaccia {
   }
   action(a) {
     if (this.pane.hidden) return;
+    if (this.ctx.coop?.host.panelAction(a)) return;
     const c = this.ctx,
       r = c.run;
     if (this.page === 'cards') {
@@ -193,13 +194,17 @@ export class Interfaccia {
       '</div>' +
       '<h2>' +
       (hand.special ? 'Carta speciale' : 'Livello ' + id2(hand.level)) +
-      '</h2><p>Scegli una carta per riprendere la partita' +
+      '</h2><p>' +
+      (c.coop
+        ? 'La squadra continua a giocare · T per rimandare'
+        : 'Scegli una carta per riprendere la partita') +
       (r.pending.length > 1 ? ' · Altre scelte ' + (r.pending.length - 1) : '') +
       '</p></div>' +
       '<div class="deck">' +
       list +
       '</div><div class="wallet">' +
       balance(r) +
+      (c.coop ? button('leave', 'Più tardi', 'T') : '') +
       '<button data-do="reroll" ' +
       (r.rollCost > r.economy.balance ? 'disabled' : '') +
       '><kbd>R</kbd> Cambia le carte &nbsp; ' +
@@ -241,6 +246,7 @@ export class Interfaccia {
             '" ' +
             (item.unavailable || short ? 'disabled' : '') +
             '><span><b>' +
+            (item.shared ? 'SQUADRA · ' : '') +
             item.name +
             '</b><p>' +
             item.description +

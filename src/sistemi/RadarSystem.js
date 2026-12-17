@@ -53,6 +53,8 @@ export class RadarSystem {
       a = t * 0.531 + sRad(this.c.seed);
     const u = this.fly,
       center = u.body.position;
+    const anchor = this.c.coop?.last?.market?.radar;
+    if (anchor) s = { ...s, x: anchor[3], z: anchor[4] };
     const y = this.c.level.alt(s.x, s.z) + 18.5 + sin(t * 0.863) * 1.53;
     if (t <= dt + 0.0001) center.set(s.x + sin(a) * 13, y, s.z + cos(a) * 13);
     const smooth = 1 - exp(-dt * 2.23);

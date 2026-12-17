@@ -11,6 +11,7 @@ const tar = 0x202828,
   brass = 0xd2a257,
   wood = 0x7f5137;
 export function signboard(text, ink, bg, width, height, small = '') {
+  if (typeof document === 'undefined') return new T.Group();
   const canvas = document.createElement('canvas');
   canvas.width = 768;
   canvas.height = Math.ceil((height / width) * 768);

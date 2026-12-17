@@ -67,6 +67,10 @@ export class Orda {
     const p = this.primaryTarget;
     a.aimId = p?.member;
     a.echo = false;
+    a.downUntil = a.fadeAt = 0;
+  }
+  comeback(a) {
+    return this.sim.spells.comeback(a);
   }
   activate(p) {
     const z = this.z,
@@ -144,6 +148,11 @@ export class Orda {
     const n = this.factor.n;
     const elite = n >= 3 && this.game.state.wave >= 3 && (this.z.serial + 2) % max(6, 14 - n) === 0;
     this.z.forceType = elite ? [7, 9, 12][this.z.serial % 3] : null;
-    this.game.update(dt, p);
+    this.game.update(
+      this.sim.state.phase === 'rest'
+        ? dt
+        : dt * (this.sim.people.some((a) => a.active && a.c.run.timers.warp) ? 0.48 : 1),
+      p,
+    );
   }
 }

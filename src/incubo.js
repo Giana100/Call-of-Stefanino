@@ -323,6 +323,10 @@ export class ZombieManager {
     this.emit('ability', eventData(a));
   }
   move(a, p, dt) {
+    if (a.downUntil && this.team) {
+      a.downed = 1;
+      return;
+    }
     let dx = p.x - a.x,
       dz = p.z - a.z,
       d = a.playerDistance;
@@ -560,6 +564,7 @@ export class ZombieManager {
     return this.limbs.hit(ray, reach, damage, options);
   }
   kill(a) {
+    if (a.echo && this.team) return;
     this.emit('kill', eventData(a));
   }
 }

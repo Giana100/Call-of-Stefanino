@@ -1,19 +1,22 @@
+import { Aggiornamenti } from './Aggiornamenti.js';
 import { Group, Vector3 } from 'three';
 import { ambiente } from './Spazio.js';
 import { LadderSystem } from '../src/sistemi/LadderSystem.js';
 import { InteractionManager } from '../src/sistemi/InteractionManager.js';
-import { Rete } from '../src/sistemi/Rete.js';
-const { abs, sin, cos, max } = Math;
-class Fogna extends Rete {
-  blocked(x, z, pad = 0.29) {
-    return !this.sector(x, z, pad);
-  }
-  line(a, b) {
-    const n = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) * 2.5);
-    for (let i = 1; i < n; i++)
-      if (!this.sector(a.x + ((b.x - a.x) * i) / n, a.z + ((b.z - a.z) * i) / n, 0.08)) return false;
-    return true;
-  }
+import { UndergroundSystem } from '../src/sistemi/UndergroundSystem.js';
+import { Luoghi } from '../src/sistemi/Luoghi.js';
+import { Parcheggio } from '../src/sistemi/Parcheggio.js';
+import { Condotte } from '../src/sistemi/Condotte.js';
+import { Botteghe } from '../src/sistemi/Botteghe.js';
+import { TrafficManager } from '../src/sistemi/TrafficManager.js';
+import { LootDistributionManager } from '../src/sistemi/LootDistributionManager.js';
+import { fisica } from '../src/sistemi/Scena.js';
+import { stream } from '../src/sistemi/bilanciamento.js';
+import { send } from './Stanze.js';
+const { abs, sin, cos, max, min, hypot } = Math;
+const mute = { play() {}, chord() {}, piece() {} };
+const fallback = { time: 0, night: true };
+class Fogna extends UndergroundSystem {
   hit(ray, limit) {
     for (let d = 0.02; d < limit; d += 0.094) {
       const x = ray.origin.x + ray.direction.x * d,
@@ -34,11 +37,73 @@ export class Mondo {
     Object.assign(this, ambiente());
     this.sim = sim;
     this.root = new Group();
-    this.under = new Fogna(this.level);
+    this.seed = sim.seed;
+    this.rng = stream(this.seed ^ 417);
+    this.audio = this.foley = this.fx = mute;
+    this.gui = {
+      binds: { interact: 'F', jump: 'Spazio' },
+      pretty: (v) => v,
+      buyAt: (shop) => this.openShop(shop),
+    };
+    this.under = new Fogna(this);
     this.events = { gravity: 1 };
     this.game = sim.game;
     this.ladders = new LadderSystem(this, this.under);
     this.interactions = new InteractionManager(this);
+    this.interactions.animate = (s, ...args) =>
+      this.sim.actors.get(s.member)?.c.interactions.animate(s, ...args);
+    this.loot = Object.create(LootDistributionManager.prototype);
+    Object.assign(this.loot, { c: this, tray: { reset() {} } });
+    fisica(() => {
+      this.props = new Luoghi(this);
+      this.parking = new Parcheggio(this);
+      this.pumps = new Condotte(this);
+      this.traffic = new TrafficManager(this);
+      this.stores = new Botteghe(this);
+    });
+    this.serialDrop = 0;
+    this.interactions.local = this.interactions.solids;
+    this.loot.start();
+    this.parking.start();
+    this.traffic.start();
+    for (const [i, o] of this.interactions.all.entries()) o.netIndex = i;
+    this.changes = new Aggiornamenti(this);
+  }
+  get player() {
+    return this.actor?.player;
+  }
+  get run() {
+    return this.actor?.c.run || fallback;
+  }
+  emit(k, d) {
+    if (this.actor) this.sim.effect(this.actor, k, d);
+  }
+  openShop(shop) {
+    const a = this.actor;
+    if (!a?.active) return;
+    a.shop = shop;
+    a.quote = ++this.sim.market.serial;
+    send(a.p.peer, 'shop', { shop, quote: a.quote });
+  }
+  bind(a) {
+    const c = a.c;
+    c.under = Object.assign(Object.create(this.under), { c, visited: new Set() });
+    c.gui = this.gui;
+    Object.assign(c.interactions, {
+      c,
+      animate: InteractionManager.prototype.animate,
+      local: [],
+      sites: [],
+      movers: [],
+      ray: c.interactions.ray.clone(),
+      target: new Vector3(),
+      pos: new Vector3(),
+    });
+    c.loot = Object.assign(Object.create(this.loot), { c, near: null });
+    c.rng = this.rng;
+    c.loot.prize = (...args) => this.loot.prize(...args);
+    c.loot.take = (o, s) => this.take(a, o);
+    c.traversal.under = c.under;
   }
   hit(c, r, d) {
     const underground = r.origin.y < this.level.alt(r.origin.x, r.origin.z) - 1.5;
@@ -46,11 +111,113 @@ export class Mondo {
     return this.interactions.raycast(r, wall?.distance ?? d) || wall;
   }
   advance(dt) {
-    for (const p of this.under.portals)
+    const actor = (this.actor = this.sim.people.find((a) => a.active) || this.sim.people[0]);
+    if (!actor) return;
+    const s = actor.s;
+    for (const p of this.under.portals) {
+      if (this.sim.people.some((a) => a.s.action?.portal === p && !a.s.action.releasing)) continue;
       p.angle = Math.max(0, Math.min(1, p.angle + (p.open ? 2.17 : -2.47) * dt));
+    }
+    this.loot.time += dt;
+    for (const a of this.loot.dropped) {
+      if (!a.uid) a.uid = ++this.serialDrop;
+      a.age += dt;
+    }
+    this.traffic.tick(dt, s);
+    for (const o of this.props.list) o.node.visible = true;
+    for (const o of this.interactions.movers) o.update(dt, s);
+    for (const a of this.sim.people) {
+      if (!a.p.peer || !a.p.loaded || a.life === 'dead') continue;
+      const c = a.c;
+      this.actor = a;
+      c.under.tick(dt, a.s);
+      c.interactions.tick(dt, a.s);
+    }
+    this.actor = actor;
   }
-  packet() {
-    return {};
+  nearby(a) {
+    const { c, s } = a;
+    let cost = 2.27 ** 2,
+      nearest = null;
+    for (const list of [this.loot.all, this.loot.dropped])
+      for (const item of list) {
+        if (item.taken || item.layer !== s.layer || item.age < 0.29) continue;
+        const d = (s.x - item.x) ** 2 + (s.z - item.z) ** 2;
+        if (d >= cost) continue;
+        item.y ??= c.traversal.ground(item.x, item.z);
+        if (abs(item.y - s.feet) > 1.14) continue;
+        cost = d;
+        nearest = item;
+      }
+    c.loot.near = nearest;
+    c.engine.cam.updateMatrixWorld();
+    c.interactions.delay = 0;
+    c.interactions.tick(0, s);
+    return c.interactions.near;
   }
-  use() {}
+  take(a, item) {
+    if (item.taken || item.lock > this.sim.n) return false;
+    const { s, c } = a,
+      open = item.open;
+    item.lock = this.sim.n + 22;
+    LootDistributionManager.prototype.take.call(c.loot, item, s);
+    const wait = c.interactions.wait;
+    if (!wait) return false;
+    const fn = wait.fn;
+    wait.fn = () => {
+      if (
+        !a.active ||
+        item.taken ||
+        item.open !== open ||
+        item.layer !== s.layer ||
+        hypot(s.x - item.x, s.z - item.z) > 2.75
+      )
+        return;
+      fn();
+      if (item.pivot) this.sim.effect(a, 'pickup', item);
+    };
+    return true;
+  }
+  drop(a) {
+    if (!a.active || this.loot.dropped.length >= 56 || a.s.action || a.offered) return false;
+    this.actor = a;
+    return a.c.loot.drop(a.s);
+  }
+  packet(p, full) {
+    return this.changes.packet(p, full);
+  }
+  use(a) {
+    const { s, c } = a;
+    if (!a.active || s.action) return;
+    this.actor = a;
+    const item = this.nearby(a);
+    if (!item) return;
+    const source = item.portal || item.loot || item;
+    if (source.lock > this.sim.n) return;
+    if (item.portal && this.sim.people.some((q) => q !== a && q.s.action?.portal === item.portal)) return;
+    if (
+      item.open &&
+      item.anchor &&
+      this.sim.people.some(
+        (q) =>
+          q !== a &&
+          q.life !== 'dead' &&
+          s.layer === q.s.layer &&
+          hypot(q.s.x - item.anchor.x, q.s.z - item.anchor.z) < item.hw + 0.27,
+      )
+    )
+      return;
+    c.interactions.activate(s);
+    if (s.action && !item.loot) {
+      source.lock = this.sim.n + Math.ceil(s.action.duration * 30);
+      const w = c.interactions.wait;
+      if (w?.act === s.action) {
+        const fn = w.fn;
+        w.fn = () => {
+          if (!a.active || hypot(s.x - source.x, s.z - source.z) > 3.64) return;
+          fn();
+        };
+      }
+    }
+  }
 }

@@ -74,6 +74,8 @@ export class Stanza {
       seed: this.seed,
       now: this.hub.now(),
       votes: this.votes.size,
+      choice:
+        this.phase === 'over' ? list.map((p) => [p.id, this.players.get(p.id).choice || '']) : undefined,
       ...this.game?.summary(),
     };
   }
@@ -98,6 +100,10 @@ export class Stanza {
     const now = this.hub.now();
     if (this.blocked.has(peer.device)) return errore(peer, 'kicked');
     let player;
+    if (!resume && [...this.players.values()].some((p) => p.device != null && p.device === peer.device))
+      return errore(peer, 'reserved');
+    if (!resume && this.game?.retiredDevices?.has(peer.device)) return errore(peer, 'abandoned');
+    if (!resume && this.phase === 'over') return errore(peer, 'finished');
     if (resume) {
       player = [...this.players.values()].find((p) => p.token === m.token);
       if (!player || (!player.peer && now > player.until)) return errore(peer, 'seat');
@@ -135,6 +141,7 @@ export class Stanza {
       this.players.set(id, player);
     }
     player.peer = peer;
+    if (resume) player.device = peer.device;
     peer.player = player;
     player.until = 0;
     player.mic = false;
@@ -191,6 +198,8 @@ export class Stanza {
       p.loaded = !!p.peer;
       p.emote = null;
       p.actor = null;
+      p.choice = '';
+      p.invite = null;
     }
   }
   begin() {
@@ -246,6 +255,8 @@ export class Stanza {
       return;
     }
     if (this.phase === 'countdown') {
+      if (this.hub.auto && !this.until)
+        for (const q of this.online) if (q.peer.fake && !q.loaded) this.loaded(q);
       if (this.until && now >= this.until) {
         this.game = this.hub.game(this);
         this.phase = 'intro';
@@ -268,6 +279,7 @@ export class Stanza {
     }
     if (this.phase === 'play') {
       this.clock++;
+      if (this.hub.auto) for (const q of this.online) if (q.peer.fake) this.hub.auto(q, this.clock);
       this.game.tick(1 / HZ);
     }
     if (this.changed || now - this.lastSync > (this.phase === 'play' ? 4500 : 2000)) this.sync();
@@ -314,8 +326,7 @@ export class Stanza {
     const peer = p.peer,
       leader = p.id === this.leader,
       now = this.hub.now();
-    if (['settings', 'start', 'kick', 'again', 'lobby'].includes(m.t) && !leader)
-      return errore(peer, 'denied');
+    if (['settings', 'start', 'kick'].includes(m.t) && !leader) return errore(peer, 'denied');
     switch (m.t) {
       case 'leave':
         this.remove(p, 'leave');
@@ -357,6 +368,9 @@ export class Stanza {
       case 'again':
       case 'lobby':
         if (this.phase !== 'over') return errore(peer, 'locked');
+        p.choice = m.t;
+        this.changed = true;
+        if (!leader && this.online.filter((q) => q.choice === m.t).length <= this.online.length / 2) break;
         this.lobby();
         if (m.t === 'again' && this.online.length === this.players.size) this.begin();
         break;
@@ -389,6 +403,7 @@ export class Stanza {
       case 'state':
         if (this.game && (!p.lastState || now - p.lastState >= 1300)) {
           p.lastState = now;
+          if (m.repair === true) p.repair = true;
           this.game.snapshot(p, true);
         }
         this.changed = true;

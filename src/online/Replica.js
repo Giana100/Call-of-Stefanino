@@ -1,3 +1,4 @@
+import { Ricezione } from './Ricezione.js';
 import { Vector3 } from 'three';
 import { inizio, ritmo, colpo } from '../moto/RegoleOrda.js';
 import { fromInfo } from './Pacchetti.js';
@@ -46,6 +47,7 @@ export class Replica {
     this.you = {};
     this.history = [];
     this.reset();
+    this.scene = new Ricezione(this);
     this.corrections = 0;
     this.maxError = 0;
     this.nextMove = this.keepWeapon = 0;
@@ -55,11 +57,14 @@ export class Replica {
     this.history.length = 0;
     this.fx = this.fz = 0;
     this.n = -1;
+    this.nextMove = 0;
+    this.keepWeapon = 0;
   }
   get me() {
     return this.members.get(this.net.me)?.last;
   }
   press(k) {
+    if (!this.you.hint && !this.me?.help && !this.me?.carry) this.scene.predict(k);
     if (['cycle', 'one', 'two'].includes(k)) this.keepWeapon = this.net.now() + 750;
     this.presses |= mask[k] || 0;
   }
@@ -73,6 +78,7 @@ export class Replica {
       t: 'input',
       round: this.round,
       seq,
+      move: this.nextMove,
       mask: encodeKeys(keys),
       press: this.presses,
       yaw: angolo(s.yaw),
@@ -110,6 +116,20 @@ export class Replica {
     r.economy.balance = v.money;
     if (u.lv) Object.assign(r.lv, u.lv);
     r.synergies.discover(r.lv);
+    r.teamSpeed = u.speedBonus;
+    r.teamDamage = u.damageBonus;
+    r.economy.earned = u.earned;
+    r.rerolls = u.rerolls;
+    r.freeRolls = u.freeRolls;
+    const old = r.hand?.id;
+    r.pending.length = u.pending || 0;
+    if (old !== u.hand?.id) {
+      r.hand = u.hand ? { ...u.hand, cards: u.hand.cards.map((id) => r.powers.preview(id)) } : null;
+      if (this.host.ui.view === 'cards') {
+        if (r.hand) this.c.gui.cards();
+        else this.c.gui.leave();
+      }
+    }
     for (const k of ['level', 'xp', 'combo', 'dashes', 'lives']) if (k in u) r[k] = u[k];
     r.time = m.time;
     if (m.you.timers) r.timers = { ...u.timers };
@@ -126,6 +146,7 @@ export class Replica {
       this.nextMove = v.move;
     }
     if (m.you.mag) Object.assign(s.mag, u.mag);
+    if (v.weapon === s.weapon && m.you.ammo !== undefined && s.reload < 0) s.ammo = u.ammo;
     if (s.weapon !== v.weapon && !s.swap && this.net.now() > this.keepWeapon) {
       player.equip(v.weapon, true);
     }
@@ -164,6 +185,7 @@ export class Replica {
     this.n = m.n;
     this.last = m;
     const { c, z } = this;
+    c.events.inverted = m.spell?.kind === 'flip';
     const s = c.game.state;
     for (const k of ['wave', 'phase', 'total', 'remaining', 'timer', 'boss', 'active']) s[k] = m[k];
     if (m.full) {
@@ -180,6 +202,8 @@ export class Replica {
     }
     Object.assign(this.you, m.you);
     this.reconcile(this.me, m);
+    if (this.me) this.host.aid.reconcile(this.me);
+    this.scene.packet(m);
     for (const data of m.spawn) {
       if (this.horde.has(data[0])) continue;
       const info = fromInfo(data),
@@ -206,7 +230,39 @@ export class Replica {
   }
 
   event(k, d) {
+    this.host.aid.event(k, d);
+    this.scene.event(k, d);
+    if (k === 'pick' && d.id === this.net.me) this.c.foley.chord(0.67, [1, 1.33, 1.6]);
+    if (k === 'level') this.c.foley.chord(0.45, [1, 1.33, 1.6, 2]);
     const { c, net } = this;
+    if (k === 'portent' || k === 'spell') {
+      const titles = {
+        flip: 'A testa in giù',
+        loaf: 'Pagnotta gigante',
+        shuffle: 'Scambio di posto',
+        dusk: 'Eclissi sul Mugello',
+        mirage: 'Falsi compagni',
+        copies: 'Una faccia, tre problemi',
+        reprise: 'Il secondo risveglio',
+      };
+      if (k === 'portent') {
+        c.manager.announce(
+          'ATTENZIONE  /  ' + d.name,
+          titles[d.kind],
+          d.kind === 'reprise'
+            ? 'Non è ancora finita.'
+            : d.ids.includes(net.me)
+              ? 'Sei nel mirino'
+              : 'Proteggi la squadra',
+          d.in + 0.34,
+        );
+        c.foley.play('siren', null, 0.9, 0.84);
+      } else {
+        c.foley.play('boom', null, 0.7, 1.14);
+        const b = this.horde.get(d.serial)?.a;
+        if (b) c.fx.ring(new Vector3(b.x, b.y + 0.12, b.z), 6, 0xd396ed, 1.22);
+      }
+    }
     if (['wave', 'rest', 'warning', 'boss', 'ability', 'groan', 'howl', 'wake', 'cloud'].includes(k)) {
       c.manager.event(k, d);
       return;
@@ -242,6 +298,7 @@ export class Replica {
     const { c, z, host } = this;
     const time = this.net.now() - min(215, 96 + this.net.stats.jitter * 1.7);
     c.manager.t = this.last?.time || 0;
+    this.scene.frame(dt, p);
     c.under.tick(dt, p);
     c.pumps.tick(dt, p);
     c.props.tick(dt, p);
@@ -256,6 +313,7 @@ export class Replica {
       if (!v) continue;
       const died = v.dead && !a.dead;
       Object.assign(a, v);
+      if (this.last.boss?.serial === a.serialNo) a.scale = this.last.boss.scale;
       a.hp = v.hpUnit * a.maxHp;
       for (let i = 0; i < 6; i++) a.body.removed[i] = (v.removed >> i) & 1;
       if (died) z.rig.fall(a, a.body.direction);

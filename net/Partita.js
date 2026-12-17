@@ -1,3 +1,8 @@
+import { classifica, dati } from './Resoconto.js';
+import { Soccorso } from './Soccorso.js';
+import { Esperienza } from './Esperienza.js';
+import { Scambi } from './Scambi.js';
+import { Malefici } from './Malefici.js';
 import { Incubo } from '../src/incubo.js';
 import { stream } from '../src/sistemi/bilanciamento.js';
 import { HZ } from '../src/online/Protocollo.js';
@@ -13,6 +18,8 @@ export class Partita {
     this.room = room;
     this.actors = new Map();
     this.people = [];
+    this.retired = [];
+    this.retiredDevices = new Set();
     this.seed = room.seed;
     this.rng = stream(this.seed);
     this.elapsed = 0;
@@ -28,6 +35,10 @@ export class Partita {
     this.z = this.game.zombies;
     this.orda = new Orda(this);
     this.world = new Mondo(this);
+    this.spells = new Malefici(this);
+    this.market = new Scambi(this);
+    this.experience = new Esperienza(this);
+    this.aid = new Soccorso(this);
     for (const p of room.online) this.enter(p, false);
   }
   get state() {
@@ -45,13 +56,16 @@ export class Partita {
       wave: s.wave,
       elapsed: Math.floor(this.elapsed),
       boss: s.boss?.name || '',
-      level: this.level || 1,
+      level: this.experience.level,
+      board: this.result || { rows: this.people.map(dati) },
     };
   }
   enter(p, resume) {
     if (!resume) {
       const a = new Partecipante(this, p);
       this.actors.set(p.id, a);
+      this.market.bind(a);
+      this.experience.bind(a);
       this.people.push(a);
       if (this.room.phase === 'play') a.waiting = true;
     }
@@ -71,8 +85,14 @@ export class Partita {
   exit(p, temp) {
     const a = this.actors.get(p.id);
     if (!a) return;
+    this.aid.reset(a);
     a.resetInput();
     if (!temp) {
+      if (!a.waiting && !this.result) {
+        if (this.retired.length >= 64) this.retired.shift();
+        this.retired.push(dati(a));
+        this.retiredDevices.add(a.p.device);
+      }
       this.actors.delete(p.id);
       this.people = this.people.filter((q) => q !== a);
     }
@@ -91,17 +111,24 @@ export class Partita {
     p.actor?.input(m);
   }
   use(a) {
-    this.world.use(a);
+    if (!this.aid.use(a)) this.world.use(a);
   }
   drop(a) {
-    this.world.drop?.(a);
+    if (!this.aid.carry(a)) this.world.drop(a);
   }
   action(p, m) {
+    if (!p.actor) return 'locked';
+    if (m.do === 'observe' && p.actor.life === 'dead' && this.actors.get(m.to)?.active) {
+      p.actor.observe = m.to;
+      return null;
+    }
+    if (!p.actor?.active || p.actor.helping || p.actor.carry) return 'locked';
     if (m.do === 'equip' && p.actor.active && p.actor.c.loadout.items.includes(m.id)) {
       p.actor.player.equip(m.id);
       return;
     }
-    return 'invalid';
+    if (['choose', 'reroll'].includes(m.do)) return this.experience.action(p.actor, m);
+    return this.market.action(p.actor, m);
   }
   mark(p, kind) {
     const a = p.actor;
@@ -120,17 +147,24 @@ export class Partita {
     const damage = a.c.run.hurt(amount, name);
     if (!damage) return;
     this.room.event('damage', { to: a.id, amount: damage, name });
-    if (a.c.run.hp <= 0) {
-      a.life = 'down';
-      a.bleed = 30;
-      a.stats.downs++;
-      a.player.cancel();
-      this.room.event('down', { id: a.id });
-    }
+    if (a.c.run.hp <= 0) this.aid.down(a);
   }
   effect(a, k, d) {
+    if (k === 'revive') {
+      this.room.event('extraLife', { id: a.id, left: d.left });
+      return;
+    }
+    if (k === 'pickup') {
+      if (d.rank >= 4) a.stats.legend++;
+      this.room.event('pickup', { id: a.id, item: d.id, rank: d.rank, code: d.code });
+      return;
+    }
+    if (k === 'subtitle' || k === 'radio' || k === 'discovery' || k === 'announce') {
+      send(a.p.peer, 'note', { k, d: { id: d.id, line: d.line, money: d.money, secret: d.secret } });
+      return;
+    }
     if (k === 'orb') {
-      for (const q of this.people) q.c.run.gain(d.xp);
+      this.experience.drop(a, d);
       return;
     }
     if (k === 'impulse') {
@@ -148,6 +182,8 @@ export class Partita {
   }
   on(k, d) {
     const actor = this.source;
+    if (k === 'boss' || k === 'wave') this.spells.reset();
+    if (k === 'rest' || k === 'wave') this.room.votes.clear();
     if (k === 'damage') {
       this.damage(this.actors.get(d.to), d.amount * (this.orda.factor?.damage || 1), d.name);
       return;
@@ -157,7 +193,9 @@ export class Partita {
       const killer = actor || this.actors.get(mob?.owner);
       if (killer) {
         killer.stats.kills++;
+        this.market.kill();
         killer.c.run.killed(d);
+        if (killer.stats.kills % 12 === 0) this.experience.collective(killer);
         for (const [id] of mob?.attacks || []) {
           const q = this.actors.get(id);
           if (q && q !== killer) {
@@ -166,7 +204,13 @@ export class Partita {
           }
         }
       }
-      if (d.boss) for (const a of this.people) a.stats.bosses++;
+      if (d.boss) {
+        if (this.world.player) this.world.loot.prize(d, 3);
+        for (const a of this.people) {
+          a.stats.bosses++;
+          if (a !== killer) a.c.run.reward('boss', null, !killer && a === this.people[0]);
+        }
+      }
       this.room.event('kill', {
         id: killer?.id,
         serial: d.serial,
@@ -196,10 +240,16 @@ export class Partita {
       });
       return;
     }
+    if (k === 'wave') {
+      this.aid.wave();
+      this.world.traffic.driver.onWave(d.wave);
+    }
+    if (k === 'rest') this.market.radar.endWave(d.wave);
     if (k === 'rest')
       for (const a of this.people) {
         a.c.run.heal(a.c.run.maxHp);
-        d.money = a.c.run.reward('wave');
+        d.money = a.c.run.reward('wave', null, a === this.people[0]);
+        this.experience.collective(a);
       }
     if (['rest', 'wave', 'warning', 'boss', 'ability', 'groan', 'wake', 'howl', 'cloud'].includes(k))
       this.room.event(k, d);
@@ -210,20 +260,23 @@ export class Partita {
   tick(dt) {
     this.elapsed += dt;
     this.n++;
+    this.market.advance(dt);
+    this.experience.advance(dt);
+    this.spells.tick();
+    this.world.events.inverted = this.spells.active?.kind === 'flip';
     this.world.advance(dt);
     for (const a of this.people) {
-      this.source = a;
+      this.world.actor = this.source = a;
       a.update(dt);
       this.source = null;
     }
+    this.world.actor = this.people.find((a) => a.active) || this.people[0];
     this.orda.advance(dt);
-    for (const a of this.people)
-      if (a.life === 'down') {
-        a.bleed = max(0, a.bleed - dt);
-        if (!a.bleed) a.life = 'dead';
-      }
-    if (!this.people.some((a) => a.life === 'up')) {
+    this.aid.tick(dt);
+    if (!this.people.some((a) => a.life === 'up' && !a.waiting)) {
+      this.result = classifica(this);
       this.room.phase = 'over';
+      this.room.votes.clear();
       this.room.changed = true;
     }
     if (!(this.n % 2) || this.room.phase === 'over') {

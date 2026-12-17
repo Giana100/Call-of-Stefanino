@@ -19,7 +19,7 @@ export class UndergroundSystem extends Rete {
         if (hit) a.top = Math.max(a.top, hit.point.y + 0.019);
       }
     }
-    this.vis = new Sottopasso(c, this);
+    this.vis = c.engine.simulation ? { root: c.root, reset() {} } : new Sottopasso(c, this);
     this.reset();
   }
   reset() {
@@ -53,16 +53,17 @@ export class UndergroundSystem extends Rete {
   }
   tick(dt, s) {
     this.clock += dt;
-    for (const p of this.portals) {
-      const act = s.action;
-      if (act?.portal === p && !act.releasing) continue;
-      p.angle = Math.max(0, Math.min(1, p.angle + dt * (p.open ? 2.17 : -2.47)));
-    }
+    if (!this.c.engine.simulation)
+      for (const p of this.portals) {
+        const act = s.action;
+        if (act?.portal === p && !act.releasing) continue;
+        p.angle = Math.max(0, Math.min(1, p.angle + dt * (p.open ? 2.17 : -2.47)));
+      }
     s.wading = false;
     if (s.layer >= 0 || s.climbing) return;
     const room = this.sector(s.x, s.z);
     if (!room) return;
-    if (room.room && !this.visited.has(room.id)) {
+    if (!this.c.coop && room.room && !this.visited.has(room.id)) {
       this.visited.add(room.id);
       this.c.run.discover('Sottosuolo · ' + room.name, room.kind === 'segreto');
       if (room.kind === 'segreto')

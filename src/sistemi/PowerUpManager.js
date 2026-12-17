@@ -106,7 +106,91 @@ const mastery = [
   ['sustain', 'Fonte del Mugello', 'drop', (n) => 'Recuperi ' + n + ' PV per ogni eliminazione'],
   ['study', 'Storia locale', 'book', (n) => 'Esperienza +' + pct(5 * n)],
 ].map(([id, name, icon, detail]) => [id, name, Infinity, 4, icon, detail]);
-const cards = [...POWER_UPS, ...mastery].map(([id, name, max, rarity, icon, detail]) => ({
+export const COOP = [
+  ['medic', 'Medico del Mugello', 4, 1, 'aid', (n) => 'Rialzi i compagni in ' + sec(3 - 0.34 * n)],
+  [
+    'kin',
+    'Fratelli di Schiacciata',
+    4,
+    0,
+    'kin',
+    (n) => 'Entro 7 m da un compagno recuperate ' + n + ' PV/s',
+  ],
+  ['guardian', 'Angelo Custode', 3, 2, 'guardian', (n) => 'Chi rialzi ha ' + sec(2 + n) + ' di protezione'],
+  [
+    'share',
+    'Comunismo',
+    4,
+    1,
+    'share',
+    (n) => 'Dividi il ' + pct(n * 7.5) + ' degli incassi fra i compagni',
+  ],
+  [
+    'accountant',
+    'Commercialista',
+    4,
+    2,
+    'accountant',
+    (n) => 'Prezzi per tutti −' + pct(n * 4.5) + ' (massimo squadra 27%)',
+  ],
+  [
+    'redCross',
+    'Croce Rossa di Luco',
+    4,
+    1,
+    'redCross',
+    (n) => 'Tempo a terra per tutti +' + sec(n * 3) + ' (massimo 48 s)',
+  ],
+  [
+    'rushAid',
+    'Non ti lascio qui',
+    4,
+    0,
+    'rushAid',
+    (n) => 'Corri più veloce del ' + pct(11 * n) + ' verso un compagno a terra',
+  ],
+  [
+    'rally',
+    'Siamo tutti Stefanino',
+    4,
+    2,
+    'rally',
+    (n) => 'Riunitevi entro 12 m per +' + pct(6 * n) + ' danni per 8 s, ogni 24 s',
+  ],
+  [
+    'last',
+    'Ultimo rimasto',
+    4,
+    3,
+    'last',
+    (n) => 'Ultimo in piedi, danni +' + pct(13 * n) + ' e velocità +' + pct(6 * n),
+  ],
+  [
+    'collective',
+    'Benedizione del Valeri',
+    4,
+    2,
+    'collective',
+    (n) => 'A ogni fine ondata e ogni 12 tue eliminazioni curi la squadra di ' + n * 8 + ' PV',
+  ],
+  [
+    'insurance',
+    'Assicurazione sulla vita',
+    4,
+    2,
+    'insurance',
+    (n) => 'Probabilità di rientrare senza perdere Stefanini ' + pct(20 * n),
+  ],
+  [
+    'spirit',
+    'Spirito di squadra',
+    5,
+    2,
+    'spirit',
+    (n) => 'EXP condivisa +' + pct(5 * n) + ' (massimo squadra 40%)',
+  ],
+];
+const cards = [...POWER_UPS, ...COOP, ...mastery].map(([id, name, max, rarity, icon, detail]) => ({
   id,
   name,
   max,
@@ -119,7 +203,10 @@ export class PowerUpManager {
   constructor(random = Math.random) {
     this.rng = random;
     this.ranks = Object.create(null);
-    for (const c of cards) this.ranks[c.id] = 0;
+    for (const c of cards) if (!COOP.some((x) => x[0] === c.id)) this.ranks[c.id] = 0;
+  }
+  team() {
+    for (const [id] of COOP) this.ranks[id] ??= 0;
   }
   grant(id) {
     const c = CARDS[id];
@@ -138,7 +225,7 @@ export class PowerUpManager {
   }
   deal(special = false, old = []) {
     const pool = cards.filter((c) => this.ranks[c.id] < c.max && Number.isFinite(c.max));
-    if (pool.length < RUN.maxChoices || special) pool.push(...cards.slice(POWER_UPS.length));
+    if (pool.length < RUN.maxChoices || special) pool.push(...cards.slice(-mastery.length));
     const pick = [],
       seen = new Set(old.map((c) => c.id));
     for (let i = 0; i < RUN.maxChoices; i++) {
