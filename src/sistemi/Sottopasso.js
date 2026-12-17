@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { reteVisiva } from '../render/portali.js';
 import { Model, V, group, lit, Batch } from './Scena.js';
 import { ROOM_EDGE as R, PIPE_EDGE as W } from './Rete.js';
 const { PI, abs, sin, cos, atan2, ceil, min, max } = Math;
@@ -302,10 +303,11 @@ export class Sottopasso {
     this.u = { boreTime: { value: 0 }, lamps: { value: Array.from({ length: 6 }, () => new T.Vector4()) } };
     this.lamps = [];
     this.leaks = [];
-    this.surfaces = [];
+    const entries = [];
     const m = new Model(),
       dry = new Model(),
       pools = new Model();
+    const stop = (id) => entries.push([id, [m.v.length / 3, dry.v.length / 3, pools.v.length / 3]]);
     for (const r of network.rooms) {
       room(m, dry, r);
       const pos = V(r.x + 1.62, r.y + 2.89, r.z + 0.63);
@@ -317,10 +319,24 @@ export class Sottopasso {
       });
       dry.box([pos.x, pos.y + 0.24, pos.z], [0.694, 0.2, 0.278], iron);
       if (r.kind === 'allagata') pools.box([r.x, r.y + 0.142, r.z], [R * 2, 0.045, R * 2], metal);
+      stop(r);
     }
-    network.segments.forEach((s, i) => corridor(m, dry, s, pools, this.lamps, this.leaks, i));
-    this.surfaces.push(m.mesh(this.root, surface(this.u, 'BRICK')), dry.mesh(this.root, surface(this.u)));
-    pools.mesh(this.root, surface(this.u, 'POOL'));
+    network.segments.forEach((s, i) => {
+      corridor(m, dry, s, pools, this.lamps, this.leaks, i);
+      stop(s);
+    });
+    const visual = reteVisiva(
+      this.root,
+      [
+        [m, surface(this.u, 'BRICK')],
+        [dry, surface(this.u)],
+        [pools, surface(this.u, 'POOL')],
+      ],
+      entries,
+    );
+    this.surfaces = visual.collision;
+    this.seleziona = visual.seleziona;
+    if (c.engine.portali) c.engine.portali.hole = this.hole.value;
     this.bulb = new Batch(this.root, new T.BoxGeometry(0.447, 0.079, 0.178), 44, lit, true);
     this.drops = new Batch(this.root, new T.OctahedronGeometry(0.017), 84, lit, true);
     this.rats = new Batch(this.root, rat(), 50);
@@ -376,6 +392,11 @@ export class Sottopasso {
     this.lids.flush();
     if (!this.root.visible) return;
     const { engine: e } = this.c;
+    const areas = this.seleziona(depth ? this.net.sector(s.x, s.z) || p : p);
+    if (e.portali) {
+      e.portali.top = p.top;
+      if (areas) e.portali.areas = areas;
+    }
     if (depth) {
       const amount = s.climbing ? T.MathUtils.smoothstep(p.top - e.cam.position.y, -0.6, 2.7) : 1;
       if (e.scene.fog) {

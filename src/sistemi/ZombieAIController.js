@@ -33,18 +33,37 @@ export function chooseType(wave, rng, forced) {
   const available = INFECTED.filter((c) => c.index && c.from <= wave);
   return available[Math.floor(rng() * available.length)] || INFECTED[0];
 }
-export const AI_RATES = { near: 0.075, mid: 0.163, far: 0.29 };
+// Frequenze di decisione, indipendenti dal LOD visivo anche sul server.
+// Voli, transizioni di piano, colpi ed effetti temporizzati sono continui.
+export const AI_RATES = [0.163, 0.27, 0.446, 0.768, 1.187];
+export function frequenza(a) {
+  const d = a.playerDistance;
+  return a.boss || a.swing || a.edge || a.leap || a.flinch > 0.25 || d < 15
+    ? 0
+    : d < 40
+      ? 1
+      : d < 80
+        ? 2
+        : d < 150
+          ? 3
+          : 4;
+}
 export class ZombieAIController {
   constructor(z) {
     this.z = z;
     this.patches = [];
+    this.tiers = new Uint16Array(5);
+    this.reset();
   }
   reset() {
     this.patches.length = 0;
+    this.tiers.fill(0);
+    this.delayed = this.thought = 0;
   }
   init(a, kind, p, wave) {
     const random = this.z.rng;
     Object.assign(a, {
+      simulation: 0,
       kind: kind.id,
       tier: kind.tier,
       hz: kind.hz,
@@ -200,11 +219,43 @@ export class ZombieAIController {
     }
     return z.field.steer(a, z.navTarget || p);
   }
+  // Intervalli sfalsati in tempo di gioco. Se una nuova ondata arriva
+  // insieme, si spalma la ricerca dei lontani su più tick con scadenza.
+  schedule(a, p) {
+    const i = frequenza(a);
+    if (i < a.simulation) a.step = 0;
+    a.simulation = i;
+    this.tiers[i]++;
+    if (a.step > 0) return;
+    if (i && this.available <= 0 && a.step > -0.05 - i * 0.035) {
+      this.delayed++;
+      return;
+    }
+    if (i) this.available--;
+    this.thought++;
+    this.think(a, p);
+  }
   think(a, p) {
-    const dt =
-      (a.playerDistance < 7 ? AI_RATES.near : a.playerDistance < 16 ? AI_RATES.mid : AI_RATES.far) *
-      (0.82 + 0.35 * a.volition);
+    const i = a.simulation ?? frequenza(a);
+    const dt = (a.playerDistance < 7 ? 0.075 : AI_RATES[i]) * (0.82 + 0.35 * a.volition);
     a.step = dt;
+    if (
+      i === 4 &&
+      !a.sleep &&
+      !a.stun &&
+      a.layer === (p.layer || 0) &&
+      a.layer === 0 &&
+      !a.distracted &&
+      !this.z.director.noises.length
+    ) {
+      // Oltre la griglia di navigazione manteniamo l'intento di
+      // ricongiungimento. Lo spostamento testa sempre le collisioni.
+      a.sees = false;
+      a.tx = a.seekX;
+      a.tz = a.seekZ;
+      a.intent = 'track';
+      return;
+    }
     if (!this.near(a, p, dt)) a.lost += dt;
     else a.lost = 0;
     if (a.sleep || a.stun || a.wake || a.edge || a.boss) return;
@@ -255,6 +306,9 @@ export class ZombieAIController {
     }
   }
   tick(dt, p) {
+    this.tiers.fill(0);
+    this.delayed = this.thought = 0;
+    this.available = max(8, Math.ceil(this.z.actors.length * dt * 6));
     for (let i = this.patches.length - 1; i >= 0; i--) {
       const v = this.patches[i];
       if ((v.duration -= dt) <= 0) {

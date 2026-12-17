@@ -268,7 +268,7 @@ export class ZombieManager {
         const follow = this.team?.target(a) || p;
         a.playerDistance = hypot(a.x - follow.x, a.z - follow.z);
         this.ai.step(a, dt);
-        if (a.step <= 0) this.ai.think(a, follow);
+        this.ai.schedule(a, follow);
       }
     }
     this.team?.primary(p);
@@ -522,8 +522,7 @@ export class ZombieManager {
       for (let i = 0; i < actors.length; i++) {
         const a = actors[i];
         if (a.dead) continue;
-        for (const b of this.director.neighbors(a)) {
-          if (b.serialNo <= a.serialNo) continue;
+        for (const b of this.director.neighbors(a, a.serialNo)) {
           const x = a.x - b.x,
             z = a.z - b.z,
             d2 = x * x + z * z,

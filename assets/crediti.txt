@@ -190,3 +190,33 @@ https://opengameart.org/content/animated-characters-3
 scheletri di destinazione e sistemi interattivi di Call of Stefanino.
 L'inventario dei gesti è scaricabile da Studio animazioni (F8).
 La provenienza per segmento è in assets/moto/tracce.json nel progetto.
+
+Materiali e luce di Luco · CC0 1.0
+Albedo, normali, maschere e rilievi ridimensionati e impacchettati in KTX2.
+Il panorama serve per l'illuminazione indiretta. Le vedute del caricamento
+sono render del gioco.
+
+Poly Haven · https://polyhaven.com/license
+https://polyhaven.com/a/stone_wall
+https://polyhaven.com/a/clay_roof_tiles
+https://polyhaven.com/a/plastered_wall
+https://polyhaven.com/a/road_damaged_clean
+https://polyhaven.com/a/worn_cracked_plaster
+https://polyhaven.com/a/concrete_wall_008
+https://polyhaven.com/a/rusty_painted_metal
+https://polyhaven.com/a/cotton_jersey
+https://polyhaven.com/a/park_dirt
+https://polyhaven.com/a/grass_path_2
+https://polyhaven.com/a/jolcham_oak_bark_01
+https://polyhaven.com/a/worn_asphalt
+https://polyhaven.com/a/rural_landscape
+
+ambientCG · https://ambientcg.com/a/PavingStones019
+https://docs.ambientcg.com/license/
+CGBookcase · https://www.cgbookcase.com/textures/wood-08
+TextureCan · https://www.texturecan.com/details/16/
+https://www.texturecan.com/terms/
+
+Basis Universal · Binomial LLC · licenza Apache 2.0
+https://github.com/BinomialLLC/basis_universal
+La copia della licenza è in assets/BASIS-LICENSE.txt e nel client compilato.

@@ -7,6 +7,7 @@ import { gesto } from '../moto/Repertorio.js';
 import { Operatore } from '../moto/Operatore.js';
 import { Botteghe } from './Botteghe.js';
 import { RadarSystem } from './RadarSystem.js';
+import { Passaggi } from './Passaggi.js';
 import { PercorsiOrda } from './PercorsiOrda.js';
 import { LootDistributionManager } from './LootDistributionManager.js';
 import { UndergroundSystem } from './UndergroundSystem.js';
@@ -42,13 +43,22 @@ export class Sessione {
     this.operatore = new Operatore(this);
     this.interactions = new InteractionManager(this);
     this.loot = new LootDistributionManager(this);
-    this.paths = new PercorsiOrda(this);
+    engine.street ??= engine.strade?.(level);
+    this.passaggi = engine.street ? new Passaggi(this) : null;
+    this.paths = new PercorsiOrda(this, this.passaggi);
     this.props = new Luoghi(this);
     this.parking = new Parcheggio(this);
     this.pumps = new Condotte(this);
     this.traffic = new TrafficManager(this);
     this.events = new EnvironmentalEventManager(this);
     this.stores = new Botteghe(this);
+    engine.portali?.registra(
+      this.props.root,
+      this.parking.root,
+      this.traffic.root,
+      this.stores.root,
+      level.range,
+    );
     this.radar = new RadarSystem(this);
     this.tip = V();
     this.origin = V();
@@ -96,6 +106,7 @@ export class Sessione {
     this.traffic.reset();
     this.ladders.reset();
     this.interactions.reset();
+    this.passaggi?.refresh(this.interactions.local);
     this.loot.reset();
     this.root.visible = false;
     this.combat.reset();
@@ -208,6 +219,8 @@ export class Sessione {
     this.props.tick(dt, s);
     this.loot.tick(dt, s);
     this.interactions.tick(dt, s);
+    // Dopo l'aggiornamento di ante, mobili e traffico, prima dei percorsi.
+    this.passaggi?.refresh(this.interactions.local);
     this.combat.tick(clock, s);
     this.xp.tick(dt, s);
     return clock;

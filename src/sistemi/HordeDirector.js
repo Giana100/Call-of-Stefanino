@@ -60,7 +60,7 @@ export class HordeDirector {
       row.push(a);
     }
   }
-  neighbors(a) {
+  neighbors(a, after = -1) {
     const near = (a.nearby ??= []);
     near.length = 0;
     const key = this.group(a.x, a.z);
@@ -69,7 +69,12 @@ export class HordeDirector {
         const group = this.bins.get(key + x + z);
         if (!group) continue;
         for (const other of group)
-          if (a !== other && !other.dead && Math.abs(a.y - other.y) < 1.75 && a.layer === other.layer)
+          if (
+            (after < 0 ? a !== other : other.serialNo > after) &&
+            !other.dead &&
+            a.layer === other.layer &&
+            Math.abs(a.y - other.y) < 1.75
+          )
             near.push(other);
       }
     return near;

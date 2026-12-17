@@ -1,4 +1,5 @@
 // Codice identico nel Worker e nella via di riserva per i browser che lo bloccano.
+import { leggiLivelli } from './livelli.js';
 import { MeshoptDecoder as decoder } from 'meshoptimizer/decoder';
 
 export function ricostruisci(buffer) {
@@ -74,13 +75,14 @@ export function trasposto(buffer) {
 }
 
 export async function paese(input) {
-  const [data, json] = await Promise.all([
+  const [data, json, livelli] = await Promise.all([
     espandi(input.mappa),
     input.gzip ? espandi(input.settori) : input.settori,
+    input.livelli ? leggiLivelli(input.livelli) : new Map(),
   ]);
   const catalog = JSON.parse(new TextDecoder().decode(json));
   const compressed = input.formato === 'meshopt-1';
   if (compressed) await decoder.ready;
   const result = compressed ? ricostruisci(data) : trasposto(data);
-  return { ...result, catalog };
+  return { ...result, catalog, livelli };
 }

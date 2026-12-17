@@ -1,3 +1,4 @@
+import { indiceStrada } from './sistemi/Passaggi.js';
 import { fermate } from './fermate.js';
 import { androne } from './androni.js';
 import { Superfici } from './sistemi/Superfici.js';
@@ -17,6 +18,11 @@ import shops6 from './locali_luce6.json';
 
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
+import { sonde } from './render/sonde.js';
+import { rivesti } from './render/materia.js';
+import { preparaTexture } from './avvio/texture.js';
+import { istanze } from './render/istanze.js';
+import { portali } from './render/portali.js';
 import { cells } from './cells.js';
 
 const $ = (s) => document.getElementById(s),
@@ -147,52 +153,7 @@ const detailCells = [],
 let details = true;
 // Il GLB conserva ogni esemplare. Vicino alla camera usiamo i modelli completi,
 // oltre la corona di passaggio bastano due piani per conservare il profilo di ogni albero.
-const ripetuti = [],
-  ultimo = v(1e5, 1e5, 1e5);
-let statoHD = null,
-  larghezzaAerea = 0,
-  altezzaAerea = 0,
-  distanzaChiome = 0,
-  vicini = 0,
-  lontani = 0,
-  arredi = 0,
-  prati = 0;
-function profilo(spec, aereo = false) {
-  const w = [1.105, 1.295, 1.303, 0.362, 0.234, 1.325, 0.935, 0.755][spec];
-  const mesh = new T.BufferGeometry(),
-    p = [],
-    n = [],
-    uv = [],
-    c = [];
-  for (let i = 0; i < 2; i++) {
-    for (const [x, h] of [
-      [0, 0],
-      [1, 0],
-      [1, 1],
-      [0, 1],
-    ]) {
-      const a = w * (x - 0.5),
-        b = (h - 0.5) * 0.055;
-      if (aereo) {
-        // In pianta due sezioni sovrapposte mostrano la chioma anche dall'alto.
-        const d = ((h - 0.5) * 0.68 + 0.095) * w;
-        p.push(i ? d : a * 0.82, i ? 0.625 : 0.629, i ? -a * 0.82 : d);
-      } else p.push(i ? b : a, h - 0.008, i ? a : b);
-      n.push(0, 1, 0);
-      uv.push(((spec % 4) + 0.006 + 0.988 * x) / 4, (Math.floor(spec / 4) + 0.006 + 0.988 * (1 - h)) / 2);
-      c.push(...(h ? [0.96, 0.99, 0.93] : [0.61, 0.64, 0.57]));
-    }
-  }
-  for (const [ch, data, s] of [
-    ['position', p, 3],
-    ['normal', n, 3],
-    ['uv', uv, 2],
-    ['color', c, 3],
-  ])
-    mesh.setAttribute(ch, new T.Float32BufferAttribute(data, s));
-  mesh.setIndex([0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7]);
-  return mesh;
-}
+const ripetuti = [];
 function registra(o) {
   const { ruolo, distanza, specie } = o.userData;
   if (!ruolo || !distanza) throw Error('Dati di istanza incompleti ' + o.name);
@@ -202,106 +163,14 @@ function registra(o) {
   o.frustumCulled = false;
   o.castShadow = ruolo !== 'prato';
   o.receiveShadow = ruolo !== 'fronde';
-  let far = null;
   if (ruolo === 'fronde') {
     m.map.anisotropy = coarse ? 2 : 4;
     foglie(T, m, wind);
-    far = new T.InstancedMesh(profilo(specie), m, o.count);
-    far.instanceMatrix.setUsage(T.DynamicDrawUsage);
-    far.frustumCulled = false;
-    far.castShadow = true;
-    far.receiveShadow = false;
-    scene.add(far);
   }
-  ripetuti.push({
-    o,
-    a,
-    ruolo,
-    far,
-    profiloStrada: far?.geometry,
-    profiloAlto: far && profilo(specie, true),
-    r2: distanza ** 2,
-    mask: new Uint8Array(a.length / 16).fill(3),
-  });
-}
-function livelli() {
-  const ortho = cam.isOrthographicCamera,
-    destra = ortho ? cam.right : 0,
-    alto = ortho ? cam.top : 0;
-  // Il limite comprende anche le chiome ai bordi della visuale, dove lo Z di nebbia è minore.
-  const distanza = ortho ? 0 : 80 * Math.ceil(3.8 / (80 * (scene.fog?.density || 0.0001)));
-  if (
-    distanza === distanzaChiome &&
-    statoHD === details &&
-    larghezzaAerea === destra &&
-    altezzaAerea === alto &&
-    ultimo.distanceToSquared(cam.position) < 6.25
-  )
-    return;
-  larghezzaAerea = destra;
-  altezzaAerea = alto;
-  distanzaChiome = distanza;
-  const vicino = alto < 135 && destra * alto <= 24000;
-  statoHD = details;
-  ultimo.copy(cam.position);
-  const { x, y, z } = ultimo;
-  vicini = 0;
-  lontani = 0;
-  arredi = 0;
-  prati = 0;
-  for (const { o, a, ruolo, far, profiloStrada, profiloAlto, r2, mask } of ripetuti) {
-    if (far) far.geometry = ortho ? profiloAlto : profiloStrada;
-    const disegna = details && vicino && (ruolo !== 'prato' || alto < 58);
-    const dist2 = r2 * [0.16, 0.46, 1][quality];
-    let changed = false,
-      nearCount = 0,
-      farCount = 0;
-    for (let k = 0, j = 0; k < a.length; k += 16, j++) {
-      const dx = a[k + 12] - x,
-        dy = a[k + 13] - y,
-        dz = a[k + 14] - z;
-      const d2 = dx * dx + dy * dy + dz * dz;
-      const fuori = ortho
-        ? Math.abs(dx) > destra + 28 || Math.abs(dz) > alto + 28
-        : d2 > distanza * distanza;
-      const dettaglio =
-        disegna &&
-        (ortho
-          ? Math.abs(dx) < destra + 14 && Math.abs(dz) < alto + 14
-          : d2 < dist2 * (mask[j] === 1 ? 1.2 : 1));
-      const use = dettaglio ? 1 : far && !fuori ? 0 : 2;
-      if (mask[j] !== use) {
-        mask[j] = use;
-        changed = true;
-      }
-    }
-    if (changed) {
-      for (let k = 0, j = 0; k < a.length; k += 16, j++) {
-        if (mask[j] === 2) continue;
-        const into = mask[j] ? o : far;
-        if (!into) continue;
-        const dst = into.instanceMatrix.array;
-        let at = 16 * (mask[j] ? nearCount++ : farCount++);
-        for (let i = k; i < k + 16; i++) dst[at++] = a[i];
-      }
-      for (const part of far ? [o, far] : [o]) {
-        part.count = part === o ? nearCount : farCount;
-        part.visible = part.count > 0;
-        if (part.visible) part.instanceMatrix.needsUpdate = true;
-      }
-      shadowDirty = true;
-    }
-    if (far) {
-      vicini += o.count;
-      lontani += far.count;
-    }
-    if (ruolo === 'arredo') arredi += o.count;
-    if (ruolo === 'prato') prati += o.count;
-  }
+  ripetuti.push({ o, a, ruolo, specie, distanza });
 }
 
 function updateDetails() {
-  livelli();
   const distance = [50, 78, 115][quality];
   for (const o of detailCells) {
     const limit = distance + (o.visible ? 20 : 0);
@@ -347,10 +216,6 @@ function prepareModel() {
     if (soil) {
       ground.push(o);
       terrain(o);
-    }
-    if (o.name.startsWith('Finiture') || o.name.startsWith('Strade5')) {
-      o.geometry.computeBoundingBox();
-      detailCells.push(o);
     }
     if (o.name.startsWith('Verde_vicino')) canopies.push(o);
     if (m.map) {
@@ -464,12 +329,29 @@ export async function createWorld(canvas, avvio) {
   );
   let rangeFactor = 1;
   function sectorUpdate(camera, range = rangeFactor) {
-    sectors.update(camera, quality, range);
+    const zoom = camera.isOrthographicCamera
+      ? 1
+      : Math.max(1, Math.min(1.9, Math.round(bins.eye.factor * 5) * 0.2));
+    sectors.update(camera, quality, range * zoom, bins.eye.lead);
   }
   const roofs = new Superfici(model);
-  const bins = cells(model, visibility(alt));
+  const gates = portali(model, sky);
+  const bins = cells(model, visibility(alt), input.livelli);
+  avvio.stats.gerarchia = bins.stats;
+  const field = istanze(model, ripetuti, wind, visibility(alt));
+  avvio.stats.istanze = field.stats;
   await avvio.fase(5);
+  const pbr = await preparaTexture(avvio, renderer, coarse ? 1024 : 2048);
+  const gi = sonde(scene, renderer, pbr, fill);
+  pbr.info.trattati = rivesti(model, pbr, gi, skyMat.uniforms);
+  pbr.info.ibl = !!gi.reflection;
+  pbr.info.probes = 1024 * 1024;
   const textures = new Set();
+  for (const layer of Object.values(pbr.surfaces)) {
+    textures.add(layer.map);
+    textures.add(layer.mask);
+    textures.add(layer.normal);
+  }
   model.traverse((o) => {
     const m = o.material;
     if (m)
@@ -479,7 +361,7 @@ export async function createWorld(canvas, avvio) {
   let index = 0;
   for (const t of textures) {
     renderer.initTexture(t);
-    avvio.update(5, ++index / Math.max(1, textures.size + 1));
+    avvio.update(5, 0.74 + (0.26 * ++index) / Math.max(1, textures.size));
   }
   let occlusion = true,
     blur = 0,
@@ -490,7 +372,7 @@ export async function createWorld(canvas, avvio) {
     occlusion = quality > 0 && opt.ao;
     blur = opt.blur;
     details = quality > 0;
-    statoHD = null;
+    field.refresh();
     if (evening !== opt.evening) changeLight();
     scene.fog.density = [0.006, 0.0043, 0.0037][quality];
     const sm = [1024, 2048, 2048][quality];
@@ -505,9 +387,15 @@ export async function createWorld(canvas, avvio) {
   function draw(dt, s, vm) {
     wind.value += dt;
     sky.position.copy(cam.position);
-    updateDetails();
-    sectorUpdate(cam);
-    if (bins.cull(cam, quality, rangeFactor, scene.fog?.density)) shadowDirty = true;
+    const transfer = gates.inizio(cam, s);
+    if (transfer) shadowDirty = true;
+    if (!gates.closed) {
+      updateDetails();
+      bins.eye.height = renderer.domElement.height;
+      if (bins.cull(cam, quality, rangeFactor, scene.fog?.density, transfer)) shadowDirty = true;
+      sectorUpdate(cam);
+      if (field.update(cam, bins.eye)) shadowDirty = true;
+    }
     if ((t += dt) - old > (quality > 0 ? 0.081 : 0.211)) {
       old = t;
       shadowDirty = true;
@@ -527,6 +415,7 @@ export async function createWorld(canvas, avvio) {
         occlusion,
       );
     else renderer.render(scene, cam);
+    gates.fine();
     if (vm) {
       renderer.autoClear = false;
       renderer.clearDepth();
@@ -560,9 +449,10 @@ export async function createWorld(canvas, avvio) {
           (o.boundingBox ?? o.geometry.boundingBox).distanceToPoint(camera.position) <
             Math.hypot(camera.right, camera.top) + 12;
     }
-    sectorUpdate(camera, range);
     if (aerial) camera.position.y = temp;
     if (bins.cull(camera, quality, range)) shadowDirty = true;
+    sectorUpdate(camera, range);
+    field.update(camera, bins.eye);
     sky.position.copy(camera.position);
     shadowDirty = true;
     shadow();
@@ -584,8 +474,12 @@ export async function createWorld(canvas, avvio) {
     fill,
     skyMat,
     segni6,
+    pbr,
+    gi,
     wind,
     bins,
+    portali: gates,
+    field,
     hdr: !!sulPosto,
     sectors,
     geoView,
@@ -610,6 +504,7 @@ export async function createWorld(canvas, avvio) {
     },
     alt,
     blocked,
+    strade: (level) => indiceStrada(nav, extra, level),
     hit,
     tune,
     resize,

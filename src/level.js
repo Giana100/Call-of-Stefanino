@@ -335,6 +335,7 @@ export function createLevel(engine) {
   return {
     cam,
     room,
+    range,
     survey(enabled) {
       room.visible = inside && !enabled;
       range.visible = !inside && !enabled;
@@ -342,12 +343,13 @@ export function createLevel(engine) {
     },
     geoBlocked: (x, z) => engine.blocked(x, z) || coll(...local(x, z), solid),
     blocked,
-    outdoor: engine.simulation
-      ? solid.map(([u, v, w, d]) => {
-          const [x, z] = world(u, v);
-          return { x, z, r: Math.hypot(w, d) };
-        })
-      : undefined,
+    get inside() {
+      return inside;
+    },
+    outdoor: solid.map(([u, v, w, d]) => {
+      const [x, z] = world(u, v);
+      return { x, z, r: Math.hypot(w, d) };
+    }),
     vault,
     hit,
     context,

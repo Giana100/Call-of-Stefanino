@@ -1,4 +1,4 @@
-import { Passaggi } from './Passaggi.js';
+import { Passaggi } from '../src/sistemi/Passaggi.js';
 import { Aggiornamenti } from './Aggiornamenti.js';
 import { Group, Vector3 } from 'three';
 import { ambiente } from './Spazio.js';

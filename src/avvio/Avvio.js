@@ -177,6 +177,7 @@ export class Avvio {
       {
         mappa: buffers.get('mappa'),
         settori: buffers.get('settori'),
+        livelli: buffers.get('livelli'),
         formato: files[0].format,
         gzip: files[1].format === 'json.gz',
       },
@@ -185,6 +186,7 @@ export class Avvio {
     );
     buffers.delete('mappa');
     buffers.delete('settori');
+    buffers.delete('livelli');
     this.update(4, 0.52);
     this.extra = buffers;
     return data;

@@ -1,4 +1,4 @@
-import geo from '../src/geo.json' with { type: 'json' };
+import geo from '../geo.json' with { type: 'json' };
 const { floor, abs, min, max, hypot, ceil } = Math;
 // Un solo indice di celle libere per l'intero processo. Celle ai margini,
 // volumi orientati e passaggi continui conservano il test geometrico esatto.
@@ -24,7 +24,7 @@ export function indiceStrada(nav, extra, level) {
     return true;
   };
   return (x, z) => {
-    if (x < -995 || x > 995 || z < -845 || z > 945) return level.blocked(x, z);
+    if (level.inside || x < -995 || x > 995 || z < -845 || z > 945) return level.blocked(x, z);
     const i = floor(x + 1000),
       j = floor(z + 850),
       k = j * 2000 + i;
@@ -45,10 +45,10 @@ export class Passaggi {
     this.refresh();
     this.clear = (x, z, u, v) => this.line(x, z, u, v);
   }
-  refresh() {
+  refresh(objects = this.world.interactions.solids) {
     for (const list of this.used) list.length = 0;
     this.used.length = 0;
-    for (const o of this.world.interactions.solids) {
+    for (const o of objects) {
       if (o.layer !== 0 || !o.solid || o.disabled || o.ghost) continue;
       const r = o.radius + (o.pad ?? 0.22) * 1.42;
       const x0 = floor((o.x - r) / 2),

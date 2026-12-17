@@ -76,8 +76,10 @@ export function territorio(model, container, alt, dirty, catalog) {
       let index = names.indexOf(o.material.name);
       if (index >= 0) mat[index] = o.material;
     }
-    if (o.isInstancedMesh && o.userData.ruolo === 'tronco') trees.push(o);
-    if (o.isInstancedMesh && o.userData.ruolo === 'fronde') canopy.push(o);
+    if (o.isInstancedMesh && o.userData.ruolo === 'tronco')
+      trees.push({ geometry: o.geometry, material: o.material, receiveShadow: o.receiveShadow });
+    if (o.isInstancedMesh && o.userData.ruolo === 'fronde')
+      canopy.push({ geometry: o.geometry, material: o.material, receiveShadow: o.receiveShadow });
   });
   const leaves = new T.MeshStandardMaterial({ roughness: 0.9, flatShading: true });
   leaves.name = 'Macchia';
@@ -177,7 +179,7 @@ export function territorio(model, container, alt, dirty, catalog) {
     }
     active.delete(k);
   }
-  function update(camera, q, rangeFactor = 1) {
+  function update(camera, q, rangeFactor = 1, futuro = null) {
     clock++;
     const { x, z } = camera.position,
       ortho = camera.isOrthographicCamera;
@@ -196,10 +198,13 @@ export function territorio(model, container, alt, dirty, catalog) {
         const px = (Number(k) % 40) * 50 - 975,
           pz = Math.floor(Number(k) / 40) * 50 - 825;
         const d = Math.hypot(x - px, z - pz);
-        if (d > radius + 36) continue;
-        const near = d < 85 && q > 0;
+        const next = futuro && !ortho ? Math.hypot(futuro.x - px, futuro.z - pz) : d;
+        const previsto = Math.min(next, d);
+        const present = active.get(k);
+        if (previsto > radius + (present ? 49 : 36)) continue;
+        const near = previsto < (present?.near ? 92 : 82) && q > 0;
         keep.add(k);
-        let a = active.get(k);
+        let a = present;
         if (!a || a.near !== near) {
           if (a) retire(k, a);
           a = build(k, row, near);
@@ -207,7 +212,8 @@ export function territorio(model, container, alt, dirty, catalog) {
           dirty();
         }
         a.group.visible =
-          !hide || d < 95 || !hide({ center: { x: px, z: pz, y: alt(px, pz) + 6 }, radius: 43 });
+          d <= radius + 36 &&
+          (!hide || d < 95 || !hide({ center: { x: px, z: pz, y: alt(px, pz) + 6 }, radius: 43 }));
       }
     }
     for (const [key, v] of active) if (!keep.has(key)) retire(key, v);

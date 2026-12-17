@@ -29,7 +29,7 @@ const scala = [
   ['Borgo | Ferro', 620, 628, 2960],
   ['Finiture -3_0 | Dettagli', 36353, 36545, 40847],
 ];
-function rimuoviScala(T, nodi) {
+export function rimuoviScala(T, nodi) {
   if (!scala.every(([name, , , total]) => nodi.get(name)?.index?.count === 3 * total)) return false;
   for (const [name, first, end] of scala) {
     const g = nodi.get(name),

@@ -31,6 +31,22 @@ await avvia(
     assert.equal(invite.status, 200);
     const page = await invite.text();
     assert(!/networkLab|lagSelect|window\.L=/.test(page));
+    const bundles = [
+      ...page.matchAll(/"(\/client\/([a-f0-9]{64})\.(js|css))" integrity="sha256-([^"]+)"/g),
+    ];
+    assert.equal(bundles.length, 2);
+    assert(page.length < 200000);
+    for (const [, url, hash, ext, check] of bundles) {
+      const resp = await req(url, { headers: { ...headers, 'accept-encoding': 'br, gzip' } });
+      assert.equal(resp.headers.get('content-encoding'), 'br');
+      assert.match(resp.headers.get('cache-control'), /immutable/);
+      assert.match(resp.headers.get('content-type'), ext === 'js' ? /javascript/ : /css/);
+      const code = Buffer.from(await resp.arrayBuffer());
+      assert.equal(digest(code), hash);
+      assert.equal(Buffer.from(hash, 'hex').toString('base64'), check);
+      assert(!/networkLab|lagSelect|window\.L=/.test(code.toString()));
+      assert.equal((await req('/client/' + 'f'.repeat(64) + '.' + ext)).status, 404);
+    }
     const m = JSON.parse(page.match(/id="manifesto">([^<]+)/)[1]);
     const manifest = JSON.parse(readFileSync('dist/risorse.json'));
     assert.equal(m.version, manifest.version);

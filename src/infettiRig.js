@@ -1,4 +1,6 @@
 import * as T from 'three';
+import { scalaOttica, stadio } from './render/ottica.js';
+const fasceInfetti = [10, 25, 50, 100];
 import { segmenti, articolazioni } from './moto/Segmenti.js';
 import { Branco } from './moto/Branco.js';
 import { Posa, smooth } from './moto/Archivio.js';
@@ -677,6 +679,93 @@ function shadowTexture() {
   return tex;
 }
 
+// Una sezione rastremata per istanza. Oltre i cinquanta metri le pose
+// guidano direttamente mani e caviglie senza matrici di gomiti o ginocchia.
+class Sagoma {
+  constructor(rig) {
+    this.rig = rig;
+    this.up = new T.Vector3(0, 1, 0);
+    this.zero = new T.Vector3();
+    this.root = new T.Matrix4();
+    this.part = new T.Matrix4();
+    this.q = new T.Quaternion();
+    for (const key of ['center', 'axis', 'aspect', 'face', 'tip']) this[key] = new T.Vector3();
+  }
+  build(mat) {
+    const spec = [
+      [
+        [-0.56, 0.56, 0.62],
+        [-0.29, 0.87, 0.9],
+        [0.21, 1, 1],
+        [0.51, 0.8, 0.86],
+        [0.56, 0.58, 0.54],
+      ],
+      [
+        [-0.56, 0.66, 0.72],
+        [0.24, 1, 1],
+        [0.55, 0.74, 0.8],
+      ],
+      [
+        [-0.55, 0.8, 0.9],
+        [0.55, 1, 1],
+      ],
+    ];
+    for (let i = 0; i < 3; i++) {
+      this.rig.add(
+        'sagoma' + (i + 2),
+        new Tailor().tube(spec[i], 0xffffff, 6 - i).geo(),
+        mat,
+        false,
+        this.rig.capacity * (i ? 7 : 14),
+      );
+    }
+  }
+  piece(from, to, r, d, color, lum = 1) {
+    const n = this.axis.subVectors(to, from),
+      len = n.length();
+    if (len < 0.00001) return;
+    this.center.copy(from).lerp(to, 0.5);
+    this.q.setFromUnitVectors(this.up, n.multiplyScalar(1 / len));
+    this.part.compose(this.center, this.q, this.aspect.set(r, len, d)).premultiply(this.root);
+    this.rig.put(this.key, this.part, color, lum * this.light);
+  }
+  draw(a, r, lod, cloth, trousers, skin, hair) {
+    this.key = 'sagoma' + lod;
+    this.light = (a.ghost > 0 ? 0.38 : 1) * (1.04 + a.pulse * 0.31);
+    this.root.makeRotationY(a.yaw).setPosition(a.x, a.y, a.z).scale(this.aspect.setScalar(a.scale));
+    this.root.setPosition(this.center.copy(r[0]).applyMatrix4(this.root));
+    const w = 0.56 + 0.44 * a.size;
+    this.piece(this.zero, r[1], 0.216 * a.size, 0.139, cloth);
+    this.face.copy(r[1]).lerp(r[2], 0.82);
+    this.tip.copy(this.face).addScaledVector(this.up, 0.128);
+    this.face.y -= 0.129;
+    this.piece(this.face, this.tip, 0.101, 0.113, skin);
+    if (lod < 4) {
+      this.face.y += 0.172;
+      this.piece(this.face, this.tip, 0.108, 0.126, hair, 0.9);
+    }
+    for (let i = 0; i < 2; i++) {
+      if (!a.body.removed[2 + i]) {
+        if (lod === 2) {
+          this.piece(r[6 + i], r[4 + i], 0.075 * w, 0.076, cloth);
+          this.piece(r[8 + i], r[6 + i], 0.055 * w, 0.059, skin, 0.81);
+          this.tip.copy(r[8 + i]).lerp(r[6 + i], -0.43);
+          this.piece(this.tip, r[8 + i], 0.044, 0.046, skin);
+        } else this.piece(r[8 + i], r[4 + i], 0.067 * w, 0.065, cloth);
+      }
+      if (!a.body.removed[4 + i]) {
+        this.tip.copy(r[14 + i]);
+        this.tip.y -= 0.058;
+        if (lod === 2) {
+          this.piece(r[12 + i], r[10 + i], 0.098 * w, 0.104, trousers);
+          this.piece(this.tip, r[12 + i], 0.076 * w, 0.076, trousers);
+          this.piece(this.tip, r[16 + i], 0.071, 0.064, trousers, 0.48);
+        } else this.piece(this.tip, r[10 + i], 0.092 * w, 0.092, trousers);
+      }
+    }
+  }
+}
+
 // Per-instance poses replace a skeleton per zombie. Every part is submitted
 // once per LOD, including all characters in that level of detail.
 export class CharacterVariantSystem {
@@ -688,7 +777,9 @@ export class CharacterVariantSystem {
     this.tint = new T.Color();
     this.maxDetail = WAVE_CONFIG.maxDetail;
     this.frames = segmenti();
+    this.lowPose = new Sagoma(this);
     this.lodScale = 1;
+    this.counts = [0, 0, 0, 0, 0];
     this.mirror = new Posa();
     this.echo = segmenti();
     this.ground = (x, z, y) => this.alt?.(this.active, x, z) ?? y;
@@ -776,6 +867,7 @@ export class CharacterVariantSystem {
     const unlit = new T.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
     const cheap = new T.MeshLambertMaterial({ vertexColors: true, emissive: 0x090807 });
     this.glow = unlit;
+    this.lowPose.build(cheap);
     for (const near of [true, false]) {
       const parts = body(near);
       for (const [key, builder] of Object.entries(parts)) {
@@ -924,10 +1016,12 @@ export class CharacterVariantSystem {
             ),
           )
         : -0.32;
+    const zoom = cam ? scalaOttica(cam, this.engine.renderer?.domElement?.height || 1080) : 1;
+    const dettaglio = this.lodScale * zoom;
     list.length = 0;
     for (const a of actors) {
       const distance = cam ? Math.hypot(a.x - cam.position.x, a.z - cam.position.z) : a.playerDistance;
-      if (distance > 163 && p) continue;
+      if (distance > Math.max(163, Math.min(390, 163 * zoom)) && p) continue;
       const projected = p ? (a.x - p.x) * dx + (a.z - p.z) * dz : 0;
       if (
         p &&
@@ -944,12 +1038,12 @@ export class CharacterVariantSystem {
     // A small hysteresis avoids toggling when two actors trade positions.
     list.sort((a, b) => a.priority - b.priority);
     let budget = Math.max(3, Math.ceil(this.maxDetail * this.lodScale));
-    this.counts = [0, 0, 0, 0, 0];
+    this.counts.fill(0);
     for (const a of list) {
-      const d = a.renderDistance / this.lodScale;
-      a.lod = !p || d <= 10 ? 0 : d <= 25 ? 1 : d <= 50 ? 2 : d <= 100 ? 3 : 4;
+      const d = a.renderDistance / dettaglio;
+      a.lod = p ? stadio(d, a.lod ?? -1, fasceInfetti) : 0;
       this.counts[a.lod]++;
-      a.detail = !p || (a.boss ? d < 29 : a.priority < 11 * this.lodScale && budget > 0);
+      a.detail = !p || (a.boss ? d < 29 : a.priority < 11 * dettaglio && budget > 0);
       if (a.detail && !a.boss) budget--;
       this.actor(a, t, a.detail);
     }
@@ -998,6 +1092,33 @@ export class CharacterVariantSystem {
       } else driver.next = t;
     }
     const p = a.studioPose || driver.p;
+    const distant =
+      lod >= 2 &&
+      !near &&
+      !this.sampling &&
+      !a.studioPose &&
+      !a.boss &&
+      !a.translucent &&
+      !a.decoy &&
+      !a.dead &&
+      !a.edge &&
+      !a.swing &&
+      a.flinch < 0.25;
+    if (distant) {
+      // Solo visuale. Un raggio richiede comunque le capsule complete
+      // attraverso sample(), indipendentemente dal dettaglio sullo schermo.
+      const dye = palette[a.style];
+      this.lowPose.draw(
+        a,
+        p.v,
+        lod,
+        a.ink > 0 ? this.tint.copy(dye[0]).lerp(this.ink, 0.86) : dye[0],
+        dye[1],
+        skins[a.skin],
+        dye[2],
+      );
+      return;
+    }
     const m = articolazioni(this.frames, p, a, t);
     const torso = m[1],
       face = m[0];

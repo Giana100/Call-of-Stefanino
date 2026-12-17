@@ -10,7 +10,6 @@ export class FlowField {
     this.cost = new Int16Array(cells);
     this.route = new Int32Array(cells);
     this.queue = new Int32Array(cells);
-    this.old = new Int8Array(cells);
     this.mask = new Int8Array(cells);
     this.dynamic = new Uint8Array(cells);
     this.clear();
@@ -20,7 +19,6 @@ export class FlowField {
     this.length = this.time = 0;
     this.cost.fill(-1);
     this.mask.fill(0);
-    this.old.fill(0);
     this.dynamic.fill(0);
     this.revision = -1;
   }
@@ -60,14 +58,20 @@ export class FlowField {
       return;
     this.revision = revision;
     this.time = 0.17;
-    [this.old, this.mask] = [this.mask, this.old];
-    this.mask.fill(0);
-    if (Math.abs(dx) < size && Math.abs(dz) < size) {
-      const lo = Math.max(0, -dx),
-        hi = Math.min(size, size - dx);
-      for (let j = Math.max(0, -dz); j < Math.min(size, size - dz); j++) {
-        const offset = (j + dz) * size + dx;
-        this.mask.set(this.old.subarray(offset + lo, offset + hi), j * size + lo);
+    // Traslazione con sovrapposizione in-place. Nessuna nuova vista
+    // TypedArray per riga. Azzera le colonne e le righe appena scoperte.
+    const m = this.mask;
+    if (Math.abs(dx) >= size || Math.abs(dz) >= size) m.fill(0);
+    else if (dx || dz) {
+      const offset = dx + dz * size;
+      if (offset > 0) m.copyWithin(0, offset);
+      else if (offset < 0) m.copyWithin(-offset, 0, cells + offset);
+      if (dz < 0) m.fill(0, 0, -dz * size);
+      if (dz > 0) m.fill(0, cells - dz * size);
+      if (dx) {
+        const start = dx > 0 ? size - dx : 0,
+          width = Math.abs(dx);
+        for (let k = start; k < cells; k += size) m.fill(0, k, k + width);
       }
     }
     this.ox = ox;

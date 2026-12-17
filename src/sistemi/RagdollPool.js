@@ -38,7 +38,23 @@ function bone() {
   };
 }
 function make(n) {
-  return { bones: Array.from({ length: n }, bone), nodes: [], holds: [], active: false, age: 0 };
+  return {
+    bones: Array.from({ length: n }, bone),
+    nodes: [],
+    holds: [],
+    anchors: Array.from({ length: n === 2 ? 1 : links.length }, () => [null, null, 0]),
+    active: false,
+    age: 0,
+    still: 0,
+    sleeping: false,
+  };
+}
+function bind(body, first, last, length) {
+  const edge = body.anchors[body.holds.length];
+  edge[0] = first;
+  edge[1] = last;
+  edge[2] = length;
+  body.holds.push(edge);
 }
 function connect(a, b, len) {
   const change = d.subVectors(b.p, a.p),
@@ -71,7 +87,8 @@ export class RagdollPool {
     if (!body) body = pool.reduce((a, b) => (a.age > b.age ? a : b));
     if (body.owner?.ragdoll === body) body.owner.ragdoll = null;
     body.active = true;
-    body.age = 0;
+    body.age = body.still = 0;
+    body.sleeping = false;
     body.k = k;
     body.y = a.y;
     body.x = a.x;
@@ -120,10 +137,10 @@ export class RagdollPool {
         const m = body.bones[i],
           n = body.bones[j];
         if (!m.active || !n.active) continue;
-        body.holds.push([hi ? m.last : m.first, hj ? n.last : n.first, distance * a.scale]);
+        bind(body, hi ? m.last : m.first, hj ? n.last : n.first, distance * a.scale);
       }
       a.ragdoll = body;
-    } else body.holds.push([body.bones[0].last, body.bones[1].first, 0.006]);
+    } else bind(body, body.bones[0].last, body.bones[1].first, 0.006);
     return body;
   }
   simulate(dt, ground, blocked) {
@@ -138,11 +155,14 @@ export class RagdollPool {
         continue;
       }
       if (r.age < r.lead) continue;
-      if (r.age > r.lead + (this.gravity < 0.8 ? 1.47 : 0.98)) {
+      if (r.sleeping || r.age > r.lead + (this.gravity < 0.8 ? 1.47 : 0.98)) {
+        r.sleeping = true;
         const sink = 1.58 * (max(0, r.age - r.lifetime + 0.25) - max(0, r.age - dt - r.lifetime + 0.25));
         if (sink) for (const b of r.bones) if (b.active) b.out.elements[13] -= sink;
         continue;
       }
+      let resting = true,
+        grounded = false;
       for (let i = 0; i < steps; i++) {
         for (const n of r.nodes) {
           n.old.copy(n.p);
@@ -168,12 +188,16 @@ export class RagdollPool {
             .multiplyScalar(0.992 / h)
             .clampLength(0, 9);
           if (n.p.y <= n.floor + 0.071) {
+            grounded = true;
             n.v.x *= 0.58;
             n.v.z *= 0.58;
             if (n.v.y < 0) n.v.y *= -0.19;
           }
+          if (n.v.lengthSq() > 0.0256) resting = false;
         }
       }
+      r.still = resting && grounded ? r.still + dt : 0;
+      if (r.still > 0.13) r.sleeping = true;
       for (const b of r.bones)
         if (b.active) {
           const edge = d.subVectors(b.last.p, b.first.p);

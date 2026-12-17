@@ -62,10 +62,20 @@ function register(url, file, type, compress = false, download = false) {
     etag = '"' + createHash('sha256').update(body).digest('hex') + '"';
   const packed = gzipSync(body, { level: 7 });
   const br =
-    url === '/' ? brotliCompressSync(body, { params: { [constants.BROTLI_PARAM_QUALITY]: 5 } }) : null;
+    url === '/' || url.startsWith('/client/')
+      ? brotliCompressSync(body, { params: { [constants.BROTLI_PARAM_QUALITY]: 5 } })
+      : null;
   assets.set(url, { path, type, etag, length, packed, br, download, inline });
 }
-register('/', local ? 'dist/laboratorio.html' : 'index.html', 'text/html; charset=utf-8', true);
+register('/', local ? 'dist/client-lab.html' : 'dist/client.html', 'text/html; charset=utf-8', true);
+const client = assets.get('/').inline.toString('utf8');
+for (const [, hash, ext] of client.matchAll(/"\/client\/([a-f0-9]{64})\.(js|css)"/g)) {
+  const url = '/client/' + hash + '.' + ext;
+  register(url, 'dist' + url, (ext === 'js' ? 'text/javascript' : 'text/css') + '; charset=utf-8', true);
+  const item = assets.get(url);
+  if (item.etag !== '"' + hash + '"') throw Error('Risorsa del client danneggiata');
+  item.immutable = true;
+}
 assets.set('/index.html', assets.get('/'));
 for (const hash of manifesto.keys) {
   if (!/^[0-9a-f]{64}$/.test(hash)) throw Error('Indice risorse illeggibile');

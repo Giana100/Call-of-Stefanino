@@ -10,6 +10,9 @@
   },
   "scripts": {
     "build": "node scripts/build.mjs",
+    "materiali": "node scripts/materiali.mjs",
+    "sonde": "node scripts/sonde.mjs",
+    "livelli": "node scripts/livelli.mjs",
     "pretest": "node scripts/fisica.mjs",
     "test": "node --test test/*.test.js",
     "test:produzione": "npm run build && node test/produzione.mjs",
@@ -27,10 +30,12 @@
   "private": true,
   "name": "call-of-stefanino",
   "type": "module",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "devDependencies": {
+    "@gpu-tex-enc/basis": "1.16.4",
     "gltf-validator": "^2.0.0-dev.3.10",
-    "prettier": "^3.10.3"
+    "prettier": "^3.10.3",
+    "sharp": "0.35.6"
   },
   "engines": {
     "node": "24.x"

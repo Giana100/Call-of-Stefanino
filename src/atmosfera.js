@@ -248,6 +248,7 @@ export class EnvironmentDecayManager {
     p.direction = dir;
     p.lightning = lightning;
     p.wet = u.bagnatoLuco.value;
+    this.engine.gi?.update(p, true, p.quality);
     this.state = scene.userData.atmosfera = p;
     return p;
   }

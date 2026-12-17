@@ -3,7 +3,8 @@ import { distance2 } from './Scena.js';
 const { min, max, sin, cos, hypot, abs, atan2, PI } = Math;
 const mix = (a, b, t) => a + (b - a) * t;
 export class PercorsiOrda {
-  constructor(c) {
+  constructor(c, passaggi = null) {
+    this.passaggi = passaggi;
     this.c = c;
     this.z = c.game.zombies;
     this.under = c.under;
@@ -14,7 +15,11 @@ export class PercorsiOrda {
       revision: () => c.interactions.navRevision,
       overlay: (mask, ox, oz, size) => c.interactions.obstacles(mask, ox, oz, size, layer),
     });
-    this.street = walkable(0, (x, z) => c.level.blocked(x, z));
+    this.street = walkable(0, passaggi?.fixed ?? ((x, z) => c.level.blocked(x, z)));
+    if (passaggi) {
+      this.street.blocked = (x, z) => passaggi.blocked(x, z);
+      this.street.clearLine = passaggi.clear;
+    }
     this.sewer = walkable(-1, (x, z) => this.under.blocked(x, z, 0.26));
     this.spare = new FlowField(this.street);
     this.facade = new FlowField(this.street);
@@ -81,6 +86,7 @@ export class PercorsiOrda {
       const y = this.roofs.roof(x, z);
       return !Number.isFinite(y) || abs(y - a.y + (a.above || 0)) > 0.93;
     }
+    if (this.passaggi) return this.passaggi.blocked(x, z, a);
     return this.c.level.blocked(x, z) || this.c.interactions.blocked(x, z, 0, a.y, a);
   }
   canRecover(a, p) {

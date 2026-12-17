@@ -61,3 +61,28 @@ Memoria del processo Chrome nelle finestre iniziale e finale di 18 campioni, esc
 
 La cache riguarda il contenuto già scaricato. Il sito verifica comunque la pagina e le presenze all’avvio. Le scelte sulla conservazione dei dati dipendono dal browser. Il fallback statico recupera il file intero in caso di blocco mancante. L’HTML autonomo funziona senza server e non offre la cooperativa online.
 La prova `npm run test:scenari` completa quattro client WebGL, due stanze, soccorso, contesa di oggetti, accessi, radar, carte, rientro dopo 30,77 s offline, boss, classifica e rivincita.
+
+## 13B · Geometria, risorse e simulazione
+
+Versione di controllo 0.5.2, protocollo 18. Le fonti delle superfici sono elencate in [crediti](assets/crediti.txt). Il server usa il contenuto degli archivi locali e consegna il client e gli stili con impronta SHA-256, verifica di integrità e compressione Brotli o gzip. Il file autonomo è indipendente da servizi esterni. Le musiche e gli effetti sintetizzati sul dispositivo non richiedono un download.
+
+### Riproduzione degli asset
+
+Per la build ordinaria bastano Node 24, `npm ci` e `npm run build`. I passaggi seguenti servono a rigenerare gli asset derivati.
+
+- `npm run livelli` ricostruisce gli indici Meshopt dal GLB dopo le correzioni della geometria. Su 6.479 gruppi di 156 mesh il livello di partenza conta 2.013.439 triangoli. I quattro successivi ne conservano 1.269.250, 705.499, 354.300 e 186.700. Sono totali dei gruppi semplificabili, distinti dai triangoli effettivamente disegnati per fotogramma. Il client controlla l’impronta degli indici originali.
+- `npm run sonde` proietta tetti, impronte degli edifici, muri e alberi sul modello altimetrico. Calcola 1.048.576 sonde, una ogni due metri. Per ciascuna stima la visibilità del cielo in 24 direzioni a tre quote e un rimbalzo di luce diffusa. L’albedo di rimbalzo è una stima. Le impronte non descrivono gli interni. Il risultato è una griglia di irradianza compressa da 1.140.439 byte.
+- `npm run materiali -- /percorso/fonti` converte i sorgenti CC0 a 2K usando sharp e Basis Universal. Le cartelle e i suffissi sono dichiarati in [materiali.mjs](scripts/materiali.mjs). Il panorama richiesto è `rural_landscape_1k.hdr`. La procedura genera la sonda cubica HDR filtrata per rugosità, le tre catene di mip per ciascuno dei 15 materiali e la copia del decoder distribuito con Three.js. Passare un nome di superficie limita la rigenerazione a quel materiale e alle risorse condivise. Gli originali non vengono richiesti dal browser.
+- La compilazione della banca di animazioni riconosce le sequenze ricostruibili con interpolazione intera esatta. Su 289 clip, 280 si riducono. Si passa da 636.310 a 518.343 byte prima della compressione HTTP. Il test confronta ogni componente con il valore originale.
+
+### Scena e simulazione
+
+La rete di gioco e il giocatore usano la stessa topografia ad alta risoluzione. Le griglie visive, gli isolati aggregati e le distanze in funzione dello zoom agiscono sui soli indici di rendering. I tetti calpestabili, il percorso dei raggi e gli elementi interattivi conservano i propri test geometrici. I lotti della vegetazione vicina sfumano verso piani incrociati e sagome orientate alla camera. I volumi sotterranei chiusi escludono gli esterni. I portelli aperti riattivano la vista verso il paese.
+
+L’indice di celle libere, prima riservato al server, è condiviso con la partita locale. Il test confronta 84.000 punti di Luco, 16.000 prove su arredi in movimento e 2.000 segmenti di vista con il percorso di riferimento. L’aggiornamento delle maschere per le distanze di flusso è verificato dopo 45 spostamenti e teletrasporti. Le decisioni lontane hanno una scadenza massima. La cadenza grafica non decide l’esito degli attacchi. Se un raggio può raggiungere un personaggio disegnato con la sagoma ridotta si ricostruiscono le 11 capsule del corpo.
+
+### Controlli intermedi
+
+Una prova di diagnosi su M3 Pro a 1080p con 200 infetti, prima di aggiungere le nuove superfici, ha rilevato 4,77 ms di CPU medi contro 19,15 ms iniziali. Serve a isolare il costo dei percorsi. Le prestazioni complessive vanno confrontate alla fine dell’aggiornamento. La traccia WebGL ha evidenziato uno scatto in corrispondenza di due programmi di profondità. Il riscaldamento ora considera anche geometrie prive di normali, materiali con trasparenza ritagliata, entrambi i lati e colori per istanza. Ripetendo la rotazione fra 50 e 100 infetti il massimo è stato 12 ms, con zero nuovi collegamenti durante le due finestre di misura.
+
+Il collaudo 13B comprende 213 test superati, controllo della build di produzione, partita con quattro browser, rientro dopo 30,8 secondi, boss, classifica e rivincita. Al secondo avvio 52 blocchi su 52 sono stati letti dalla cache. Il banco texture ha caricato 45 mappe BC1 e BC3 senza errori WebGL su Chromium 159, Firefox 162 e WebKit 27.2. Firefox ha segnalato un avviso sul filtraggio PCF. Il test F9 dell’HTML autonomo ha mantenuto 60 FPS a 1920 × 1080 con 108 infetti sul computer di prova.

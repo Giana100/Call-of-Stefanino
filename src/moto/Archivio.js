@@ -1,5 +1,6 @@
 import { Vector3 } from 'three';
 import { unzlibSync } from 'three/addons/libs/fflate.module.js';
+import { interpolaChiavi } from './Chiavi.js';
 import bank from '../../assets/moto/banca.json' with { type: 'json' };
 
 export const nomi = [
@@ -83,6 +84,7 @@ export function campioni(id) {
     header = new DataView(raw.buffer, raw.byteOffset, 216);
   const count = (raw.length - 216) / 54;
   if (count < 2 || !Number.isInteger(count)) throw Error('Traccia non valida ' + id);
+  if (item[5] === 1) interpolaChiavi(raw);
   q = new Float32Array(count * 54);
   for (let i = 0; i < 54; i++) {
     const base = header.getInt16(i * 2, true) / 1000;

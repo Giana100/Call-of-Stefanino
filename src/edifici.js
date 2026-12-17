@@ -4,7 +4,7 @@ import revisione from './edifici.json' with { type: 'json' };
 // Le correzioni hanno come riferimento la numerazione delle facce PRIMA del culling.
 // q = quota d'imposta, gronda, delta di quota (m), variazione relativa della pendenza.
 // r = nodo originale GLB, triangolo iniziale, limite escluso, totale triangoli del nodo.
-function rettifica(model) {
+export function rettifica(model) {
   const meshes = new Map();
   model.traverse((o) => {
     if (o.isMesh && !o.isInstancedMesh) meshes.set(o.userData.name || o.name, o.geometry);

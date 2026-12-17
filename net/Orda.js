@@ -48,15 +48,9 @@ export class Orda {
     const z = this.z;
     const field = new FlowField(c.level);
     z.field = field;
-    const paths = new PercorsiOrda(c);
-    const p = this.sim.world.passaggi;
-    paths.street.clearLine = p.clear;
-    paths.street.fixed = p.fixed;
-    paths.street.blocked = (x, z) => p.blocked(x, z);
-    // I bersagli possono essere molto separati. Un singolo indice degli
-    // arredi copre tutte le strade, anche oltre il raggio del giocatore.
-    const vertical = paths.blocked.bind(paths);
-    paths.blocked = (a, x, z) => (a.layer === 0 ? p.blocked(x, z, a) : vertical(a, x, z));
+    // I bersagli possono essere molto separati. L'indice della partita
+    // copre tutte le strade, anche oltre il raggio del giocatore.
+    const paths = new PercorsiOrda(c, this.sim.world.passaggi);
     c.track = { field, paths };
     c.paths = paths;
     z.paths = paths;
