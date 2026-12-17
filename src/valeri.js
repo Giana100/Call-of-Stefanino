@@ -48,7 +48,13 @@ export function valeri(T, model, alt) {
       );
   }
   const palms = [-1.37, 4.06];
-  // Remove only the original four-point leaves. Leave trunks and pots untouched.
+  // Le vecchie foglie sono ventagli triangolati. I triangoli sulla punta
+  // non comprendono il vertice di origine. Si rimuove l'intero componente.
+  const fiori = [
+    [-0.726, 4.248],
+    [0.138, 4.304],
+    [3.314, 4.493],
+  ].map(([x, y]) => new T.Vector3(...point(x, 4.934, y)));
   const roots = palms.map((u) => new T.Vector3(...point(u, 4.75, floor(u, 4.75) + 0.991)));
   model.traverse((o) => {
     if (!o.isMesh || o.material.name !== 'Dettagli' || o.isInstancedMesh) return;
@@ -56,19 +62,50 @@ export function valeri(T, model, alt) {
       p = g.attributes.position,
       ids = g.index.array,
       tmp = new T.Vector3();
-    const tops = new Set();
+    const tops = new Set(),
+      foglie = new Set();
     for (let i = 0; i < p.count; i++) {
       if (p.getX(i) < 62 || p.getX(i) > 70 || p.getZ(i) < -146 || p.getZ(i) > -135) continue;
       tmp.fromBufferAttribute(p, i);
-      if (roots.some((r) => tmp.distanceToSquared(r) < 0.000006)) tops.add(i);
+      if (
+        roots.some(
+          (r) =>
+            tmp.distanceToSquared(r) < 0.000006 ||
+            (tmp.y - r.y > 0.036 && tmp.y - r.y < 0.58 && Math.hypot(tmp.x - r.x, tmp.z - r.z) < 0.79),
+        )
+      )
+        tops.add(i);
+      if (
+        fiori.some(
+          (r) => tmp.y > r.y + 0.006 && tmp.y < r.y + 0.32 && Math.hypot(tmp.x - r.x, tmp.z - r.z) < 0.232,
+        )
+      )
+        foglie.add(i);
     }
-    if (!tops.size) return;
+    if (!tops.size && !foglie.size) return;
+    for (let j = 0; j < 3; j++)
+      for (let i = 0; i < ids.length; i += 3) {
+        const a = ids[i],
+          b = ids[i + 1],
+          c = ids[i + 2];
+        if (foglie.has(a) || foglie.has(b) || foglie.has(c)) {
+          foglie.add(a);
+          foglie.add(b);
+          foglie.add(c);
+        }
+        if (tops.has(a) || tops.has(b) || tops.has(c)) {
+          tops.add(a);
+          tops.add(b);
+          tops.add(c);
+        }
+      }
     let n = 0;
     for (let i = 0; i < ids.length; i += 3) {
       const a = ids[i],
         b = ids[i + 1],
         c = ids[i + 2];
-      if (tops.has(a) || tops.has(b) || tops.has(c)) continue;
+      if (tops.has(a) || tops.has(b) || tops.has(c) || foglie.has(a) || foglie.has(b) || foglie.has(c))
+        continue;
       ids[n++] = a;
       ids[n++] = b;
       ids[n++] = c;
@@ -79,25 +116,42 @@ export function valeri(T, model, alt) {
     const y = 4.75,
       h = floor(u, y) + 0.97;
     label('Palma in vaso · chioma', u, y);
-    for (let i = 0; i < 28; i++) {
-      const a = i * 2.4,
-        b = 0.5 + rand() * 0.45,
-        tilt = i / 27,
-        reach = b * (1 - 0.62 * tilt),
-        lift = b * (0.2 + 0.75 * tilt);
-      const palm = (s, f) => [
-        u + Math.cos(a + f * s) * reach * s,
-        y + Math.sin(a + f * s) * reach * s,
-        h + lift * s + 0.16 * Math.sin(3.14 * s) - 0.21 * s * s * s * (1 - tilt),
-      ];
-      const tint = [0x687d37, 0x82903e, 0x506038, 0x344627, 0x8a8934][i % 5];
-      for (let j = -7; j < 7; j++) {
-        const x = 0.055 * j;
-        patch(
-          [palm(0.06, x), palm(0.74, x), palm(0.9 + 0.12 * rand(), x + 0.028), palm(0.67, x + 0.055)],
-          tint,
-          0.75 + 0.5 * rand(),
-        );
+    for (let i = 0; i < 29; i++) {
+      const a = i * 2.39996,
+        tilt = i / 28,
+        reach = (0.632 + rand() * 0.27) * (1 - 0.65 * tilt),
+        lift = 0.38 + 0.48 * tilt + 0.14 * rand();
+      const palm = (s, f) => {
+        const theta = a + f * s;
+        return [
+          u + Math.cos(theta) * reach * s,
+          y + Math.sin(theta) * reach * s,
+          h +
+            lift * s +
+            0.148 * Math.sin(3.09 * s) -
+            0.52 * s * s * s * (1 - tilt) -
+            Math.abs(f) * s * 0.24,
+        ];
+      };
+      const tint = [0x647634, 0x74863e, 0x5b723a, 0x435425, 0x787e39][i % 5];
+      for (let step = 0; step < 3; step++) {
+        const l = step * 0.154,
+          r = l + 0.156;
+        patch([palm(l, -0.017), palm(r, -0.017), palm(r, 0.017), palm(l, 0.017)], 0x94a048, 0.81);
+      }
+      for (let j = -11; j <= 11; j++) {
+        const f = 0.038 * j,
+          edge = 1.02 - 0.61 * Math.abs(f) + 0.065 * rand();
+        const shade = 0.71 + 0.49 * rand();
+        const tip = palm(edge, f);
+        tip[2] -= 0.024 + 0.05 * rand();
+        const root = palm(0.32, f),
+          left = palm(edge * 0.85, f - 0.017),
+          right = palm(edge * 0.87, f + 0.017);
+        const ridge = palm(edge * 0.71, f);
+        ridge[2] += 0.015;
+        patch([root, left, tip, ridge], tint, shade);
+        patch([root, ridge, tip, right], tint, shade * 0.75);
       }
     }
   }
@@ -112,18 +166,23 @@ export function valeri(T, model, alt) {
       const y = base + (top ? 1.08 + 0.08 * rand() : 0.36 + 0.74 * rand());
       const t = rand(),
         hue = t < 0.38 ? 0x844535 : t < 0.6 ? 0x63332b : t < 0.76 ? 0x61582c : 0x46502d;
-      const v = 0.05 + 0.06 * rand(),
+      const v = 0.026 + 0.037 * rand(),
         c = Math.cos(a) * v,
         s = Math.sin(a) * v;
+      const dy = v * (0.19 + 0.91 * rand()),
+        shade = 0.6 + rand() * 0.75;
+      const center = [x, w, y + 0.016];
+      const basep = [x - c, w - s, y - dy],
+        tip = [x + c, w + s, y + dy];
       patch(
-        [
-          [x - c, w - s, y - 0.04],
-          [x - s * 0.47, w + c * 0.47, y + 0.01],
-          [x + c, w + s, y + 0.077],
-          [x + s * 0.47, w - c * 0.47, y],
-        ],
+        [basep, [x - 0.28 * c - 0.42 * s, w - 0.28 * s + 0.42 * c, y - 0.28 * dy], tip, center],
         hue,
-        0.75 + rand() * 0.68,
+        shade * 0.73,
+      );
+      patch(
+        [basep, center, tip, [x - 0.31 * c + 0.42 * s, w - 0.31 * s - 0.42 * c, y - 0.31 * dy]],
+        hue,
+        shade,
       );
     }
   }

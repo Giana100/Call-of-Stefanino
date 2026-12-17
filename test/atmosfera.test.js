@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import * as T from 'three';
 import { EnvironmentDecayManager, condizioni, crepuscolo, fase } from '../src/atmosfera.js';
 import { luciSerali } from '../src/luce6.js';
-import { superficie, post6 } from '../src/res6.js';
+import { superficie } from '../src/res6.js';
+import { cinema } from '../src/render/cinema.js';
+import { cascata } from '../src/render/cascate.js';
 import { patina } from '../src/patina.js';
 
 const waves = [1, 5, 10, 15, 20, 30];
@@ -153,22 +155,35 @@ test('HDR · lettura e scrittura alternate su due buffer indipendenti', () => {
     passes = [];
   const renderer = {
     getContext: () => gl,
-    capabilities: { maxSamples: 2 },
+    capabilities: { maxSamples: 2, maxTextureSize: 4096 },
     getDrawingBufferSize: (v) => v.set(1024, 512),
     setRenderTarget: (o) => targets.push(o),
     render: (o) => passes.push(o),
   };
-  const post = post6(T, renderer, false);
+  const post = cinema(T, renderer, false, cascata(renderer));
   const e = scene(),
     a = new EnvironmentDecayManager(e);
   a.update(1 / 60, { mode: 'night', wave: 5 });
-  for (let i = 0; i < 2; i++) post(e.scene, e.cam, false, 0, 0, new T.Vector3(-1, 0.5, -1), true);
-  assert.equal(targets[0], targets[3]);
-  assert.notEqual(targets[1], targets[4]);
+  const prima = e.cam.projectionMatrix.clone();
+  post.tune({ quality: 2, aa: 'taa', bloom: 0.15, grain: true });
+  for (let i = 0; i < 2; i++) post(e.scene, e.cam, false, {}, new T.Vector3(-1, 0.5, -1), true);
+  // Per le prove senza un atlante di profondità non si disegna la foschia.
+  assert.equal(targets[0], targets[4]);
+  assert.notEqual(targets[1], targets[5]);
+  assert.notEqual(targets[2], targets[6]);
   assert.equal(targets[1].width, 1);
-  assert.equal(targets[4].height, 1);
-  assert.equal(targets[5], null);
-  assert.equal(passes[2].material.uniforms.exposure.value, targets[4].texture);
+  assert.equal(targets[5].height, 1);
+  assert.equal(targets[7], null);
+  assert.equal(passes[6].material.uniforms.exposure.value, targets[5].texture);
+  assert.equal(passes[6].material.uniforms.prima.value, targets[2].texture);
+  assert.equal(passes[7].material.uniforms.immagine.value, targets[6].texture);
+  assert.deepEqual(e.cam.projectionMatrix, prima);
+  assert.equal(passes[6].material.uniforms.lente.value.z, 1);
+  post.invalidate();
+  post(e.scene, e.cam, false, { indoor: true }, null, false);
+  assert.equal(passes[10].material.uniforms.lente.value.x, 0);
+  assert.equal(passes[10].material.uniforms.lente.value.z, 0);
+  assert.equal(passes[10].material.uniforms.effetti.value.x, 0);
 });
 
 test('Incubo · variabilità anche dopo la trentesima ondata, senza perdere il danno', () => {

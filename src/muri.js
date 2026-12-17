@@ -2,7 +2,7 @@
 // Gli assi sono ritagliati sui varchi liberi. Sezione e finitura sono stime C.
 import dati from './muri.json' with { type: 'json' };
 
-export function aggiungiMuri(T, scene, alt) {
+export function aggiungiMuri(T, scene, alt, rampicante) {
   const materiali = new Map(),
     gruppi = new Map(),
     collisioni = [];
@@ -210,6 +210,7 @@ export function aggiungiMuri(T, scene, alt) {
           }
         } else {
           const stone = m === 'Pietre';
+          if (!siepe) rampicante?.(l, r, h, w);
           section(
             m,
             w / 2,

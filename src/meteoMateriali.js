@@ -1,11 +1,12 @@
 // Stato condiviso fra le superfici originali e i settori caricati dopo l'avvio.
 // Non cambiamo i parametri PBR del GLB quando inizia una partita.
-const version = 'luco.temporale.4';
+const version = 'luco.temporale.5';
 const numbers = [
   'tempoLuco',
   'notteLuco',
   'rovinaLuco',
   'bagnatoLuco',
+  'rovescioLuco',
   'energiaLuco',
   'incuboLuco',
   'ventoLuco',
@@ -47,14 +48,28 @@ if(bagnatoLuco+rovinaLuco>.001){
 `;
 const riflesso = `
 if(piscina>.012){
+ float anello=0.;
+ if(rovescioLuco>.05 && length(vViewPosition)<27.){
+   vec2 u=paeseP.xz*3.06;
+   vec2 id=floor(u);
+   float seed=granaBorgo(id);
+   vec2 offset=fract(u)-.372-.256*vec2(seed,granaBorgo(id.yx-34.13));
+   float dist=length(offset);
+   float t=fract(tempoLuco*(1.21+.39*seed)+seed*39.4);
+   float x=dist-.36*t;
+   anello=sin(104.*x)*exp(-abs(49.*x))*(1.-t)*smoothstep(0.,.052,dist);
+   anello*=rovescioLuco*(1.-smoothstep(4.,27.,length(vViewPosition)));
+   vec2 grad=anello*offset/max(dist,.01);
+   normal=normalize(normal+(viewMatrix*vec4(grad.x,0.,grad.y,0.)).xyz*.243);
+ }
  vec3 r=normalize(inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix));
  vec2 q=paeseP.xz*vec2(5.1,2.6);
- float sottile=nubeBorgo(q+tempoLuco*.17);
+ float sottile=nubeBorgo(q+tempoLuco*.17)+.219*anello;
  float f=.057+.39*pow(max(.0,1.-abs(dot(normalize(vViewPosition),normal))),2.6);
  float skyline=.21+.075*sin(r.x*7.+r.z*5.)+.063*sin(21.*r.z)+.12*(sottile-.5);
  vec3 refl=mix(vec3(.022,.029,.041),lucoRiflesso,smoothstep(skyline-.16,skyline+.17,r.y));
  float incidenza=pow(max(0.,dot(r,lucoRaggio)),64.);
- refl+=vec3(.51,.56,.62)*incidenza;
+ refl+=vec3(.51,.56,.62)*(incidenza+.173*abs(anello));
  outgoingLight=mix(outgoingLight,refl,clamp((f+.073*sottile)*piscina,0.,.58));
 }
 `;
@@ -86,7 +101,7 @@ if(notteLuco>.001){
  vec2 cell=profiloBorgo(paeseP);
  float idLuce=granaBorgo(floor(cell/vec2(3.7,3.24)));
  float t=.94+.06*sin(tempoLuco*9.+idLuce*28.);
- #ifdef LUCO_AUTO
+ #if defined(LUCO_AUTO) || defined(LUCO_NEGOZIO)
  float lamp=0.;
  #else
  float lamp=smoothstep(.74,.80,idLuce)*energiaLuco;
@@ -193,12 +208,20 @@ export function aggiornaMateriali(engine) {
               : vetro
                 ? m.name === 'Cristalli auto'
                   ? '\n#define LUCO_AUTO\n' + vetri
-                  : vetri
+                  : m.name === 'Vetro botteghe'
+                    ? '\n#define LUCO_NEGOZIO\n' + vetri
+                    : vetri
                 : albero
                   ? vegetazione
                   : '') + '\n#include <opaque_fragment>',
           );
+      if (strada)
+        shader.fragmentShader = shader.fragmentShader.replace(
+          '#include <fog_fragment>',
+          '#include <fog_fragment>\ngl_FragColor.a=1.+piscina;',
+        );
     };
+    // Nell'HDR il valore oltre uno è una maschera di riflessione.
     m.customProgramCacheKey = () => key + '.' + version + '.' + m.name;
     m.needsUpdate = true;
   });

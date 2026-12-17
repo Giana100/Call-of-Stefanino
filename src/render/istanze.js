@@ -282,7 +282,8 @@ export function istanze(root, rows, wind, visibility) {
       const max = tree
         ? Math.min(panorama ? 2200 : 1140, [495, 825, 1175][q] * Math.max(1, scale))
         : limit * scale;
-      const shadow = grass ? 0 : 19;
+      const shadow = grass || (!o.castShadow && !tree) ? 0 : 19;
+      const germogli = ruolo === 'rami';
       const dst = o.instanceMatrix.array,
         trunk = branches?.o.instanceMatrix.array;
       let used = 0;
@@ -307,6 +308,7 @@ export function istanze(root, rows, wind, visibility) {
             if (real >= d1 * 0.732) far.add(specie, a, i);
             if (real <= d1 / 0.94 && real >= d0 * 0.732) mid.add(specie, a, i);
           } else {
+            if (germogli && (s > foliage || real > limit * (0.67 + 0.33 * foliage))) continue;
             if (grass && (s > foliage || real > limit * (0.58 + 0.42 * s))) continue;
             if (!grass && real > Math.min(limit, 9 + 98 * r) * (0.87 + 0.13 * s)) continue;
           }

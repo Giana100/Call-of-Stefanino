@@ -54,33 +54,78 @@ async function depositoDB() {
     close: () => db.close(),
   };
 }
+async function depositoCache() {
+  const cache = await caches.open(NOME);
+  return {
+    type: 'Cache Storage',
+    async open(hash) {
+      const r = await cache.match(resourceKey(hash));
+      return r?.ok ? new Uint8Array(await r.arrayBuffer()) : null;
+    },
+    put: (hash, bytes) => cache.put(resourceKey(hash), new Response(bytes)),
+    drop: (hash) => cache.delete(resourceKey(hash)),
+    async keys() {
+      return (await cache.keys())
+        .map((r) => r.url.split('/').at(-1).split('.')[0])
+        .filter((s) => /^[a-f0-9]{64}$/.test(s));
+    },
+    close() {},
+  };
+}
 export async function deposito() {
   if (!globalThis.crypto?.subtle) return null;
-  try {
-    const cache = await caches.open(NOME);
-    return {
-      type: 'Cache Storage',
-      async open(hash) {
-        const r = await cache.match(resourceKey(hash));
-        return r?.ok ? new Uint8Array(await r.arrayBuffer()) : null;
-      },
-      put: (hash, bytes) => cache.put(resourceKey(hash), new Response(bytes)),
-      drop: (hash) => cache.delete(resourceKey(hash)),
-      async keys() {
-        return (await cache.keys())
-          .map((r) => r.url.split('/').at(-1).split('.')[0])
-          .filter((s) => /^[a-f0-9]{64}$/.test(s));
-      },
-      close() {},
-    };
-  } catch {
+  // Su WebKit in modalità effimera CacheStorage accetta tutte le scritture
+  // ma può esporre un nuovo archivio vuoto alla navigazione successiva.
+  // IndexedDB mantiene le transazioni nello stesso profilo.
+  const webkit =
+    /^Apple/.test(globalThis.navigator?.vendor || '') ||
+    globalThis.CSS?.supports?.('-webkit-touch-callout', 'none');
+  if (webkit) {
     try {
-      return await depositoDB();
-    } catch {
-      return null;
-    }
+      const db = await depositoDB();
+      // Riutilizza al primo aggiornamento i blocchi validi già sul disco.
+      try {
+        if (await caches.has(NOME)) {
+          const old = await depositoCache();
+          return {
+            ...db,
+            async open(hash) {
+              const saved = await db.open(hash);
+              if (saved) return saved;
+              const previous = await old.open(hash);
+              if (previous && (await sha(previous)) === hash) {
+                try {
+                  await db.put(hash, previous);
+                  await old.drop(hash);
+                } catch {}
+                return previous;
+              }
+              return null;
+            },
+            async keys() {
+              return [...new Set([...(await db.keys()), ...(await old.keys())])];
+            },
+            async drop(hash) {
+              await db.drop(hash);
+              await old.drop(hash);
+            },
+          };
+        }
+      } catch {}
+      return db;
+    } catch {}
+  }
+  try {
+    return await depositoCache();
+  } catch {
+    if (!webkit)
+      try {
+        return await depositoDB();
+      } catch {}
+    return null;
   }
 }
+
 export async function spazio() {
   try {
     const { usage, quota } = await navigator.storage.estimate();

@@ -230,6 +230,8 @@ export class EnvironmentDecayManager {
       lightning * 1.54;
     sky.meteo.value.set(time, night, storm, horror);
     sky.folgore.value = lightning;
+    const angolo = 2.3999632 * this.weather.serial;
+    sky.fronte.value.set(Math.cos(angolo), Math.sin(angolo));
     if (scene.fog) {
       scene.fog.color.copy(sky.horizon.value).lerp(ash, p.scarlet * 0.24);
       if (lightning > 0) scene.fog.color.lerp(flash, lightning * 0.6);
@@ -242,6 +244,7 @@ export class EnvironmentDecayManager {
     u.notteLuco.value = night;
     u.rovinaLuco.value = damage;
     u.bagnatoLuco.value = Math.max(this.weather.sunken, storm * 0.88, wave >= 16 ? 0.275 : 0);
+    u.rovescioLuco.value = p.weather === 'pioggia' ? 0.651 : p.weather === 'temporale' ? 1 : 0;
     u.energiaLuco.value = p.power;
     u.incuboLuco.value = horror;
     u.ventoLuco.value = speed;

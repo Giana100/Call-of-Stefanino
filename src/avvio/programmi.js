@@ -99,7 +99,7 @@ export async function preparaProgrammi(avvio, manager, vm, player) {
   };
   try {
     const clock = performance.now();
-    const hdr = e.hdr && manager.opt.quality > 0;
+    const hdr = e.hdr;
     for (const id of STARTERS) vm.update(0, { ...player.s, weapon: id });
     vm.update(0, player.s);
     coda(vm.scene, vm.camera);
@@ -108,14 +108,14 @@ export async function preparaProgrammi(avvio, manager, vm, player) {
     // Il gioco passa da sole diretto a lampioni, braci e meteo.
     for (const night of [false, true]) {
       lampade.visible = night;
-      const active = hdr && (night || manager.opt.ao);
+      const active = hdr;
       r.setRenderTarget(active ? offscreen : null);
       coda(scene, cam);
       step(night ? 0.25 : 0.17);
     }
     lampade.visible = false;
     level.room.visible = true;
-    r.setRenderTarget(hdr && manager.opt.ao ? offscreen : null);
+    r.setRenderTarget(hdr ? offscreen : null);
     // Il locale è già figlio della scena. Esclude la duplicazione delle tre lampade.
     const sample = new Group();
     sample.visible = false;

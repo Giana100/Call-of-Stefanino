@@ -12,12 +12,25 @@ import { valeri } from './valeri.js';
 import * as T from 'three';
 
 import { luciSerali } from './luce6.js';
-import { superficie, post6 } from './res6.js';
+import { superficie } from './res6.js';
+import { cinema } from './render/cinema.js';
 import lamps6 from './lampioni6.json';
 import shops6 from './locali_luce6.json';
 
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
+import { rami } from './render/rami.js';
+import { edera } from './render/edera.js';
+import { stagione } from './render/stagioni.js';
+import { calpestio, pota } from './render/calpestio.js';
+import { prato } from './render/erba.js';
+import { orme } from './render/orme.js';
+import { strade } from './render/strade.js';
+import { accessi } from './render/accessi.js';
+import { balconi } from './render/balconi.js';
+import { ferramenta } from './render/parti.js';
+import { caffe } from './render/caffe.js';
+import { cascata } from './render/cascate.js';
 import { sonde } from './render/sonde.js';
 import { rivesti } from './render/materia.js';
 import { preparaTexture } from './avvio/texture.js';
@@ -51,11 +64,10 @@ let shadowDirty = true,
 const ground = [],
   trees = [],
   casts = [],
-  wind = { value: 0 };
+  wind = { value: 0, stagione: stagione() };
 import { suoloLuco } from './sistemi/Suolo.js';
 const { terrain, alt } = suoloLuco();
-let shadowFocus = v(1e4, 1e4, 1e4),
-  shadowWidth = 0;
+let ombre;
 async function unpack(input) {
   nav = input.nav;
   const map = $('mapImg'),
@@ -86,7 +98,6 @@ function build() {
   renderer.info.autoReset = false;
   scene = new T.Scene();
   luci6 = luciSerali(T, scene, lamps6, shops6);
-  sulPosto = post6(T, renderer, coarse);
   cam = new T.PerspectiveCamera(49, innerWidth / innerHeight, 0.15, 5200);
   skyMat = new T.ShaderMaterial({
     side: T.BackSide,
@@ -103,18 +114,14 @@ function build() {
       'varying vec3 p; uniform vec3 zenith,horizon,lightdir,glow; float rnd(vec2 p){vec3 r=fract(vec3(p.xyx)*.1031);r+=dot(r,r.yzx+33.33);return fract((r.x+r.y)*r.z);}float wind(vec2 p){vec2 a=floor(p),t=fract(p);t=t*t*(3.-2.*t);return mix(mix(rnd(a),rnd(a+vec2(1,0)),t.x),mix(rnd(a+vec2(0,1)),rnd(a+1.),t.x),t.y);}void main(){vec3 d=normalize(p);float f=pow(clamp(d.y*1.46,0.,1.),.55);float q=max(dot(d,lightdir),0.);vec3 color=mix(horizon,zenith,f);vec2 x=vec2(2.4,4.7)*d.xz/(max(d.y,.0)+.19);float haze=wind(x)*.54+wind(2.5*x)*.265+wind(5.6*x)*.14+wind(13.*x)*.055;color=mix(color,horizon*1.2,smoothstep(.52,.83,haze)*.55*smoothstep(0.,.15,d.y));color+=glow*(.38*pow(q,12.)+.65*pow(q,350.)+3.*smoothstep(.99986,.9999,q));gl_FragColor=vec4(color,1.);\n#include <colorspace_fragment>\n}',
   });
   sky = new T.Mesh(new T.SphereGeometry(4500, 32, 18), skyMat);
-  sky.renderOrder = -10;
+  sky.renderOrder = 99;
   scene.add(sky);
   scene.fog = new T.FogExp2(0xd4e1df, 0.0034);
-  sun = new T.DirectionalLight();
-  sun.castShadow = true;
-  const size = 2048;
-  sun.shadow.mapSize.set(size, size);
-  sun.shadow.radius = 1.62;
-  sun.shadow.camera.near = 3;
-  sun.shadow.camera.far = 2700;
+  ombre = cascata(renderer);
+  sulPosto = cinema(T, renderer, coarse, ombre);
+  sun = ombre.sun;
   fill = new T.HemisphereLight();
-  scene.add(fill, sun, sun.target);
+  scene.add(fill, sun);
   changeLight(false);
 }
 function resize(scale = ratio) {
@@ -258,45 +265,6 @@ function prepareModel() {
   scene.add(model);
   model.updateMatrixWorld(true);
 }
-function shadow() {
-  const c = cam.isOrthographicCamera
-    ? v(cam.position.x, alt(cam.position.x, cam.position.z), cam.position.z)
-    : walking
-      ? cam.position.clone().addScaledVector(cam.getWorldDirection(v()), 8)
-      : orbit.target.clone();
-  const distance = walking ? 60 : orbit.getDistance();
-  const r = cam.isOrthographicCamera
-    ? Math.max(40, Math.hypot(cam.right, cam.top) * 1.08)
-    : walking
-      ? 52
-      : Math.round(clamp(distance * 0.68, 46, 1150) / 15) * 15;
-  if (!shadowDirty && shadowWidth === r && c.distanceTo(shadowFocus) < r * 0.22) return;
-  shadowFocus.copy(c);
-  shadowWidth = r;
-  const light = skyMat.uniforms.lightdir.value;
-  const across = v()
-      .crossVectors(v(0, 1, 0), light)
-      .normalize(),
-    up = v().crossVectors(light, across);
-  const step = (2 * r) / sun.shadow.mapSize.x;
-  for (const axis of [across, up]) {
-    const d = axis.dot(c);
-    c.addScaledVector(axis, Math.round(d / step) * step - d);
-  }
-  sun.target.position.copy(c);
-  sun.position.copy(c).addScaledVector(skyMat.uniforms.lightdir.value, 1300);
-  const h = sun.shadow.camera;
-  h.left = h.bottom = -r;
-  h.right = h.top = r;
-  h.near = Math.max(1, 1260 - r * 1.92);
-  h.far = 1340 + r * 1.92;
-  h.updateProjectionMatrix();
-  sun.shadow.bias = coarse ? -0.000087 : -0.000039;
-  sun.shadow.normalBias = clamp(r * (coarse ? 0.0009 : 0.00049), 0.012, 0.23);
-  renderer.shadowMap.needsUpdate = true;
-  shadowDirty = false;
-}
-
 export async function createWorld(canvas, avvio) {
   const input = await avvio.assets();
   world = canvas;
@@ -307,7 +275,10 @@ export async function createWorld(canvas, avvio) {
   avvio.update(4, 0.83);
   prepareModel();
   const extra = aggiungiEdifici(T, scene, alt, model, detailCells);
-  extra.push(...aggiungiMuri(T, model, alt));
+  const kit = ferramenta(model, ripetuti),
+    rampicanti = edera(kit, wind, alt);
+  extra.push(...aggiungiMuri(T, model, alt, rampicanti.muro));
+  avvio.stats.rampicanti = rampicanti.esempi;
   botteghe(T, model, alt, extra);
   fermate(T, model, alt, extra);
   vicoloBlocked = correggiVicolo(T, model, alt, ripetuti);
@@ -336,14 +307,24 @@ export async function createWorld(canvas, avvio) {
   }
   const roofs = new Superfici(model);
   const gates = portali(model, sky);
+  accessi(kit, model);
+  avvio.stats.cordoli = strade(kit, model, alt);
+  avvio.stats.terrazze = balconi(kit, model, wind, alt);
+  const sopra = calpestio(model, alt);
+  avvio.stats.ripuliti = pota(ripetuti, sopra);
   const bins = cells(model, visibility(alt), input.livelli);
   avvio.stats.gerarchia = bins.stats;
+  caffe(kit, alt);
+  avvio.stats.finiture = kit.chiudi();
+  const pratoVicino = prato(model, sopra, blocked, wind);
+  const impronte = orme(model, sopra, alt);
+  avvio.stats.rami = rami(model, ripetuti, wind);
   const field = istanze(model, ripetuti, wind, visibility(alt));
   avvio.stats.istanze = field.stats;
   await avvio.fase(5);
   const pbr = await preparaTexture(avvio, renderer, coarse ? 1024 : 2048);
   const gi = sonde(scene, renderer, pbr, fill);
-  pbr.info.trattati = rivesti(model, pbr, gi, skyMat.uniforms);
+  pbr.info.trattati = rivesti(model, pbr, gi, skyMat.uniforms, wind.stagione);
   pbr.info.ibl = !!gi.reflection;
   pbr.info.probes = 1024 * 1024;
   const textures = new Set();
@@ -363,56 +344,48 @@ export async function createWorld(canvas, avvio) {
     renderer.initTexture(t);
     avvio.update(5, 0.74 + (0.26 * ++index) / Math.max(1, textures.size));
   }
-  let occlusion = true,
-    blur = 0,
-    old = 0,
-    t = 0;
   function tune(opt) {
     quality = Number(opt.quality);
-    occlusion = quality > 0 && opt.ao;
-    blur = opt.blur;
+    wind.stagione.set(opt.season);
+    sulPosto?.tune(opt);
     details = quality > 0;
     field.refresh();
     if (evening !== opt.evening) changeLight();
     scene.fog.density = [0.006, 0.0043, 0.0037][quality];
-    const sm = [1024, 2048, 2048][quality];
-    if (sun.shadow.mapSize.width !== sm) {
-      sun.shadow.mapSize.setScalar(sm);
-      sun.shadow.map?.dispose();
-      sun.shadow.map = null;
-    }
+    ombre.tune(opt.shadows ?? [0, 2, 3][quality]);
     resize([0.84, 1, 1][quality]);
     shadowDirty = true;
   }
-  function draw(dt, s, vm) {
+  function draw(dt, s, vm, cinematic = false) {
     wind.value += dt;
+    impronte.update(dt, s, scene.userData.atmosfera);
     sky.position.copy(cam.position);
     const transfer = gates.inizio(cam, s);
-    if (transfer) shadowDirty = true;
+    if (transfer) {
+      shadowDirty = true;
+      ombre.invalidate();
+    }
     if (!gates.closed) {
       updateDetails();
       bins.eye.height = renderer.domElement.height;
       if (bins.cull(cam, quality, rangeFactor, scene.fog?.density, transfer)) shadowDirty = true;
       sectorUpdate(cam);
+      pratoVicino.update(bins.eye, scene.userData.atmosfera, field.conf.density);
       if (field.update(cam, bins.eye)) shadowDirty = true;
     }
-    if ((t += dt) - old > (quality > 0 ? 0.081 : 0.211)) {
-      old = t;
-      shadowDirty = true;
-    }
-    shadow();
+    ombre.update(cam, skyMat.uniforms.lightdir.value, dt, shadowDirty, gates.closed);
+    shadowDirty = false;
     luci6(cam.position, evening);
     renderer.info.reset();
     renderer.autoClear = true;
-    if ((occlusion || (quality > 0 && scene.userData.atmosfera?.cinema)) && sulPosto)
+    if (sulPosto)
       sulPosto(
         scene,
         cam,
         evening,
-        blur ? s.lookX : 0,
-        blur ? s.lookY : 0,
-        quality === 2 && !s.indoor ? skyMat.uniforms.lightdir.value : null,
-        occlusion,
+        s,
+        !s.indoor && quality > 0 ? skyMat.uniforms.lightdir.value : null,
+        cinematic,
       );
     else renderer.render(scene, cam);
     gates.fine();
@@ -453,9 +426,10 @@ export async function createWorld(canvas, avvio) {
     if (bins.cull(camera, quality, range)) shadowDirty = true;
     sectorUpdate(camera, range);
     field.update(camera, bins.eye);
+    pratoVicino.update(bins.eye, scene.userData.atmosfera, field.conf.density);
     sky.position.copy(camera.position);
     shadowDirty = true;
-    shadow();
+    ombre.update(camera, skyMat.uniforms.lightdir.value, 0.2, true);
     luci6(camera.position, evening);
     renderer.info.reset();
     renderer.autoClear = true;
@@ -463,6 +437,7 @@ export async function createWorld(canvas, avvio) {
     sky.visible = true;
     scene.fog = fog;
     fog.density = density;
+    ombre.invalidate();
     cam = restore;
     shadowDirty = true;
   }
@@ -471,6 +446,9 @@ export async function createWorld(canvas, avvio) {
   }
   return {
     sun,
+    ombre,
+    impronte,
+    pratoVicino,
     fill,
     skyMat,
     segni6,
@@ -481,6 +459,7 @@ export async function createWorld(canvas, avvio) {
     portali: gates,
     field,
     hdr: !!sulPosto,
+    film: sulPosto,
     sectors,
     geoView,
     prime: sectors.prime,
@@ -497,7 +476,7 @@ export async function createWorld(canvas, avvio) {
       const save = cam;
       cam = camera;
       try {
-        draw(dt, s, null);
+        draw(dt, s, null, true);
       } finally {
         cam = save;
       }

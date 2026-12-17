@@ -7,7 +7,11 @@ export function sonde(scene, renderer, pbr, fill) {
   renderer.initTexture(reflection);
   scene.environment = reflection;
   scene.environmentRotation.y = 2.04;
-  const u = { l13Probe: { value: pbr.volume }, l13Sole: { value: new Vector4(1, 0, 1, 1) } };
+  const u = {
+    l13Orario: { value: 0 },
+    l13Probe: { value: pbr.volume },
+    l13Sole: { value: new Vector4(1, 0, 1, 1) },
+  };
   renderer.initTexture(pbr.volume);
   const night = MathUtils.smoothstep;
   function update(state, weather, q = 1) {
@@ -18,6 +22,7 @@ export function sonde(scene, renderer, pbr, fill) {
       scene.environmentIntensity = 0.295 * strength;
       if (weather) fill.intensity *= 0.78 + 0.12 * f;
     }
+    u.l13Orario.value = state?.power || 0;
     u.l13Sole.value.set(strength, state?.wet || 0, q, 1 - 0.48 * f);
   }
   update(null, true);

@@ -1,3 +1,5 @@
+import { stagione, usoDelSuolo } from './stagioni.js';
+import { misuraVetri, vetriPars, vetrina } from './vetrine.js';
 import { Vector4, Vector2 } from 'three';
 import { sondaGI, sondaPars } from './sonde.js';
 
@@ -22,6 +24,9 @@ const materiali = {
   'Persiane in legno': ['legno', 1.94, 1.78, 0.67, 0.5, 'vena', 0.03],
   'Persiane chiuse': ['legno', 1.56, 1.72, 0.45, 0.45, 'vena', 0.01],
   Ferro: ['lamiera', 1.4, 1.33, 0.31, 0.29, 'parete', 0],
+  Vernice: ['asfalto', 3.35, 3.35, 0.77, 0.72, 'segni', 0],
+  Segnali: ['lamiera', 0.89, 0.93, 0.25, 0.32, 'cartelli', 0],
+  Pitture: ['usura', 1.37, 1.37, 0.52, 0.65, 'ghisa', 0],
   Strade: ['asfalto', 3.35, 3.35, 0.88, 0.86, 'strada', 0.17],
   Parcheggi: ['usura', 2.94, 2.94, 0.86, 0.79, 'strada', 0.12],
   Marciapiedi: ['porfido', 2.95, 2.95, 0.86, 0.77, 'piano', 0.27],
@@ -62,14 +67,14 @@ const surface = `
   vec2 wall13=face13.x>face13.z? l13P.zy:l13P.xy;
   wall13.y=-wall13.y;
   vec2 uv13=ground13/scala13.xy;
-  #if defined(L13_PARETE) || defined(L13_VENA)
+  #if defined(L13_PARETE) || defined(L13_VENA) || defined(L13_CARTELLI)
     if(max(face13.x,face13.z)>face13.y) uv13=wall13/scala13.xy;
     #ifdef L13_VENA
       uv13=uv13.yx;
     #endif
   #elif defined(L13_FALDA) && defined(USE_MAP)
     uv13=vMapUv*vec2(1.07,-1.04);
-  #elif defined(L13_PRATO) || defined(L13_STRADA)
+  #elif defined(L13_PRATO) || defined(L13_STRADA) || defined(L13_SEGNI)
     uv13=mat2(.94883,.31578,-.31578,.94883)*uv13;
   #endif
   vec4 mat13=texture2D(arm13,uv13);
@@ -86,6 +91,9 @@ const surface = `
     vec3 terra13=vec3(.328,.112,.054);
     diffuseColor.rgb=mix(diffuseColor.rgb,terra13,.35);
     pigment13=mix(pigment13,vec3(dot(pigment13,vec3(.33))),.4);
+  #elif defined(L13_SEGNI)
+    float mancanza=smoothstep(.01,.37,-height13+.121*macro13);
+    diffuseColor.rgb=mix(.72*diffuseColor.rgb,vec3(.091,.088,.083),.07+mancanza*near13*.87);
   #elif defined(L13_STRADA)
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.088,.086,.082),.41);
     pigment13=mix(pigment13,vec3(dot(pigment13,vec3(.33))),.79);
@@ -93,6 +101,19 @@ const surface = `
     float erba13=smoothstep(-.015,.047,diffuseColor.g-diffuseColor.r);
     vec3 suolo13=mix(vec3(.139,.106,.061),vec3(.103,.16,.042),erba13);
     diffuseColor.rgb=mix(diffuseColor.rgb,suolo13,.32*near13);
+    vec2 orto=(ground13+vec2(1000.,850.))/vec2(2000.,1800.);
+    float appezzamento=floor(texture2D(raccolto13,orto).r*255.+.5);
+    if(appezzamento>0. && appezzamento<=32.){
+      float theta=(appezzamento-1.)*.09817477;
+      float fila=dot(vec2(-sin(theta),cos(theta)),ground13)*14.28;
+      float trama=sin(fila)*(1.-smoothstep(1.,4.,fwidth(fila)));
+      vec3 terra=mix(vec3(.131,.096,.048),vec3(.314,.224,.074),anno13.w);
+      terra=mix(terra,vec3(.112,.201,.053),anno13.x);
+      diffuseColor.rgb=mix(diffuseColor.rgb,terra,.22+.19*near13+.05*macro13)*(.97+trama*.089);
+    }else{
+      diffuseColor.rgb*=vec3(1.+anno13.y*.13,1.+anno13.x*.127-anno13.y*.094,1.);
+      diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.g*vec3(.866,.752,.56),anno13.z*.45);
+    }
     amount13*=.43+.57*near13;
   #endif
   vec3 c13=mix(diffuseColor.rgb,mean13,tinta13.x);
@@ -106,6 +127,9 @@ const patches = `
   float pits13=texture2D(spot13,extraUV13).a;
   float mark13=(1.-smoothstep(.18,.42,pits13))*patch13*(.29+.71*near13);
   diffuseColor.rgb*=1.-.52*mark13;
+  #ifdef L13_SEGNI
+  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.086,.083,.08),mark13*.81);
+  #endif
   height13-=mark13*.39;
 `;
 const normal = `
@@ -146,12 +170,15 @@ const foglie = `
   outgoingLight+=sunlit13*diffuseColor.rgb*vec3(.96,1.,.58)*l13Sole.x*(1.-l13gi.a*.63);
 `;
 
-export function rivesti(model, pbr, gi, sky) {
+export function rivesti(model, pbr, gi, sky, tempo = stagione()) {
+  const campi = usoDelSuolo();
   let n = 0;
   const seen = new Set(),
     s = pbr.surfaces;
   model.traverse((o) => {
     const m = o.material;
+    const shop = m?.name === 'Vetro botteghe';
+    if (shop && o.geometry) misuraVetri(o.geometry);
     if (!o.isMesh || !m?.isMeshStandardMaterial || seen.has(m)) return;
     seen.add(m);
     const cfg = materiali[m.name],
@@ -174,6 +201,11 @@ export function rivesti(model, pbr, gi, sky) {
     if (layer) {
       const [name, x, y, mix, scale, orientation, tint] = cfg;
       pars += '#define L13_' + orientation.toUpperCase() + '\n' + header;
+      if (orientation === 'prato') {
+        pars += 'uniform vec4 anno13;uniform sampler2D raccolto13;\n';
+        uniforms.anno13 = tempo;
+        uniforms.raccolto13 = { value: campi };
+      }
       if (weather) {
         pars += 'uniform sampler2D spot13;\n';
         uniforms.spot13 = { value: weather.mask };
@@ -190,6 +222,7 @@ export function rivesti(model, pbr, gi, sky) {
     }
     if (reflect) {
       pars += 'uniform sampler2D glassDust13;\n' + (m.name === 'Serramenti' ? '#define L13_WINDOW\n' : '');
+      if (shop) pars += 'uniform float l13Orario;\n' + vetriPars;
       uniforms.glassDust13 = { value: s.macchie.mask };
     }
     if (leaf) {
@@ -201,6 +234,13 @@ export function rivesti(model, pbr, gi, sky) {
       Object.assign(shader.uniforms, uniforms);
       shader.vertexShader =
         'varying vec3 l13P;\n' + shader.vertexShader.replace('#include <project_vertex>', world);
+      if (shop)
+        shader.vertexShader =
+          'attribute vec3 vetrina; varying vec3 telaio;\n' +
+          shader.vertexShader.replace(
+            '#include <begin_vertex>',
+            '#include <begin_vertex>\ntelaio=vetrina;',
+          );
       let f = pars + shader.fragmentShader;
       if (layer) {
         // Riduce i dettagli sovrapposti delle vecchie tessiture a bassa risoluzione.
@@ -231,7 +271,7 @@ export function rivesti(model, pbr, gi, sky) {
         .replace('#include <aomap_fragment>', '#include <aomap_fragment>\n' + sondaGI)
         .replace(
           '#include <opaque_fragment>',
-          (reflect ? glass : leaf ? foglie : '') + '\n#include <opaque_fragment>',
+          (reflect ? glass + (shop ? vetrina : '') : leaf ? foglie : '') + '\n#include <opaque_fragment>',
         );
     };
     m.customProgramCacheKey = () =>

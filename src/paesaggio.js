@@ -1,3 +1,4 @@
+import { toni } from './render/stagioni.js';
 // La normale delle chiome punta all'esterno dell'albero anche sul retro
 // delle foglie. Il riflesso delle superfici opache non è adatto alle fronde.
 export function foglie(T, m, brezza) {
@@ -7,6 +8,7 @@ export function foglie(T, m, brezza) {
   m.roughness = 1;
   m.onBeforeCompile = (s) => {
     s.uniforms.brezza8 = brezza;
+    s.uniforms.foglia13 = brezza.stagione;
     s.vertexShader =
       'uniform float brezza8;\nvarying vec2 ramo8;\n' +
       s.vertexShader.replace(
@@ -25,6 +27,7 @@ export function foglie(T, m, brezza) {
         `,
       );
     s.fragmentShader =
+      toni +
       'varying vec2 ramo8;\n' +
       s.fragmentShader
         .replace(
@@ -36,8 +39,14 @@ export function foglie(T, m, brezza) {
           '#include <opaque_fragment>',
           `
             vec3 tinta8 = mix(vec3(.926,.990,.949),vec3(1.057,1.02,.900),ramo8.y);
+            float caduca8=1.;
+            #ifdef USE_MAP
+              float tipo8=floor(vMapUv.x*4.)+4.*floor(vMapUv.y*2.);
+              if(tipo8==2. || tipo8==4. || tipo8==5.)caduca8=0.;
+            #endif
             outgoingLight = (totalDiffuse * (.83+.24*ramo8.x)+ diffuseColor.rgb * .099)*tinta8 +
               totalEmissiveRadiance;
+            outgoingLight=coloreFronde(outgoingLight,ramo8.y,caduca8);
             #include <opaque_fragment>
           `,
         );

@@ -13,6 +13,50 @@ float banda(vec2 v){
  return r+.07*campo(v);
 }
 `;
+// Rumore periodico a ottave, generato una volta. Le diverse velocità
+// dei tre strati conservano dettaglio fino alla linea dell'orizzonte.
+export function nubi() {
+  const size = 256,
+    values = new Float32Array(size * size),
+    tessera = new Float32Array(size * size);
+  const pixels = new Uint8Array(size * size);
+  let seed = 7312;
+  for (let i = 0; i < values.length; i++) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    values[i] = seed / 4294967296;
+  }
+  for (let octave = 0; octave < 6; octave++) {
+    const count = 8 << octave,
+      mask = count - 1,
+      k = count / size;
+    const amplitude = 0.446 * Math.pow(0.57, octave);
+    const value = (u, v) => values[(u & mask) + size * (v & mask)];
+    for (let y = 0; y < size; y++) {
+      const z = y * k,
+        j = z | 0,
+        f = z - j,
+        fy = f * f * (3 - 2 * f);
+      for (let x = 0; x < size; x++) {
+        const t = x * k,
+          i = t | 0,
+          s = t - i,
+          fx = s * s * (3 - 2 * s);
+        const lo = value(i, j) * (1 - fx) + value(i + 1, j) * fx;
+        const hi = value(i, j + 1) * (1 - fx) + value(i + 1, j + 1) * fx;
+        tessera[y * size + x] += amplitude * (lo * (1 - fy) + hi * fy);
+      }
+    }
+  }
+  for (let i = 0; i < pixels.length; i++) pixels[i] = Math.min(255, Math.round(tessera[i] * 255));
+  const tex = new T.DataTexture(pixels, size, size, T.RedFormat);
+  tex.wrapS = tex.wrapT = T.RepeatWrapping;
+  tex.minFilter = T.LinearMipmapLinearFilter;
+  tex.magFilter = T.LinearFilter;
+  tex.generateMipmaps = true;
+  tex.name = 'Nuvole';
+  tex.needsUpdate = true;
+  return tex;
+}
 // Il disco solare scende oltre l'orizzonte. La luna guida poi la luce direzionale.
 export function preparaCielo(sky) {
   const u = sky.uniforms;
@@ -20,12 +64,19 @@ export function preparaCielo(sky) {
     meteo: { value: new T.Vector4() },
     astro: { value: new T.Vector3() },
     folgore: { value: 0 },
+    fronte: { value: new T.Vector2() },
+    cumuli: { value: nubi() },
   });
   sky.fragmentShader = `
  varying vec3 p;
  uniform vec3 zenith,horizon,lightdir,glow,astro;
  uniform vec4 meteo;
  uniform float folgore;
+ uniform vec2 fronte;
+ uniform sampler2D cumuli;
+ float spessore(vec2 uv){
+   return texture2D(cumuli,uv).r;
+ }
  ${noise}
  void main(){
  vec3 d=normalize(p);
@@ -36,30 +87,71 @@ export function preparaCielo(sky) {
  float m=max(0.,dot(d,lightdir));
  float luna=smoothstep(.54,.80,notte);
  float alba=smoothstep(.08,.33,notte)*(1.-smoothstep(.46,.80,notte));
- vec2 v=d.xz/(max(d.y,0.)+.126);
- vec2 uv=vec2(1.34,1.92)*v+vec2(t*.016,0.);
- float n=banda(uv);
- float n2=banda(uv*2.44+vec2(9.1,t*.021));
- float nuvole=clamp(.70*n+.33*n2+.29*tempesta,0.,1.);
- float alpha=smoothstep(.438,.743,nuvole)*smoothstep(-.013,.154,d.y);
+ vec2 v=d.xz/max(.128,d.y+.104);
+ vec2 vento=vec2(.00198,.000521)*t;
+ vec2 uv=v*vec2(.234,.397)+vento;
+ vec2 alto=vec2(.673,.671)*v+vec2(.015,.002)*t*.324;
+ float clima=spessore(.427*uv+vec2(.29,.57));
+ float base=spessore(uv);
+ float n2=spessore(2.9*uv+vec2(.03,.321)+vento*.65);
+ float ampio=.27*clima+.55*base+.18*n2;
+ float nuvole=clamp(ampio+.247*tempesta,0.,1.);
+ float altezza=smoothstep(-.04,.189,d.y);
+ float alpha=smoothstep(.47,.667,nuvole)*altezza;
+ float densita=smoothstep(.493,.783,nuvole);
  float caldo=pow(s,11.);
- vec3 fuoco=mix(horizon*1.25,vec3(1.52,.47,.175),alba);
- vec3 ombra=mix(fondo*.68,zenith*.47,.73*tempesta);
- vec3 nuvola=mix(fuoco,ombra,smoothstep(.428,.832,nuvole));
- nuvola+=caldo*(1.-luna)*(.31+.58*n2)*glow;
- nuvola+=luna*vec3(.043,.062,.113)*pow(m,8.);
- vec3 c=mix(fondo,nuvola,alpha);
- c+=glow*(.39*caldo+.82*pow(s,258.)+6.*smoothstep(.999873,.999914,s))*(1.-luna)*(1.-alpha*.69);
- c+=luna*vec3(.61,.78,1.)*(.078*pow(m,14.)+.153*pow(m,249.)+2.2*smoothstep(.999685,.999755,m))*(1.-alpha*.84);
- vec2 campoStelle=d.xz/(.87+max(0.,d.y))*490.;
- vec2 idx=floor(campoStelle);
- vec2 delta=fract(campoStelle)-vec2(fr(idx+9.4),fr(idx+4.87));
- float stelle=step(.9963,fr(idx))*exp(-42.*dot(delta,delta));
- c+=luna*(1.-alpha)*smoothstep(.085,.36,d.y)*stelle*(.32+.27*sin(t+idx.y));
- float velo=banda(uv*1.07+vec2(.0,t*.058));
- c+=vec3(.25,.002,.029)*incubo*smoothstep(.36,.84,velo)*smoothstep(-.12,.09,d.y);
+ float radente=pow(s,32.)*(1.-luna);
+ float luce=spessore(uv+astro.xz*.024)-base;
+ float ombreggia=clamp(.21+densita*.71+luce*1.48+.11*tempesta,.01,.98);
+ vec3 fuoco=mix(horizon*1.65,vec3(1.4,.455,.186)*(.71+.73*caldo),alba);
+ fuoco=mix(fuoco,vec3(.061,.078,.122),luna*.77);
+ vec3 nubeScura=mix(fondo*.652,zenith*.28,.32+.59*tempesta);
+ vec3 nube=mix(fuoco,nubeScura,ombreggia);
+ nube+=glow*(.09+.56*radente)*(1.-luna)*(1.-densita)*(.53+n2);
+ nube+=luna*vec3(.043,.062,.113)*pow(m,8.);
+ float cirri=smoothstep(.486,.812,.67*spessore(alto*vec2(.51,1.47))+.33*spessore(2.16*alto+vento));
+ fondo=mix(fondo,fuoco,altezza*cirri*.213);
+ fondo+=vec3(1.,.328,.105)*alba*pow(s,3.)*exp(-max(0.,d.y)*6.1)*.58;
+ vec3 c=mix(fondo,nube,alpha);
+ float diaframma=1.-.964*alpha-.027*tempesta;
+ float sole=smoothstep(.999964,.99998,s);
+ c+=glow*(.281*caldo+.749*pow(s,244.)+1.38*pow(s,2144.)+16.*sole)*(1.-luna)*diaframma;
+ if(luna>.001){
+   float disco=smoothstep(.999829,.99987,m);
+   vec3 lunar=vec3(.63,.82,1.);
+   vec2 campoStelle=d.xz/(.87+max(0.,d.y))*472.;
+   vec2 idx=floor(campoStelle),rand=vec2(fr(idx+9.4),fr(idx+4.87));
+   vec2 delta=fract(campoStelle)-(.24+.52*rand);
+   float stelle=step(.9953,fr(idx))*exp(-39.*dot(delta,delta));
+   c+=luna*(1.-alpha)*smoothstep(.083,.283,d.y)*stelle*(.21+.81*rand.x)*(.84+.15*sin(.64*t+idx.y));
+   if(disco>0.){
+     vec3 X=normalize(cross(lightdir,vec3(0.,1.,0.)));
+     vec2 faccia=vec2(dot(d,X),dot(d,cross(lightdir,X)))*56.;
+     float sfera=sqrt(max(0.,1.-dot(faccia,faccia)));
+     float polvere=spessore(faccia*.42+vec2(.153,.751));
+     float mari=smoothstep(.47,.65,.71*spessore(.18*faccia)+.29*polvere);
+     lunar*=(.51+.64*sfera-.38*faccia.x)*(.66+.62*polvere-.42*mari);
+   }
+   c+=luna*lunar*(.063*pow(m,14.)+.154*pow(m,249.)+2.04*disco)*diaframma;
+ }
+ float velo=spessore(uv*1.07+vec2(.0,t*.008));
+ c+=vec3(.25,.002,.029)*incubo*smoothstep(.36,.84,velo)*altezza;
  c=mix(horizon,c,smoothstep(-.013,.189,d.y)*tempesta+(1.-tempesta));
- c+=vec3(.5,.63,.84)*folgore*(.35+alpha);
+ if(folgore>.001){
+   vec2 dir=normalize(d.xz+vec2(.0001,0.));
+   float u=dot(dir,vec2(fronte.y,-fronte.x));
+   float mask=smoothstep(.61,.98,dot(dir,fronte))*smoothstep(-.004,.093,d.y)*(1.-smoothstep(.415,.63,d.y));
+   float w=d.y,profilo=0.;
+   if(mask>.001){
+     vec2 key=fronte*17.+vec2(3.24,w*9.);
+     float braccio=(banda(key)-.5)*.265+.117*w;
+     float k=abs(u-braccio);
+     float divisione=abs(u-braccio-.19*(.261-w)-.025*(campo(key*3.)-.571));
+     profilo=.34*exp(-k*21.)+5.7*exp(-k*370.);
+     profilo+=2.87*exp(-divisione*345.)*smoothstep(.06,.123,w)*(1.-smoothstep(.25,.27,w));
+   }
+   c+=vec3(.53,.69,1.)*folgore*(.306+alpha+.98*profilo*mask);
+ }
  gl_FragColor=vec4(c,1.);
  #include <colorspace_fragment>
  }`;
