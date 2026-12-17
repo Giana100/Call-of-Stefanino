@@ -156,6 +156,7 @@ function rumore(seed = 71) {
 function tipo(geo, name, max, receive = true) {
   const mat = new T.MeshStandardMaterial({ roughness: 0.87, metalness: 0.03, flatShading: true });
   const obj = new T.InstancedMesh(geo, mat, max);
+  obj.setColorAt(0, new T.Color(0xffffff));
   obj.count = 0;
   obj.name = name;
   obj.frustumCulled = false;
@@ -187,7 +188,10 @@ export class Rovine {
     this.fiamme.count = 0;
     this.lume = new T.PointLight(0xff762d, 0, 7.5, 1.47);
     this.lume.name = 'Riflessi delle braci';
-    this.group.add(...this.blocchi, this.fiamme, this.lume, this.sagome);
+    // La luce rimane nello stesso gruppo delle luci stradali. Variarne
+    // l’intensità non cambia la variante di shader all’inizio di un’ondata.
+    (engine.scene.getObjectByName('Luci del borgo') || this.group).add(this.lume);
+    this.group.add(...this.blocchi, this.fiamme, this.sagome);
     this.origini = [];
     this.fuochi = [];
     this.ombre = [];
@@ -371,6 +375,7 @@ export class Rovine {
       wave = menu ? (night > 0.4 ? Math.floor(4 + night * 16) : 0) : p.wave;
     this.cedimenti.set(menu ? 0 : wave);
     if (inside || wave < 4) {
+      this.lume.intensity = 0;
       this.group.visible = false;
       return;
     }
@@ -437,6 +442,7 @@ export class Rovine {
   }
   reset() {
     this.wave = -1;
+    this.lume.intensity = 0;
     this.cedimenti.set(0);
     this.group.visible = false;
   }

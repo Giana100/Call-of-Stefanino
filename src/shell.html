@@ -1,6 +1,6 @@
 <!doctype html><html lang="it"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>Call of Stefanino · Luco di Mugello</title>
-<meta name="luco-build" content="0.5.0"><meta name="theme-color" content="#151a1c"><link rel="icon" href="data:,"><style>/*CSS*/</style></head>
+<meta name="luco-build" content="0.5.1"><meta name="theme-color" content="#151a1c"><link rel="icon" href="data:,"><style>/*CSS*/</style></head>
 <body data-mode="menu">
 <svg width="0" height="0" style="position:absolute" xmlns="http://www.w3.org/2000/svg"><defs>
 <symbol id="bolt" viewBox="0 0 42 44"><path d="M2 4 21 1 40 4 39 26 21 42 3 26Z"/><path d="M3 23 15 10 27 25M19 14 24 9 39 25M8 30 16 21 27 34M24 31 30 24 34 29M16 34l3-3"/></symbol>
@@ -11,6 +11,24 @@
 <symbol id="pen" viewBox="0 0 24 24"><path d="m4 16-1 5 5-1L21 7l-4-4Zm10-10 4 4"/></symbol>
 </defs></svg>
 <canvas id="game" aria-label="Luco di Mugello in prima persona" tabindex="0"></canvas>
+<section id="attesa" data-step="1" aria-label="Avvio di Call of Stefanino">
+<div class="cartolina"></div>
+<div class="avvioTestata"><span><svg><use href="#bolt"/></svg> LUCO DI MUGELLO <i>/</i> ITALIA</span>
+<span><svg viewBox="0 0 24 24"><path d="M3 20v-3m6 3v-8m6 8V7m6 13V3" stroke-width="3"/></svg> <span id="attesaRete">Verifica connessione</span></span></div>
+<div class="avvioLogo" aria-label="Call of Stefanino"><div>CALL OF <i></i></div>STEFANINO
+<div class="avvioLuco">MUGELLO WARFARE</div></div>
+<div class="avvioFondo">
+<div class="avvioTitle"><div><div id="attesaMessaggio">Impastando le munizioni…</div>
+<div class="avvioStep" role="status"><i id="attesaIndice">01 / 11</i><span id="attesaFase">Verifica aggiornamenti</span></div></div>
+<button type="button" id="attesaRiprova" hidden>Riprova</button><span id="attesaPerc">0%</span></div>
+<div id="attesaBarra" role="progressbar" aria-label="Preparazione del gioco" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div></div></div>
+<div class="avvioDati">
+<div><small>Download</small><b id="attesaVolume">— MB</b></div><div><small>Velocità</small><b id="attesaRate">— MB/s</b></div>
+<div><small>Tempo di download</small><b id="attesaTempo">Calcolo…</b></div>
+<div><small>Cache locale</small><b id="attesaCache">Verifica…</b></div><div><small>Risorse</small><b id="attesaStato">Lettura indice</b></div>
+</div>
+<div class="avvioTip"><svg viewBox="0 0 24 24"><path d="m12 1 11 11-11 11L1 12Z M12 7v5M12 16h.1"/></svg><span id="attesaConsiglio"></span></div>
+</div></section>
 <section id="menu">
 <div id="poster"></div><div class="grain"></div>
 <canvas id="avatar" aria-label="Anteprima 3D ruotabile del personaggio"></canvas>
@@ -95,5 +113,6 @@
 <p id="mapHint"></p></aside></div></section>
 </div>
 <pre id="fail" hidden></pre>
-<script type="application/json" id="packets" data-local="0">PACKETS</script><script type="application/octet-stream" id="payload">DATA</script>
+<script type="application/json" id="manifesto">MANIFESTO</script><script type="application/octet-stream" id="payload">ARCHIVIO</script>
+<script type="application/octet-stream" id="decoder">DECODER</script>
 <script>/*CODE*/</script></body></html>

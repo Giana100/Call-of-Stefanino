@@ -6,12 +6,14 @@ import { Partita } from './net/Partita.js';
 import { spazio } from './net/Spazio.js';
 import { readFileSync, createReadStream, openSync, closeSync, readSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { gzipSync } from 'node:zlib';
+import { gzipSync, brotliCompressSync, constants } from 'node:zlib';
+import { PROTOCOLLO } from './src/online/Protocollo.js';
 import { fileURLToPath } from 'node:url';
 import { pipeline } from 'node:stream';
 const site = accesso();
 const local = process.env.LUCO_DEV === '1' && !site.production;
 const assets = new Map();
+const manifesto = JSON.parse(readFileSync(new URL('dist/risorse.json', import.meta.url), 'utf8'));
 function register(url, file, type, compress = false, download = false) {
   const path = fileURLToPath(new URL(file, import.meta.url));
   if (!compress) {
@@ -37,16 +39,21 @@ function register(url, file, type, compress = false, download = false) {
   const original = readFileSync(path);
   // Pubblica soltanto il catalogo configurato dal gestore. Il file offline non lo contiene.
   const inline =
-    url === '/' && site.nodes.length
+    url === '/'
       ? Buffer.from(
           original
             .toString('utf8')
             .replace(
               '<head>',
               () =>
-                '<head><meta name="luco-regioni" content="' +
-                encodeURIComponent(JSON.stringify(site.nodes)) +
-                '">',
+                '<head><meta name="luco-rete" content="' +
+                manifesto.version +
+                '">' +
+                (site.nodes.length
+                  ? '<meta name="luco-regioni" content="' +
+                    encodeURIComponent(JSON.stringify(site.nodes)) +
+                    '">'
+                  : ''),
             ),
         )
       : null;
@@ -54,10 +61,20 @@ function register(url, file, type, compress = false, download = false) {
     length = body.length,
     etag = '"' + createHash('sha256').update(body).digest('hex') + '"';
   const packed = gzipSync(body, { level: 7 });
-  assets.set(url, { path, type, etag, length, packed, download, inline });
+  const br =
+    url === '/' ? brotliCompressSync(body, { params: { [constants.BROTLI_PARAM_QUALITY]: 5 } }) : null;
+  assets.set(url, { path, type, etag, length, packed, br, download, inline });
 }
 register('/', local ? 'dist/laboratorio.html' : 'index.html', 'text/html; charset=utf-8', true);
 assets.set('/index.html', assets.get('/'));
+for (const hash of manifesto.keys) {
+  if (!/^[0-9a-f]{64}$/.test(hash)) throw Error('Indice risorse illeggibile');
+  const url = '/assets/' + hash + '.bin';
+  register(url, 'dist/risorse/' + hash + '.bin', 'application/octet-stream');
+  const file = assets.get(url);
+  if (file.etag !== '"' + hash + '"') throw Error('Risorsa non valida ' + hash);
+  file.immutable = true;
+}
 register('/assets/luco.bin', 'assets/luco.bin', 'application/octet-stream');
 // Only this manifest is revalidated. Completed pieces can be reused across sessions and code releases.
 const pack = assets.get('/assets/luco.bin');
@@ -112,6 +129,19 @@ const server = createServer((req, res) => {
     res.end('ok');
     return;
   }
+  if (path === '/presenze') {
+    let count = 0;
+    for (const room of live.hub.rooms.values())
+      for (const p of room.players.values()) if (p.peer && !p.peer.fake) count++;
+    const info = JSON.stringify({ players: count, v: PROTOCOLLO, version: manifesto.version });
+    res.writeHead(200, {
+      'Content-Type': 'application/json',
+      'Cache-Control': 'no-store',
+      'Content-Length': Buffer.byteLength(info),
+    });
+    res.end(req.method === 'HEAD' ? undefined : info);
+    return;
+  }
   const invite = /^\/join\/[A-Za-z0-9]{6}\/?$/.test(path);
   const item = assets.get(invite ? '/' : path);
   if (!item) {
@@ -119,7 +149,14 @@ const server = createServer((req, res) => {
     res.end('Pagina non trovata');
     return;
   }
-  const gzip = item.packed && /\bgzip\b/.test(req.headers['accept-encoding'] || '');
+  const accepted = req.headers['accept-encoding'] || '';
+  const supports = (alg) =>
+    accepted.split(',').some((term) => {
+      const [name, quality] = term.trim().split(';');
+      return name === alg && (!quality || Number(quality.trim().replace(/^q\s*=\s*/, '')) > 0);
+    });
+  const encoding = item.br && supports('br') ? 'br' : item.packed && supports('gzip') ? 'gzip' : '';
+  const bytes = encoding === 'br' ? item.br : encoding ? item.packed : null;
   const tag = 'W/' + item.etag;
   res.setHeader(
     'Cache-Control',
@@ -135,18 +172,18 @@ const server = createServer((req, res) => {
     res.end();
     return;
   }
-  if (gzip) res.setHeader('Content-Encoding', 'gzip');
+  if (encoding) res.setHeader('Content-Encoding', encoding);
   if (item.download) res.setHeader('Content-Disposition', 'attachment; filename="Call_of_Stefanino.html"');
   res.writeHead(200, {
     'Content-Type': item.type,
-    'Content-Length': gzip ? item.packed.length : item.length,
+    'Content-Length': bytes?.length ?? item.length,
   });
   if (req.method === 'HEAD') {
     res.end();
     return;
   }
-  if (gzip || item.inline) {
-    res.end(gzip ? item.packed : item.inline);
+  if (bytes || item.inline) {
+    res.end(bytes || item.inline);
     return;
   }
   pipeline(createReadStream(item.path, item.range), res, () => {});

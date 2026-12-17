@@ -1,3 +1,5 @@
+import { Avvio } from './avvio/Avvio.js';
+import { preparaProgrammi } from './avvio/programmi.js';
 import { Cooperativa } from './online/Cooperativa.js';
 import { EQUIPMENT, FOOD, foodUnlocked } from './sistemi/Dispensa.js';
 import { Atlante } from './sistemi/Atlante.js';
@@ -20,7 +22,9 @@ import { menu, binds, profile, opt, pretty } from './menu.js';
 const $ = (s) => document.getElementById(s),
   game = $('game'),
   D = Math.PI / 180;
+const avvio = new Avvio();
 const report = (e) => {
+  if (!avvio.stats.ready) avvio.fail();
   $('fail').hidden = false;
   $('fail').textContent = e?.message?.startsWith('Download di Luco')
     ? e.message
@@ -928,14 +932,11 @@ function tick(t) {
 }
 controls(false);
 edit(false);
-requestAnimationFrame(tick);
 async function init() {
-  engine = await createWorld(game, (txt, percent) => {
-    text('startText', percent == null ? 'Caricamento · ' + txt : 'CARICAMENTO   /   ' + txt);
-    if (percent != null) $('play').style.setProperty('--download', percent + '%');
-  });
+  engine = await createWorld(game, avvio);
   level = createLevel(engine);
   engine.geoBlocked = level.geoBlocked;
+  await avvio.fase(6);
   player = makePlayer(level, audio, luci);
   player.equip(progress.data.current, true);
   vm = createViewmodel();
@@ -943,15 +944,27 @@ async function init() {
   configure();
   resize();
   vm.customize(profile);
-  text('startText', 'Preparazione luci');
+  avvio.update(6, 0.48);
   player.update(0.016, {}, opt);
   vm.update(0.016, player.s);
-  engine.draw(0.016, player.s, vm);
   manager = new GameModeManager(engine, level, audio, progress, profile, opt, display);
   const session = manager.session;
   regia = new Regia(session);
   session.atlas = new Atlante(session);
   session.gui = new Interfaccia(session, { pause, play, binds, pretty, toMenu });
+  const z = manager.game.zombies;
+  z.rig.prime(profile);
+  session.operatore.start(profile);
+  await avvio.fase(7);
+  await preparaProgrammi(avvio, manager, vm, player);
+  await avvio.fase(8);
+  // Prima riconciliazione con le superfici del mondo e i corpi inattivi.
+  level.update(0);
+  player.s.groundY = session.traversal.ground(player.s.x, player.s.z);
+  z.rig.stepPhysics(0, level, session.paths);
+  player.update(0.001, {}, opt);
+  await avvio.fase(9);
+  z.field.update(0, player.s);
   session.onHit = (d) => {
     hitTime = 0.24;
     $('marker').dataset.hit = d.critical ? 'critical' : d.killed ? 'kill' : 'regular';
@@ -988,9 +1001,7 @@ async function init() {
   $('journalBtn').onclick = () => pause('journal');
   window.addEventListener('pagehide', () => session.run?.flush());
   countOwned();
-  $('play').disabled = $('night').disabled = document.querySelector('#hub .arm').disabled = false;
-  text('startText', 'Esplorazione libera · Tre livelli');
-  $('menu').classList.add('ready');
+  await avvio.sync();
   online = new Cooperativa({
     manager,
     engine,
@@ -1045,8 +1056,14 @@ async function init() {
       engine.resize(opt.quality === 0 ? 0.84 : 1);
     },
   });
+  $('play').disabled = $('night').disabled = document.querySelector('#hub .arm').disabled = false;
+  text('startText', 'Esplorazione libera · Tre livelli');
+  $('menu').classList.add('ready');
+  tick(performance.now());
+  avvio.finish();
   if (typeof __LUCO_LAB__ !== 'undefined' && __LUCO_LAB__ && location.hostname === '127.0.0.1')
     window.L = {
+      assets: avvio.stats,
       online,
       action,
       play,
@@ -1076,4 +1093,6 @@ async function init() {
       },
     };
 }
-init().catch(report);
+if (document.readyState === 'loading')
+  document.addEventListener('DOMContentLoaded', () => init().catch(report), { once: true });
+else init().catch(report);

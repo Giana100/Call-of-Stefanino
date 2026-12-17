@@ -63,11 +63,9 @@ export function visibility(alt) {
     };
   };
 }
-export function territorio(model, container, alt, dirty) {
-  const tag = document.getElementById('packets');
-  const data = tag?.textContent.trim();
-  const catalog = data ? JSON.parse(data) : {};
-  const inline = tag?.dataset.local === '1';
+export function territorio(model, container, alt, dirty, catalog) {
+  // Tutti i settori sono stati convalidati. Qui si gestisce solo la residenza
+  // degli oggetti 3D e si rilasciano i buffer quando si cambia zona.
   const names = ['Strade', 'Parcheggi', 'Marciapiedi'];
   const mat = [],
     trees = [],
@@ -84,48 +82,14 @@ export function territorio(model, container, alt, dirty) {
   const leaves = new T.MeshStandardMaterial({ roughness: 0.9, flatShading: true });
   leaves.name = 'Macchia';
   const geo = [new T.IcosahedronGeometry(1, 0), new T.IcosahedronGeometry(1, 1)];
-  const loaded = new Map(),
-    active = new Map(),
-    pending = new Map();
+  const active = new Map();
   const stamps = Object.keys(catalog),
     shade = visibility(alt);
   const work = new T.Object3D(),
     tint = new T.Color();
   let prev = null,
-    globalData,
     distance = 0,
     clock = 0;
-  async function request(id) {
-    if (loaded.has(id) || pending.has(id)) return;
-    const task = (async () => {
-      try {
-        let payload;
-        if (inline) payload = catalog[id];
-        else {
-          try {
-            const response = await fetch('assets/settori/' + catalog[id] + '.json', {
-              signal: AbortSignal.timeout(12000),
-            });
-            if (!response.ok) throw Error('segmento');
-            payload = await response.json();
-          } catch {
-            if (!globalData) globalData = fetch('src/settori.json').then((r) => r.json());
-            payload = (await globalData)[id];
-          }
-        }
-        if (payload) loaded.set(id, payload);
-      } catch {
-        globalData = null;
-      } finally {
-        prev = null;
-        dirty();
-      }
-    })();
-    pending.set(id, task);
-    await task;
-    pending.delete(id);
-    prev = null;
-  }
   function build(key, row, near) {
     const group = new T.Group();
     group.name = 'Settore ' + key;
@@ -227,11 +191,7 @@ export function territorio(model, container, alt, dirty) {
     for (const id of stamps) {
       const [i, j] = id.split('-').map(Number);
       if (Math.hypot(i * 250 - 875 - x, j * 200 - 750 - z) > radius + 196) continue;
-      const obj = loaded.get(id);
-      if (!obj) {
-        request(id);
-        continue;
-      }
+      const obj = catalog[id];
       for (const [k, row] of Object.entries(obj)) {
         const px = (Number(k) % 40) * 50 - 975,
           pz = Math.floor(Number(k) / 40) * 50 - 825;
@@ -252,5 +212,5 @@ export function territorio(model, container, alt, dirty) {
     }
     for (const [key, v] of active) if (!keep.has(key)) retire(key, v);
   }
-  return { update, prime: () => Promise.all(stamps.map(request)) };
+  return { update, prime: async () => stamps.length, active };
 }

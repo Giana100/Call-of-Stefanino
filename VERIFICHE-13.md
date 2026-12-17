@@ -1,0 +1,63 @@
+# Luco 13 · Verifiche ripetibili
+
+## Versione conservata
+
+Baseline 0.5.0 · `44c81b110c3bd81e48a218d0cbcbc84ab9d4785b` · protocollo 18. È possibile ripartire dall’archivio del sorgente con Node 24, `npm ci`, `npm run build` e `npm start`. L’HTML autonomo corrispondente conserva le modalità locali. Il server e il client della cooperativa devono parlare la stessa versione del protocollo.
+
+L’analisi si riferisce alla copia pulita di questo commit. Il lavoro sospeso sulle animazioni rimane separato. Le misure iniziali precedono le modifiche al gioco e al server.
+
+## Strumentazione
+
+Le due serie usano lo stesso Apple M3 Pro con CPU a 12 core, GPU a 18 core, 18 GiB di memoria unificata, macOS 27.0.1, Chrome 159.0.8154.108 con WebGL 2 su Metal tramite ANGLE e Node 24.16.0. RTX 3060 è un obiettivo di progetto, senza una prova diretta su quel dispositivo.
+
+- Browser isolato, server in locale, 1.920 × 1.080 reali, qualità Alta, scala fissa, occlusione attiva. La prima serie libera la frequenza dei fotogrammi. La seconda usa la sincronizzazione a 60 Hz. Il profilo include gli strumenti di misura in entrambi i casi.
+- Dieci scenari, 2,3 secondi di assestamento seguiti da 11 secondi di misura per ciascuno. Il primo uso del Lanciamortadelle occupa 5,5 secondi. Tutti gli intervalli tranne il primo incompleto concorrono ai risultati. Il dato 1% low è l’inverso della durata media dell’1% dei fotogrammi più lenti, con conteggio arrotondato per eccesso.
+- La visuale segue gli stessi percorsi e angoli di camera in funzione del tempo. Il passaggio dal Valeri alla scala 104405 del Jimmy permette di misurare le richieste per un cambio di settore. In singolo il seme controlla la partenza, gli infetti restano in movimento e la protezione impedisce che il test finisca prematuramente.
+- Le metriche WebGL intercettano anche le chiamate con istanze, le ombre e il secondo canvas. Le durate CPU comprendono l’invio dei comandi, i timer GPU campionano il contesto principale con `EXT_disjoint_timer_query_webgl2`. Le misure CPU e GPU possono sovrapporsi. La stima della memoria grafica comprende texture e buffer, esclude le allocazioni private del driver. I picchi RSS e heap sono campionati e non vanno sommati.
+- In cooperativa locale un client WebGL a schermo intero gioca con altri sette client WebSocket automatizzati che inviano movimento e fuoco con ritardi differenti. L’host di prova forza l’ondata 20, il boss Specchio e il temporale. La misura breve è indipendente dalla prova prolungata. Il numero di infetti è mantenuto intorno al bersaglio durante il test. Il traffico applicativo esclude intestazioni, TLS e voce.
+- Il server viene anche provato separatamente a passi fissi, 90 di assestamento e 600 misurati, calcolando input, simulazione e preparazione delle risposte.
+
+## Risultati iniziali
+
+| Scenario | FPS liberi | 1% low libero | FPS a 60 Hz | 1% low a 60 Hz | Draw a 60 Hz | Triangoli a 60 Hz |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Menu | 184,8 | 97,0 | 60,0 | 52,1 | 309 | 898.960 |
+| Esplorazione | 255,2 | 64,7 | 60,0 | 48,2 | 243 | 854.420 |
+| Valeri | 240,0 | 30,4 | 60,0 | 45,7 | 253 | 823.496 |
+| Tetto del Jimmy | 227,5 | 74,8 | 60,0 | 48,5 | 290 | 1.182.633 |
+| 50 infetti | 197,1 | 48,2 | 60,0 | 36,0 | 318 | 953.278 |
+| 100 infetti | 134,6 | 66,8 | 60,0 | 37,2 | 324 | 1.005.772 |
+| 150 infetti | 89,9 | 41,1 | 58,8 | 24,6 | 328 | 1.054.637 |
+| 200 infetti | 51,5 | 15,9 | 49,8 | 16,7 | 336 | 1.111.925 |
+| 8 partecipanti e boss | 183,5 | 40,7 | 59,5 | 25,9 | 343 | 1.191.889 |
+| Lanciamortadelle | 160,7 | 48,0 | 59,7 | 24,1 | 268 | 922.965 |
+
+Ogni scenario giocato pesa quanto gli altri, con il menu separato. In modalità libera si misurano 171,1 FPS medi, 47,8 di 1% low, 278 draw e 941.668 triangoli. A 60 Hz si misurano 58,7 FPS, 34,1 di 1% low, 300 draw e 1.011.224 triangoli. Gli intervalli sopra 33 e 50 ms sono rispettivamente 58 e 28 nella serie libera, 48 e 11 nella serie sincronizzata. La cadenza diversa incide sulla frequenza di ridisegno delle ombre.
+
+### Colli di bottiglia
+
+1. **Linee di vista e scelte degli infetti**. A 200 infetti il client libero spende 19,15 ms sulla CPU per fotogramma, inclusi 11,82 ms per le decisioni. Il 58,5% dei campioni V8 attribuiti direttamente alle funzioni cade in `near` o `clearLine`. Nella serie sincronizzata il 48,3% dei campioni cade nelle stesse due funzioni. Il client ripete il campionamento del percorso e dei limiti attraversabili. Il server ha già un indice spaziale più adatto. Le animazioni dell’orda richiedono 0,97 ms sulla CPU a 60 Hz con 200 agenti, il movimento del giocatore 0,076 ms. I tempi dei sottosistemi sono inclusi in quelli dei rispettivi chiamanti.
+2. **Compilazione in partita**. A 60 Hz il renderer collega 32 programmi durante le nove finestre di gioco oltre a quelli dell’avvio e delle transizioni. Otto dei nove programmi dell’evento alimentare vengono collegati entro due fotogrammi dal picco di 71 ms. Lo scatto da 124 ms nella partita online non coincide con un collegamento nella stessa finestra. Il numero dei programmi iniziali varia leggermente con l’arrivo dei settori.
+3. **Geometria visibile**. La scena sorgente ricostruita contiene 481 nodi, 42 materiali, 28 immagini e 2.449.170 triangoli, 24.199.887 includendo le istanze. L’alberatura compone la parte principale delle istanze. Il terreno e molte facciate hanno già una griglia. Finiture, chiome e ripetizioni minute sfuggono ad alcune esclusioni. Nella prova sul tetto, 290 chiamate e oltre 1,18 milioni di triangoli a 60 Hz. Vanno conservati i dati ad alta precisione per i raggi e per i tetti.
+4. **Caricamento**. In locale a 60 Hz l’avvio richiede 2,162 s a freddo e 1,865 s a caldo. Il contatore HTTP registra 33.499.200 byte al primo avvio e 900 byte al secondo. Vengono comunque richieste altre sette risorse entrando nei vari settori. L’archivio da 30.773.971 byte si espande a 84.776.571 byte. La ricomposizione manuale dei vertici in un processo Node separato richiede 367 ms. La prova con Meshopt restituisce gli stessi attributi e indici in 55 ms, con 26,86 MB di flussi concatenati compressi in gzip prima delle intestazioni. L’HTML autonomo iniziale occupa 46.429.042 byte.
+5. **Memoria**. Nella serie breve sincronizzata si osservano fino a 1.044 MiB di heap JS, 2.036 MiB RSS del processo grafico di Chrome e 343 MiB stimati per buffer e texture. Durante una traccia separata sul tetto di 6,3 s, cinque GC minori comprendono complessivamente 3 ms, con picco di 0,8 ms. Nessuna GC maggiore in questa finestra. Questo campione non basta a escludere una perdita di memoria a lungo termine.
+6. **Server**. Nella prova a otto con 100 infetti il server impiega 2,70 ms per passo e 4,81 ms al 95° percentile. Con 200 infetti impiega 4,72 e 6,83 ms. Tutti i passi misurati restano nel budget di 33,3 ms. Durante la partita breve a 60 Hz un client riceve 65,08 kB/s e invia 3,48 kB/s. La capacità di una macchina locale non descrive da sola le prestazioni di un dyno.
+
+### Durata · 0.5.0
+
+Sul server locale tutti gli 182 campioni mostrano 8 partecipanti, ondata 20, temporale e boss. I sette partecipanti WebSocket hanno ricevuto complessivamente 193.343 aggiornamenti senza errori. In 30 minuti e 27 secondi la frequenza del server è stata in media 30,02 Hz. La visuale del browser ha registrato 52,5 FPS medi e 44,4 di 1% low medio fra le finestre di dieci secondi. In 46 finestre la media è scesa sotto 45 FPS. Intorno al minuto 22 compaiono periodi con un limite osservato di 30 FPS. Il Mac segnalava alimentazione di rete con batteria in scarica intorno al 20%. La coincidenza non dimostra un rapporto causale.
+
+Memoria del processo Chrome nelle finestre iniziale e finale di 18 campioni, escludendo il primo minuto, rispettivamente 1591 e 793 MiB. Buffer e texture stimati fra 339 e 358 MiB. Heap JS fra 388 e 1019 MiB. Il contatore registra 4 richieste di risorse nelle finestre misurate in partita.
+
+## 13A · Archivio di avvio e precaricamento
+
+`npm run build` converte il GLB sorgente e verifica la ricostruzione completa prima di pubblicare i blocchi. Con 1.932 flussi Meshopt e gzip la mappa passa da 30.773.971 a 26.875.156 byte (−12,67%). Il blocco con i 68 gruppi di celle aggiunge 71.850 byte. L’HTML autonomo della versione 0.5.1 occupa 40.699.987 byte. La build include anche i font, il panorama WebP generato dalla mappa e il codice di sintesi musicale e sonora.
+
+- `npm test` passa 198 controlli. Le nuove prove coprono integrità, aggiornamento parziale, profili con spazio insufficiente, archivio autonomo e hosting statico.
+- `npm run test:produzione` controlla, fra l’altro, hash di tutti i blocchi, Brotli, etichetta ETag, stato della rete e protezione dell’endpoint di sviluppo.
+- `npm run test:browser` prova il file autonomo in Chrome, esplorazione, F8, sottosuolo, zaino, ritorno al menu e ondata 25 con il Lanciamortadelle.
+- Prova separata di Chrome su loopback con cache HTTP disabilitata e un blocco corrotto in transito. Il riavvio riusa 27 blocchi su 27 dal deposito locale. Dopo la cancellazione di un blocco e l’alterazione di un altro, vengono effettuati esattamente due GET. Il percorso in sei zone e il passaggio alla notte non richiedono asset. La prova riesce anche con il disco pieno, senza l’accesso agli archivi locali, con il Worker disabilitato e con il dispositivo senza rete sul file autonomo.
+- La traccia di compilazione WebGL separata ha registrato 231 programmi preparati entro l’apertura del menu. Non ci sono state altre chiamate a `linkProgram` nel percorso che comprende Valeri, strada, tetto del Jimmy, valle, cantina, ondata 25, primo Lanciamortadelle e rientro. Le combinazioni di livelli grafici e driver possono generare altre varianti.
+
+La cache riguarda il contenuto già scaricato. Il sito verifica comunque la pagina e le presenze all’avvio. Le scelte sulla conservazione dei dati dipendono dal browser. Il fallback statico recupera il file intero in caso di blocco mancante. L’HTML autonomo funziona senza server e non offre la cooperativa online.
+La prova `npm run test:scenari` completa quattro client WebGL, due stanze, soccorso, contesa di oggetti, accessi, radar, carte, rientro dopo 30,77 s offline, boss, classifica e rivincita.

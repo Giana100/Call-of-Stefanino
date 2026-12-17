@@ -92,7 +92,7 @@ em {
 #poster {
   z-index: -3;
   inset: -12px;
-  background: url('assets/valeri.jpg') 50% 46% / cover;
+  background: #101611;
   filter: blur(5px) saturate(0.61) sepia(0.11) brightness(0.84);
 }
 #poster:after {

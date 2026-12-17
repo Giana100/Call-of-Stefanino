@@ -18,7 +18,7 @@ import shops6 from './locali_luce6.json';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 import { cells } from './cells.js';
-import { downloadScene } from './download.js';
+
 const $ = (s) => document.getElementById(s),
   v = (...a) => new T.Vector3(...a);
 const clamp = T.MathUtils.clamp,
@@ -50,52 +50,14 @@ import { suoloLuco } from './sistemi/Suolo.js';
 const { terrain, alt } = suoloLuco();
 let shadowFocus = v(1e4, 1e4, 1e4),
   shadowWidth = 0;
-async function unpack(progress) {
-  const payload = $('payload'),
-    encoded = payload.textContent.trim();
-  const bytes =
-    encoded.length < 200
-      ? await downloadScene((n) => progress('LUCO   ' + n + '%', n))
-      : Uint8Array.fromBase64
-        ? Uint8Array.fromBase64(encoded)
-        : decode64(encoded);
-  function decode64(s) {
-    const raw = atob(s),
-      b = new Uint8Array(raw.length);
-    for (let i = 0; i < b.length; i++) b[i] = raw.charCodeAt(i);
-    return b;
-  }
-  payload.remove();
-  progress('Terreno');
-  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
-  const buffer = await new Response(stream).arrayBuffer();
-  const sizes = new Uint32Array(buffer, 0, 3);
-  const glb = buffer.slice(12, 12 + sizes[0]);
-  // Recompose vertex buffers byte for byte after the offline compression filter.
-  const rawGLB = new Uint8Array(glb),
-    view = new DataView(glb);
-  const jsonSize = view.getUint32(12, true);
-  const { accessors, bufferViews } = JSON.parse(
-    new TextDecoder().decode(rawGLB.subarray(20, 20 + jsonSize)),
-  );
-  for (const a of accessors) {
-    const b = bufferViews[a.bufferView],
-      stride = b.byteLength / a.count;
-    const off = 28 + jsonSize + (b.byteOffset || 0);
-    const input = rawGLB.slice(off, off + b.byteLength);
-    for (let byte = 0; byte < stride; byte++) {
-      let prev = 0;
-      for (let i = 0; i < a.count; i++) {
-        const value = input[byte * a.count + i];
-        prev = a.type === 'SCALAR' ? (prev + value) & 255 : value;
-        rawGLB[off + i * stride + byte] = prev;
-      }
-    }
-  }
-  nav = new Uint8Array(buffer, 12 + sizes[0], sizes[1]);
-  const map = new Uint8Array(buffer, 12 + sizes[0] + sizes[1], sizes[2]);
-  $('mapImg').src = URL.createObjectURL(new Blob([map], { type: 'image/png' }));
-  return (await new GLTFLoader().parseAsync(glb, '')).scene;
+async function unpack(input) {
+  nav = input.nav;
+  const map = $('mapImg'),
+    url = URL.createObjectURL(new Blob([input.map], { type: 'image/png' }));
+  map.src = url;
+  const [result] = await Promise.all([new GLTFLoader().parseAsync(input.glb, ''), map.decode?.()]);
+  URL.revokeObjectURL(url);
+  return result.scene;
 }
 import { correggiVicolo } from './vicolo.js';
 let vicoloBlocked = (x, z, b) => b;
@@ -470,13 +432,14 @@ function shadow() {
   shadowDirty = false;
 }
 
-export async function createWorld(canvas, progress) {
+export async function createWorld(canvas, avvio) {
+  const input = await avvio.assets();
   world = canvas;
-  progress('Terreno');
   build();
   resize(1);
-  model = await unpack(progress);
-  progress('Geometrie');
+  model = await unpack(input);
+  input.glb = input.map = null;
+  avvio.update(4, 0.83);
   prepareModel();
   const extra = aggiungiEdifici(T, scene, alt, model, detailCells);
   extra.push(...aggiungiMuri(T, model, alt));
@@ -490,15 +453,34 @@ export async function createWorld(canvas, progress) {
   const tiles = new T.Group();
   tiles.name = 'Territorio';
   model.add(tiles);
-  const sectors = territorio(model, tiles, alt, () => {
-    shadowDirty = true;
-  });
+  const sectors = territorio(
+    model,
+    tiles,
+    alt,
+    () => {
+      shadowDirty = true;
+    },
+    input.catalog,
+  );
   let rangeFactor = 1;
   function sectorUpdate(camera, range = rangeFactor) {
     sectors.update(camera, quality, range);
   }
   const roofs = new Superfici(model);
   const bins = cells(model, visibility(alt));
+  await avvio.fase(5);
+  const textures = new Set();
+  model.traverse((o) => {
+    const m = o.material;
+    if (m)
+      for (const slot of ['map', 'normalMap', 'bumpMap', 'emissiveMap', 'alphaMap'])
+        if (m[slot]?.image) textures.add(m[slot]);
+  });
+  let index = 0;
+  for (const t of textures) {
+    renderer.initTexture(t);
+    avvio.update(5, ++index / Math.max(1, textures.size + 1));
+  }
   let occlusion = true,
     blur = 0,
     old = 0,
@@ -603,6 +585,9 @@ export async function createWorld(canvas, progress) {
     skyMat,
     segni6,
     wind,
+    bins,
+    hdr: !!sulPosto,
+    sectors,
     geoView,
     prime: sectors.prime,
     setRange(scale) {

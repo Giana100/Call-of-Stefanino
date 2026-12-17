@@ -42,6 +42,7 @@ export class LootManager {
     this.draws = [];
     const draw = (mat, parts) => {
       const mesh = new T.InstancedMesh(box, mat, parts.length * this.items.length);
+      mesh.setColorAt(0, new T.Color(0xffffff));
       mesh.castShadow = mat === steel;
       mesh.receiveShadow = true;
       group.add(mesh);

@@ -738,6 +738,7 @@ export class CharacterVariantSystem {
   add(key, geometry, material, cast = true, count = this.capacity * 2) {
     const mesh = new T.InstancedMesh(geometry, material, count);
     mesh.name = 'Presenze · ' + key;
+    mesh.setColorAt(0, white);
     mesh.frustumCulled = false;
     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
     mesh.castShadow = cast;
@@ -846,6 +847,11 @@ export class CharacterVariantSystem {
       false,
     );
     this.built = true;
+  }
+  prime(profile) {
+    this.profile(profile);
+    if (!this.built) this.build();
+    if (!this.meshes.double) this.add('double', doubleHead(this.operator), this.fabric, true, 2);
   }
   hide() {
     this.root.visible = false;

@@ -334,6 +334,7 @@ export function createLevel(engine) {
   }
   return {
     cam,
+    room,
     survey(enabled) {
       room.visible = inside && !enabled;
       range.visible = !inside && !enabled;

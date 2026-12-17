@@ -31,6 +31,25 @@ await avvia(
     assert.equal(invite.status, 200);
     const page = await invite.text();
     assert(!/networkLab|lagSelect|window\.L=/.test(page));
+    const m = JSON.parse(page.match(/id="manifesto">([^<]+)/)[1]);
+    const manifest = JSON.parse(readFileSync('dist/risorse.json'));
+    assert.equal(m.version, manifest.version);
+    const presence = await req('/presenze');
+    assert.equal(presence.headers.get('cache-control'), 'no-store');
+    assert.deepEqual(await presence.json(), { v: PROTOCOLLO, version: m.version, players: 0 });
+    assert(m.web.some((x) => x.name === 'mappa' && x.format === 'meshopt-1'));
+    assert.equal(manifest.keys.length, new Set(m.web.flatMap((f) => f.parts)).size);
+    const compressed = await req('/', { headers: { ...headers, 'accept-encoding': 'br, gzip' } });
+    assert.equal(compressed.headers.get('content-encoding'), 'br');
+    assert.equal(await compressed.text(), page);
+    for (const hash of manifest.keys) {
+      const url = '/assets/' + hash + '.bin',
+        res = await req(url);
+      assert.equal(res.status, 200);
+      assert.match(res.headers.get('cache-control'), /immutable/);
+      assert.equal(digest(Buffer.from(await res.arrayBuffer())), hash);
+    }
+    assert.equal((await req('/assets/' + '0'.repeat(64) + '.bin')).status, 404);
     const list = page.match(/name="luco-regioni" content="([^"]+)"/);
     assert(list);
     assert.equal(JSON.parse(decodeURIComponent(list[1]))[1].origin, 'https://asia.example.invalid');
@@ -91,6 +110,7 @@ await avvia(
       const b = await dial({ origin: secure, headers });
       const second = await b.ask({ t: 'join', code: room.code.toLowerCase() }, 'seat');
       assert.equal(second.room.players.length, 2);
+      assert.equal((await (await req('/presenze')).json()).players, 2);
       const transferred = once(b, 'rx:event', { signal });
       a.close();
       assert.equal((await transferred)[0].kind, 'lost');

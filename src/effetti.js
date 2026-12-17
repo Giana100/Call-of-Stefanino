@@ -218,6 +218,7 @@ function cellsModel(root) {
   g.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
   g.setIndex(idx);
   const obj = new T.InstancedMesh(g, new T.MeshBasicMaterial({ vertexColors: true }), 28);
+  obj.setColorAt(0, new T.Color(0xffffff));
   obj.name = 'FX celle';
   obj.count = 0;
   obj.visible = false;

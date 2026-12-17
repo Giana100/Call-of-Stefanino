@@ -480,6 +480,46 @@ export function createAudio() {
     l.connect(gain(g, pan));
     l.start();
   }
+  // La sintesi prepara i campioni anche prima del permesso di riproduzione.
+  // Il contesto reale viene sbloccato solo dal gesto del giocatore.
+  async function prime() {
+    if (typeof AudioBuffer !== 'function') return;
+    const offline = {
+      sampleRate: 32000,
+      createBuffer: (numberOfChannels, length, sampleRate) =>
+        new AudioBuffer({ numberOfChannels, length, sampleRate }),
+    };
+    const jobs = [
+      'bell',
+      'thunder',
+      'power',
+      'shot',
+      'reload',
+      'step',
+      'ui',
+      'swap',
+      'target',
+      'ads',
+      'chime',
+      'hit',
+      'land',
+      'heart',
+      'groan',
+      'laugh',
+      'moan',
+      'bird',
+      'insects',
+      'breath',
+    ];
+    for (const kind of jobs) {
+      const count = ['bell', 'shot', 'ui', 'bird', 'insects'].includes(kind) ? 1 : 3;
+      for (let index = 0; index < count; index++) {
+        const key = kind + '/stone/0/' + index;
+        if (!pool.has(key)) pool.set(key, synth(offline, kind, 'stone', 0));
+      }
+      if (kind === 'thunder' || kind === 'land') await new Promise((resolve) => setTimeout(resolve, 0));
+    }
+  }
   function init() {
     const AC = globalThis.AudioContext || globalThis.webkitAudioContext;
     if (!AC) return;
@@ -704,6 +744,7 @@ export function createAudio() {
     }
   }
   return {
+    prime,
     unlock,
     volume,
     suspend,

@@ -276,11 +276,7 @@ test('Valeri, interno, piazzale e Jimmy rimangono accessibili con maschera e ing
 test('Streaming · caricamento in vista aerea, scarico delle celle lontane e ritorno senza duplicati', async (t) => {
   const { ground, alt } = map(),
     scene = new T.Scene();
-  globalThis.document = {
-    getElementById: () => ({ textContent: JSON.stringify(packets), dataset: { local: '1' } }),
-  };
-  t.after(() => delete globalThis.document);
-  const sectors = territorio(ground, scene, alt, () => {});
+  const sectors = territorio(ground, scene, alt, () => {}, packets);
   await sectors.prime();
   const ortho = new T.OrthographicCamera(-1300, 1300, 1000, -1000, 1, 5000);
   sectors.update(ortho, 1);
@@ -560,10 +556,16 @@ test('Via Traversi · l’origine conserva l’altezza della scheda UV e il fron
 
 test('Pendii · terreno e gronda restano separati lungo i quattro perimetri critici', () => {
   const { alt } = map();
-  for (const [id, eave] of [['1638038', 308.52], ['104035', 299.48], ['103551', 306.83], ['103367', 328.74]]) {
+  for (const [id, eave] of [
+    ['1638038', 308.52],
+    ['104035', 299.48],
+    ['103551', 306.83],
+    ['103367', 328.74],
+  ]) {
     const { p } = geo.buildings.find((b) => b.id === id);
     for (let i = 1; i < p.length; i++) {
-      const [x, z] = p[i - 1], [u, v] = p[i];
+      const [x, z] = p[i - 1],
+        [u, v] = p[i];
       const n = Math.ceil(Math.hypot(x - u, z - v) * 4);
       for (let j = 0; j <= n; j++) {
         const h = 304 + alt(x + ((u - x) * j) / n, z + ((v - z) * j) / n);

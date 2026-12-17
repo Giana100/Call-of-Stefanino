@@ -1,0 +1,324 @@
+#attesa {
+  position: fixed;
+  inset: 0;
+  isolation: isolate;
+  z-index: 1000;
+  overflow: auto;
+  padding: 5.7vh 6.5vw 4.7vh;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  background: #151917;
+  color: #f6f2de;
+  text-shadow: 0 0.12em 0.5em #090a0a79;
+  --mono-size: clamp(11px, 0.89vw, 16px);
+}
+#fail {
+  z-index: 1100;
+}
+.cartolina,
+.cartolina:after {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.cartolina {
+  z-index: -1;
+  background: center 43% / cover no-repeat url(PANORAMA);
+  animation: avvicinaLuco 20s ease-out both;
+}
+.cartolina:after {
+  content: '';
+  background:
+    linear-gradient(to top, #060e0c 1%, #0a100fe8 17%, #08100d87 39%, #10161600 64%),
+    radial-gradient(ellipse at 8% 39%, #10161188, transparent 60%),
+    linear-gradient(115deg, #101611d1, #181a1326 49%, #2e291a0a 82%, #11191369),
+    linear-gradient(#0a0e0c7a, transparent 18%);
+}
+#attesa {
+  overflow: hidden;
+}
+@keyframes avvicinaLuco {
+  from {
+    transform: scale(1.085);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cartolina {
+    animation: none;
+  }
+}
+.avvioTestata,
+.avvioDati,
+.avvioTitle,
+.avvioTip,
+.avvioStep,
+.avvioTestata > span,
+.avvioLogo > div {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+}
+.avvioTestata,
+.avvioDati,
+.avvioTitle {
+  justify-content: space-between;
+}
+.avvioTestata {
+  font: 500 var(--mono-size) var(--mono);
+  letter-spacing: 0.14em;
+}
+.avvioTestata svg,
+.avvioTip svg {
+  color: var(--amber);
+  flex: none;
+}
+.avvioTestata svg:first-child {
+  width: 1.9em;
+  height: 1.9em;
+}
+.avvioTestata > span:first-child svg {
+  width: 2.35em;
+  height: 2.35em;
+}
+#attesaRete {
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+}
+.avvioLogo {
+  margin: auto 0;
+  font: 800 min(10.5vw, 16.5vh)/0.82 var(--head);
+  letter-spacing: -0.025em;
+}
+.avvioLogo > div {
+  font-size: 0.38em;
+  gap: 0.37em;
+  letter-spacing: 0.024em;
+  margin-bottom: 0.22em;
+}
+.avvioLogo i {
+  width: 1.17em;
+  height: 0.62em;
+  background: var(--amber);
+  transform: skew(-25deg);
+  position: relative;
+}
+.avvioLogo i:before {
+  content: '';
+  position: absolute;
+  background: var(--amber);
+  width: 0.22em;
+  height: 100%;
+  left: calc(100% + 0.085em);
+}
+.avvioLogo .avvioLuco {
+  margin-top: 1.25em;
+  font: 500 0.129em var(--mono);
+  letter-spacing: 0.35em;
+  color: #ffb16d;
+}
+.avvioTitle {
+  align-items: flex-end;
+}
+#attesaMessaggio {
+  font:
+    600 clamp(14px, 1.2vw, 22px) barlow,
+    sans-serif;
+  color: #d0d1be;
+  margin-bottom: 0.75em;
+}
+.avvioStep {
+  font: 800 clamp(21px, 2.45vw, 54px)/1 var(--head);
+  text-transform: uppercase;
+  gap: 0.54em;
+  letter-spacing: 0.005em;
+}
+#attesaIndice {
+  font: 500 0.53em var(--mono);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  border-right: 1px solid #e1dfc582;
+  padding-right: 1em;
+}
+#attesaPerc {
+  font: 800 clamp(45px, 5vw, 106px)/0.86 var(--head);
+  color: var(--amber);
+}
+#attesaBarra {
+  height: 5px;
+  background: #eae5c333;
+  margin: 1.12em 0 1.5em;
+  position: relative;
+}
+#attesaBarra > div {
+  width: var(--n, 0);
+  background: linear-gradient(90deg, #dc6e27, #ffa854);
+  height: 100%;
+  box-shadow: 0 0 0.6em #d2733044;
+  position: relative;
+}
+#attesaBarra > div:after {
+  content: '';
+  position: absolute;
+  inset: -2px -1px -2px auto;
+  width: 3px;
+  background: #ffe1ae;
+  box-shadow: 0 0 8px #ffa85488;
+}
+.avvioDati {
+  font: 500 var(--mono-size) var(--mono);
+}
+.avvioDati small {
+  display: block;
+  text-transform: uppercase;
+  color: #aaa998;
+  font-size: 0.9em;
+  letter-spacing: 0.13em;
+  margin-bottom: 0.42em;
+}
+.avvioDati b {
+  font-weight: 500;
+  font-size: 1.12em;
+  white-space: nowrap;
+}
+.avvioDati > div:last-child {
+  text-align: right;
+}
+.avvioTip {
+  margin-top: 4.5vh;
+  border-top: 1px solid #ededd23a;
+  padding-top: 2.7vh;
+  font-size: clamp(14px, 1.06vw, 21px);
+  color: #c3c7b7;
+}
+#attesaRiprova {
+  margin-left: auto;
+  font: 800 22px var(--head);
+  color: #151b17;
+  background: var(--amber);
+  text-transform: uppercase;
+  padding: 0.42em 1em;
+  cursor: pointer;
+}
+@media (max-width: 940px) {
+  #attesa {
+    padding-inline: 4.6vw;
+  }
+  .avvioDati {
+    gap: 1em 0.58em;
+    flex-wrap: wrap;
+  }
+  .avvioDati b {
+    font-size: 1em;
+  }
+  .avvioDati > div:last-child {
+    text-align: left;
+  }
+  .avvioDati small {
+    letter-spacing: 0.052em;
+  }
+}
+@media (max-width: 705px) and (orientation: portrait) {
+  #attesa {
+    padding: 5.8vh 6vw 4vh;
+  }
+  .avvioTestata {
+    font-size: 10px;
+    letter-spacing: 0.07em;
+    gap: 0.45em;
+  }
+  .avvioTestata > span {
+    gap: 0.52em;
+  }
+  .avvioTestata i {
+    display: none;
+  }
+  .avvioTestata > span:first-child {
+    font-size: 0;
+  }
+  .avvioTestata > span:first-child svg {
+    font-size: 13px;
+  }
+  .avvioLogo {
+    font-size: 18.7vw;
+  }
+  .avvioLogo .avvioLuco {
+    font-size: 0.157em;
+  }
+  .avvioDati {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.1em 0.5em;
+  }
+  .avvioDati > div:nth-child(3) {
+    grid-column: 1/-1;
+    grid-row: 2;
+  }
+  .avvioDati b {
+    white-space: normal;
+  }
+  .avvioStep {
+    font-size: clamp(18px, 5.2vw, 28px);
+    align-items: flex-start;
+    flex-direction: column;
+    min-height: 3.35em;
+  }
+  #attesaIndice {
+    border: none;
+  }
+  #attesaPerc {
+    font-size: 12.4vw;
+  }
+  #attesaMessaggio {
+    font-size: 13px;
+  }
+  .avvioTitle {
+    align-items: center;
+  }
+  .avvioTip {
+    font-size: 13px;
+    margin-top: 3.6vh;
+    padding-top: 2.8vh;
+    min-height: 4.6em;
+  }
+}
+@media (max-height: 560px) {
+  #attesa {
+    padding: 3.6vh 5vw;
+  }
+  #attesaBarra {
+    margin: 2.8vh 0 3.2vh;
+    height: 4px;
+  }
+  .avvioDati {
+    font-size: 10px;
+  }
+  .avvioStep {
+    font-size: 21px;
+  }
+  .avvioTip {
+    font-size: 12px;
+    margin-top: 2.7vh;
+    padding-top: 1.7vh;
+  }
+  .avvioTestata {
+    font-size: 9px;
+  }
+  .avvioLogo {
+    font-size: min(12vw, 15.5vh);
+  }
+}
+@media (max-height: 340px), (max-width: 540px) and (max-height: 600px) {
+  #attesa {
+    overflow-y: auto;
+  }
+  .avvioLogo {
+    padding: 16px 0;
+  }
+  .avvioTip {
+    margin-top: 12px;
+  }
+}

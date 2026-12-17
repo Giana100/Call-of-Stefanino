@@ -4,6 +4,16 @@ FPS originale per browser desktop ambientato a Luco di Mugello. Si parte davanti
 
 [Gioca nel browser](https://callofstefanino.online/) · [Scarica l’HTML offline](https://callofstefanino.online/download)
 
+## Luco 13 · Avvio e archivio locale
+
+Il panorama di avvio è un’inquadratura del paese renderizzato dal gioco. La schermata segue le undici operazioni reali. Riporta i MB mancanti, il traffico, la stima del tempo per ricevere i dati e le persone nelle stanze del server selezionato.
+
+- Ogni blocco della mappa ha un indirizzo derivato da SHA-256. Al riavvio la pagina viene convalidata e i dati locali vengono verificati prima dell’uso. Se un blocco è mancante o danneggiato, il server del gioco permette di richiedere solo quel blocco.
+- Cache Storage, con IndexedDB come alternativa, conserva i dati compressi. Se non c’è spazio, la partita può proseguire in memoria. Un Worker prepara il GLB e la navigazione. Tutti i settori sono già disponibili quando si apre il menu. Il motore gestisce separatamente le geometrie in vista e le risorse GPU.
+- Per giocare senza rete scarica la [pagina autonoma](https://callofstefanino.online/download). La copia su disco comprende i dati e il decoder. Il multiplayer richiede il sito e il server.
+- Il processo di build controlla che i flussi Meshopt restituiscano esattamente i dati del modello originale. Il server offre Brotli o gzip per la pagina e blocchi compressi immutabili per le risorse. Il server statico generico usa i file sorgente.
+- [Metodologia e risultati delle verifiche](VERIFICHE-13.md)
+
 ## Luco 12 · Cooperativa online per 1–8 persone
 
 [Come giocare, rientrare e configurare il server](COOPERATIVA.md) · [Prove locali, Internet e costi](VERIFICHE-12.md)
@@ -110,7 +120,7 @@ Ogni unità è un metro. L’area di 3,60 km² è divisa in 1.440 settori da 50 
 
 Le classi indicano l’affidabilità dell’elemento selezionato. A riguarda la geometria metrica della sagoma, B la presenza confermata da più viste, C una stima parziale e D una ricostruzione provvisoria. La vernice, l’usura e gli interni sono interpretazioni grafiche. Le misure non hanno valore catastale.
 
-Le correzioni di 178 coperture, i pluviali, le delimitazioni e i dettagli vengono applicati al caricamento. Le superfici e le piante aggiunte in 488 celle arrivano per vicinanza in 68 pacchetti con identificativo basato sul contenuto. L’HTML autonomo incorpora anche questi pacchetti. In F8 ogni settore mostra anche le modifiche locali di suolo, tetti, volumi e vegetazione. Il riscontro visivo mirato riguarda singoli soggetti in 13 settori. Altre 683 celle sono parziali e 744 restano da verificare visivamente. Il controllo cartografico e di continuità del suolo si estende a tutte le celle.
+Le correzioni di 178 coperture, i pluviali, le delimitazioni e i dettagli vengono applicati al caricamento. Le superfici e le piante aggiunte in 488 celle sono organizzate in 68 gruppi precaricati, presenti anche nell’HTML autonomo. Solo le celle nell’area visibile vengono istanziate in scena. In F8 ogni settore mostra anche le modifiche locali di suolo, tetti, volumi e vegetazione. Il riscontro visivo mirato riguarda singoli soggetti in 13 settori. Altre 683 celle sono parziali e 744 restano da verificare visivamente. Il controllo cartografico e di continuità del suolo si estende a tutte le celle.
 
 ## Sviluppo
 

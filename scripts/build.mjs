@@ -1,4 +1,5 @@
 import './fisica.mjs';
+import { archivio } from './archivio.mjs';
 import { createHash } from 'node:crypto';
 import { build } from 'esbuild';
 import { readFileSync as read, writeFileSync as write, mkdirSync } from 'node:fs';
@@ -37,6 +38,10 @@ const css =
     .join('\n') +
   txt('src/style.css') +
   txt('src/tramonto.css') +
+  txt('src/avvio/attesa.css').replace(
+    'PANORAMA',
+    () => 'data:image/webp;base64,' + base('assets/panorama.webp'),
+  ) +
   txt('src/vetrina.css') +
   txt('src/geodebug.css') +
   txt('src/survival.css') +
@@ -52,13 +57,27 @@ const code =
   txt('assets/crediti.txt') +
   '\n' +
   txt('THREE-LICENSE.txt') +
+  '\nmeshoptimizer\n' +
+  txt('node_modules/meshoptimizer/LICENSE.md') +
   '\nfflate\n' +
   txt('FFLATE-LICENSE.txt') +
   '\n' +
   license +
   '\n*/\n' +
   outputFiles[0].text.replaceAll('</script', '<\\/script');
+const decodeWorker = await build({
+  entryPoints: ['src/avvio/worker.js'],
+  bundle: true,
+  write: false,
+  minify: true,
+  target: 'es2021',
+  legalComments: 'none',
+});
 const page = txt('src/shell.html')
+  .replace(
+    '>DECODER<',
+    () => '>' + decodeWorker.outputFiles[0].text.replaceAll('</script', '<\\/script') + '<',
+  )
   .replace('/*CSS*/', () => css)
   .replace('/*CODE*/', () => code);
 const chunks = JSON.parse(txt('src/settori.json'));
@@ -71,18 +90,8 @@ for (const [k, chunk] of Object.entries(chunks)) {
   write('dist/settori/' + hash + '.json', data);
 }
 write('dist/settori-index.json', JSON.stringify(table));
-const localPage = page.replace('data-local="0">PACKETS', 'data-local="1">' + JSON.stringify(chunks));
-write(
-  process.argv.includes('--lab') ? 'dist/laboratorio.html' : 'index.html',
-  page
-    .replace('<head>', '<head><base href="/">')
-    .replace('>DATA<', '><')
-    .replace('>PACKETS<', '>' + JSON.stringify(table) + '<'),
-);
-if (!process.argv.includes('--fast') && !process.argv.includes('--lab')) {
-  mkdirSync('dist', { recursive: true });
-  const offline = localPage
-    .replace('>DATA<', () => '>' + base('assets/luco.bin') + '<')
-    .replace('assets/valeri.jpg', () => 'data:image/jpeg;base64,' + base('assets/valeri.jpg'));
-  write('dist/Call_of_Stefanino.html', offline);
-}
+const lab = process.argv.includes('--lab');
+const release = !lab && !process.argv.includes('--fast');
+const { online, standalone } = archivio(page, release);
+write(lab ? 'dist/laboratorio.html' : 'index.html', online);
+if (release) write('dist/Call_of_Stefanino.html', standalone);
