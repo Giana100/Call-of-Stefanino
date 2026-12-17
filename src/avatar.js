@@ -1,6 +1,7 @@
 // A self-contained, centimetre-scale portrait rig. Front is +Z.
 // Shape and pigmentation of the head share the same surface coordinates.
 import * as T from 'three';
+import { primoPiano, PELLE, CAPELLI, OCCHIO, RIFLESSO, LENTE, TESSUTO } from './render/ritratto.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 const { cos, sin, abs, pow, max, min, PI, exp, sqrt } = Math,
@@ -172,15 +173,17 @@ function headwear(head, p, m) {
     }
     if (hood) {
       const shell = (u, v) => {
-        const a = PI * (0.271 + 1.458 * u),
+        const r = smooth(0.41, 0.01, v),
+          q = 0.272 - 0.157 * r + 0.031 * sin(1.58 * PI * v);
+        const a = PI * (q + (2 - 2 * q) * u),
           edge = sin(PI * u),
-          k = 1 + 0.037 * sin(a * 7 + v * 5);
-        const w = 15.46 + 2.16 * sin(PI * v) - 5.19 * v,
-          d = 17.72 - v * 4.13;
+          k = 1 + 0.047 * sin(a * 7 + v * 5) + 0.028 * cos(a * 14 - v * 3.5) + 0.021 * sin(24 * v + 4 * a);
+        const w = 12.97 + 0.64 * sin(PI * v) - 2.22 * v + 1.01 * r,
+          d = 15.11 - v * 1.38;
         return [
           w * sin(a) * k,
-          -20 + v * (23.35 - 0.21 * edge),
-          d * cos(a) * k - 2.13 + 2.55 * (1 - v),
+          -21.08 + v * (24.55 - 0.21 * edge) + 0.61 * sin(a * 4.2 + 1.37) * r,
+          d * cos(a) * k - 2.13 + 1.34 * (1 - v),
           undefined,
           u,
           v,
@@ -202,8 +205,8 @@ function headwear(head, p, m) {
         line(
           o,
           seam,
-          1.06,
-          Array.from({ length: 9 }, (_, j) => shell(u, j / 8).slice(0, 3)),
+          0.51,
+          Array.from({ length: 18 }, (_, j) => shell(u, j / 17).slice(0, 3)),
           14,
         );
       form(
@@ -219,7 +222,23 @@ function headwear(head, p, m) {
         36,
         0.017,
       );
-      round(seam, 0.64, 3.21, 10.79, 13.52, -2.1);
+      for (const sign of [-1, 1]) {
+        const [x, y, z] = shell(sign < 0 ? 0 : 1, 0.09);
+        egg(o, iron, x, y, z + 0.61, 0.49, 0.61, 0.22);
+        line(
+          o,
+          loop,
+          0.17,
+          [
+            [x, y, z + 0.84],
+            [x + 0.24 * sign, y - 1.91, z + 0.9],
+            [x - 0.44 * sign, y - 4.2, z + 0.79],
+          ],
+          11,
+        );
+        box(o, bound, x - 0.44 * sign, y - 4.37, z + 0.8, 0.57, 1.29, 0.51, 0.21);
+      }
+      round(seam, 0.42, 3.21, 10.79, 13.52, -2.1);
       form(
         o,
         rib,
@@ -442,42 +461,14 @@ function headwear(head, p, m) {
 export function faceModel(head, p, mat, rng, portrait = true) {
   const { skin, rubber, iron, hair } = mat;
   const light = material('#ffffff', 0.61, 0, { vertexColors: true });
-  // Head-local grain follows animation. Fade the pore detail at small screen sizes.
-  light.onBeforeCompile = (shader) => {
-    shader.vertexShader =
-      'varying vec3 portraitP;\n' +
-      shader.vertexShader.replace(
-        '#include <begin_vertex>',
-        '#include <begin_vertex>\nportraitP=position;',
-      );
-    shader.fragmentShader =
-      `varying vec3 portraitP;
-      float poreNoise(vec3 p){
-        vec3 f=fract(p*.1031);f+=dot(f,f.yzx+33.33);
-        return fract((f.x+f.y)*f.z);
-      }
-    ` +
-      shader.fragmentShader
-        .replace(
-          '#include <color_fragment>',
-          `#include <color_fragment>
-      float closeUp=1.-smoothstep(.09,.43,length(fwidth(portraitP)));
-      float pores=poreNoise(floor(portraitP*12.))-.5;
-      float freckles=poreNoise(floor(portraitP*6.7));
-      diffuseColor.rgb*=1.+closeUp*(.199*pores-.173*step(.967,freckles));
-    `,
-        )
-        .replace(
-          '#include <roughnessmap_fragment>',
-          `#include <roughnessmap_fragment>
-      roughnessFactor+=closeUp*.115*pores;
-    `,
-        );
-  };
+  primoPiano(light, PELLE);
+  const occhio = primoPiano(material(0xffffff, 0.127, 0, { vertexColors: true }), OCCHIO);
+  const capelli = primoPiano(material(0xffffff, 0.64, 0, { vertexColors: true }), CAPELLI);
+  hair.userData.ritratto = CAPELLI;
   const base = color(p.skin),
     pig = color(p.hairColor),
     rosy = base.clone().multiply(color('#ffb4ab'));
-  const lip = rosy.clone().multiplyScalar(0.61);
+  const lip = rosy.clone().multiplyScalar(p.chignon ? 0.734 : 0.61);
   const hairline = [
     [0, 6.14],
     [0.41, 6.46],
@@ -513,7 +504,7 @@ export function faceModel(head, p, mat, rng, portrait = true) {
     [11.42, 1.98, 2.64, -1.64],
     [11.62, 0.015, 0.02, -1.67],
   ];
-  const jaw = [0, 0.64, -0.57][p.face];
+  const jaw = p.chignon ? -0.954 : [0, 0.64, -0.57][p.face];
   function section(y) {
     const [w, d, z] = sample(dims, y);
     return [w * (1 + jaw * 0.17 * smooth(-4, -10, y)), d, z];
@@ -525,14 +516,16 @@ export function faceModel(head, p, mat, rng, portrait = true) {
     // Eye sockets, brow arch, temples and zygomatic bone
     let f =
       -1.04 * E(3.24, 0.05, 1.91, 1.27) +
-      0.57 * E(2.87, 1.48, 2.32, 0.74) +
+      (p.chignon ? 0.37 : 0.57) * E(2.87, 1.48, 2.32, 0.74) +
       0.54 * E(4.39, -1.93, 2.36, 1.27) -
-      0.41 * E(5.31, -5.29, 1.43, 1.89) -
+      (p.chignon ? 0.106 : 0.41) * E(5.31, -5.29, 1.43, 1.89) -
       0.23 * E(6.33, 1.71, 1.08, 1.81) +
       0.25 * E(0, 1.34, 1.26, 1.22);
     // Bridge, rounded tip, alae and philtrum
     f +=
-      E(0, -2.53, 0.69 + 0.38 * smooth(1, -4, y), 3.15) * 1.48 * smooth(-5.48, -3.86, y) +
+      E(0, -2.53, 0.69 + 0.38 * smooth(1, -4, y), 3.15) *
+        (p.chignon ? 1.19 : 1.48) *
+        smooth(-5.48, -3.86, y) +
       0.98 * E(0, -3.75, 1.02, 0.95) +
       1.08 * E(1.13, -4.27, 0.61, 0.57) +
       0.31 * E(0, -4.69, 0.4, 0.5) -
@@ -579,7 +572,7 @@ export function faceModel(head, p, mat, rng, portrait = true) {
     );
     return f * smooth(0.17, 0.8, abs(y + 7.07) + 0.116 * x * x);
   }
-  surface(head, light, portrait ? 156 : 76, portrait ? 138 : 68, (u, v) => {
+  surface(head, light, portrait ? 166 : 87, portrait ? 151 : 84, (u, v) => {
     const a = (u - 0.5) * TAU,
       y = -12.3 + 23.92 * v;
     let [x, yy, z] = skull(a, y),
@@ -590,7 +583,7 @@ export function faceModel(head, p, mat, rng, portrait = true) {
     let complexion = base
       .clone()
       .lerp(rosy, 0.43 * E(4.62, -2.54, 2.33, 1.52) + 0.52 * E(0, -4.22, 1.7, 0.9));
-    const lipEdge = 0.44 + 0.14 * sin(min(PI, 3.4 * X));
+    const lipEdge = (p.chignon ? 0.527 : 0.44) + 0.14 * sin(min(PI, 3.4 * X));
     complexion.lerp(
       lip,
       0.88 *
@@ -610,7 +603,7 @@ export function faceModel(head, p, mat, rng, portrait = true) {
     let stubble = beardAt(X, y, A);
     complexion.lerp(
       pig,
-      p.beard === 2 ? stubble * (0.906 + 0.088 * rng()) : stubble * (0.13 + 0.43 * rng()),
+      p.beard === 2 ? stubble * (0.906 + 0.088 * rng()) : stubble * (0.148 + 0.226 * rng()),
     );
     complexion.lerp(pig, smooth(0.6, 1.42, A) * smooth(1.86, 3.8, y) * 0.38);
     complexion.lerp(pig, smooth(-0.023, 0.1, y - sample(hairline, A)[0]));
@@ -619,7 +612,7 @@ export function faceModel(head, p, mat, rng, portrait = true) {
       x + fur * sin(a),
       yy - 0.87 * fur,
       z + fur * cos(a),
-      complexion.multiplyScalar(0.875 - occlude + 0.178 * rng()),
+      complexion.multiplyScalar(0.931 - occlude + 0.091 * rng()),
     ];
   });
   const whiteHair = color(0xb2ad9c);
@@ -630,7 +623,7 @@ export function faceModel(head, p, mat, rng, portrait = true) {
       tex = [],
       idx = [];
     const strand = material('#ffffff', 0.83, 0, { vertexColors: true, side: T.DoubleSide });
-    for (let i = 0; i < (p.beard === 2 ? 6600 : 1300) * (portrait ? 1 : 0.33); i++) {
+    for (let i = 0; i < (p.beard === 2 ? 6900 : 2260) * (portrait ? 1 : 0.44); i++) {
       let a = (rng() - 0.5) * 3.42,
         y = -12.05 + 10.52 * rng();
       const [x, , z] = skull(a, y),
@@ -643,8 +636,8 @@ export function faceModel(head, p, mat, rng, portrait = true) {
         X = x + (h - 0.04) * along,
         Y = y - 0.87 * h,
         Z = z + (h - 0.04) * ahead,
-        w = (long ? 0.057 : 0.033) * (1 + rng() * 0.52),
-        length = (long ? (y > -7 ? 0.35 : 0.53) : 0.13) * (0.33 + rng()),
+        w = (long ? 0.053 : 0.021) * (1 + rng() * 0.52),
+        length = (long ? (y > -7 ? 0.35 : 0.53) : 0.092) * (0.33 + rng()),
         hue = pig
           .clone()
           .multiplyScalar(0.61 + rng() * 0.84)
@@ -672,15 +665,20 @@ export function faceModel(head, p, mat, rng, portrait = true) {
     g.setAttribute('uv', new T.Float32BufferAttribute(tex, 2));
     g.setIndex(idx);
     g.computeVertexNormals();
+    primoPiano(strand, CAPELLI);
     mesh(head, g, strand);
   }
   const lids = [],
-    iris = material('#5c604a', 0.23),
-    white = material('#aaa29a', 0.33);
+    iris = color(['#667455', '#775039', '#67787c'][p.face % 3] || '#676040'),
+    white = color('#d6cec2'),
+    irisRing = color(0x393630),
+    irisGlow = color(0xa88747),
+    pupilla = color(0x0d1112);
   const shadow = material(tint(p.skin, 0.36)),
     warm = material(tint(p.skin, 0.72));
   const ink = material('#211716'),
     glint = material('#f8f4ec', 0.24, 0, { emissive: 0x8e9187 });
+  primoPiano(glint, RIFLESSO);
   function stroke(m, width, pts, z = 0.04) {
     line(
       head,
@@ -726,37 +724,65 @@ export function faceModel(head, p, mat, rng, portrait = true) {
     const center = 3.26;
     function eyePoint(t, f) {
       const x = center + t * 1.58,
-        y = 0.153 * t + (-0.364 + 0.703 * f + 0.05 * f * t) * pow(max(0, 1 - t * t), 0.86);
-      const d = 0.08 + 0.31 * max(0, 1 - t * t) * sin(PI * f);
+        y = 0.153 * t + (-0.404 + 0.886 * f + 0.038 * f * t) * pow(max(0, 1 - t * t), 0.86);
+      const d = 0.104 + 0.338 * max(0, 1 - t * t) * sin(PI * f);
       return [s * x, y, front(x, y) + d];
     }
     for (let k = 0; k < 2; k++) {
       const edge = Array.from({ length: 17 }, (_, j) => eyePoint(j / 8 - 1, k));
       line(eye, k ? ink : warm, k ? 0.066 : 0.056, edge, 18);
     }
-    // Iris conforms to the cornea, with a small painted catchlight.
+    // Bordo limbico e fibre radiali, inclusi nella mesh che segue la pupilla.
     surface(
       eye,
-      light,
-      32,
-      13,
+      occhio,
+      portrait ? 62 : 42,
+      portrait ? 23 : 15,
       (u, v) => {
-        let t = u * 2 - 1,
-          [x, y, z] = eyePoint(t, v),
-          d = Math.hypot(x - s * (center + 0.016) - 0.085, y - 0.047);
-        return [
-          x,
-          y,
-          z + 0.021,
-          (d < 0.288 ? color('#0c1010') : d < 0.48 ? iris.color : d < 0.573 ? ink.color : white.color)
-            .clone()
-            .multiplyScalar(0.91 - 0.41 * v + 0.09 * sin(19.1 * x)),
-        ];
+        const t = 2 * u - 1,
+          [x, y, z] = eyePoint(t, v);
+        const dx = x - s * center - 0.013,
+          dy = y - 0.046;
+        const d = Math.hypot(dx, dy),
+          theta = Math.atan2(dy, dx);
+        const ray =
+          0.73 +
+          0.121 * cos(36 * theta + 9 * d) +
+          0.143 * sin(23 * theta + 19 * d) +
+          0.091 * cos(62 * theta - 0.84 * d);
+        const shade = 0.68 + 0.247 * sin(v * PI) - 0.291 * v;
+        const c = iris
+          .clone()
+          .lerp(irisGlow, smooth(0.512, 0.232, d) * 0.54)
+          .multiplyScalar(ray * 1.14);
+        c.lerp(pupilla, smooth(0.295, 0.245, d));
+        c.lerp(irisRing, smooth(0.482, 0.531, d));
+        c.lerp(white, smooth(0.55, 0.609, d));
+        c.lerp(rosy, 0.266 * smooth(1.02, 1.54, abs(dx)));
+        return [x, y, z + 0.027, c.multiplyScalar(shade * (1 - 0.38 * t * t))];
       },
       s < 0,
     );
+    // Ciglia triangolari lungo la palpebra superiore.
+    for (let k = 0; k < (portrait ? 32 : 17); k++) {
+      const tt = -0.69 + (1.61 * (k + 0.3)) / (portrait ? 32 : 17);
+      const long = 0.077 + 0.108 * (tt + 0.7) + 0.03 * sin(k * 2.3);
+      surface(
+        eye,
+        ink,
+        1,
+        2,
+        (u, v) => {
+          const [x, y, z] = eyePoint(tt + 0.0169 * (1 - v * 0.875) * (u - 0.5), 1);
+          return [x + s * v * 0.141 * tt, y + v * long, z + 0.015 + 0.15 * v];
+        },
+        s < 0,
+      );
+    }
     let [x, y, z] = eyePoint(-0.109 * s, 0.769);
-    egg(eye, glint, x, y, z + 0.089, 0.094, 0.081, 0.076, 8).castShadow = false;
+    egg(eye, glint, x, y, z + 0.083, 0.079, 0.064, 0.069, 8).castShadow = false;
+    const [xa, ya, za] = eyePoint(0.195 * s, 0.282);
+    egg(eye, glint, xa, ya, za + 0.078, 0.038, 0.029, 0.037, 7).castShadow = false;
     stroke(
       shadow,
       0.041,
@@ -800,18 +826,35 @@ export function faceModel(head, p, mat, rng, portrait = true) {
       (t, v) => {
         const x = 1.19 + 4.46 * t;
         const y =
-          0.65 +
+          0.81 +
           s * 0.077 +
           1.65 * t -
           0.94 * t ** 3 +
-          (v - 0.5) * (0.89 - 0.79 * t) * smooth(-0.04, 0.1, t);
-        return [s * x, y, front(x, y) + 0.055 + 0.08 * sin(v * PI)];
+          (v - 0.5) * (0.674 - 0.594 * t) * smooth(-0.04, 0.1, t);
+        return [s * x, y + 0.036 * sin(t * 68 + v * 3.13), front(x, y) + 0.055 + 0.08 * sin(v * PI)];
       },
       s < 0,
     );
   }
-  iris.dispose();
-  white.dispose();
+  for (const sign of [-1, 1])
+    for (let j = 0; j < (portrait ? 76 : 34); j++) {
+      const t = (j + 0.439) / (portrait ? 76 : 34);
+      const start = 1.19 + 4.41 * t;
+      const h = 0.82 + 0.077 * sign + 1.65 * t - 0.94 * t ** 3;
+      const low = h - (0.47 - 0.38 * t) * (0.51 + 0.42 * sin(64 * t));
+      surface(
+        head,
+        hair,
+        1,
+        2,
+        (u, v) => {
+          const x = start + 0.43 * v + 0.044 * (u - 0.5) * (1 - v * 0.86);
+          const y = low + v * (0.461 - 0.32 * t);
+          return [sign * x, y, front(x, y) + 0.116 + 0.08 * v];
+        },
+        sign < 0,
+      );
+    }
   // Hair cap with a continuous, shaped temple and receding nape.
   function crown(a, t, lift = 0) {
     const A = abs(a);
@@ -829,7 +872,7 @@ export function faceModel(head, p, mat, rng, portrait = true) {
   }
   const hat = p.outfit >= 3;
   if (!hat) {
-    surface(head, light, portrait ? 116 : 60, portrait ? 38 : 22, (u, v) => {
+    surface(head, capelli, portrait ? 116 : 60, portrait ? 38 : 22, (u, v) => {
       const a = (u - 0.5) * TAU,
         k = smooth(1.04, 1.52, abs(a)) * smooth(2.07, 1.5, abs(a)) * (1 - v);
       return [
@@ -848,7 +891,7 @@ export function faceModel(head, p, mat, rng, portrait = true) {
         let length = 0.47 + 0.39 * rng(),
           high = (0.12 + 0.24 * rng()) * (p.hair === 2 ? 3.7 : 1);
         const c = pig.clone().multiplyScalar(0.68 + rng() * 0.69);
-        surface(head, light, 5, 10, (u, v) => {
+        surface(head, capelli, 5, 10, (u, v) => {
           let a = start + wide * (2 * u - 1) * (1 - v * 0.83) + v * (p.hair === 2 ? 0.81 : 0.27);
           let h = sin(u * PI) * sin(v * PI) * high - 0.013;
           let pt = crown(a, 0.006 + length * v, h);
@@ -860,7 +903,7 @@ export function faceModel(head, p, mat, rng, portrait = true) {
     }
   } else headwear(head, p, mat);
   if (p.accessory === 1) {
-    const lens = material('#263d3a', 0.11, 0.26);
+    const lens = primoPiano(material('#263d3a', 0.11, 0.26), LENTE);
     for (const s of [-1, 1]) {
       const glasses = group(head, 3.78 * s, -0.29, 8.92);
       glasses.rotation.y = 0.37 * s;
@@ -992,7 +1035,8 @@ function buildTags(name, accent) {
 function uniform(p, rng) {
   const weave = clothMap(rng, false),
     print = [2, 5, 7].includes(p.outfit) ? clothMap(rng, true) : weave;
-  const textile = (color, map = weave) => material(color, 0.85, 0, { map, bumpMap: map, bumpScale: 0.012 });
+  const textile = (color, map = weave) =>
+    primoPiano(material(color, 0.85, 0, { map, bumpMap: map, bumpScale: 0.007 }), TESSUTO);
   const tag = material('#efeada', 0.81, 0, { map: buildTags(p.name, p.accent) });
   return {
     skin: material(p.skin, 0.69),
@@ -1209,7 +1253,7 @@ function scarf(o, p, m) {
       }
     });
     map.repeat.set(2.7, 1);
-    cloth = material(p.cloth, 0.92, 0, { map, bumpMap: map, bumpScale: 0.013 });
+    cloth = primoPiano(material(p.cloth, 0.92, 0, { map, bumpMap: map, bumpScale: 0.008 }), TESSUTO);
   }
   const stitch = deep ? m.seam : thick ? m.loop : m.rib;
   const base = p.gear === 1 ? 16.82 : 18.63;

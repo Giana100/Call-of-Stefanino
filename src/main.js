@@ -892,7 +892,7 @@ function tick(t) {
     net?.adjust(dt);
     const shot = player.update(dt, held, opt);
     net?.input(dt, held);
-    vm.update(dt, s);
+    vm.update(dt, s,engine.scene.userData.atmosfera);
     if (shot) {
       if (!EQUIPMENT[s.weapon].food) fx.shoot(engine.cam, s.weapon, vm.muzzle);
       if (!net) manager.session.fire(shot, vm);

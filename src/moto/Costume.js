@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { PELLE, CAPELLI, TESSUTO, DENTI, OCCHIO } from '../render/ritratto.js';
 import { faceModel } from '../avatar.js';
 import { stream } from '../sistemi/bilanciamento.js';
 import { smooth } from './Archivio.js';
@@ -208,6 +209,13 @@ function volto(b, p) {
     materials.add(o.material);
     const eye = lids.indexOf(o.parent),
       eyebrow = o.material === mat.hair && o.geometry.attributes.position.count === 130;
+    b.section =
+      o.material.userData.ritratto ??
+      (eye >= 0
+        ? OCCHIO
+        : o.material === mat.web || o.material === mat.shirt || o.material === mat.seam
+          ? TESSUTO
+          : PELLE);
     b.geo(o.geometry, o.material.color, 2, o.matrixWorld, null, null, (b, v, n, c) => {
       const x = abs(v.x),
         y = v.y - 0.738,
@@ -249,8 +257,59 @@ function volto(b, p) {
     o.geometry.dispose();
   });
   for (const m of materials) m.dispose();
-  b.ball(19, [0, 0, -0.0005], [0.021, 0.0083, 0.0042], 0x471e20, null, true);
-  b.ball(19, [0, 0.004, -0.00024], [0.015, 0.0024, 0.0044], 0xe4d4b6);
+  b.section = PELLE;
+  b.ball(19, [0, 0, 0.00007], [0.0217, 0.0091, 0.00472], 0x37161a, null, true);
+  b.ball(19, [0, -0.0039, 0.0021], [0.0121, 0.0041, 0.00344], 0x8b4240, null, true);
+  b.section = DENTI;
+  for (let k = 0; k < 6; k++) {
+    const d = k - 2.5,
+      x = d * 0.00596;
+    const y = 0.00471 + 0.00034 * Math.abs(d);
+    const z = 0.00431 - 0.00029 * d * d;
+    b.box(
+      19,
+      [x, y, z],
+      [0.00586 - 0.00017 * Math.abs(d), 0.00612 - 0.00051 * Math.abs(d), 0.00334],
+      k === 0 || k === 5 ? 0xccbfa9 : 0xe7dbbf,
+      [0.078, d * 0.109, 0.033 * d],
+      true,
+    );
+  }
+  b.section = CAPELLI;
+  if (p.chignon) {
+    b.ball(2, [0, 0.076, -0.097], [0.063, 0.058, 0.066], p.hairColor, null, true);
+    for (let j = 0; j < 9; j++) {
+      const a = (j * PI * 2) / 9;
+      b.ball(
+        2,
+        [0.041 * cos(a), 0.078 + 0.036 * sin(a), -0.114],
+        [0.023, 0.027, 0.044],
+        color(p.hairColor, 0.711 + j * 0.056),
+        [0, 0.12, j * 0.41],
+      );
+    }
+    b.section = TESSUTO;
+    b.ball(2, [0, 0.092, -0.082], [0.056, 0.013, 0.049], p.apron);
+    for (const g of [-1, 1]) b.ball(2, [0.078 * g, -0.046, 0.013], [0.006, 0.009, 0.004], 0xc89048);
+  }
+  if (p.occhiali) {
+    b.section = TESSUTO;
+    const bronzo = 0x443123;
+    for (const g of [-1, 1]) {
+      for (let i = 0; i < 20; i++) {
+        const point = (u) => [
+          g * (0.034 + 0.0275 * cos(u)),
+          0.001 + 0.0217 * sin(u),
+          0.095 - 0.008 * cos(u),
+        ];
+        b.tube(2, point(i * PI * 0.1), point((i + 1) * PI * 0.1), 0.00142, bronzo);
+      }
+      b.tube(2, [g * 0.061, 0.005, 0.088], [g * 0.077, 0.009, 0.006], 0.0017, bronzo);
+      b.tube(2, [g * 0.077, 0.009, 0.006], [g * 0.076, -0.008, -0.009], 0.00191, bronzo);
+    }
+    b.tube(2, [-0.008, 0.006, 0.102], [0.008, 0.006, 0.102], 0.00187, bronzo);
+  }
+  b.section = CAPELLI;
   if (p.coda) {
     b.ball(2, [0, -0.017, -0.104], [0.055, 0.057, 0.04], p.hairColor, null, true);
     b.ball(2, [0.022, -0.098, -0.107], [0.039, 0.099, 0.032], p.hairColor, [0.13, 0, 0.28], true);
@@ -307,7 +366,8 @@ function busto(b, p) {
       [-0.017, 0.071, 0.067],
       [0.06, 0.062, 0.067],
       [0.103, 0.058, 0.061, 0.003, 0, 0.21],
-      [0.154, 0.067, 0.067, 0, 0, 0.46],
+      [0.148, 0.055, 0.057, -0.002, 0, 0.48],
+      [0.176, 0.049, 0.05, -0.009, 0, 0.69],
     ],
     skin,
     16,
@@ -357,19 +417,57 @@ function busto(b, p) {
         [
           [-0.129, 0.209, 0.16, 0, 0, 0.96],
           [-0.062, 0.195, 0.149, 0, 0, 0.86],
-          [0.042, 0.192 * wide, 0.147, 0, 0, 0.4],
-          [0.205, 0.172 * wide, 0.135],
-          [0.332, 0.174, 0.139, 0.005],
+          [0.042, 0.194 * wide, 0.15, 0, 0, 0.4],
+          [0.145, 0.18 * wide, 0.134, 0.004],
+          [0.219, 0.188 * wide, 0.136, 0.006],
+          [0.285, 0.204, 0.141, 0.007],
+          [0.33, 0.218, 0.149, 0.006],
         ],
         c,
-        20,
-        0.026,
+        24,
+        0.018,
+      );
+      b.rings(
+        1,
+        [
+          [0.317, 0.219, 0.152, 0.006],
+          [0.331, 0.219, 0.152, 0.006],
+        ],
+        color(c, 0.826),
+        24,
+        0.013,
       );
       for (const g of [-1, 1]) {
-        b.tube(1, [0.072 * g, 0.323, 0.132], [0.108 * g, 0.473, 0.067], 0.013, c);
-        b.box(1, [g * 0.048, 0.122, 0.144], [0.087, 0.065, 0.017], color(c, 0.84), [0, g * 0.141, 0]);
+        b.tube(1, [g * 0.074, 0.316, 0.146], [g * 0.097, 0.424, 0.111], 0.0131, c);
+        b.tube(1, [g * 0.097, 0.424, 0.111], [g * 0.106, 0.476, 0.064], 0.0134, c);
+        b.tube(1, [g * 0.106, 0.476, 0.064], [g * 0.101, 0.489, -0.012], 0.013, c);
+        b.tube(1, [g * 0.101, 0.489, -0.012], [g * 0.105, 0.44, -0.093], 0.012, c);
+        b.tube(1, [g * 0.105, 0.44, -0.093], [g * 0.072, 0.319, -0.137], 0.012, c);
+        b.ball(1, [g * 0.074, 0.319, 0.153], [0.0067, 0.0067, 0.005], 0xad843e);
+        b.tube(1, [g * 0.026, 0.399, 0.133], [g * 0.083, 0.474, 0.082], 0.0051, color(cloth, 0.849));
+        b.box(
+          1,
+          [g * 0.053, 0.442, 0.109],
+          [0.062, 0.065, 0.017],
+          color(cloth, 1.084),
+          [-0.593, g * 0.147, -g * 0.724],
+          true,
+        );
+        b.tube(1, [g * 0.091, 0.086, 0.148], [g * 0.091, 0.159, 0.152], 0.0021, color(c, 0.671));
+        b.box(1, [g * 0.048, 0.122, 0.141], [0.087, 0.065, 0.017], color(c, 0.84), [0, g * 0.141, 0]);
       }
-      b.box(1, [-0.061, 0.279, 0.145], [0.066, 0.032, 0.007], accent);
+      b.tube(1, [0, 0.32, 0.158], [0, 0.422, 0.118], 0.0043, color(cloth, 0.717));
+      for (let j = 0; j < 3; j++)
+        b.ball(1, [0, 0.344 + 0.028 * j, 0.151 - 0.011 * j], [0.0058, 0.0058, 0.0038], accent);
+      b.box(1, [-0.061, 0.274, 0.145], [0.066, 0.032, 0.007], accent, [0, -0.114, 0], true);
+      b.box(1, [-0.059, 0.265, 0.149], [0.053, 0.003, 0.002], c, [0, -0.114, 0]);
+      for (let j = 0; j < 6; j++)
+        b.box(
+          1,
+          [-0.075 + j * 0.006, 0.277, 0.15 + j * 0.00071],
+          [0.0038, 0.007 + 0.002 * (j % 3), 0.002],
+          0x332519,
+        );
     } else {
       for (let j = 0; j < 6; j++)
         b.ball(1, [0, 0.088 + j * 0.058, 0.126 + 0.009 * (j > 3)], [0.004, 0.004, 0.004], edge);
@@ -677,7 +775,9 @@ function braccio(b, p, k) {
       b.box(n, [0.049, -0.211, 0], [0.004, 0.03, 0.019], accent);
     }
   }
-  b.ball(h, [0, -0.043, 0], [0.025, 0.064, 0.047], hand, null, true);
+  b.ball(h, [0, -0.042, 0], [0.026, 0.064, 0.048], hand, null, true);
+  b.ball(h, [-g * 0.015, -0.046, 0.029], [0.019, 0.038, 0.024], hand, [-0.23, g * 0.17, -g * 0.154], true);
+  b.ball(h, [0, -0.016, 0], [0.028, 0.03, 0.032], hand);
   for (let l = 0; l < 5; l++) {
     const a = 30 + k * 10 + 2 * l,
       len = [0.041, 0.047, 0.044, 0.032, 0.034][l];
@@ -695,4 +795,171 @@ export function costume(p) {
   b.section = 2;
   volto(b, p);
   return b.finish();
+}
+
+// Proiezione di vertici in celle solidali con le singole ossa. Si riusano
+// le coordinate originali e i pesi per non perdere l'aggancio del vestiario.
+function indici(g, passo) {
+  const zone = g.attributes.zona.array;
+  const pos = g.attributes.position.array,
+    ossa = g.attributes.skinIndex.array;
+  const vertici = new Map(),
+    rif = new Uint32Array(zone.length);
+  for (let i = 0; i < zone.length; i++) {
+    const x = Math.round(pos[i * 3] / passo) + 512,
+      y = Math.round(pos[i * 3 + 1] / passo) + 512,
+      z = Math.round(pos[i * 3 + 2] / passo) + 512;
+    const chiave = x + 1024 * (y + 1024 * (z + 1024 * (ossa[i * 4] + 64 * zone[i])));
+    const j = vertici.get(chiave);
+    if (j === undefined) {
+      vertici.set(chiave, i);
+      rif[i] = i;
+    } else rif[i] = j;
+  }
+  const old = g.index.array,
+    idx = new old.constructor(old.length);
+  let count = 0;
+  for (let i = 0; i < old.length; i += 3) {
+    const x = rif[old[i]],
+      y = rif[old[i + 1]],
+      z = rif[old[i + 2]];
+    if (x === y || y === z || z === x) continue;
+    idx[count++] = x;
+    idx[count++] = y;
+    idx[count++] = z;
+  }
+  const copy = new T.BufferGeometry();
+  for (const k in g.attributes) copy.setAttribute(k, g.attributes[k]);
+  copy.setIndex(new T.BufferAttribute(idx.slice(0, count), 1));
+  copy.boundingSphere = g.boundingSphere;
+  return copy;
+}
+function sagoma(p, n) {
+  const b = new Pelle(),
+    c = p.cloth,
+    stoffa = p.civile ? p.apron || p.cloth : p.vest,
+    pants = p.pants || color(p.cloth, 0.741);
+  b.rings(
+    0,
+    [
+      [-0.086, 0.159, 0.121],
+      [0.081, 0.176, 0.129],
+    ],
+    pants,
+    n,
+  );
+  b.rings(
+    1,
+    [
+      [-0.04, 0.168, 0.124],
+      [0.163, 0.178, 0.143],
+      [0.35, 0.205, 0.152],
+      [0.444, 0.182, 0.117],
+      [0.488, 0.083, 0.071],
+    ],
+    stoffa,
+    n,
+  );
+  b.section = 2;
+  b.rings(
+    3,
+    [
+      [0.031, 0.066, 0.061],
+      [0.201, 0.053, 0.054],
+    ],
+    p.skin,
+    n,
+  );
+  b.rings(
+    2,
+    [
+      [-0.114, 0.047, 0.061, 0.014],
+      [-0.056, 0.068, 0.092],
+      [0.049, 0.079, 0.099, -0.009],
+      [0.102, 0.052, 0.061, -0.011],
+    ],
+    p.skin,
+    n,
+  );
+  b.section = 5;
+  const hat = p.outfit >= 3;
+  b.rings(
+    2,
+    [
+      [0.044, 0.081, 0.107, -0.009],
+      [0.081, 0.078, 0.1, -0.012],
+      [hat ? 0.137 : 0.121, 0.038, 0.046, -0.01],
+    ],
+    hat ? p.vest : p.hairColor,
+    n,
+  );
+  if (hat && (p.outfit === 7 || p.outfit === 5)) b.box(2, [0, 0.042, 0.112], [0.141, 0.009, 0.116], p.vest);
+  for (let i = 0; i < 2; i++) {
+    b.section = 1;
+    b.rings(
+      4 + i,
+      [
+        [-0.315, 0.055, 0.051],
+        [-0.119, 0.061, 0.063],
+        [0.026, 0.076, 0.079],
+      ],
+      c,
+      n,
+    );
+    b.rings(
+      6 + i,
+      [
+        [-0.271, 0.037, 0.034],
+        [-0.213, 0.048, 0.044],
+        [-0.002, 0.057, 0.051],
+      ],
+      p.corto ? p.skin : c,
+      n,
+    );
+    b.rings(
+      8 + i,
+      [
+        [-0.142, 0.029, 0.047],
+        [-0.037, 0.035, 0.05],
+        [0.009, 0.031, 0.043],
+      ],
+      p.civile ? p.skin : p.gloves,
+      n,
+    );
+    b.section = 0;
+    b.rings(
+      10 + i,
+      [
+        [-0.445, 0.068, 0.063],
+        [-0.153, 0.089, 0.101],
+        [0.012, 0.088, 0.113],
+      ],
+      pants,
+      n,
+    );
+    b.rings(
+      12 + i,
+      [
+        [-0.406, 0.059, 0.064],
+        [-0.171, 0.076, 0.083],
+        [0.018, 0.068, 0.067],
+      ],
+      pants,
+      n,
+    );
+    b.rings(
+      14 + i,
+      [
+        [-0.071, 0.063, 0.14, 0.061],
+        [-0.019, 0.067, 0.144, 0.058],
+        [0.062, 0.062, 0.072],
+      ],
+      0x312e2b,
+      n,
+    );
+  }
+  return b.finish();
+}
+export function guardaroba(g, p) {
+  return [g, indici(g, 0.0065), indici(g, 0.0185), sagoma(p, 9), sagoma(p, 5)];
 }

@@ -7,6 +7,8 @@ import { Posa, smooth } from './moto/Archivio.js';
 import { RagdollPool } from './sistemi/RagdollPool.js';
 import { abiti, headwear, tags } from './sistemi/Varianti.js';
 import { WAVE_CONFIG } from './sistemi/bilanciamento.js';
+import { attributo, identita, epidermide } from './render/epidermide.js';
+import { lineamenti } from './render/lineamenti.js';
 import { faceModel, avatarDefaults } from './avatar.js';
 
 const { sin, cos, abs, pow, PI, min, max, exp } = Math;
@@ -344,101 +346,8 @@ function body(near) {
     ],
     0xc9c0b0,
   );
-  head.tube(
-    near
-      ? [
-          [-10.1, 4.8, 5.1, 0.34],
-          [-7.4, 6.5, 8.9, 0.52],
-          [-4.7, 6.55, 9.53, 0.1],
-          [-2.25, 7.7, 9.88, -0.25],
-          [0, 7.37, 9.29, -0.31, 0, 0xaaa899],
-          [2.1, 7.74, 10.27, -0.55],
-          [6.2, 7.81, 10.24, -1.23],
-          [9.1, 6.62, 8.22, -1.51],
-          [11.7, 3.15, 4.04, -1.42],
-          [12, 1, 1, -1],
-        ]
-      : [
-          [-12, 5.17, 7.7, 1.69],
-          [-3, 7.5, 10],
-          [6.3, 7.54, 9.75, -1.2],
-          [10.7, 5.3, 6.4, -1.2],
-        ],
-    0xf2efde,
-    20,
-    0.014,
-  );
-  for (const s of [-1, 1]) {
-    head.oval(s * 7.42, -2.25, -0.27, 1.1, 3.08, 1.98, 0xb7a699);
-    head.oval(s * 3.28, -0.04, 8.75, 2.83, 1.94, 1.06, 0x493832);
-    if (near) {
-      head.box(s * 3.35, 1.74, 9.1, 4.83, 0.83, 1.9, 0x624f42, 0.174 * s, 0, 0.39 * s);
-      head.oval(3.7 * s, -2.97, 8.5, 2.55, 1.6, 1.01, 0xd3c6b6);
-      head.oval(1.05 * s, -4.45, 10.18, 0.52, 0.29, 0.54, 0x271c16);
-      for (let i = 0; i < 4; i++)
-        head.box(
-          s * (2.9 + 0.21 * i),
-          -2.98 - i * 0.88,
-          9.53 - i * 0.27,
-          1.49 - i * 0.23,
-          1.2,
-          0.41,
-          0x69413a,
-          0.31 * s,
-          0,
-          0.44 * s,
-        );
-    }
-  }
-  head.tube(
-    [
-      [-4.6, 1.84, 1.33, 9.83],
-      [-3.7, 1.59, 2.12, 10.12],
-      [-1.78, 0.84, 1.5, 9.84],
-      [2.1, 0.91, 0.81, 9.34],
-    ],
-    0xd9bca7,
-    9,
-  );
-  head.oval(0.18, -7.38, 9.33, 2.86, 1.56, 0.523, 0x251418, 12);
-  if (near)
-    for (let i = -2; i <= 2; i++)
-      head.box(i * 0.86, -6.68 + 0.09 * i, 0.199 + 9.58, 0.71, 0.78, 0.26, 0xcfba92, 0.06 * i);
-  hair.tube(
-    [
-      [6.24, 7.92, 10.68, -1.28],
-      [9.18, 7.12, 9.42, -1.65],
-      [12.01, 4.5, 6.2, -1.42],
-      [13, 1.2, 1.9, -1.86],
-    ],
-    0xeee1cb,
-    14,
-    0.087,
-  );
-  hair.oval(0, 2.05, -6.74, 7.04, 9.62, 5.66, 0xefe2d2);
-  for (const s of [-1, 1]) hair.oval(7.35 * s, 5.41, -1.53, 1.21, 5.19, 5.46, 0xe1d3c5);
-  const eyes = draft(),
-    iris = draft();
-  for (const s of [-1, 1]) {
-    eyes.oval(3.22 * s, 0.16, 9.94, near ? 1.42 : 2.1, 0.755, 1.08, 0xfffdfa, 8, 4);
-    iris.oval(3.18 * s, 0.1, 10.97, 0.48, 0.72, 0.21, 0xffffef, 6, 4);
-  }
-  if (near) {
-    jaw.tube(
-      [
-        [-12.4, 2.53, 3.77, 3.55, 0, 0x927c6b],
-        [-11.07, 5.1, 6.98, 1.54],
-        [-8.39, 6.38, 9.19, 0.56],
-        [-7.32, 5.39, 7.66, 0.72],
-      ],
-      0xe6e1cf,
-      14,
-    );
-    jaw.oval(0, -7.74, 9.11, 3.66, 0.84, 0.919, 0x3e201e);
-    for (let j = -2; j <= 2; j++) jaw.box(0.81 * j, -7.99, 9.952, 0.698, 0.732, 0.386, 0xdfcda7, 0.11 * j);
-    for (const b of [jaw, digits])
-      for (let i = 1; i < b.v.length; i += 3) b.v[i] += b === jaw ? 6.27 : 33.119;
-  }
+  const { eyes, iris } = lineamenti(draft, near, head, hair, jaw);
+  if (near) for (let i = 1; i < digits.v.length; i += 3) digits.v[i] += 33.119;
   for (let i = 1; i < shoe.v.length; i += 3) shoe.v[i] += 39.35;
   return { jacket, pants, upper, fore, calf, head, hair, eyes, iris, shoe, ...(near && { jaw, digits }) };
 }
@@ -481,7 +390,10 @@ function garments() {
   const cap = new Tailor()
     .tube(
       [
-        [3.4, 8.66, 11.22, -1],
+        [3.17, 8.12, 10.58, -0.85],
+        [3.55, 8.67, 11.04, -1],
+        [3.87, 8.68, 11.02, -1, 0, 0xb8ad9a],
+        [4.1, 8.67, 11.09, -1],
         [8.3, 8.77, 11.99, -1],
         [12.2, 6.7, 9.41, -1.1],
         [14.2, 2.1, 2.1, -1],
@@ -490,7 +402,11 @@ function garments() {
       14,
       0.032,
     )
-    .oval(0, 4.6, 10.91, 8.61, 0.76, 7.3, 0xa9a9a0, 12);
+    .oval(0, 3.87, 10.1, 8.58, 0.59, 6.65, 0x989485, 16)
+    .oval(0, 4.09, 10.1, 8.62, 0.52, 6.71, 0xd8cfbe, 16)
+    .oval(0, 14.22, -1, 1.18, 0.49, 1.18, 0x999382)
+    .oval(0, 6.56, 10.76, 2.17, 1.92, 0.34, 0xf4e4bf)
+    .box(0.03, 6.59, 11.105, 0.62, 2.46, 0.18, 0x613128, 0.17);
   const stole = new Tailor().tube(
     [
       [-21, 27, 19],
@@ -504,7 +420,7 @@ function garments() {
     8,
   );
   for (const s of [-1, 1]) {
-    stole.box(s * 7, 33, 14.82, 6.1, 34, 2.47, 0x862939, 0.11 * s);
+    stole.box(s * 8.24, 30.8, 14.82, 5.63, 30.29, 2.47, 0x862939, 0.11 * s);
     stole.box(s * 6.1, 16, 15.9, 6.45, 2, 0.96, 0xe5c482);
     stole.box(s * 6.1, 22, 15.9, 6.18, 1.12, 0.96, 0xe5c482);
     for (let i = 0; i < 4; i++) {
@@ -536,10 +452,14 @@ function garments() {
   );
   apron.box(0, 25.3, 15.27, 24.92, 32.61, 2.69, 0xc5ab8e).box(0, 16.3, 16.64, 17.75, 10.1, 2.89, 0x9c8267);
   for (const x of [-1, 1]) apron.box(9.78 * x, 43.2, 13, 3.3, 15.89, 2.1, 0xd3cab2, -0.226 * x, -0.22);
-  apron.box(0, 48, 10.5, 11.66, 6, 5.61, 0xa0202a);
+  for (const s of [-1, 1]) apron.oval(3.04 * s, 38.93, 16.45, 3.7, 2.69, 1.57, 0x882031, 11, 4);
+  apron.oval(0, 38.98, 17.31, 1.84, 1.93, 1.23, 0xaa2837);
   const toque = new Tailor().tube(
     [
-      [5.6, 9.39, 11.03],
+      [4.33, 8.18, 10.61, -0.87],
+      [4.87, 8.92, 11.32, -0.91],
+      [5.44, 8.91, 11.52, -0.94, 0, 0xbbb1a6],
+      [5.68, 8.99, 11.57, -0.96],
       [12, 9.17, 11.79],
       [16.1, 12.47, 12.15],
       [21.2, 12.77, 12.96],
@@ -564,10 +484,12 @@ function garments() {
     );
     news.box(x, 22, 19.97, 3.17, 0.75, 0.42, 0x615e55);
   }
-  const glasses = new Tailor();
+  const glasses = new Tailor().box(0, 0.69, 9.85, 2.29, 0.42, 0.62, 0x755648);
   for (const s of [-1, 1]) {
-    glasses.oval(3.41 * s, 0.11, 9.83, 3.42, 2.88, 0.444, 0x5f453b);
-    glasses.oval(3.41 * s, 0.11, 10.12, 2.91, 2.5, 0.413, 0x242124);
+    glasses.oval(3.41 * s, 0.11, 9.83, 3.32, 2.81, 0.394, 0x5f453b, 16, 5);
+    glasses.box(6.93 * s, 0.69, 9.41, 1.09, 0.62, 1.18, 0x93703f);
+    glasses.box(7.41 * s, 0.71, 4.02, 0.32, 0.47, 11.06, 0x5f453b, 0, 0.037, -s * 0.128);
+    glasses.oval(3.41 * s, 0.11, 10.12, 2.91, 2.5, 0.413, 0x1c2125, 18, 6);
   }
   const mist = new Tailor()
     .tube(
@@ -586,8 +508,8 @@ function garments() {
     .tube(
       [
         [44, 25, 18],
-        [51, 19, 16],
-        [57, 11.5, 11],
+        [49, 18.5, 12.8, -1],
+        [53.1, 10, 8.8, -1],
       ],
       0x7e7394,
       16,
@@ -793,6 +715,7 @@ export class CharacterVariantSystem {
     this.matrices = Array.from({ length: 12 }, () => new T.Matrix4());
     this.light = new T.Color();
     this.shade = new T.Color();
+    this.tratti = new T.Vector3();
     engine.scene.add(this.root);
     this.profile({});
   }
@@ -828,6 +751,7 @@ export class CharacterVariantSystem {
   }
   add(key, geometry, material, cast = true, count = this.capacity * 2) {
     const mesh = new T.InstancedMesh(geometry, material, count);
+    if (material === this.fabric) mesh.userData.settore = attributo(geometry, key, count);
     mesh.name = 'Presenze · ' + key;
     mesh.setColorAt(0, white);
     mesh.frustumCulled = false;
@@ -847,23 +771,7 @@ export class CharacterVariantSystem {
       metalness: 0.006,
       emissive: 0x0a0808,
     }));
-    mat.onBeforeCompile = (shader) => {
-      shader.vertexShader =
-        'varying vec3 weave;\n' +
-        shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n weave=position;');
-      shader.fragmentShader =
-        'varying vec3 weave;\n' +
-        shader.fragmentShader.replace(
-          '#include <color_fragment>',
-          `#include <color_fragment>
-        float fold = sin(weave.y*.49 + sin(.38*weave.z)*3.2 + sin(weave.x*.81));
-        float cinder = sin(weave.z*.39+weave.y*.32 + sin(weave.x*.29)) * sin(weave.x*.44+fold);
-        float grit = fract(sin(dot(floor(weave.xyz*3.7), vec3(43.1,19.2,6.17)))*854.89);
-        diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.039,.021,.017),.48*smoothstep(.36,.86,cinder+grit*.11));
-        diffuseColor.rgb *= .94+.13*grit+.08*fold;
-        `,
-        );
-    };
+    epidermide(mat);
     const unlit = new T.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
     const cheap = new T.MeshLambertMaterial({ vertexColors: true, emissive: 0x090807 });
     this.glow = unlit;
@@ -962,6 +870,15 @@ export class CharacterVariantSystem {
     const mesh = this.meshes[key];
     if (mesh.count >= mesh.instanceMatrix.count) return;
     this.shade.copy(c).multiplyScalar(k);
+    const f = mesh.geometry.attributes.fisionomia;
+    if (f)
+      f.setXYZW(
+        mesh.count,
+        this.tratti.x,
+        this.tratti.y,
+        this.tratti.z,
+        mesh.userData.settore + (key === 'head' ? this.morso : 0),
+      );
     mesh.setMatrixAt(mesh.count, m);
     mesh.setColorAt(mesh.count, this.shade);
     mesh.count++;
@@ -1068,6 +985,12 @@ export class CharacterVariantSystem {
       mesh.instanceColor.clearUpdateRanges();
       mesh.instanceColor.addUpdateRange(0, mesh.count * 3);
       mesh.instanceColor.needsUpdate = true;
+      const f = mesh.geometry.attributes.fisionomia;
+      if (f) {
+        f.clearUpdateRanges();
+        f.addUpdateRange(0, mesh.count * 4);
+        f.needsUpdate = true;
+      }
     }
   }
   actor(a, t, near) {
@@ -1119,6 +1042,8 @@ export class CharacterVariantSystem {
       );
       return;
     }
+    const tratti = identita(a, this.tratti);
+    this.morso = 0.293 * (driver.jaw || 0) * (0.73 + 0.38 * tratti.x) + 0.038 * tratti.z;
     const m = articolazioni(this.frames, p, a, t);
     const torso = m[1],
       face = m[0];
@@ -1131,6 +1056,8 @@ export class CharacterVariantSystem {
     const paleFactor = a.ghost > 0 && !self ? 0.38 : 1;
     const bright = power * paleFactor * (a.boss ? 1.31 : 1.04);
     const eye = this.light.set(a.color).multiplyScalar(1.56 + max(0, blink) + a.cast * 1.08);
+    eye.g *= 0.81 + 0.31 * tratti.y;
+    eye.b *= 0.89 + 0.24 * tratti.x;
     const collapse = smooth(a.death / 0.543);
     const hurt = a.body.blink,
       gone = a.body.removed;
@@ -1155,12 +1082,55 @@ export class CharacterVariantSystem {
       if (paper || (a.style === 1 && !a.boss && !a.type)) this.put('cap', face, leg, bright);
       if (paper || (a.style === 6 && !a.boss && !a.type)) this.put('glasses', face, white, bright);
     }
-    const eyes = this.matrix(3, face, 0, 0, self ? 0.25 : 0, 0, 0, 0, 1, max(0.052, driver.lid), 1);
-    this.put(key + 'eyes', eyes, eye, (1 - collapse) * (a.type === 3 ? 0.84 : 1));
+    const eyes = this.matrix(
+      3,
+      face,
+      0,
+      0,
+      self ? -0.56 : 0,
+      0,
+      0,
+      0,
+      1,
+      max(0.052, driver.lid * (0.799 + 0.26 * tratti.y)),
+      1,
+    );
+    this.put(key + 'eyes', eyes, eye, (1 - collapse) * (near ? 0.638 : 0.84) * (a.type === 3 ? 0.84 : 1));
     if (near) {
       if (!self && !a.translucent)
-        this.put('jaw', this.matrix(8, face, 0, -6.27, -0.11, 0.293 * driver.jaw), flesh, bright);
-      this.put('iris', this.matrix(8, eyes, 0.578 * driver.eye, 0.16 * blink, 0), pale, (1 - collapse) * 2);
+        this.put(
+          'jaw',
+          this.matrix(
+            8,
+            face,
+            0,
+            -6.27,
+            -0.11,
+            this.morso,
+            0.024 * (tratti.y - 0.5),
+            0.113 * (tratti.x - 0.5),
+          ),
+          flesh,
+          bright,
+        );
+      this.put(
+        'iris',
+        this.matrix(
+          8,
+          eyes,
+          0.316 * driver.eye + 0.32 * (tratti.x - 0.5),
+          0.103 * blink,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0.81 + 0.29 * tratti.y,
+          1,
+        ),
+        pale,
+        (1 - collapse) * 1.596,
+      );
     }
     if (a.decoy > 0 && !a.dead && !this.sampling) {
       // Il gemello è sfalsato e riflesso sulle coppie anatomiche, non sulla scala della mesh.

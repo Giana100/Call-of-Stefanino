@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { pezzi } from './parti.js';
+import { pezzi, fronte, valeri } from './parti.js';
 
 const ottone = 0xba8a52,
   bronzo = 0x6b4b30;
@@ -61,7 +61,83 @@ function persiana(marrone) {
   return p.unisci();
 }
 
-export function accessi(kit, model) {
+// Le facciate più documentate hanno pulsanti già modellati nelle finiture.
+// Un'altra serie viene dal lotto istanziato del GLB. Si conservano in
+// quest'ordine, prima di completare i soli ingressi ancora privi di pulsante.
+export function pulsantiEsistenti(model, rows) {
+  const griglia = new Map();
+  const chiave = (x, z) => Math.floor(x) * 8192 + Math.floor(z);
+  const stats = { fissi: 0, glb: 0, rimossi: 0, aggiunti: 0 };
+  function vicino(x, y, z) {
+    const id = chiave(x, z);
+    for (let i = -1; i <= 1; i++)
+      for (let j = -1; j <= 1; j++) {
+        const l = griglia.get(id + i * 8192 + j);
+        if (l)
+          for (const v of l)
+            if (Math.abs(v[1] - y) < 0.41 && (v[0] - x) ** 2 + (v[2] - z) ** 2 < 0.41 ** 2) return true;
+      }
+    return false;
+  }
+  function aggiungi(x, y, z) {
+    const id = chiave(x, z),
+      l = griglia.get(id) || [];
+    l.push([x, y, z]);
+    griglia.set(id, l);
+  }
+  const [vx, vz] = fronte(valeri, 6.63, 0.12);
+  aggiungi(vx, 4.425 + 1.61, vz);
+  model.traverse((o) => {
+    if (!o.isMesh || o.isInstancedMesh || o.material.name !== 'Dettagli' || !o.name.startsWith('Finiture'))
+      return;
+    const p = o.geometry.attributes.position,
+      ix = o.geometry.index?.array;
+    if (!ix) return;
+    for (let i = 0; i < ix.length; i += 3) {
+      const a = ix[i],
+        b = ix[i + 1],
+        c = ix[i + 2];
+      if (Math.abs(p.getY(c) - p.getY(a) - 0.18) > 0.00035 || Math.abs(p.getY(b) - p.getY(a)) > 0.0003)
+        continue;
+      const dx = p.getX(b) - p.getX(a),
+        dz = p.getZ(b) - p.getZ(a);
+      if (Math.abs(dx * dx + dz * dz - 0.092 * 0.092) > 0.00005) continue;
+      aggiungi(p.getX(a) + dx * 0.5, p.getY(a) + 0.09, p.getZ(a) + dz * 0.5);
+      stats.fissi++;
+    }
+  });
+  for (const lotto of rows) {
+    if (!lotto.o.name.includes('Citofoni')) continue;
+    const a = lotto.a;
+    let end = 0;
+    for (let j = 0; j < a.length; j += 16) {
+      const x = a[j + 12],
+        y = a[j + 13],
+        z = a[j + 14];
+      if (vicino(x, y, z)) {
+        stats.rimossi++;
+        continue;
+      }
+      aggiungi(x, y, z);
+      stats.glb++;
+      if (j !== end) a.copyWithin(end, j, j + 16);
+      end += 16;
+    }
+    lotto.a = a.subarray(0, end);
+  }
+  return {
+    stats,
+    libero(x, y, z) {
+      if (vicino(x, y, z)) return false;
+      aggiungi(x, y, z);
+      stats.aggiunti++;
+      return true;
+    },
+  };
+}
+
+export function accessi(kit, model, rows = []) {
+  const presenti = pulsantiEsistenti(model, rows);
   const pomi = kit.batch('Battenti di ottone', () => maniglia(true), 13);
   const barre = kit.batch('Maniglie di ottone', () => maniglia(false), 14);
   const posta = kit.batch('Buca della posta', portalettere, 24);
@@ -105,11 +181,14 @@ export function accessi(kit, model) {
       else for (const s of [-1, 1]) place(pomi, (0.5 + 0.164 * s) * width, h * 0.48, 0.056);
       if (h > 1.92) {
         const offset = 0.5 * width * (tipo === 9 ? 1.82 : 1.84);
-        place(suono, offset + 0.202, 1.372, -0.012);
+        const pos = offset + 0.207;
+        if (presenti.libero(base.x + pos * ux, base.y + 1.372, base.z + pos * uz))
+          place(suono, pos, 1.372, -0.012);
         const code = Math.abs(Math.floor(base.x * 83 + base.z * 47));
         if (code % 4 === 0 && width > 1.22 && Math.hypot(base.x - 64, base.z + 143) > 6)
-          place(posta, offset + 0.242, 1.055, -0.028);
+          place(posta, offset + 0.336, 1.034, -0.031);
       }
     }
   });
+  return presenti.stats;
 }

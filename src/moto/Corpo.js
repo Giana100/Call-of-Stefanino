@@ -1,6 +1,9 @@
 import * as T from 'three';
+import { ritratto } from '../render/ritratto.js';
 import { V } from './Appoggi.js';
-import { costume, rig, riposo } from './Costume.js';
+import { scalaOttica, stadio } from '../render/ottica.js';
+const fasce = [10, 25, 50, 100];
+import { costume, guardaroba, rig, riposo } from './Costume.js';
 import { Volto } from './Volto.js';
 import { avatarDefaults } from '../avatar.js';
 const { sin, cos, abs, min, max } = Math,
@@ -45,10 +48,11 @@ function down(out, a, b, rest) {
     upright(out, axis, v);
   } else out.setFromUnitVectors(w, v).multiply(rest);
 }
-function material(fp) {
+function material(fp, banco) {
   const m = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.827, metalness: 0.022 });
   m.onBeforeCompile = (shader) => {
     shader.uniforms.primaPersona = fp;
+    shader.uniforms.luceBanco = banco;
     shader.vertexShader =
       'uniform float primaPersona; attribute float zona; varying vec3 tessuto; varying float regione;\n' +
       shader.vertexShader
@@ -65,19 +69,28 @@ function material(fp) {
        #include <project_vertex>`,
         );
     shader.fragmentShader =
-      'uniform float primaPersona; varying vec3 tessuto; varying float regione;\n' +
+      'uniform float primaPersona,luceBanco; varying vec3 tessuto; varying float regione;\n' +
       shader.fragmentShader.replace(
         '#include <color_fragment>',
         `#include <color_fragment>
    if(primaPersona>.5 && (regione>.5 || length(vViewPosition)<.185))discard;
-   vec3 p=fract(floor(tessuto*710.)*.1031);
-   p+=dot(p,p.zxy+33.33);
-   float fil=fract((p.x+p.y)*p.z)-.5;
-   float falloff=1.-smoothstep(.001,.009,length(fwidth(tessuto)));
-   diffuseColor.rgb*=1.+(.149*fil+.046*sin(tessuto.y*1806.))*falloff;
    `,
       );
+    ritratto(shader);
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <opaque_fragment>',
+      `
+       if(luceBanco>.001){
+         float t13=smoothstep(-.37,.49,tessuto.y);
+         vec3 lampada13=normalize(vec3(.42,.54,.69));
+         float energia13=.22+.42*max(0.,dot(normal,lampada13))+.25*max(0.,normal.y);
+         outgoingLight+=diffuseColor.rgb*vec3(1.,.721,.48)*energia13*t13*luceBanco;
+       }
+       #include <opaque_fragment>
+    `,
+    );
   };
+  m.customProgramCacheKey = () => 'luco13.corpo';
   return m;
 }
 
@@ -85,8 +98,9 @@ export class Corpo {
   constructor(profile = {}, seed = 0) {
     this.profile = { ...avatarDefaults, ...profile };
     this.fp = { value: 0 };
+    this.banco = { value: 0 };
     this.face = new Volto(seed);
-    const mesh = (this.mesh = new T.SkinnedMesh(costume(this.profile), material(this.fp)));
+    const mesh = (this.mesh = new T.SkinnedMesh(costume(this.profile), material(this.fp, this.banco)));
     mesh.name = 'Corpo · ' + this.profile.name;
     mesh.receiveShadow = true;
     mesh.castShadow = true;
@@ -104,6 +118,18 @@ export class Corpo {
     mesh.bind(new T.Skeleton(b));
     mesh.boundingSphere = new T.Sphere(V(0, 0.84), 1.98);
     this.point = [V(), V()];
+  }
+  preparaLod() {
+    this.livelli ??= guardaroba(this.mesh.geometry, this.profile);
+    this.lod ??= -1;
+    return this;
+  }
+  dettaglio(metri, camera, altezza) {
+    if (!this.livelli) this.preparaLod();
+    const d = metri / (camera ? scalaOttica(camera, altezza) : 1);
+    this.lod = stadio(d, this.lod, fasce);
+    this.mesh.geometry = this.livelli[this.lod];
+    return this.lod;
   }
   place(x, y, z, yaw, scale = 1) {
     const m = this.mesh;
@@ -211,7 +237,8 @@ export class Corpo {
   dispose() {
     this.mesh.removeFromParent();
     this.mesh.skeleton.dispose();
-    this.mesh.geometry.dispose();
+    if (this.livelli) for (const g of this.livelli) g.dispose();
+    else this.mesh.geometry.dispose();
     this.mesh.material.dispose();
   }
 }

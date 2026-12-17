@@ -41,7 +41,7 @@ class Sopravvissuto {
     this.host = host;
     this.id = p.id;
     this.profile = JSON.stringify(p.profile);
-    this.body = new Corpo(p.profile, 0.075 + p.slot * 0.117);
+    this.body = new Corpo(p.profile, 0.075 + p.slot * 0.117).preparaLod();
     this.root = this.body.mesh;
     // Luce di riempimento e controluce caldo nella scena al tramonto.
     const mat = this.root.material,
@@ -302,10 +302,18 @@ class Sopravvissuto {
     if (armed) this.arms(k, s, dt);
     else this.shot = lobby ? null : s.fire;
     this.gesto.hide();
+    const distanza = point.set(s.x, s.feet + 1.45, s.z).distanceTo(c.engine.cam.position);
+    const lod = this.body.dettaglio(
+      lobby ? 0 : distanza,
+      c.engine.cam,
+      c.engine.renderer.domElement.height,
+    );
+    this.outline.geometry = this.body.mesh.geometry;
     if (e) this.gesto.render(this.body, dt, time, this.id, k, e);
     else
       this.body.pose(k, dt, time / 1000, {
-        simple: lobby ? 0 : 1,
+        simple: lod,
+        emotion: s.downed ? 'dolore' : s.sprint > 0.5 ? 'sforzo' : s.ads > 0.6 ? 'attesa' : 'riposo',
         reach: armed ? 0.91 : 0,
         fingers: armed ? [0.9, 0.76] : null,
       });

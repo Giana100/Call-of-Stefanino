@@ -27,6 +27,9 @@ const emissiveTint = new T.MeshBasicMaterial();
 export const steel = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.58, metalness: 0.33 });
 // Il server costruisce le stesse interazioni senza materializzare i vertici.
 let soloVolumi = false;
+export function soloFisica() {
+  return soloVolumi;
+}
 export function fisica(fn) {
   const previous = soloVolumi;
   soloVolumi = true;

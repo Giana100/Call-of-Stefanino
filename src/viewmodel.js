@@ -1,5 +1,7 @@
 // Overlay sportivo. Le quote di questo spazio di animazione sono in millimetri.
 import * as T from 'three';
+import { dito, pollice } from './render/dita.js';
+import { tessileFPS, sporco, contatti } from './render/tessuto.js';
 import { EQUIPMENT as luci } from './sistemi/Dispensa.js';
 import { solveArm, AnimationController } from './sistemi/AnimationController.js';
 import { creaScultura } from './officina.js';
@@ -37,6 +39,7 @@ function batch() {
     indices = [],
     bones = [],
     weights = [],
+    superficie = [],
     swatches = [];
   function put(geo, c, x, y, z, rot = [0, 0, 0], bone = 0, scale = [1, 1, 1]) {
     const id = pos.length / 3,
@@ -53,6 +56,8 @@ function batch() {
       pos.push(a.position.getX(i), a.position.getY(i), a.position.getZ(i));
       nor.push(a.normal.getX(i), a.normal.getY(i), a.normal.getZ(i));
       rgb.push(col.r, col.g, col.b);
+      if (a.fine) superficie.push(a.fine.getX(i), a.fine.getY(i), a.fine.getZ(i));
+      else superficie.push(0, 0, 1);
       if (typeof bone === 'function') {
         let n = bone(a.position.getZ(i), i),
           b = Math.floor(n);
@@ -105,6 +110,7 @@ function batch() {
     geo.setIndex(indices);
     let obj;
     if (joints) {
+      attr('superficie13', superficie, 3);
       geo.setAttribute('skinIndex', new T.Uint16BufferAttribute(bones, 4));
       attr('skinWeight', weights, 4);
       obj = new T.SkinnedMesh(geo, material);
@@ -137,95 +143,7 @@ function bones() {
   }
   return { joint, list };
 }
-// Un'unica superficie per dito, con una fascia morbida sulla piega.
-// La pesatura sfumata impedisce di aprire fessure tra le falangi in movimento.
-function dito(palm, side, y, d, size, j, bone) {
-  const curve = new T.CatmullRomCurve3(
-    [
-      [38, -15],
-      [34, -25],
-      [24, -33],
-      [10, -37],
-      [-6, -39],
-      [-21, -38],
-      [-31, -32],
-      [-34, -23],
-      [-34, -13 + (j === 3 ? -3 : 0)],
-    ].map(([x, z], k) => new V(x * side, y + k * [0.32, 0.16, -0.11, -0.38][j], z + d)),
-  );
-  const n = 12,
-    count = 19,
-    pos = [],
-    ids = [],
-    tangent = new V(),
-    out = new V(),
-    up = new V();
-  for (let k = 0; k <= count; k++) {
-    const t = k / count;
-    curve.getTangentAt(t, tangent);
-    out.crossVectors(tangent, new V(0, 1, 0)).normalize();
-    up.crossVectors(out, tangent);
-    const center = curve.getPointAt(t);
-    const rad =
-      size *
-      [
-        1, 1.08, 1.09, 1.08, 1, 0.94, 0.99, 1, 1, 0.97, 0.96, 0.91, 0.95, 0.96, 0.94, 0.91, 0.92, 0.88,
-        0.67, 0.18,
-      ][k];
-    for (let i = 0; i < n; i++) {
-      const a = (PI * 2 * i) / n,
-        stitch = i === 3 || i === 9;
-      const p = center
-        .clone()
-        .addScaledVector(up, 10.16 * rad * Math.cos(a))
-        .addScaledVector(out, (stitch ? 10.9 : 10.35) * rad * Math.sin(a));
-      pos.push(p.x, p.y, p.z);
-      const cur = k * n + i,
-        next = k * n + ((i + 1) % n);
-      if (k < count) ids.push(cur, next, cur + n, next, next + n, cur + n);
-    }
-  }
-  for (let i = 1; i < n - 1; i++) ids.push(0, i + 1, i, count * n, count * n + i, count * n + i + 1);
-  const geo = new T.BufferGeometry();
-  geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
-  geo.setIndex(ids);
-  geo.computeVertexNormals();
-  palm.put(
-    geo,
-    ['gloves', 1.17],
-    0,
-    0,
-    0,
-    [0, 0, 0],
-    (_z, index) => bone + smooth(4, 10, Math.floor(index / n)),
-  );
-  palm.box(
-    ['gloves', 0.72],
-    -side * 42,
-    y + (j - 1) * -0.68,
-    -25 + d,
-    3.1,
-    12.72 * size,
-    14.61,
-    1.53,
-    [0, side * 0.262, 0],
-    bone + 1,
-  );
-  for (let i = -1; i <= 1; i++)
-    palm.box(
-      ['gloves', 1.28],
-      -side * 43.45,
-      y + (j - 1) * -0.68,
-      -25 + i * 3.9 + d,
-      1.4,
-      10.2 * size,
-      1.89,
-      0.57,
-      [0, side * 0.262, 0],
-      bone + 1,
-    );
-}
-function arm(scene, rig, side) {
+function arm(scene, rig, side, tracce) {
   const left = side < 0,
     g = 'gloves',
     a = 'accent',
@@ -233,27 +151,10 @@ function arm(scene, rig, side) {
   const textile = mat(0.025, 0.86),
     palm = batch(),
     fingers = bones();
-  textile.onBeforeCompile = (s) => {
-    s.vertexShader =
-      'varying vec3 tessuto8;\n' +
-      s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n tessuto8=position;');
-    s.fragmentShader =
-      'varying vec3 tessuto8;\n' +
-      s.fragmentShader.replace(
-        '#include <color_fragment>',
-        `
-      #include <color_fragment>
-      vec3 p8=tessuto8;
-      vec2 uv8=p8.yz+p8.xy*vec2(.82,.55);
-      float grain8=fract(52.982*fract(dot(floor(uv8*1.9),vec2(.06711,.005837))));
-      float detail8=1.-smoothstep(.3,1.9,length(fwidth(uv8)));
-      float cross8=sin(uv8.x*2.7)*sin(uv8.y*2.75);
-      float seams8=1.-smoothstep(.04,.21,abs(sin((p8.y+1.)*.17453)));
-      diffuseColor.rgb*=1.+detail8*(.14*cross8+.34*(grain8-.5))-.17*seams8;
-     `,
-      );
-  };
-  textile.customProgramCacheKey = () => 'officina.guanti.8';
+  const pattern = { value: 0 },
+    tint = { value: new T.Color() },
+    apertura = { value: 0 };
+  tessileFPS(textile, pattern, tint, apertura, tracce, false);
   const { box, oval } = palm;
   fingers.joint('Carpo', -1, 0, 0, 0);
   // Palmo, dorso anatomico, protezione sulle nocche, pollice opponibile.
@@ -263,20 +164,18 @@ function arm(scene, rig, side) {
   box('vest', side * 58, 3, 1, 6, 51, 37, 2, [0, -side * 0.22, 0]);
   for (let j = -1; j < 2; j++) box([g, 1.7], side * 61, 1 + j * 11, 1, 4, 5, 26, 1, [0, -side * 0.22, 0]);
   box([a, 0.28], side * 60, 26, 1, 5, 3, 20, 1);
-  const thumb = fingers.joint('Pollice', 0, side * 32, 24, 23);
-  oval([g, 1.2], side * 36, 32, 17, 15, 19, 29, thumb, [0.5, 0, 0]);
-  oval(g, side * 35, 47, -7, 13, 14, 25, thumb, [0.26, 0, 0]);
-  box([g, 0.62], side * 46, 51, -10, 5, 10, 23, 2, [0.26, 0, 0], thumb);
+  const [thumb, thumbTip] = pollice(palm, side, fingers);
   const knuckles = [];
-  for (let j = 0; j < 4; j++) {
-    const y = 28 - j * 18,
-      d = [0, -2, -1, 3][j],
-      size = j === 3 ? 0.89 : 1;
-    const b = fingers.joint('Falange ' + j, 0, side * 33, y, -19 + d);
-    const q = fingers.joint('Falange distale ' + j, b, -side * 23, 0, -14);
-    knuckles.push([b, q]);
-    dito(palm, side, y, d, size, j, b);
-    box('vest', side * 40, y, -26 + d, 12, 16 * size, 17, 5, [0, side * 0.47, 0], b);
+  for (let j = 0; j < 4; j++) knuckles.push(dito(palm, side, j, fingers));
+  for (const e of [-1, 1]) {
+    for (let j = 0; j < 13; j++) {
+      const z = -20 + 3.35 * j;
+      palm.box([g, 2.12], side * (56.12 + z * 0.213), e * 28.27 + 2, z, 0.96, 0.89, 2.21, 0.32, [
+        0,
+        -side * 0.22,
+        0,
+      ]);
+    }
   }
   const hand = palm.finish(rig, textile, fingers.list);
   hand.name = left ? 'Guanto sinistro' : 'Guanto destro';
@@ -288,8 +187,26 @@ function arm(scene, rig, side) {
   function shape(pts, c) {
     const geo = new T.LatheGeometry(
       pts.map(([z, r]) => new T.Vector2(r, z)),
-      24,
+      36,
     );
+    if (c === s) {
+      const p = geo.attributes.position;
+      for (let j = 0; j < p.count; j++) {
+        const x = p.getX(j),
+          y = p.getY(j),
+          z = p.getZ(j);
+        const a = Math.atan2(z, x),
+          fall = smooth(43, 85, y);
+        const amount =
+          1 +
+          fall *
+            (0.023 * Math.sin(a * 4 + 0.03 * y) +
+              0.013 * Math.sin(a * 7 - 0.026 * y) +
+              0.021 * Math.sin(a * 3 + y * 0.098));
+        p.setXYZ(j, x * amount, y + fall * 3.64 * Math.sin(3 * a + 0.074 * y), z * amount);
+      }
+      geo.computeVertexNormals();
+    }
     sleeve.put(geo, c, 0, 0, 0, [PI / 2, 0, 0], (z) => clamp(z / 139, 0, 1.999), [1, 1, 0.92]);
   }
   shape(
@@ -382,42 +299,51 @@ function arm(scene, rig, side) {
     sleeve.box([g, 1.35], Math.sin(f) * 37, Math.cos(f) * 34, 13, 5, 1.75, 3, 0.8, [0, 0, -f]);
   }
   const fabric = mat(0.02, 0.87);
-  const pattern = { value: 0 };
-  fabric.onBeforeCompile = (shader) => {
-    shader.uniforms.uniformStyle = pattern;
-    shader.vertexShader =
-      'varying vec3 sleevePosition;\n' +
-      shader.vertexShader.replace(
-        '#include <begin_vertex>',
-        '#include <begin_vertex>\nsleevePosition=position;',
+  for (const k of [47, 56])
+    for (let i = 0; i < 32; i++) {
+      const a = (2 * PI * i) / 32;
+      sleeve.box(
+        [g, 1.61],
+        Math.sin(a) * 40,
+        Math.cos(a) * 36.89,
+        k + 0.26,
+        4.46,
+        0.74,
+        0.91,
+        0,
+        [0, 0, -a],
+        (z) => z / 139,
       );
-    shader.fragmentShader =
-      'varying vec3 sleevePosition; uniform float uniformStyle;\n' +
-      shader.fragmentShader.replace(
-        '#include <color_fragment>',
-        `
-   #include <color_fragment>
-   vec3 vp=sleevePosition;
-   float leather=sin(3.5*vp.x+vp.y*2.)*sin(3.5*vp.z-vp.y*2.);
-   diffuseColor.rgb*=.94+.045*leather+.09*fract(sin(dot(floor(vp.xyz*1.5),vec3(3.21,18.32,53.71)))*346.25);
-   if(sleevePosition.z>65. && uniformStyle!=1.){
-    vec3 p=sleevePosition;
-    float rip=sin(p.z*1.55)*sin((p.x+p.y)*1.6);
-    float grain=fract(52.982*fract(dot(floor(p.xz*2.),vec2(.06711,.005837))));
-    float seam=abs(p.x*.64+p.y*.77+sin(p.z*.037)*2.8);
-    float shadow=1.-.29*exp(-seam*.5)+.15*exp(-abs(seam-3.))*(.5+.5*sin(p.z*1.6));
-    diffuseColor.rgb *= (.95+.05*rip+.09*grain)*shadow;
-    if(uniformStyle==2.||uniformStyle==5.||uniformStyle==7.){
-     vec3 v=uniformStyle==5.?p*.04:floor(p*.2)*.32;
-     float f=sin(v.x+sin(v.z*1.4))+sin(v.z+v.x*.42)*cos(v.y)+.45*cos(v.x*3.-v.z*2.);
-     diffuseColor.rgb *= f<-.79?vec3(.42,.49,.44):f>.44?vec3(1.72,1.42,1.07):vec3(.83,.88,.71);
     }
-   }
-  `,
-      );
-  };
+  tessileFPS(fabric, pattern, tint, apertura, tracce, true);
   const part = sleeve.finish(scene, fabric, fore.list);
   part.name = left ? 'Avambraccio sinistro' : 'Avambraccio destro';
+  const braccio = part.geometry;
+  const { position, normal } = braccio.attributes;
+  const pieghe = position.array.slice(),
+    anatomia = position.array.slice();
+  for (let i = 0; i < position.count; i++) {
+    const x = position.getX(i),
+      y = position.getY(i),
+      z = position.getZ(i);
+    if (z < 62 || Math.hypot(x, y) < 2) continue;
+    const f = clamp((z - 58) / 270, 0, 1);
+    const angolo = Math.atan2(y, x);
+    const interno = Math.cos(angolo) * side;
+    const gomito = smooth(0.63, 1, f);
+    const a = 36.5 + 19 * smooth(0, 0.78, f) - 5.5 * gomito;
+    const b = Math.sin(angolo * 3.1 + f * 2.39) * 0.031 + 0.04 * interno * Math.sin(f * PI);
+    anatomia[i * 3] = side * 2.93 * Math.sin(f * PI) + a * (1 + b) * Math.cos(angolo);
+    anatomia[i * 3 + 1] = a * 0.91 * (1 + b) * Math.sin(angolo) + 4.2 * gomito;
+  }
+  braccio.computeBoundingSphere();
+  const tessuto = normal.array.slice();
+  position.array.set(anatomia);
+  braccio.computeVertexNormals();
+  const osso = normal.array.slice();
+  position.array.set(pieghe);
+  normal.array.set(tessuto);
+  let scoperto = false;
   const wrist = new V(),
     dir = new V(),
     elbow = new V(),
@@ -430,15 +356,20 @@ function arm(scene, rig, side) {
       side * (0.05 + reach * 0.24),
       -side * 0.065 - reach * 0.18 + twist,
     );
-    fingers.list[thumb].rotation.x = 0.26 * open - 0.04 * fire;
+    apertura.value = clamp(open, 0, 1);
+    fingers.list[thumb].rotation.x = 0.21 * open - 0.04 * fire;
+    fingers.list[thumbTip].rotation.y = -side * (0.31 * open - 0.047 * fire);
+    fingers.list[thumbTip].rotation.x = 0.15 * open;
     fingers.list[thumb].rotation.y = -side * 0.18 * open;
     for (let j = 0; j < 4; j++) {
-      let [i, k] = knuckles[j],
+      let [i, k, l] = knuckles[j],
         f = open * (1 - j * 0.06);
       if (!left && j === 0) f = Math.max(f, 0.2 - 0.26 * fire);
       f = clamp(f + 0.035 * Math.sin(5.2 * t + j * 1.65) * open, -0.15, 1.12);
-      fingers.list[i].rotation.y = side * (0.89 * f + 0.013 * Math.sin(t * 3 + j));
-      fingers.list[k].rotation.y = side * 0.57 * f;
+      fingers.list[i].rotation.y = -side * (0.365 * f + 0.011 * Math.sin(t * 3 + j));
+      fingers.list[i].rotation.x = (1.5 - j) * 0.091 * f;
+      fingers.list[k].rotation.y = -side * 0.893 * f;
+      fingers.list[l].rotation.y = -side * 0.95 * f;
     }
     wrist
       .set(side * 52, -7, 24)
@@ -467,10 +398,18 @@ function arm(scene, rig, side) {
   }
   function customize(p) {
     pattern.value = Number(p.outfit) || 0;
+    tint.value.set(p.skin);
     hand.recolor(p);
-    part.recolor({ ...p, cloth: p.outfit == 1 ? p.skin : p.cloth });
+    const corto = pattern.value === 1;
+    if (corto !== scoperto) {
+      scoperto = corto;
+      position.array.set(corto ? anatomia : pieghe);
+      normal.array.set(corto ? osso : tessuto);
+      normal.needsUpdate = position.needsUpdate = true;
+    }
+    part.recolor({ ...p, cloth: corto ? p.vest : p.cloth });
   }
-  return { pose, customize, wrist, elbow, hand, part };
+  return { pose, customize, wrist, elbow, hand, part, apertura };
 }
 
 // Il contrassegno al centro resta un elemento dell'interfaccia di gioco.
@@ -532,8 +471,10 @@ export function createViewmodel() {
   scene.add(hemi, sun, rim, pulse, flare);
   const animation = new AnimationController();
   const kits = [device(rig, false), device(rig, true)];
-  const left = arm(scene, rig, -1),
-    right = arm(scene, rig, 1);
+  const usura = sporco(),
+    contatto = contatti(usura.tracce);
+  const left = arm(scene, rig, -1, usura.tracce),
+    right = arm(scene, rig, 1, usura.tracce);
   function customize(profile = {}) {
     const p = {
       skin: '#c68a63',
@@ -558,7 +499,8 @@ export function createViewmodel() {
   const darkSun = new T.Color(0xffa35b),
     daySun = new T.Color(0xfff1d8);
   let evening = 0;
-  function update(dt, state) {
+  function update(dt, state, meteo) {
+    usura.update(dt, state, meteo);
     const {
       time = 0,
       ads = 0,
@@ -706,6 +648,7 @@ export function createViewmodel() {
       pulse.intensity = 0;
       prevFlash = 0;
       if (kit.aim) kit.aim.visible = false;
+      contatto.update(kit, rig, left, right);
       return;
     }
     slide.position.z = 6 * kick + 8 * emptyTrip + 1.5 * busy;
@@ -747,8 +690,22 @@ export function createViewmodel() {
     pulse.position.z += 40;
     muzzle.multiplyScalar(0.001);
     prevFlash = flash;
+    contatto.update(kit, rig, left, right);
   }
   customize();
   update(0, {});
-  return { scene, camera, update, customize, resize, muzzle, rig, kits, arms: [right, left], animation };
+  return {
+    scene,
+    camera,
+    update,
+    customize,
+    resize,
+    muzzle,
+    rig,
+    kits,
+    arms: [right, left],
+    animation,
+    usura,
+    contatto,
+  };
 }

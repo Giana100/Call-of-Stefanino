@@ -2,11 +2,11 @@
 export function abiti(Tailor) {
   const part = () => new Tailor(false),
     jacket = part(),
-    hat = part(),
+    hat = new Tailor(),
     web = part(),
     horn = part(),
     rag = part(),
-    brim = part(),
+    brim = new Tailor(),
     bubbles = part(),
     veil = part(),
     masks = part(),
@@ -28,8 +28,10 @@ export function abiti(Tailor) {
   jacket.box(0, 31, 17, 13, 9, 1.3, 0xeee6bc).box(0, 31, 17.7, 2, 7, 0.9, 0x403d38, 0.04);
   hat.tube(
     [
-      [3, 11, 15],
-      [4.2, 11.4, 15],
+      [2.82, 8.52, 10.85, -0.94],
+      [3, 10.01, 13.02, 1.05],
+      [3.61, 10.17, 13.26, 1.17],
+      [4.2, 9.95, 12.9, 0.68],
       [5, 10.1, 13],
       [11, 9.3, 12],
       [14, 6, 8],
@@ -65,8 +67,10 @@ export function abiti(Tailor) {
   );
   brim.tube(
     [
-      [3, 21, 21],
-      [4, 20, 20],
+      [2.81, 8.63, 10.43, -0.82],
+      [3, 18.8, 18.8],
+      [3.44, 19.1, 19.1],
+      [4, 18.87, 18.74],
       [5.3, 11, 13],
       [14, 10, 12],
       [17, 8, 10],

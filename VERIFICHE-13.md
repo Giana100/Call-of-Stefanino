@@ -106,3 +106,13 @@ Per rigenerare la griglia visiva dei seminativi occorrono NumPy, Shapely e Raste
 ### Esito del controllo intermedio
 
 Sul Mac M3 Pro 219 test superati. In nove scene di ispezione a 1080p il tracciato ha rilevato 303 programmi collegati all’avvio e nessun nuovo collegamento durante il percorso. Sono stati collaudati il file HTML autonomo, quattro browser in cooperativa, il rientro dopo 30,8 secondi e l’incontro col boss. Le 45 mappe delle superfici sono passate da 2K a 1K e 512, poi di nuovo a 2K, su Chrome 159, Firefox 162 e WebKit 27.2, senza errori. Rimane l’avviso di Firefox sul filtraggio delle ombre. La seconda navigazione locale in Chrome ha riutilizzato tutti i 52 blocchi, con recupero selettivo dei due blocchi rimossi o alterati nella prova di ripristino. La misura controllata delle prestazioni sull’intero aggiornamento segue al completamento del catalogo.
+
+## 13D · Personaggi e botteghe
+
+Versione 0.5.4, protocollo 18. Ogni mano in prima persona ha 15 ossa, con falangi, unghie, cuciture, polsino sagomato e pieghe nella manica. Due divise mostrano guanti senza dita. Il rilievo minuto dipende dalla superficie, mentre sudore e sporco variano durante la partita. L’ombreggiatura di contatto delle dita usa una stima locale. La nuova geometria riusa i gesti e le prese del sistema di animazione esistente.
+
+I volti in primo piano comprendono palpebre, iridi, sopracciglia e capelli. Per i corpi umani sono disponibili cinque livelli di dettaglio con soglie corrette dallo zoom e isteresi. Le varianti degli infetti derivano dall’identità dell’entità e dalle condizioni di salute, con pigmentazione, denti, mimica e abiti differenziati. Ada, Lapo e Nello usano lo scheletro dei personaggi alleati con sguardo, saluto e luce locale al banco. Il server continua a simulare soltanto le interazioni.
+
+Il controllo degli ingressi ha eliminato 327 campanelli duplicati del modello originale e ridotto da 784 a 102 i pulsanti supplementari. L’insieme decorativo di 13C scende così a 25.006 istanze. Al banco le confezioni condividono un atlante di etichette.
+
+Sul Mac M3 Pro sono passati 225 test, la build di produzione, il file autonomo, quattro browser in cooperativa con rientro dopo 30,8 secondi, il controllo della cache e il banco delle 45 texture su Chrome, Firefox e WebKit. Rimane l’avviso sul filtraggio PCF di Firefox. In nove scene a 1080p su Chrome il tracciato ha contato 311 programmi WebGL collegati durante la preparazione e nessun nuovo collegamento durante il percorso.

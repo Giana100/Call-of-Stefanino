@@ -1,4 +1,7 @@
 import * as T from 'three';
+import { stampa } from '../render/stampa.js';
+import { bottegaio } from '../moto/Banco.js';
+import { soloFisica } from './Scena.js';
 import { Model, group, place, lit, steel, V, distance2 } from './Scena.js';
 import { SHOPS } from './ShopManager.js';
 import { placeNear } from './InteractionManager.js';
@@ -38,6 +41,48 @@ export function signboard(text, ink, bg, width, height, small = '') {
   const mat = new T.MeshBasicMaterial({ map: tex, toneMapped: false });
   return new T.Mesh(new T.PlaneGeometry(width, height), mat);
 }
+function legnoBanco() {
+  const m = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.642, metalness: 0.036 });
+  m.name = 'Legno e tela · banco';
+  m.userData.lampada = { value: 0 };
+  m.onBeforeCompile = (s) => {
+    s.uniforms.banco13 = m.userData.lampada;
+    s.vertexShader =
+      'varying vec3 bottega13;\n' +
+      s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nbottega13=position;');
+    s.fragmentShader =
+      'varying vec3 bottega13;uniform float banco13;\n' +
+      s.fragmentShader
+        .replace(
+          '#include <color_fragment>',
+          `
+    #include <color_fragment>
+    vec3 bancoP=bottega13;
+    float piano13=1.-smoothstep(.912,.952,bancoP.y);
+    float legno13=(1.-smoothstep(.0,.006,abs(bancoP.y-.9505)))+piano13;
+    float legnoX=bancoP.z+.03*sin(bancoP.x*3.4)+.011*sin(12.7*bancoP.x+.41*bancoP.z);
+    float vena=sin(legnoX*252.+3.1*sin(legnoX*124.+1.51*bancoP.x)+sin(bancoP.z*41.+13.*bancoP.x));
+    float fibra=fract(sin(dot(floor(bancoP*411.),vec3(71.06,19.378,36.871)))*4617.214);
+    diffuseColor.rgb*=1.+.117*legno13*vena+.123*(fibra-.5)*(1.-smoothstep(.003,.009,length(fwidth(bancoP))));
+    if(bancoP.y>.943&&bancoP.y<.956){
+       float ombra=1.-smoothstep(.026,.188,abs(abs(bancoP.x)-.612));
+       diffuseColor.rgb*=1.-.28*ombra*(1.-smoothstep(.184,.361,abs(bancoP.z-.453)));
+    }
+    `,
+        )
+        .replace(
+          '#include <opaque_fragment>',
+          `
+      float zonaLampada=smoothstep(.69,.92,bancoP.y)*(1.-smoothstep(1.86,2.22,bancoP.y));
+      outgoingLight+=diffuseColor.rgb*vec3(.57,.392,.219)*zonaLampada*banco13;
+      #include <opaque_fragment>
+    `,
+        );
+  };
+  m.customProgramCacheKey = () => 'luco13.banco';
+  return m;
+}
+
 function counter(store, i) {
   const m = new Model(),
     accent = store.color;
@@ -66,15 +111,29 @@ function counter(store, i) {
     for (const s of [-1, 1]) {
       for (let j = 0; j < 4; j++) {
         const x = s * (0.457 + j * 0.105);
-        m.oval([x, 1.024, 0.46], [0.099, 0.128, 0.27], j % 2 ? 0xc4792a : 0xecaa57, [0.09, 0.08, 0]);
-        m.box([x, 1.073, 0.46], [0.019, 0.025, 0.112], 0xfbc289, [0, -0.03, 0]);
+        m.oval(
+          [x, 1.024, 0.46],
+          [0.102, 0.117, 0.253],
+          j % 2 ? 0xc4792a : 0xecaa57,
+          [0.09, 0.071 * sin(j), 0],
+          14,
+        );
+        for (let h = -1; h <= 1; h++)
+          m.oval(
+            [x, 1.079 - h * 0.004 - 0.003 * Math.abs(h), 0.46 + h * 0.053],
+            [0.059, 0.014, 0.021],
+            0xf5cc8f,
+            [0.08, 0.581, 0.029],
+            8,
+          );
       }
       m.box([s * 0.65, 0.991, 0.596], [0.526, 0.074, 0.049], wood);
     }
   } else if (i === 1) {
     for (let j = 0; j < 6; j++) {
       const x = j < 3 ? -0.825 + j * 0.133 : 0.438 + (j - 3) * 0.13;
-      m.drum([x, 1.08, 0.448], 0.052, 0.278, 0x244235);
+      m.drum([x, 1.086, 0.448], 0.052, 0.268, 0x203327, null, 16);
+      m.drum([x, 1.351, 0.448], 0.026, 0.071, j % 3 ? 0xd2a159 : 0x913f2d, null, 16);
       m.drum([x, 1.246, 0.448], 0.053, 0.064, 0x224337, null, 8, 0.025);
       m.drum([x, 1.328, 0.448], 0.025, 0.105, 0x224337);
       m.drum([x, 1.389, 0.448], 0.027, 0.018, brass);
@@ -85,108 +144,13 @@ function counter(store, i) {
       for (const side of [-1, 1]) {
         const col = [cream, 0x9cbeca, 0xec9376, 0xbbb999, cream, 0x83a9bf][j];
         m.box([side * 0.6, 0.981 + j * 0.026, 0.411], [0.39, 0.024, 0.412], col, [0, sin(j) * 0.073, 0]);
-        m.box([side * 0.59, 1.127, 0.423], [0.33, 0.004, 0.101], tar);
+        m.box([side * 0.6, 0.978 + j * 0.026, 0.611], [0.362, 0.014, 0.003], cream, [0, sin(j) * 0.073, 0]);
       }
     m.pipe([0.93, 2.345, -0.051], [0.93, 3.38, -0.051], 0.016, tar);
     for (let j = 0; j < 3; j++)
       m.box([0.93, 3.31 - 0.117 * j, -0.051], [0.51 - j * 0.1, 0.013, 0.023], 0x9ea5a3);
   }
   return m;
-}
-function person(parent, v, i) {
-  const ada = i === 0,
-    nello = i === 2;
-  const skin = [0xda9771, 0xbc7654, 0xd89d7b][i],
-    shade = [0xaf6c55, 0x884b32, 0xb56848][i];
-  const hair = [0xaf9a84, 0x37251a, 0xccc4ae][i],
-    coat = [0xe6d3a9, 0x364043, 0x676858][i],
-    apron = [0x457664, 0x9a4127, 0x3e566a][i];
-  const body = group(parent, v.clerk);
-  const b = new Model();
-  b.oval([0, 1.206, 0], [0.464, 0.61, 0.313], coat, null, 12);
-  b.oval([0, 1.041, 0.052], [0.496, 0.488, 0.321], apron, null, 12);
-  b.box([0, 1.24, 0.155], [0.294, 0.243, 0.029], apron);
-  b.box([-0.064, 1.269, 0.171], [0.091, 0.043, 0.013], cream);
-  b.drum([0, 1.484, 0], 0.092, 0.172, skin);
-  for (const side of [-1, 1]) {
-    b.pipe([side * 0.121, 1.353, 0.155], [side * 0.141, 1.466, 0.037], 0.021, apron);
-    b.oval([side * 0.194, 1.338, 0], [0.181, 0.189, 0.229], coat);
-    b.pipe([side * 0.179, 1.453, 0.03], [side * 0.061, 1.419, 0.108], 0.042, coat);
-    b.pipe([side * 0.226, 1.367, 0], [side * 0.274, 1.124, 0.126], 0.078, coat, 9, 0.062);
-    b.pipe([side * 0.263, 1.179, 0.098], [side * 0.285, 1.122, 0.143], 0.072, cream, 9);
-  }
-  b.mesh(body);
-  const face = new Model();
-  face.oval([0, 0.058, 0], [0.289, 0.329, 0.279], skin, null, 14);
-  face.oval([0, -0.019, 0.02], [0.255, 0.242, 0.261], skin, null, 13);
-  face.oval([0, -0.081, 0.043], [0.162, 0.146, 0.174], skin);
-  face.oval([0, 0.003, 0.151], [0.05, 0.076, 0.057], skin);
-  face.oval([0, -0.018, 0.151], [0.052, 0.023, 0.054], shade);
-  face.oval([0, -0.069, 0.139], [0.083, 0.015, 0.012], 0x773f37);
-  face.oval([0, 0.138, -0.056], [0.322, 0.232, 0.272], hair, null, 12);
-  for (const ss of [-1, 1]) {
-    face.oval([ss * 0.143, 0.016, -0.001], [0.041, 0.093, 0.061], skin);
-    face.oval([ss * 0.057, 0.045, 0.13], [0.054, 0.02, 0.017], 0xe0d0ae);
-    face.oval([ss * 0.057, 0.046, 0.139], [0.018, 0.021, 0.013], 0x392f1e);
-    face.box([ss * 0.058, 0.078, 0.126], [0.074, 0.013, 0.023], nello ? hair : 0x4e3021, [
-      0,
-      0.28 * ss,
-      -0.104 * ss,
-    ]);
-    face.oval([ss * 0.131, 0.105, -0.014], [0.056, 0.167, 0.111], hair, [0.12, 0, 0]);
-    if (ada || nello) {
-      for (let j = 0; j < 12; j++) {
-        const a = (j * PI) / 6,
-          k = j * (PI / 6) + PI / 6;
-        face.pipe(
-          [ss * 0.061 + 0.05 * cos(a), 0.046 + 0.037 * sin(a), 0.149],
-          [ss * 0.061 + 0.05 * cos(k), 0.046 + 0.037 * sin(k), 0.149],
-          0.0047,
-          tar,
-          5,
-        );
-      }
-      face.box([0, 0.051, 0.148], [0.028, 0.01, 0.008], tar);
-      face.pipe([ss * 0.111, 0.052, 0.145], [ss * 0.142, 0.065, 0.014], 0.0046, tar);
-    }
-    if (ada) {
-      face.drum([ss * 0.143, -0.025, 0.019], 0.014, 0.018, brass);
-      face.oval([ss * 0.069, 0.174, 0.049], [0.191, 0.128, 0.186], hair, [0, 0, ss * 0.26]);
-    } else {
-      face.oval([ss * 0.029, -0.048, 0.143], [0.071, 0.032, 0.023], hair, [0, 0.13 * ss, -0.26 * ss]);
-      if (!nello)
-        face.oval([ss * 0.084, -0.068, 0.064], [0.092, 0.174, 0.121], hair, [0, 0.17, ss * -0.41]);
-    }
-  }
-  if (ada) {
-    face.oval([0, 0.213, -0.103], [0.203, 0.186, 0.172], hair);
-    face.drum([0, 0.186, -0.05], 0.106, 0.056, apron);
-  } else {
-    if (!nello) face.oval([0, -0.119, 0.075], [0.177, 0.089, 0.135], hair);
-    face.oval([0, 0.194, 0], [0.362, 0.139, 0.329], apron, [0, 0, nello ? 0.19 : 0.06], 12);
-    face.oval([0, 0.134, 0.099], [0.343, 0.039, 0.234], nello ? tar : apron, [0.07, 0, 0]);
-    face.box([0, 0.192, 0.162], [0.07, 0.043, 0.013], cream);
-  }
-  const head = face.mesh(body);
-  head.position.y = 1.63;
-  const arms = [];
-  for (const side of [-1, 1]) {
-    const arm = new Model();
-    arm.pipe([0, 0, 0], [-side * 0.066, -0.076, 0.23], 0.059, skin, 10, 0.041);
-    arm.oval([-side * 0.068, -0.085, 0.26], [0.093, 0.069, 0.124], skin);
-    for (let j = 0; j < 4; j++)
-      arm.pipe(
-        [-0.101 * side + 0.019 * j * side, -0.091, 0.265],
-        [-0.103 * side + 0.019 * j * side, -0.113, 0.336],
-        0.011,
-        skin,
-      );
-    const mesh = arm.mesh(body);
-    mesh.position.set(side * 0.27, 1.123, 0.131);
-    arms.push(mesh);
-  }
-  body.position.z = -0.04;
-  return { head, body, arms };
 }
 export class Botteghe {
   constructor(c) {
@@ -201,8 +165,9 @@ export class Botteghe {
       const node = group(root, spec.name);
       node.position.set(x, y, z);
       node.rotation.y = atan2(n, m);
-      const base = counter(spec, i).mesh(node, undefined, true);
-      const personaggio = person(node, spec, i);
+      const base = counter(spec, i).mesh(node, soloFisica() ? undefined : legnoBanco(), true);
+      const etichette = soloFisica() ? null : stampa(node, i);
+      const personaggio = soloFisica() ? {} : bottegaio(node, spec, i);
       place(node, signboard(spec.name.toUpperCase(), spec.color, '#142022', 1.74, 0.426), 0, 2.478, 1.046);
       place(
         node,
@@ -240,6 +205,7 @@ export class Botteghe {
         kind: 'store',
         spec,
         base,
+        etichette,
         ...personaggio,
         node,
         use: () => {
@@ -257,19 +223,12 @@ export class Botteghe {
       const dist = distance2(s, a);
       a.node.visible = dist < (this.c.low ? 57 : 104) ** 2 && !s.indoor && s.layer >= 0;
       if (!a.node.visible) continue;
-      const close = dist < 19 ** 2;
-      a.body.visible = close;
-      if (!close) continue;
-      const dx = s.x - a.x,
-        dz = s.z - a.z;
+      if (!a.body) continue;
+      if (a.etichette) a.etichette.visible = dist < 32 * 32;
+      a.body.visible = dist < (this.c.low ? 43 : 90) ** 2;
+      if (!a.body.visible) continue;
       a.wave = max(0, (a.wave || 0) - dt);
-      a.head.rotation.y =
-        0.046 * sin(t * 1.33) + max(-0.82, min(0.82, atan2(dx * a.m - dz * a.n, dx * a.n + dz * a.m)));
-      a.head.rotation.x = 0.027 * cos(t * 3.72) + 0.15 * a.wave * sin(t * 4);
-      a.body.position.y = 0.005 * sin(t * 3.5);
-      a.arms[0].rotation.x = sin(t * 2.38) * 0.051;
-      a.arms[1].rotation.x = -0.091 - 0.054 * cos(t * 2.1) - max(0, a.wave) * 0.633;
-      a.arms[1].rotation.y = sin(t * 7) * a.wave * 0.33;
+      a.presenza(t, dt, s, a, dist, this.c.engine);
     }
   }
 }
