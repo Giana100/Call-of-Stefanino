@@ -1,4 +1,4 @@
-import { EQUIPMENT } from './sistemi/Dispensa.js';
+import { EQUIPMENT, FOOD, foodUnlocked } from './sistemi/Dispensa.js';
 import { Atlante } from './sistemi/Atlante.js';
 import { Interfaccia } from './sistemi/Interfaccia.js';
 import { gestisciPuntatore } from './puntatore.js';
@@ -52,7 +52,7 @@ let geo,
   hitTime = 0,
   seenTime = 0,
   transfer = 0;
-let escRelease=null;
+let escRelease = null;
 let holdAim = false,
   arrow = {},
   keys = {},
@@ -94,18 +94,28 @@ function controls(on) {
 }
 function panel(name = '') {
   view = name;
-  $('survivalPanel').hidden=!['cards','shop','journal'].includes(name);
-  if(!$('survivalPanel').hidden)manager.session.gui.open(name);
+  $('survivalPanel').hidden = !['cards', 'shop', 'journal'].includes(name);
+  if (!$('survivalPanel').hidden) manager.session.gui.open(name);
   $('overlay').hidden = !name;
   for (const k of ['pause', 'settings', 'mapBox', 'over', 'dev', 'arsenal']) $(k).hidden = name !== k;
   if (name === 'settings') editor.section(0);
   if (name === 'arsenal') {
-    showroom ??= vetrina(progress, (id) => {
-      if (!manager?.night&&progress.equip(id)) {
-        player?.equip(id, true);
+    showroom ??= vetrina(
+      progress,
+      (id) => {
+        const c = manager.session,
+          tool = EQUIPMENT[id];
+        if (manager.night || !tool) return;
+        if (tool.food) {
+          if (!foodUnlocked(c.diary, id) || (tool.oneUse && (!c.run || !c.loadout.items.includes(id))))
+            return;
+        } else if (!progress.equip(id)) return;
+        if (!tool.oneUse) c.diary.carry(id);
+        if (c.run) player.equip(id, true);
         countOwned();
-      }
-    });
+      },
+      () => manager?.session,
+    );
     showroom.open();
   }
 }
@@ -147,10 +157,15 @@ function play(daEsc = false) {
   audio.volume(opt.master, opt.ambience, opt.fx);
   if (fresh) {
     started = true;
-    if(!manager.night)locationLabel('Valeri');
+    if (!manager.night) locationLabel('Valeri');
     display(
       manager.night
-        ? pretty(binds.interact)+'  Interagisci    /    '+pretty(binds.journal)+'  Zaino e diario    /    '+pretty(binds.cycle)+'  Dotazione'
+        ? pretty(binds.interact) +
+            '  Interagisci    /    ' +
+            pretty(binds.journal) +
+            '  Zaino e diario    /    ' +
+            pretty(binds.cycle) +
+            '  Dotazione'
         : pretty(binds.map) +
             '   Mappa    /    Esc   Pausa    /    ' +
             pretty(binds.cycle) +
@@ -172,9 +187,11 @@ function pause(page = 'pause') {
   if (!started || mode === 'menu') return;
   mode = 'pause';
   resetInput();
-  if(['shop','journal','cards'].includes(page)){
-    audio.unlock();manager.sound.stopNotes();manager.sound.stopSpeech()
-  }else audio.suspend(true);
+  if (['shop', 'journal', 'cards'].includes(page)) {
+    audio.unlock();
+    manager.sound.stopNotes();
+    manager.sound.stopSpeech();
+  } else audio.suspend(true);
   mouse.esci();
   const s = player.s;
   $('recap').textContent = manager.night
@@ -196,7 +213,7 @@ function pause(page = 'pause') {
       Math.floor(s.time % 60) +
       ' s' +
       (opt.stats ? '\n' + statText : '');
-  $('pause').querySelector('.arm').hidden=manager.night;
+  $('pause').querySelector('.arm').hidden = manager.night;
   panel(page);
 }
 function closePanel() {
@@ -206,7 +223,8 @@ function closePanel() {
   else panel('pause');
 }
 function countOwned() {
-  text('owned', String(progress.data.found.length).padStart(2, '0') + ' / ' + luci.length);
+  const n = FOOD.filter((a) => foodUnlocked(manager?.session.diary, a.id)).length;
+  text('owned', String(n + progress.data.found.length).padStart(2, '0') + ' / ' + EQUIPMENT.length);
   text('handle', profile.name);
 }
 function edit(on = true, daEsc = false) {
@@ -265,7 +283,7 @@ function start(night, test = null, skip = false) {
   resetSession();
   audio.unlock();
   audio.volume(opt.master, opt.ambience, opt.fx);
-  player = manager.session.player=makePlayer(level,audio,EQUIPMENT,manager.session);
+  player = manager.session.player = makePlayer(level, audio, EQUIPMENT, manager.session);
   engine.resize(opt.quality === 0 ? 0.84 : 1);
   engine.setRange(1);
   if (night && !test && !skip) {
@@ -323,7 +341,15 @@ $('testWave').onclick = () =>
     stage: +$('stage').value || null,
     hour: $('hour').value === '' ? undefined : +$('hour').value,
     weather: $('weather').value,
+    modifier: $('modifier').value,
+    incident: $('incident').value,
+    kit: +$('sampleWeapon').value,
   });
+for (const w of FOOD) $('sampleWeapon').add(new Option(w.name, w.id));
+$('benchmark').onclick = () => {
+  $('monitor').checked = true;
+  start(true, { wave: 25, modifier: 'none', stress: true, seed: 88, kit: +$('sampleWeapon').value });
+};
 $('continue').onclick = play;
 document.querySelectorAll('.settings').forEach((b) => (b.onclick = () => panel('settings')));
 document.querySelectorAll('.close,.closePanel').forEach((b) => (b.onclick = closePanel));
@@ -362,12 +388,15 @@ function survey() {
 }
 $('geoBtn').onclick = survey;
 function jumpTo(destination) {
-  if(manager.night){manager.session.atlas.goto(destination);return}
+  if (manager.night) {
+    manager.session.atlas.goto(destination);
+    return;
+  }
   fx.reset();
   if (player.s.indoor) level.changeRoom(player);
   const o = manager.session.stores.stores[2];
   const spots = {
-    edi: [o.x+o.n*3,o.z+o.m*3,Math.atan2(-o.n,o.m),-.059,'Edicola'],
+    edi: [o.x + o.n * 3, o.z + o.m * 3, Math.atan2(-o.n, o.m), -0.059, 'Edicola'],
     range: [...level.rangePoint, level.rangeYaw, level.rangePitch, 'Area bersagli'],
     val: [68.35661, -137.95406, -0.806, 0.08, 'Valeri'],
     jim: [-156.1, 122.3, -0.922, 0.092, 'Bar Jimmy'],
@@ -393,14 +422,14 @@ function action(code, down) {
     return;
   }
   if (down && !keys[k]) {
-    if(k==='journal')return pause('journal');
+    if (k === 'journal') return pause('journal');
     if (k === 'map') return map();
     if (k === 'cycle') {
       const ids = manager.session.inventory();
       player.equip(ids[(ids.indexOf(player.s.weapon) + 1) % ids.length]);
       return;
     }
-    if(k==='interact'&&manager.session.interactions?.activate(player.s))return;
+    if (k === 'interact' && manager.session.interactions?.activate(player.s)) return;
     if (k === 'interact' && manager.loot.near) {
       const l = manager.loot.near;
       if (progress.discover(l.id)) {
@@ -413,7 +442,7 @@ function action(code, down) {
       }
       return;
     }
-    if (k === 'interact' && (manager.night||player.s.layer||player.s.climbing)) return;
+    if (k === 'interact' && (manager.night || player.s.layer || player.s.climbing)) return;
     if (k === 'interact' && level.context(player.s) && level.context(player.s) !== 'Scavalca') {
       if (!transfer) {
         transfer = 0.28;
@@ -428,10 +457,13 @@ function action(code, down) {
 }
 document.addEventListener('keydown', (e) => {
   if (mode === 'geo') return;
-  if(['shop','cards','journal'].includes(view)){
-    if(!e.metaKey&&!e.altKey){
-      if(!e.repeat){if(e.code==='Escape'&&view!=='cards')escRelease=view;else manager.session.gui.key(e.code)}
-      if(e.code!=='Tab'&&e.code!=='Enter'&&e.code!=='Space')e.preventDefault();
+  if (['shop', 'cards', 'journal'].includes(view)) {
+    if (!e.metaKey && !e.altKey) {
+      if (!e.repeat) {
+        if (e.code === 'Escape' && view !== 'cards') escRelease = view;
+        else manager.session.gui.key(e.code);
+      }
+      if (e.code !== 'Tab' && e.code !== 'Enter' && e.code !== 'Space') e.preventDefault();
     }
     return;
   }
@@ -471,8 +503,8 @@ document.addEventListener('keydown', (e) => {
     if (mode === 'play') pause();
     else {
       if (view === 'pause') {
-        if (mouse.ripresaEsc()) escRelease=view;
-      } else if (view === 'mapBox') escRelease=view;
+        if (mouse.ripresaEsc()) escRelease = view;
+      } else if (view === 'mapBox') escRelease = view;
       else if (view) closePanel();
       else if (editing) edit(false, true);
     }
@@ -491,18 +523,19 @@ document.addEventListener('keydown', (e) => {
   }
 });
 document.addEventListener('keyup', (e) => {
-  if(e.code==='Escape'){
+  if (e.code === 'Escape') {
     mouse.fineEsc();
-    const v=escRelease;escRelease=null;
-    if(v&&view===v&&mode==='pause'){
+    const v = escRelease;
+    escRelease = null;
+    if (v && view === v && mode === 'pause') {
       // Chromium completa il proprio rilascio di Esc dopo gli handler del tasto.
       // Un lock richiesto nello stesso frame viene acquisito e subito annullato.
-      setTimeout(()=>{
-       if(view!==v||mode!=='pause'||document.hidden||!document.hasFocus())return;
-       if(v==='journal'||v==='shop')manager.session.gui.leave(true);
-       else play(true)
-      },36);
-      return
+      setTimeout(() => {
+        if (view !== v || mode !== 'pause' || document.hidden || !document.hasFocus()) return;
+        if (v === 'journal' || v === 'shop') manager.session.gui.leave(true);
+        else play(true);
+      }, 36);
+      return;
     }
   }
   if (mode === 'play') action(e.code, false);
@@ -531,7 +564,7 @@ document.addEventListener('mousemove', (e) => {
   }
 });
 addEventListener('blur', () => {
-  escRelease=null;
+  escRelease = null;
   if (mode === 'play') pause();
 });
 document.addEventListener('visibilitychange', () => {
@@ -553,38 +586,65 @@ function hud(dt, s) {
     '--gap',
     6 + s.speed * 5 + s.kick * 10 + s.sprint * 8 + Math.abs(s.air) * 9 + 'px',
   );
-  const tool=EQUIPMENT[s.weapon],guard=tool.key==='parmigiano';
-  cross.style.opacity=s.climbing||s.action||s.guarding?0:(1-(tool.food?.17:1)*s.ads)*(1-s.sprint);
-  $('loadmeter').style.transform = 'scaleX(' + (s.reload>=0?s.reload:s.drawPower|| (guard?s.shield/180:s.ammo/s.maxAmmo)) + ')';
+  const tool = EQUIPMENT[s.weapon],
+    guard = tool.key === 'parmigiano';
+  cross.style.opacity =
+    s.climbing || s.action || s.guarding ? 0 : (1 - (tool.food ? 0.17 : 1) * s.ads) * (1 - s.sprint);
+  $('loadmeter').style.transform =
+    'scaleX(' +
+    (s.reload >= 0 ? s.reload : s.drawPower || (guard ? s.shield / 180 : s.ammo / s.maxAmmo)) +
+    ')';
   $('endurance').style.transform = 'scaleX(' + s.stamina + ')';
   if ((lastHud -= dt) > 0) return;
   lastHud = 0.036;
-  const fixed=tool.food&&!tool.renewable&&!tool.oneUse;
-  text('gearName', (tool.food?'':String(s.weapon+1).padStart(2,'0')+'   /   ')+tool.name);
-  text('ammo',guard?String(Math.ceil(s.shield)):fixed?'∞':String(s.ammo).padStart(2,'0'));
-  $('total').parentElement.classList.toggle('fixedAmmo',fixed&&!guard||tool.oneUse);
-  text('total',guard?'180':String(s.maxAmmo));
-  text('charge',s.reload>=0?'RICARICA  '+Math.floor(s.reload*100)+'%':
-    guard?(s.shield>0?s.guarding?'IN PARATA':pretty(binds.aim)+'  PARA':'SCUDO ESAURITO'):
-    s.drawPower?'TENSIONE   '+Math.round(s.drawPower*100)+'%':
-    tool.oneUse?'CARICA UNICA':
-    !fixed&&s.ammo<Math.min(5,s.maxAmmo*.32)?pretty(binds.reload)+'  RICARICA':
-    tool.family.toUpperCase()+(fixed?'':'  ·  ∞'));
+  const fixed = tool.food && !tool.renewable && !tool.oneUse;
+  text('gearName', (tool.food ? '' : String(s.weapon + 1).padStart(2, '0') + '   /   ') + tool.name);
+  text('ammo', guard ? String(Math.ceil(s.shield)) : fixed ? '∞' : String(s.ammo).padStart(2, '0'));
+  $('total').parentElement.classList.toggle('fixedAmmo', (fixed && !guard) || tool.oneUse);
+  text('total', guard ? '180' : String(s.maxAmmo));
+  text(
+    'charge',
+    s.reload >= 0
+      ? 'RICARICA  ' + Math.floor(s.reload * 100) + '%'
+      : guard
+        ? s.shield > 0
+          ? s.guarding
+            ? 'IN PARATA'
+            : pretty(binds.aim) + '  PARA'
+          : 'SCUDO ESAURITO'
+        : s.drawPower
+          ? 'TENSIONE   ' + Math.round(s.drawPower * 100) + '%'
+          : tool.oneUse
+            ? 'CARICA UNICA'
+            : !fixed && s.ammo < Math.min(5, s.maxAmmo * 0.32)
+              ? pretty(binds.reload) + '  RICARICA'
+              : tool.family.toUpperCase() + (fixed ? '' : '  ·  ∞'),
+  );
   text(
     'stance',
-    s.climbing?'SCALA':s.slide>.16?'SCIVOLATA':s.dashTime?'SCATTO':s.vault > 0.1
-      ? 'SCAVALCAMENTO'
-      : Math.abs(s.air) > 0.18
-        ? 'SALTO'
-        : s.posture === 2
-          ? 'PRONO'
-          : s.posture === 1
-            ? 'ACCOVACCIATO'
-            : s.sprint > 0.45
-              ? 'SPRINT'
-              : s.indoor
-                ? 'INTERNO'
-                : s.layer<0?'SOTTOSUOLO':s.layer>0?'IN QUOTA':'IN PIEDI',
+    s.climbing
+      ? 'SCALA'
+      : s.slide > 0.16
+        ? 'SCIVOLATA'
+        : s.dashTime
+          ? 'SCATTO'
+          : s.vault > 0.1
+            ? 'SCAVALCAMENTO'
+            : Math.abs(s.air) > 0.18
+              ? 'SALTO'
+              : s.posture === 2
+                ? 'PRONO'
+                : s.posture === 1
+                  ? 'ACCOVACCIATO'
+                  : s.sprint > 0.45
+                    ? 'SPRINT'
+                    : s.indoor
+                      ? 'INTERNO'
+                      : s.layer < 0
+                        ? 'SOTTOSUOLO'
+                        : s.layer > 0
+                          ? 'IN QUOTA'
+                          : 'IN PIEDI',
   );
   const deg = ((Math.round(s.yaw / D) % 360) + 360) % 360;
   text(
@@ -594,10 +654,10 @@ function hud(dt, s) {
       String(deg).padStart(3, '0') +
       '°',
   );
-  let ctx = s.layer||s.climbing?'':level.context(s);
+  let ctx = s.layer || s.climbing ? '' : level.context(s);
   if (manager.night && ctx !== 'Scavalca') ctx = '';
   if (manager.loot.near) ctx = 'Apri deposito';
-  ctx=manager.session.interactions?.prompt||ctx;
+  ctx = manager.session.interactions?.prompt || ctx;
   const line = ctx
     ? '<kbd>' + pretty(ctx === 'Scavalca' ? binds.jump : binds.interact) + '</kbd>' + ctx
     : '';
@@ -620,7 +680,8 @@ function track(ms) {
   const fps = (nframes * 1000) / windowMs,
     avg = (allFrames * 1e3) / (allMs || 1);
   const ratio = engine.ratio;
-  manager.session.low=opt.quality===0||opt.dynamic&&(fps<47||manager.session.low&&fps<57);
+  manager.session.low =
+    opt.quality === 0 || (opt.dynamic && (fps < 47 || (manager.session.low && fps < 57)));
   if (opt.dynamic) {
     const next = fps < 53 ? Math.max(0.64, ratio - 0.09) : fps > 58 ? Math.min(1, ratio + 0.042) : ratio;
     if (Math.abs(next - ratio) > 0.003) engine.resize(next);
@@ -682,10 +743,10 @@ function tick(t) {
   if (mode === 'over')
     manager.sound.update(dt, { mode: 'over', cam: engine.cam, night: 1, player: player.s });
   if (mode === 'geo') geo.frame(dt);
-  if(mode==='play'&&!mouse.attesa&&manager.session.stop>0){
-    manager.session.stop-=dt;
+  if (mode === 'play' && !mouse.attesa && manager.session.stop > 0) {
+    manager.session.stop -= dt;
     track(ms);
-  }else if (mode === 'play' && !mouse.attesa) {
+  } else if (mode === 'play' && !mouse.attesa) {
     if (transfer > 0) {
       const before = transfer;
       transfer = Math.max(0, transfer - dt);
@@ -705,8 +766,8 @@ function tick(t) {
     const shot = player.update(dt, keys, opt);
     vm.update(dt, s);
     if (shot) {
-      if(!EQUIPMENT[s.weapon].food)fx.shoot(engine.cam,s.weapon,vm.muzzle);
-      manager.session.fire(shot,vm);
+      if (!EQUIPMENT[s.weapon].food) fx.shoot(engine.cam, s.weapon, vm.muzzle);
+      manager.session.fire(shot, vm);
     }
     fx.update(dt, s, engine.cam);
     audio.update(dt, s, engine.cam);
@@ -715,7 +776,7 @@ function tick(t) {
     hud(dt, s);
     track(ms);
     if (manager.hp <= 0) gameOver();
-    else if(manager.session.combat.catastrophe<2.85&&manager.session.run.deal())pause('cards');
+    else if (manager.session.combat.catastrophe < 2.85 && manager.session.run.deal()) pause('cards');
   }
   requestAnimationFrame(tick);
 }
@@ -741,27 +802,47 @@ async function init() {
   vm.update(0.016, player.s);
   engine.draw(0.016, player.s, vm);
   manager = new GameModeManager(engine, level, audio, progress, profile, opt, display);
-  const session=manager.session;
+  const session = manager.session;
   session.atlas = new Atlante(session);
-  session.gui=new Interfaccia(session,{pause,play,binds,pretty,toMenu});
-  session.onHit=d=>{
-   hitTime=.24;
-   $('marker').dataset.hit=d.critical?'critical':d.killed?'kill':'regular';
-   text('event',d.killed?(d.boss?'BOSS SCONFITTO':'ELIMINATO'):d.critical?'CRITICO':d.detached?'DISTACCO':'');
+  session.gui = new Interfaccia(session, { pause, play, binds, pretty, toMenu });
+  session.onHit = (d) => {
+    hitTime = 0.24;
+    $('marker').dataset.hit = d.critical ? 'critical' : d.killed ? 'kill' : 'regular';
+    text(
+      'event',
+      d.killed
+        ? d.boss
+          ? 'BOSS SCONFITTO'
+          : 'ELIMINATO'
+        : d.critical
+          ? 'CRITICO'
+          : d.detached
+            ? 'DISTACCO'
+            : '',
+    );
   };
-  session.contact=(h,w)=>{
-    const ok=h.target!==undefined;
-    if(!w.food||ok)fx.hit(h.point,h.normal,h.material,ok);
-    if(!w.food||ok)audio.play(ok?'target':'hit',{position:h.point,material:h.material,weapon:player.s.weapon});
-    if(ok){
-      player.s.hits++;player.s.scores[h.target]++;level.ring(h.target);
-      hitTime=.36;text('event','CENTRO   /   0'+(h.target+1));
+  session.contact = (h, w) => {
+    const ok = h.target !== undefined;
+    if (!w.food || ok) fx.hit(h.point, h.normal, h.material, ok);
+    if (!w.food || ok)
+      audio.play(ok ? 'target' : 'hit', {
+        position: h.point,
+        material: h.material,
+        weapon: player.s.weapon,
+      });
+    if (ok) {
+      player.s.hits++;
+      player.s.scores[h.target]++;
+      level.ring(h.target);
+      hitTime = 0.36;
+      text('event', 'CENTRO   /   0' + (h.target + 1));
     }
   };
-  $('journalBtn').onclick=()=>pause('journal');
-  window.addEventListener('pagehide',()=>session.run?.flush());
-  $('play').disabled = $('night').disabled = false;
-  text('startText', 'Esplorazione libera');
+  $('journalBtn').onclick = () => pause('journal');
+  window.addEventListener('pagehide', () => session.run?.flush());
+  countOwned();
+  $('play').disabled = $('night').disabled = document.querySelector('#hub .arm').disabled = false;
+  text('startText', 'Esplorazione libera · Tre livelli');
   $('menu').classList.add('ready');
 }
 init().catch(report);

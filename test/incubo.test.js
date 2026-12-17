@@ -192,22 +192,22 @@ test('Ciclo completo in arena di prova · tregua ordinaria e boss con 45 s di pa
       const a = g.zombies.actors.find((n) => !n.dead);
       if (!a) continue;
       // Allineare il raggio al busto animato anche per le varianti a terra.
-      g.zombies.rig.sample(a,g.zombies.time);
-      const {u,v}=a.body.bones[2];
-      const from = u.clone().lerp(v,.5);
-      from.z+=1.5;
-      const strike=g.hit(new T.Ray(from, new T.Vector3(0, 0, -1)), 2, 1e4);
-      assert.ok(strike?.killed, a.kind+' · ondata '+wave);
+      g.zombies.rig.sample(a, g.zombies.time);
+      const { u, v } = a.body.bones[2];
+      const from = u.clone().lerp(v, 0.5);
+      from.z += 1.5;
+      const strike = g.hit(new T.Ray(from, new T.Vector3(0, 0, -1)), 2, 1e4);
+      assert.ok(strike?.killed, a.kind + ' · ondata ' + wave);
     }
     assert.equal(g.state.remaining, 0);
     assert.equal(g.state.phase, 'rest');
-    const expectedBoss=wave%5===0?1:0;
-    assert.equal(g.state.timer, expectedBoss?45:24);
+    const expectedBoss = wave % 5 === 0 ? 1 : 0;
+    assert.equal(g.state.timer, expectedBoss ? 45 : 24);
     assert.equal(events.filter((e) => e.type === 'kill' && !e.boss).length, total);
     for (const type of ['warning', 'boss', 'rest'])
-      assert.equal(events.filter((e) => e.type === type).length, type==='rest'?1:expectedBoss);
+      assert.equal(events.filter((e) => e.type === type).length, type === 'rest' ? 1 : expectedBoss);
     assert.equal(events.filter((e) => e.type === 'kill' && e.boss).length, expectedBoss);
-    const ticks=Math.round(g.state.timer*10)+1;
+    const ticks = Math.round(g.state.timer * 10) + 1;
     for (let i = 0; i < ticks; i++) g.update(0.1, player);
     assert.equal(g.state.wave, wave + 1);
   }

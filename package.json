@@ -9,15 +9,16 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "test": "node --test test/*.test.js",
+    "test:browser": "node test/browser.mjs",
     "dev": "npm run build && npm start",
     "start": "node server.mjs",
     "heroku-postbuild": "npm run build",
-    "format": "prettier --write src/*.js src/style.css scripts/*.mjs server.mjs test/*.js --single-quote --print-width 108"
+    "format": "prettier --write src/*.js src/sistemi/*.js src/*.css scripts/*.mjs server.mjs test/*.js --single-quote --print-width 108"
   },
   "private": true,
   "name": "call-of-stefanino",
   "type": "module",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "devDependencies": {
     "prettier": "^3.10.3",
     "gltf-validator": "^2.0.0-dev.3.10"

@@ -12,6 +12,7 @@ export class FlowField {
     this.queue = new Int32Array(cells);
     this.old = new Int8Array(cells);
     this.mask = new Int8Array(cells);
+    this.dynamic = new Uint8Array(cells);
     this.clear();
   }
   clear() {
@@ -20,6 +21,8 @@ export class FlowField {
     this.cost.fill(-1);
     this.mask.fill(0);
     this.old.fill(0);
+    this.dynamic.fill(0);
+    this.revision = -1;
   }
   x(i) {
     return (this.ox + (i % size) + 0.5) * 0.5;
@@ -33,12 +36,13 @@ export class FlowField {
     return i < 0 || i >= size || j < 0 || j >= size ? -1 : i + size * j;
   }
   blocked(i) {
+    if (this.dynamic[i]) return true;
     if (this.mask[i] === 0) {
       const x = this.x(i),
         z = this.z(i);
       // The half-cell centres are aligned with the raster. For slim boundaries
       // test the exact oriented boxes via the conservative player clearance.
-      this.mask[i] = this.level.blocked(x, z) ? 2 : 1;
+      this.mask[i] = (this.level.fixed ? this.level.fixed(x, z) : this.level.blocked(x, z)) ? 2 : 1;
     }
     return this.mask[i] === 2;
   }
@@ -48,7 +52,13 @@ export class FlowField {
     const dx = ox - this.ox,
       dz = oz - this.oz;
     this.time -= dt;
-    if (this.length && ((!dx && !dz) || (this.time > 0 && Math.abs(dx) + Math.abs(dz) < 5))) return;
+    const revision = this.level.revision?.() ?? 0;
+    if (
+      this.length &&
+      ((!dx && !dz && revision === this.revision) || (this.time > 0 && Math.abs(dx) + Math.abs(dz) < 5))
+    )
+      return;
+    this.revision = revision;
     this.time = 0.17;
     [this.old, this.mask] = [this.mask, this.old];
     this.mask.fill(0);
@@ -62,6 +72,10 @@ export class FlowField {
     }
     this.ox = ox;
     this.oz = oz;
+    // La maschera persistente contiene soltanto la geografia. Un veicolo
+    // che si sposta non deve lasciare una barriera alle sue spalle.
+    this.dynamic.fill(0);
+    this.level.overlay?.(this.dynamic, ox, oz, size);
     const { cost, route, queue } = this;
     cost.fill(-1);
     let root = radius + radius * size;
@@ -88,6 +102,7 @@ export class FlowField {
       for (let a = 0; a < 4; a++) {
         const v = k + deltas[a];
         if (cost[v] >= 0 || this.blocked(v)) continue;
+        if (this.level.canStep && !this.level.canStep(this.x(k), this.z(k), this.x(v), this.z(v))) continue;
         cost[v] = cost[k] + 1;
         route[v] = k;
         queue[n++] = v;
@@ -96,6 +111,7 @@ export class FlowField {
     this.length = n;
   }
   clearLine(x, z, X, Z) {
+    if (this.level.clearLine) return this.level.clearLine(x, z, X, Z);
     const n = Math.ceil(Math.hypot(X - x, Z - z) * 7);
     for (let s = 1; s < n; s++) {
       const u = x + ((X - x) * s) / n,

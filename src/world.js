@@ -201,8 +201,11 @@ function build() {
 function resize(scale = ratio) {
   ratio = scale;
   renderer.setPixelRatio(
-    Math.min(devicePixelRatio, quality === 2 ? 1.4 : 1, Math.sqrt(1850000 / (innerWidth * innerHeight))) *
-      ratio,
+    Math.min(
+      devicePixelRatio,
+      quality === 2 ? 1.4 : 1,
+      Math.sqrt((quality === 0 ? 1382400 : 2073600) / (innerWidth * innerHeight)),
+    ) * ratio,
   );
   renderer.setSize(innerWidth, innerHeight, false);
   cam.aspect = innerWidth / innerHeight;
@@ -543,7 +546,7 @@ export async function createWorld(canvas, progress) {
   function sectorUpdate(camera, range = rangeFactor) {
     sectors.update(camera, quality, range);
   }
-  const roofs=new Superfici(model);
+  const roofs = new Superfici(model);
   const bins = cells(model, visibility(alt));
   let occlusion = true,
     blur = 0,
@@ -571,7 +574,7 @@ export async function createWorld(canvas, progress) {
     sky.position.copy(cam.position);
     updateDetails();
     sectorUpdate(cam);
-    if (bins.cull(cam, quality, rangeFactor)) shadowDirty = true;
+    if (bins.cull(cam, quality, rangeFactor, scene.fog?.density)) shadowDirty = true;
     if ((t += dt) - old > 0.1 && quality > 0) {
       old = t;
       shadowDirty = true;
@@ -657,7 +660,8 @@ export async function createWorld(canvas, progress) {
     scene,
     cam,
     renderer,
-    model,roofs,
+    model,
+    roofs,
     draw,
     alt,
     blocked,

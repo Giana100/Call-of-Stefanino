@@ -71,9 +71,27 @@ export function makePlayer(level, audio, catalog = tools, systems = {}) {
     bob: 1,
     stamina: 1,
     inspect: 0,
-    layer:0, climbing:false, grips:null, mantle:0, action:null, onGround:true,
-    slide:0, guarding:false, drawPower:0, releasedPower:0, motionAge:6, motionWeapon:-1, landForce:0,
-    momentum:0, airJumps:0, glideTime:0, dashTime:0, dashX:0, dashZ:0, slideTime:0, hopTime:0,
+    layer: 0,
+    climbing: false,
+    grips: null,
+    mantle: 0,
+    action: null,
+    onGround: true,
+    slide: 0,
+    guarding: false,
+    drawPower: 0,
+    releasedPower: 0,
+    motionAge: 6,
+    motionWeapon: -1,
+    landForce: 0,
+    momentum: 0,
+    airJumps: 0,
+    glideTime: 0,
+    dashTime: 0,
+    dashX: 0,
+    dashZ: 0,
+    slideTime: 0,
+    hopTime: 0,
     mag: catalog.map((t) => t.capacity),
     scores: [0, 0, 0, 0, 0],
   };
@@ -95,14 +113,29 @@ export function makePlayer(level, audio, catalog = tools, systems = {}) {
     nextFire = 0,
     lastDry = 0,
     shotNo = 0,
-    smoothed = 0, requestDash=false;
+    smoothed = 0,
+    requestDash = false;
   function moveTo(x, z, yaw, pitch = 0) {
     systems.traversal?.cancel(s);
     s.x = x;
-    s.layer=0;s.onGround=true;s.climbing=s.guarding=false;
-    s.action=s.grips=s.roof=null;
-    s.landForce=s.mantle=s.momentum=s.glideTime=s.drawPower=s.dashTime=s.slideTime=s.slide=s.hopTime=s.airJumps=0;
-    coyote=.1;requestDash=false;fireQueue=queued=0;
+    s.layer = 0;
+    s.onGround = true;
+    s.climbing = s.guarding = false;
+    s.action = s.grips = s.roof = null;
+    s.landForce =
+      s.mantle =
+      s.momentum =
+      s.glideTime =
+      s.drawPower =
+      s.dashTime =
+      s.slideTime =
+      s.slide =
+      s.hopTime =
+      s.airJumps =
+        0;
+    coyote = 0.1;
+    requestDash = false;
+    fireQueue = queued = 0;
     s.z = z;
     s.yaw = yaw;
     s.pitch = pitch;
@@ -123,18 +156,27 @@ export function makePlayer(level, audio, catalog = tools, systems = {}) {
     driftY += y * k;
   }
   function reload() {
-    if (s.climbing||s.action||catalog[s.weapon].renewable===false)return;
+    if (s.climbing || s.action || catalog[s.weapon].renewable === false) return;
     if (s.reload >= 0 || swapTime >= 0 || s.mag[s.weapon] === catalog[s.weapon].capacity || lunge) return;
-    s.reload = 0;s.drawPower=0;
+    s.reload = 0;
+    s.drawPower = 0;
     s.empty = s.mag[s.weapon] === 0;
     audio.play('reload', { weapon: s.weapon, empty: s.empty });
   }
   function press(key) {
-    if (s.climbing){if(key==='jump')systems.traversal?.detach(s,true);return}
+    if (s.climbing) {
+      if (key === 'jump') systems.traversal?.detach(s, true);
+      return;
+    }
     if (key === 'jump') queued = 0.16;
-    if (key === 'dash') requestDash=true;
-    if (key==='crouch'&&s.sprint>.65&&grounded&&!lunge&&!s.slideTime&&s.stamina>.1){
-      s.slideTime=.71;s.stamina-=.07;s.posture=1;audio.play('vault');systems.emit?.('slide',s);return;
+    if (key === 'dash') requestDash = true;
+    if (key === 'crouch' && s.sprint > 0.65 && grounded && !lunge && !s.slideTime && s.stamina > 0.1) {
+      s.slideTime = 0.71;
+      s.stamina -= 0.07;
+      s.posture = 1;
+      audio.play('vault');
+      systems.emit?.('slide', s);
+      return;
     }
     if (key === 'crouch') s.posture = s.posture === 1 ? 0 : 1;
     if (key === 'prone') s.posture = s.posture === 2 ? 0 : 2;
@@ -142,39 +184,48 @@ export function makePlayer(level, audio, catalog = tools, systems = {}) {
     if (key === 'reload') reload();
     if (key === 'one' || key === 'two') {
       const w = key === 'one' ? 0 : 1;
-      equip(systems.loadout?.items[w]??w);
+      equip(systems.loadout?.items[w] ?? w);
     }
     if (key === 'inspect' && s.reload < 0) s.inspect = 1;
   }
   function equip(w, fast = false) {
-    if (!catalog[w]||(!fast&&s.climbing)) return;
-    s.drawPower=0;
+    if (!catalog[w] || (!fast && s.climbing)) return;
+    s.drawPower = 0;
     if (fast) {
       s.reload = -1;
       swapTime = -1;
       s.swap = 0;
       s.weapon = next = w;
       s.ammo = s.mag[w];
-      s.maxAmmo = catalog[w].capacity;s.motionAge=6;nextFire=0;fireQueue=0;
+      s.maxAmmo = catalog[w].capacity;
+      s.motionAge = 6;
+      nextFire = 0;
+      fireQueue = 0;
     } else if (w !== s.weapon && swapTime < 0 && !lunge) {
       s.reload = -1;
-      swapTime = 0;nextFire=0;fireQueue=0;
+      swapTime = 0;
+      nextFire = 0;
+      fireQueue = 0;
       next = w;
       audio.play('swap', { weapon: w });
     }
   }
   function locomotion(dt, key, opt) {
-    const {run,traversal}=systems,lv=run?.lv;
-    s.hopTime=Math.max(0,s.hopTime-dt);
-    if(s.climbing&&traversal){
-      lunge=null;
-      const state=traversal.climb(s,key,dt);
-      grounded=state==='ground';s.onGround=grounded;
-      s.speed=s.slide=s.sprint=s.inspect=s.air=0;
-      s.posture=s.slideTime=s.dashTime=s.drawPower=s.vault=queued=0;
-      s.eye=damp(s.eye,1.68,17,dt);s.bob=opt.bob;coyote=grounded?.095:0;
-      smoothed=s.feet;
-      return
+    const { run, traversal } = systems,
+      lv = run?.lv;
+    s.hopTime = Math.max(0, s.hopTime - dt);
+    if (s.climbing && traversal) {
+      lunge = null;
+      const state = traversal.climb(s, key, dt);
+      grounded = state === 'ground';
+      s.onGround = grounded;
+      s.speed = s.slide = s.sprint = s.inspect = s.air = 0;
+      s.posture = s.slideTime = s.dashTime = s.drawPower = s.vault = queued = 0;
+      s.eye = damp(s.eye, 1.68, 17, dt);
+      s.bob = opt.bob;
+      coyote = grounded ? 0.095 : 0;
+      smoothed = s.feet;
+      return;
     }
     s.inspect = Math.max(
       0,
@@ -188,57 +239,76 @@ export function makePlayer(level, audio, catalog = tools, systems = {}) {
     let dx = (fx * f - fz * r) / norm,
       dz = (fz * f + fx * r) / norm;
     if (requestDash) {
-      if(!lunge&&run?.dash()){
-        s.dashTime=RUN.dashDuration;
-        s.dashX=(!f&&!r?fx:dx)*RUN.dashSpeed;
-        s.dashZ=(!f&&!r?fz:dz)*RUN.dashSpeed;
-        s.slideTime=0;s.posture=0;systems.emit?.('dash',s);
+      if (!lunge && run?.dash()) {
+        s.dashTime = RUN.dashDuration;
+        s.dashX = (!f && !r ? fx : dx) * RUN.dashSpeed;
+        s.dashZ = (!f && !r ? fz : dz) * RUN.dashSpeed;
+        s.slideTime = 0;
+        s.posture = 0;
+        systems.emit?.('dash', s);
       }
-      requestDash=false
+      requestDash = false;
     }
-    const sliding=s.slideTime>0&&grounded;
-    s.slideTime=Math.max(0,s.slideTime-dt);
-    s.slide=damp(s.slide,sliding?1:0,14,dt);
-    if(sliding&&!s.slideTime&&key.sprint)s.posture=0;
+    const sliding = s.slideTime > 0 && grounded;
+    s.slideTime = Math.max(0, s.slideTime - dt);
+    s.slide = damp(s.slide, sliding ? 1 : 0, 14, dt);
+    if (sliding && !s.slideTime && key.sprint) s.posture = 0;
     const wantSprint =
-      !sliding&&key.sprint && f > 0 && !key.aim && !key.fire && !fireQueue && s.reload < 0 && swapTime < 0 && !lunge;
+      !sliding &&
+      key.sprint &&
+      f > 0 &&
+      !key.aim &&
+      !key.fire &&
+      !fireQueue &&
+      s.reload < 0 &&
+      swapTime < 0 &&
+      !lunge;
     if (wantSprint) s.posture = 0;
     if (s.stamina <= 0.02) winded = true;
     else if (s.stamina > 0.37) winded = false;
     const sprint = wantSprint && !winded;
-    s.stamina=run?.timers.marathon?1:clamp(s.stamina+dt*(sprint?-.06/(1+.2*(lv?.stamina||0)):.1),0,1);
-    s.momentum=clamp(s.momentum+dt*(sprint?.33334:-1.5),0,1);
+    s.stamina = run?.timers.marathon
+      ? 1
+      : clamp(s.stamina + dt * (sprint ? -0.06 / (1 + 0.2 * (lv?.stamina || 0)) : 0.1), 0, 1);
+    s.momentum = clamp(s.momentum + dt * (sprint ? 0.33334 : -1.5), 0, 1);
     s.sprint = damp(s.sprint, sprint ? 1 : 0, wantSprint ? 9 : 18, dt);
     s.crouch = damp(s.crouch, s.posture === 1 ? 1 : 0, 14, dt);
     s.prone = damp(s.prone, s.posture === 2 ? 1 : 0, 9, dt);
-    s.eye = damp(s.eye, sliding?.7:[1.68, 1.08, 0.43][s.posture], s.posture === 2 ? 9 : 13, dt);
+    s.eye = damp(s.eye, sliding ? 0.7 : [1.68, 1.08, 0.43][s.posture], s.posture === 2 ? 9 : 13, dt);
     const velocity =
       (sprint ? 6.95 : s.posture === 2 ? 1.04 : s.posture === 1 ? 2.05 : f < 0 ? 3.03 : 3.91) *
-      (1 - s.ads * 0.48)*(run?.speed||1)*(1+s.momentum*.06*(lv?.momentum||0))*(s.wading?.66:1);
+      (1 - s.ads * 0.48) *
+      (run?.speed || 1) *
+      (1 + s.momentum * 0.06 * (lv?.momentum || 0)) *
+      (s.wading ? 0.66 : 1);
     const pull = grounded ? (dx || dz ? 18 : 24) : 4;
-    if(s.dashTime>0){
-      s.vx=s.dashX;s.vz=s.dashZ;s.dashTime=Math.max(0,s.dashTime-dt);
-    }else if(sliding){
-      const k=s.slideTime/.71;
-      s.vx=damp(s.vx,fx*(3.2+7.4*k),15,dt);
-      s.vz=damp(s.vz,fz*(3.2+7.4*k),15,dt);
-    }else{
+    if (s.dashTime > 0) {
+      s.vx = s.dashX;
+      s.vz = s.dashZ;
+      s.dashTime = Math.max(0, s.dashTime - dt);
+    } else if (sliding) {
+      const k = s.slideTime / 0.71;
+      s.vx = damp(s.vx, fx * (3.2 + 7.4 * k), 15, dt);
+      s.vz = damp(s.vz, fz * (3.2 + 7.4 * k), 15, dt);
+    } else {
       s.vx = damp(s.vx, dx * velocity, pull, dt);
       s.vz = damp(s.vz, dz * velocity, pull, dt);
     }
-    const gravity=systems.events?.has('gravity')?.56:1;
-    if (queued > 0 && !lunge && (coyote>0||(!grounded&&s.airJumps<(lv?.double??0)))) {
+    const gravity = systems.events?.gravity ?? 1;
+    if (queued > 0 && !lunge && (coyote > 0 || (!grounded && s.airJumps < (lv?.double ?? 0)))) {
       queued = 0;
-      if (s.posture&&!sliding) s.posture=0;
+      if (s.posture && !sliding) s.posture = 0;
       else {
-        s.slideTime=0;s.posture=0;
-        const end = traversal?traversal.vault(s,fx,fz):level.vault(s.x,s.z,fx,fz);
+        s.slideTime = 0;
+        s.posture = 0;
+        const end = traversal ? traversal.vault(s, fx, fz) : level.vault(s.x, s.z, fx, fz);
         if (end) {
           lunge = { ...end, x0: s.x, z0: s.z, h0: s.feet, t: 0 };
           audio.play('vault');
         } else {
-          if(!coyote)s.airJumps++;
-          s.vertical = 5.18*Math.sqrt((1+.2*(lv?.jump||0))*(1+(s.hopTime?.09*(lv?.hop||0):0)));
+          if (!coyote) s.airJumps++;
+          s.vertical =
+            5.18 * Math.sqrt((1 + 0.2 * (lv?.jump || 0)) * (1 + (s.hopTime ? 0.09 * (lv?.hop || 0) : 0)));
           grounded = false;
           coyote = 0;
           audio.play('jump');
@@ -249,19 +319,21 @@ export function makePlayer(level, audio, catalog = tools, systems = {}) {
       pz = s.z;
     if (lunge) {
       const e = lunge;
-      e.t = Math.min(1, e.t + dt / (e.duration||.53));
+      e.t = Math.min(1, e.t + dt / (e.duration || 0.53));
       const k = e.t * e.t * (3 - 2 * e.t);
       s.vault = Math.sin(e.t * Math.PI);
-      if(e.window)s.eye=1.68-.55*s.vault;
+      if (e.window) s.eye = 1.68 - 0.55 * s.vault;
       s.x = e.x0 + (e.x - e.x0) * k;
       s.z = e.z0 + (e.z - e.z0) * k;
       s.vertical = 0;
       s.groundY = level.alt(s.x, s.z);
-      s.feet = e.h0 + ((e.y??level.alt(e.x,e.z)) - e.h0) * k + s.vault * (e.arc||1.18);
+      s.feet = e.h0 + ((e.y ?? level.alt(e.x, e.z)) - e.h0) * k + s.vault * (e.arc || 1.18);
       if (e.t === 1) {
         lunge = null;
-        s.land = 0.63;s.airJumps=0;s.glideTime=0;
-        traversal?.land(s,e);
+        s.land = 0.63;
+        s.airJumps = 0;
+        s.glideTime = 0;
+        traversal?.land(s, e);
         s.vault = 0;
         grounded = true;
         audio.play('land', { intensity: 0.6, material: level.surface(s.x, s.z) });
@@ -269,16 +341,17 @@ export function makePlayer(level, audio, catalog = tools, systems = {}) {
     } else {
       const tx = s.x + s.vx * dt,
         tz = s.z + s.vz * dt;
-      if (!(traversal?traversal.blocked(s,tx,s.z):level.blocked(tx,s.z))) s.x = tx;
+      if (!(traversal ? traversal.blocked(s, tx, s.z) : level.blocked(tx, s.z))) s.x = tx;
       else s.vx = 0;
-      if (!(traversal?traversal.blocked(s,s.x,tz):level.blocked(s.x,tz))) s.z = tz;
+      if (!(traversal ? traversal.blocked(s, s.x, tz) : level.blocked(s.x, tz))) s.z = tz;
       else s.vz = 0;
-      s.groundY=traversal?traversal.floor(s,s.x,s.z):level.alt(s.x,s.z);
-      if(grounded&&s.groundY<s.feet-.34&&traversal)grounded=false;
+      s.groundY = traversal ? traversal.floor(s, s.x, s.z) : level.alt(s.x, s.z);
+      if (grounded && s.groundY < s.feet - 0.34 && traversal) grounded = false;
       if (!grounded) {
         s.vertical -= 16.8 * gravity * dt;
-        if (run?.syn.bird&&key.jump&&s.vertical<0&&s.glideTime<1.8){
-          s.glideTime+=dt;s.vertical=Math.max(-1.75,s.vertical);
+        if (run?.syn.bird && key.jump && s.vertical < 0 && s.glideTime < 1.8) {
+          s.glideTime += dt;
+          s.vertical = Math.max(-1.75, s.vertical);
         }
         s.feet += s.vertical * dt;
         traversal?.ceiling(s);
@@ -286,10 +359,12 @@ export function makePlayer(level, audio, catalog = tools, systems = {}) {
       if (grounded || s.feet <= s.groundY) {
         if (!grounded) {
           s.land = clamp(-s.vertical / 5, 0.22, 1);
-          s.landForce=clamp(-s.vertical/10,0,1.65);s.hopTime=.36;
-          s.airJumps=0;s.glideTime=0;
-          const damage=run?.impact(-s.vertical);
-          if(damage)systems.emit?.('fall',{amount:damage});
+          s.landForce = clamp(-s.vertical / 10, 0, 1.65);
+          s.hopTime = 0.36;
+          s.airJumps = 0;
+          s.glideTime = 0;
+          const damage = run?.impact(-s.vertical);
+          if (damage) systems.emit?.('fall', { amount: damage });
           traversal?.land(s);
           audio.play('land', { intensity: s.land, material: level.surface(s.x, s.z) });
         }
@@ -299,7 +374,8 @@ export function makePlayer(level, audio, catalog = tools, systems = {}) {
         coyote = 0.095;
       }
     }
-    s.onGround=grounded;s.landForce=damp(s.landForce,0,6.4,dt);
+    s.onGround = grounded;
+    s.landForce = damp(s.landForce, 0, 6.4, dt);
     queued = Math.max(0, queued - dt);
     coyote = Math.max(0, coyote - dt);
     const ms = Math.hypot(s.x - px, s.z - pz) / dt;
@@ -321,9 +397,11 @@ export function makePlayer(level, audio, catalog = tools, systems = {}) {
     s.land = damp(s.land, 0, 10, dt);
   }
   function update(dt, key, opt) {
-    s.time += dt;s.motionAge+=dt;
-    if(s.action&&(s.action.t+=dt)>=s.action.duration)s.action=null;
-    if(catalog[s.weapon].oneUse&&systems.loadout?.consumed&&s.motionAge>1.21)equip(systems.loadout.items[0]);
+    s.time += dt;
+    s.motionAge += dt;
+    if (s.action && (s.action.t += dt) >= s.action.duration) s.action = null;
+    if (catalog[s.weapon].oneUse && systems.loadout?.consumed && s.motionAge > 1.21)
+      equip(systems.loadout.items[0]);
     nextFire = nextFire > 0 ? Math.max(-0.05, nextFire - dt) : 0;
     lastDry -= dt;
     s.lookX = clamp(driftX, -0.13, 0.13);
@@ -334,7 +412,10 @@ export function makePlayer(level, audio, catalog = tools, systems = {}) {
     if (swapTime >= 0) {
       swapTime += dt;
       s.swap = Math.sin(Math.min(1, swapTime / 0.48) * Math.PI);
-      if (swapTime >= 0.24&&s.weapon!==next){s.weapon=next;s.motionAge=6}
+      if (swapTime >= 0.24 && s.weapon !== next) {
+        s.weapon = next;
+        s.motionAge = 6;
+      }
       if (swapTime >= 0.48) {
         swapTime = -1;
         s.swap = 0;
@@ -346,7 +427,7 @@ export function makePlayer(level, audio, catalog = tools, systems = {}) {
     s.maxAmmo = tool.capacity;
     if (s.reload >= 0) {
       const was = s.reload;
-      s.reload += dt*(systems.run?.timers.kit?1.33:1) / tool.duration[+s.empty];
+      s.reload += (dt * (systems.run?.timers.kit ? 1.33 : 1)) / tool.duration[+s.empty];
       if (was < 0.62 && s.reload >= 0.62) audio.play('insert', { weapon: s.weapon });
       if (s.reload >= 1) {
         s.reload = -1;
@@ -368,40 +449,56 @@ export function makePlayer(level, audio, catalog = tools, systems = {}) {
         0.092 * s.land * opt.shake,
       s.z,
     );
-    const filmCue=s.action?.kind==='lid'?Math.sin(Math.PI*s.action.t/s.action.duration):0;
-    const movie=systems.combat?.catastrophe||0;
-    const lookUp=movie&&s.layer>=0&&!s.climbing?T.MathUtils.smoothstep(8.4-movie,.08,1.36)*T.MathUtils.smoothstep(movie,4.1,5.45):0;
+    const filmCue = s.action?.kind === 'lid' ? Math.sin((Math.PI * s.action.t) / s.action.duration) : 0;
+    const movie = systems.combat?.catastrophe || 0;
+    const lookUp =
+      movie && s.layer >= 0 && !s.climbing
+        ? T.MathUtils.smoothstep(8.4 - movie, 0.08, 1.36) * T.MathUtils.smoothstep(movie, 3.76, 4.84)
+        : 0;
+    s.showtime = lookUp;
     cam.rotation.set(
-      s.pitch+Math.min(0,-.82-s.pitch)*filmCue+Math.max(0,.99-s.pitch)*lookUp + recoil * opt.shake - 0.032 * s.land * opt.shake - 0.082 * s.vault - .048*s.mantle,
+      s.pitch +
+        Math.min(0, -0.82 - s.pitch) * filmCue +
+        Math.max(0, 0.99 - s.pitch) * lookUp +
+        recoil * opt.shake -
+        0.032 * s.land * opt.shake -
+        0.082 * s.vault -
+        0.048 * s.mantle,
       -s.yaw + side * opt.shake,
-      (-s.strafe * 0.024 + 0.009 * pulse * Math.sin(s.phase)) * opt.bob + side * 0.22*opt.shake + .095*s.slide*opt.bob,
+      (-s.strafe * 0.024 + 0.009 * pulse * Math.sin(s.phase)) * opt.bob +
+        side * 0.22 * opt.shake +
+        0.095 * s.slide * opt.bob,
       'YXZ',
     );
-    position.y-=filmCue*.42;
+    position.y -= filmCue * 0.42;
     cam.getWorldDirection(dir);
     if ((wallTimer -= dt) <= 0) {
       wallTimer = 0.052;
-      ray.set(position,dir);const dist=(systems.raycast?systems.raycast(ray,1.06):level.hit(ray,1.06))?.distance??1.1;
+      ray.set(position, dir);
+      const dist = (systems.raycast ? systems.raycast(ray, 1.06) : level.hit(ray, 1.06))?.distance ?? 1.1;
       wall = clamp((0.99 - dist) / 0.63, 0, 1);
     }
     s.wall = damp(s.wall, wall, 17, dt);
-    const available = movie<4.5&&swapTime < 0 && s.reload < 0 && !lunge&&!s.climbing&&!s.action;
+    const available = movie < 3.84 && swapTime < 0 && s.reload < 0 && !lunge && !s.climbing && !s.action;
     const aim = key.aim && available && s.sprint < 0.43 && s.wall < 0.6;
-    s.shield=systems.run?.shield||0;
-    s.guarding=!!(aim&&tool.key==='parmigiano'&&s.shield);
-    if(systems.run)systems.run.shieldUp=s.guarding;
+    s.shield = systems.run?.shield || 0;
+    s.guarding = !!(aim && tool.key === 'parmigiano' && s.shield);
+    if (systems.run) systems.run.shieldUp = s.guarding;
     if (aim && s.ads < 0.04) audio.play('ads', { weapon: s.weapon });
     s.ads = damp(s.ads, aim ? 1 : 0, aim ? (s.weapon ? 23 : 17) : 20, dt);
     cam.fov = opt.fov + 5.7 * s.sprint - (s.weapon ? 0.215 : 0.305) * opt.fov * s.ads;
     cam.updateProjectionMatrix();
-    systems.traversal?.pose(s,cam);
+    systems.traversal?.pose(s, cam);
     let shot = null;
-    const charged=tool.key==='fionda';
-    const ready=available&&s.sprint<.2&& nextFire<=0;
-    if(charged&&ready&&key.fire&&s.ammo)s.drawPower=Math.min(1,s.drawPower+dt/.91);
-    const trigger=charged?(!key.fire&&(fireQueue>0||s.drawPower>0))||(!s.ammo&&key.fire):key.fire||fireQueue>0;
-    if(trigger&&ready){
-      s.releasedPower=s.drawPower;s.drawPower=0;
+    const charged = tool.key === 'fionda';
+    const ready = available && s.sprint < 0.2 && nextFire <= 0;
+    if (charged && ready && key.fire && s.ammo) s.drawPower = Math.min(1, s.drawPower + dt / 0.91);
+    const trigger = charged
+      ? (!key.fire && (fireQueue > 0 || s.drawPower > 0)) || (!s.ammo && key.fire)
+      : key.fire || fireQueue > 0;
+    if (trigger && ready) {
+      s.releasedPower = s.drawPower;
+      s.drawPower = 0;
       fireQueue = 0;
       if (!s.ammo) {
         if (lastDry <= 0) {
@@ -410,9 +507,11 @@ export function makePlayer(level, audio, catalog = tools, systems = {}) {
         }
         reload();
       } else {
-        nextFire+=tool.cycle/(systems.run?.cadence||1);
-        if(tool.oneUse||(tool.renewable!==false&&!systems.run?.timers.energy))s.ammo=--s.mag[s.weapon];
-        s.motionAge=0;s.motionWeapon=s.weapon;
+        nextFire += tool.cycle / (systems.run?.cadence || 1);
+        if (tool.oneUse || (tool.renewable !== false && !systems.run?.timers.energy))
+          s.ammo = --s.mag[s.weapon];
+        s.motionAge = 0;
+        s.motionWeapon = s.weapon;
         s.shots++;
         s.kick = s.flash = 1;
         const spread =
@@ -427,7 +526,7 @@ export function makePlayer(level, audio, catalog = tools, systems = {}) {
         shot = new T.Ray(position.clone(), d);
         recoil += tool.force * (1 - 0.35 * s.ads);
         side += Math.sin(shotNo * 2.73) * 0.008;
-        if(!tool.food) audio.play('shot', { weapon: s.weapon });
+        if (!tool.food) audio.play('shot', { weapon: s.weapon });
       }
     }
     fireQueue = Math.max(0, fireQueue - dt);
@@ -441,7 +540,8 @@ export function makePlayer(level, audio, catalog = tools, systems = {}) {
     press,
     update,
     cancel() {
-      fireQueue = driftX = driftY = queued = s.drawPower = 0;requestDash=false;
+      fireQueue = driftX = driftY = queued = s.drawPower = 0;
+      requestDash = false;
     },
   };
 }

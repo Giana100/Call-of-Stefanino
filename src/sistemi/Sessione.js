@@ -1,6 +1,8 @@
-import {Parcheggio}from './Parcheggio.js';
-import {Condotte}from './Condotte.js';
-import {Luoghi}from './Luoghi.js';
+import { EnvironmentalEventManager } from './EnvironmentalEventManager.js';
+import { TrafficManager } from './TrafficManager.js';
+import { Parcheggio } from './Parcheggio.js';
+import { Condotte } from './Condotte.js';
+import { Luoghi } from './Luoghi.js';
 import { Botteghe } from './Botteghe.js';
 import { RadarSystem } from './RadarSystem.js';
 import { PercorsiOrda } from './PercorsiOrda.js';
@@ -9,130 +11,206 @@ import { UndergroundSystem } from './UndergroundSystem.js';
 import { LadderSystem } from './LadderSystem.js';
 import { PlayerTraversalSystem } from './PlayerTraversalSystem.js';
 import { InteractionManager } from './InteractionManager.js';
-import {Diario}from './Diario.js';
-import {Loadout,EQUIPMENT,STARTERS}from './Dispensa.js';
-import {randomSeed,stream}from './bilanciamento.js';
-import {RoguelikeProgression}from './RoguelikeProgression.js';
-import {ShopManager}from './ShopManager.js';
-import {CombatSystem}from './CombatSystem.js';
-import {Esperienza}from './Esperienza.js';
-import {group,V}from './Scena.js';
-import {EffettiDispensa}from './EffettiDispensa.js';
-import {Foley}from './Foley.js';
+import { Diario } from './Diario.js';
+import { Loadout, EQUIPMENT, STARTERS } from './Dispensa.js';
+import { randomSeed, stream } from './bilanciamento.js';
+import { RoguelikeProgression } from './RoguelikeProgression.js';
+import { ShopManager } from './ShopManager.js';
+import { CombatSystem } from './CombatSystem.js';
+import { Esperienza } from './Esperienza.js';
+import { group, V } from './Scena.js';
+import { EffettiDispensa } from './EffettiDispensa.js';
+import { Foley } from './Foley.js';
 
-export class Sessione{
- constructor(manager,audio){
-  const {game,sound,engine,level,display,opt}=manager;
-  Object.assign(this,{manager,game,sound,engine,level,display,opt,audio});
-  this.root=group(engine.scene,'Luco · vita del paese');
-  this.root.visible=false;
-  this.emit=this.emit.bind(this);
-  this.diary=new Diario(undefined,this.emit);
-  this.combat=new CombatSystem(this);
-  this.fx=new EffettiDispensa(this);this.xp=new Esperienza(this);
-  this.foley=new Foley(this);
-  this.under=new UndergroundSystem(this);
-  this.ladders=new LadderSystem(this,this.under);
-  this.traversal=new PlayerTraversalSystem(this);
-  this.interactions=new InteractionManager(this);this.loot=new LootDistributionManager(this);
-  this.paths=new PercorsiOrda(this);
-  this.props=new Luoghi(this);this.parking=new Parcheggio(this);this.pumps=new Condotte(this);
-  this.stores=new Botteghe(this);this.radar=new RadarSystem(this);
-  this.tip=V();this.origin=V();
-  this.stop=0;
- }
- start(night,test){
-  this.stop=0;this.low=this.opt.quality===0;
-  this.root.visible=true;
-  this.seed=test?.seed??randomSeed();
-  this.rng=stream(this.seed^417);
-  const diary=test?null:this.diary;
-  const run=this.run=new RoguelikeProgression({random:stream(this.seed^537),emit:this.emit,night,diary});
-  this.game.zombies.effects=run;this.game.zombies.paths=this.paths;
-  this.loadout=new Loadout(diary,night);
-  this.loot.start();this.parking.start();
-  this.shops=new ShopManager(run,this.radar,this.game,this.events);
-  for(const i of STARTERS)diary?.add('equipment',EQUIPMENT[i].key);
-  this.player.equip(this.loadout.items[0],true);
-  this.gui?.reset();
- }
- clear(){
-  this.run?.end();this.stop=0;this.run=null;
-  this.game.zombies.effects=null;this.game.zombies.paths=null;this.paths.reset();this.radar.reset();
-  this.under.reset();this.pumps.reset();this.ladders.reset();this.interactions.reset();this.loot.reset();
-  this.root.visible=false;this.combat.reset();this.fx.reset();this.xp.reset();
-  this.gui?.reset();
- }
- raycast(ray,reach){
-  let hit=this.traversal.raycast(ray,reach);
-  const moving=this.interactions?.raycast(ray,hit?.distance??reach);
-  if(moving)hit=moving;
-  return hit;
- }
- floor(p){return this.traversal?.surface(p)??this.level.alt(p.x,p.z)}
- fire(ray,vm){
-  const cam=this.engine.cam;
-  this.tip.copy(vm.muzzle).applyQuaternion(cam.quaternion).add(cam.position);
-  return this.combat.fire(ray,this.player.s,this.tip)
- }
- inventory(){
-  return this.run.night?this.loadout.items:[...this.loadout.items,...this.manager.progress.data.found];
- }
- emit(k,d={}){
-  const r=this.run;if(!r||r.ended)return;
-  const s=this.player.s;
-  switch(k){
-   case 'wave':
-    r.diary?.high('wave',d.wave);
-    this.events?.onWave(d.wave);break;
-   case 'kill':
-    d.money=r.killed(d);
-    if(d.boss)this.loot?.prize(d,3);
-    if([4,8,15,25,50].includes(r.combo))this.emit('announce',{line:({
-     4:'Quattro in fila. Il forno è caldo.',8:'Otto. Chi ha preso il numerino?',15:'Quindici. Pare il mercato.',25:'Venticinque. È finita la farina.',50:'Cinquanta. Oggi offro io.'
-    })[r.combo]});
-    break;
-   case 'rest':
-    this.radar.endWave(d.wave);r.heal(r.maxHp);d.money=r.reward('wave');this.events?.reward(d);
-    r.flush();break;
-   case 'damage':{
-    const taken=r.hurt(d.amount,d.name);
-    if(!taken)return;
-    d.taken=taken;this.manager.pain=1;break
-   }
-   case 'fall':this.manager.pain=1;break;
-   case 'orb':this.xp.drop(d);return;
-   case 'impact':
-    r.leech(d.amount);
-    if(d.critical||d.detached||d.boss&&d.killed){
-     this.stop=Math.max(this.stop,d.boss&&d.killed?.065:.022);
-     this.fx.kick=Math.max(this.fx.kick,.31)
-    }
-    this.onHit?.(d);break;
-   case 'impulse':
-    this.combat.blast(this.origin.set(s.x,s.feet+.47,s.z),d.radius,d.amount,null,{push:8,stun:.72});break;
-   case 'mortadella':
-    this.stop=.079;break;
-   case 'pickup':{
-    const tool=EQUIPMENT[d.id];this.manager.items.push(tool.name);break
-   }
+export class Sessione {
+  constructor(manager, audio) {
+    const { game, sound, engine, level, display, opt } = manager;
+    Object.assign(this, { manager, game, sound, engine, level, display, opt, audio });
+    this.root = group(engine.scene, 'Luco · vita del paese');
+    this.root.visible = false;
+    this.emit = this.emit.bind(this);
+    this.diary = new Diario(undefined, this.emit);
+    this.combat = new CombatSystem(this);
+    this.fx = new EffettiDispensa(this);
+    this.xp = new Esperienza(this);
+    this.foley = new Foley(this);
+    this.under = new UndergroundSystem(this);
+    this.ladders = new LadderSystem(this, this.under);
+    this.traversal = new PlayerTraversalSystem(this);
+    this.interactions = new InteractionManager(this);
+    this.loot = new LootDistributionManager(this);
+    this.paths = new PercorsiOrda(this);
+    this.props = new Luoghi(this);
+    this.parking = new Parcheggio(this);
+    this.pumps = new Condotte(this);
+    this.traffic = new TrafficManager(this);
+    this.events = new EnvironmentalEventManager(this);
+    this.stores = new Botteghe(this);
+    this.radar = new RadarSystem(this);
+    this.tip = V();
+    this.origin = V();
+    this.stop = 0;
   }
-  this.fx.shock(k,d);
-  this.foley.emit(k,d);
-  this.gui?.event(k,d)
- }
- before(dt,s){
-  this.run.tick(dt);
-  const clock=dt*this.run.worldScale;
-  this.under.tick(dt,s);this.pumps.tick(dt,s);
-  this.props.tick(dt,s);this.loot.tick(dt,s);this.interactions.tick(dt,s);
-  this.combat.tick(clock,s);
-  this.xp.tick(dt,s);
-  return clock;
- }
- after(dt,s){
-  this.under.render(dt,s);this.ladders.draw(s);
-  this.fx.tick(dt,s);this.stores.tick(dt,s);this.radar.tick(dt,s);
-  this.gui?.frame(dt,s)
- }
+  start(night, test) {
+    this.stop = 0;
+    this.low = this.opt.quality === 0;
+    this.root.visible = true;
+    this.seed = test?.seed ?? randomSeed();
+    this.rng = stream(this.seed ^ 417);
+    const diary = test ? null : this.diary;
+    const run = (this.run = new RoguelikeProgression({
+      random: stream(this.seed ^ 537),
+      emit: this.emit,
+      night,
+      diary,
+    }));
+    this.game.zombies.effects = run;
+    this.game.zombies.paths = this.paths;
+    this.loadout = new Loadout(diary, night);
+    this.loot.start();
+    this.parking.start();
+    this.traffic.start();
+    this.events.start(test);
+    this.shops = new ShopManager(run, this.radar, this.game, this.events);
+    for (const i of STARTERS) diary?.add('equipment', EQUIPMENT[i].key);
+    const chosen = !night && diary?.data.dayKit;
+    const held = this.inventory().includes(chosen) ? chosen : this.loadout.items[0];
+    if (this.loadout.items.some((id) => EQUIPMENT[id].key === 'parmigiano')) run.shield = 180;
+    this.player.equip(held, true);
+    this.gui?.reset();
+  }
+  clear() {
+    this.run?.end();
+    this.stop = 0;
+    this.run = null;
+    this.game.zombies.effects = null;
+    this.game.zombies.paths = null;
+    this.paths.reset();
+    this.radar.reset();
+    this.under.reset();
+    this.events.reset();
+    this.pumps.reset();
+    this.traffic.reset();
+    this.ladders.reset();
+    this.interactions.reset();
+    this.loot.reset();
+    this.root.visible = false;
+    this.combat.reset();
+    this.fx.reset();
+    this.xp.reset();
+    this.gui?.reset();
+  }
+  raycast(ray, reach) {
+    let hit = this.traversal.raycast(ray, reach);
+    const moving = this.interactions?.raycast(ray, hit?.distance ?? reach);
+    if (moving) hit = moving;
+    return hit;
+  }
+  floor(p) {
+    return this.traversal?.surface(p) ?? this.level.alt(p.x, p.z);
+  }
+  fire(ray, vm) {
+    const cam = this.engine.cam;
+    this.tip.copy(vm.muzzle).applyQuaternion(cam.quaternion).add(cam.position);
+    return this.combat.fire(ray, this.player.s, this.tip);
+  }
+  inventory() {
+    return this.run.night
+      ? this.loadout.items
+      : [...this.loadout.items, ...this.manager.progress.data.found];
+  }
+  emit(k, d = {}) {
+    const r = this.run;
+    if (!r || r.ended) return;
+    const s = this.player.s;
+    switch (k) {
+      case 'wave':
+        r.diary?.high('wave', d.wave);
+        this.traffic.driver.onWave(d.wave);
+        this.events.onWave(d.wave);
+        d.total = this.game.state.total;
+        break;
+      case 'kill':
+        d.money = r.killed(d);
+        if (d.boss) this.loot?.prize(d, 3);
+        if ([4, 8, 15, 25, 50].includes(r.combo))
+          this.emit('announce', {
+            line: {
+              4: 'Quattro in fila. Il forno è caldo.',
+              8: 'Otto. Chi ha preso il numerino?',
+              15: 'Quindici. Pare il mercato.',
+              25: 'Venticinque. È finita la farina.',
+              50: 'Cinquanta. Oggi offro io.',
+            }[r.combo],
+          });
+        break;
+      case 'rest':
+        this.radar.endWave(d.wave);
+        r.heal(r.maxHp);
+        d.money = r.reward('wave');
+        this.events.reward(d);
+        r.flush();
+        break;
+      case 'damage': {
+        const taken = r.hurt(d.amount, d.name);
+        if (!taken) return;
+        d.taken = taken;
+        this.manager.pain = 1;
+        break;
+      }
+      case 'fall':
+        this.manager.pain = 1;
+        break;
+      case 'orb':
+        this.xp.drop(d);
+        return;
+      case 'impact':
+        r.leech(d.amount);
+        if (d.critical || d.detached || (d.boss && d.killed)) {
+          this.stop = Math.max(this.stop, d.boss && d.killed ? 0.065 : 0.022);
+          this.fx.kick = Math.max(this.fx.kick, 0.31);
+        }
+        this.onHit?.(d);
+        break;
+      case 'impulse':
+        this.combat.blast(this.origin.set(s.x, s.feet + 0.47, s.z), d.radius, d.amount, null, {
+          push: 8,
+          stun: 0.72,
+        });
+        break;
+      case 'mortadella':
+        this.stop = 0.079;
+        break;
+      case 'pickup': {
+        const tool = EQUIPMENT[d.id];
+        this.manager.items.push(tool.name);
+        break;
+      }
+    }
+    this.fx.shock(k, d);
+    this.foley.emit(k, d);
+    this.gui?.event(k, d);
+  }
+  before(dt, s) {
+    this.run.tick(dt);
+    const clock = dt * this.run.worldScale;
+    this.under.tick(dt, s);
+    this.pumps.tick(dt, s);
+    this.events.tick(clock, s);
+    this.traffic.tick(clock, s);
+    this.props.tick(dt, s);
+    this.loot.tick(dt, s);
+    this.interactions.tick(dt, s);
+    this.combat.tick(clock, s);
+    this.xp.tick(dt, s);
+    return clock;
+  }
+  after(dt, s) {
+    this.under.render(dt, s);
+    this.ladders.draw(s);
+    this.fx.tick(dt, s);
+    this.stores.tick(dt, s);
+    this.radar.tick(dt, s);
+    this.gui?.frame(dt, s);
+  }
 }

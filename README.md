@@ -4,6 +4,12 @@ FPS originale per browser desktop ambientato a Luco di Mugello. Si parte davanti
 
 [Gioca nel browser](https://callofstefanino.online/) · [Scarica l’HTML offline](https://callofstefanino.online/download)
 
+## Mugello Warfare · 0.3
+
+[Novità, bilanciamento e limiti della versione](MUGELLO-WARFARE.md) · [Prestazioni misurate e verifiche](VERIFICHE-10.md)
+
+**Entra a Luco** per esplorare la mappa di giorno. Con **Dopo il tramonto** inizia una partita di sopravvivenza dal Valeri. Parti con la Mitragliatrice a uvetta e il Salame tattico. Raccogli i cristalli lasciati dagli infetti e scegli una carta tra cinque. Le casse, i tetti e le cantine contengono gli altri oggetti della Dispensa. Ogni quinta ondata termina con un boss.
+
 ## Prima partita
 
 Da **Personaggio** personalizza l’operatore, trascina il personaggio per ruotarlo e usa la rotella per avvicinare il volto. Premi **Entra a Luco**. Avvicinati alla porta centrale del bar e premi **F** per entrare. La mappa **M** collega Valeri, Bar Jimmy e bersagli. Il menu **Esc** permette di modificare il profilo senza perdere la sessione. Premi di nuovo **Esc** per tornare alla partita. Se il browser rifiuta una cattura troppo vicina allo sblocco nativo, il gioco attende brevemente e riprova una sola volta. Un altro **Esc** annulla la ripresa. Se il browser richiede un nuovo gesto per bloccare il puntatore, la simulazione resta ferma fino a un clic o a un comando di movimento. Il clic di recupero viene riservato alla cattura del mouse. Le frecce permettono di ruotare la visuale anche se il browser impedisce la cattura.
@@ -15,7 +21,11 @@ Da **Personaggio** personalizza l’operatore, trascina il personaggio per ruota
 | Spazio | Salto o scavalcamento se il passaggio è libero |
 | C, Ctrl sinistro | Accovacciato, prono |
 | Mouse sinistro, destro | Tiro, mira |
-| R, 1, 2 | Ricarica, Argine, Vico |
+| R, 1, 2 | Ricarica, Mitragliatrice a uvetta, Salame tattico |
+| B, E | Zaino e diario, scatto con il potere Dash |
+| Maiusc + W, poi C | Scivolata |
+| F, poi W o S | Afferra la scala, sali o scendi. Maiusc accelera la discesa |
+| 1–5 o clic sulle carte, R | Scegli un potere o cambia la mano spendendo Stefanini |
 | F, M, Esc | Interazione o raccolta, mappa, pausa |
 | Q, I | Scorri gli oggetti acquisiti, ispeziona il modello |
 | F8, F9 | Rilievo geografico, sessione di prova della sopravvivenza |
@@ -34,23 +44,23 @@ Le fonti fotografiche comunali, l’ortofoto e i dati regionali integrano i risc
 
 ## Officina e territorio · revisione 08
 
-Tutti i 15 posti dell’arsenale usano modelli originali realizzati in Blender. Le finiture simulano metallo brunito, tessuto, legno e polimero con ombre precalcolate. Il gioco carica un archivio di 276 KiB con forme condivise e ricostruisce soltanto i modelli necessari. I nomi, le meccaniche e gli identificativi dei salvataggi rimangono compatibili. Per generare i file di scena vedi [Officina](scripts/officina/README.md).
+I 15 modelli dell’Officina sono originali e realizzati in Blender. Le finiture simulano metallo brunito, tessuto, legno e polimero con ombre precalcolate. Il gioco carica un archivio di 276 KiB con forme condivise e ricostruisce soltanto i modelli necessari. I nomi, le meccaniche e gli identificativi dei salvataggi rimangono compatibili. Per generare i file di scena vedi [Officina](scripts/officina/README.md).
 
 Il paese comprende 988 volumi, di cui 19 aggiunti in questa revisione. Sono stati rivisti il colore di 325 coperture, sei tratti stradali, quattro ponti, i due passaggi di piazza Bati e San Pietro e la loggia sul sagrato. Fra i nuovi dettagli figurano 10 fermate, 630 alberi, 717 m di siepi e i raccordi dei parcheggi. A est di San Pietro il prato sportivo di circa 2.953 m² ha un padiglione con fronte rosso e 158 m di rete bassa. La scheda comunale S5 e gli assi del DBT regionale ne hanno guidato la ricostruzione. Il controllo dei 988 profili ha portato a raccordi del terreno presso 14 edifici e all’estensione di sette basamenti. La casa 104174 di via Traversi usa il modello dedicato, alleggerito in Blender, con ombre di contatto precalcolate. Il centroide del fabbricato è in T17. L’origine locale sullo stesso edificio è in U18.
 
 I percorsi e le quote sono destinati alla simulazione. Le collocazioni puntuali sul bordo strada, i dettagli delle facciate e le altezze rimangono in parte stimati.
 
-## Versione 0.2 · Dopo il tramonto
+## Personaggio e modalità
 
 Il menu inquadra il Valeri in tempo reale. Passa su **Dopo il tramonto** per vedere il paese cambiare, anche usando il tasto Tab. Il pulsante in alto a destra abilita la musica del menu. Il browser richiede un primo gesto per l’audio. Nel guardaroba trovi nove divise con colori, accessori e corpetti configurabili. Ogni divisa ricorda le sue ultime scelte.
 
 **Entra a Luco** conserva l'esplorazione diurna, l'interno ricostruito del bar, i bersagli e la mappa con gli spostamenti rapidi. L'arsenale raccoglie quindici dispositivi originali divisi in cinque famiglie (Impulso, Compatte, Flusso, Prisma, Eco). Seleziona una famiglia o **Disponibili** per filtrare la collezione. Trascina l’anteprima 3D o usa le frecce per ruotarla. Gli sblocchi, la scelta attiva e i record delle versioni precedenti restano validi. Due sono già disponibili e tredici si trovano nei depositi luminosi. Nella scheda di ciascun oggetto c'è un indizio. Scoperte e record si salvano nel browser su questa origine, separatamente dall'operatore. Il file offline e il sito hanno archivi diversi.
 
-**Dopo il tramonto** apre con una sequenza nel paese, saltabile con Invio, Spazio o Esc. Si parte nello stesso punto al Valeri e si prosegue a piedi all'aperto. Ogni ondata include un boss. Le cinque varianti ruotano in ordine casuale prima di poter ricomparire. Il Doppio riprende il profilo del giocatore. Gli altri quattro boss, le battute e i temi musicali sono originali. In assenza di sintesi vocale italiana locale restano i sottotitoli e le vocalizzazioni generate in Web Audio.
+**Dopo il tramonto** apre con una sequenza nel paese, saltabile con Invio, Spazio o Esc. Si parte nello stesso punto al Valeri e si prosegue a piedi all'aperto. I boss arrivano dopo gli altri infetti alle ondate 5, 10, 15, 20 e a ogni successivo multiplo di cinque. Le cinque varianti ruotano in ordine casuale prima di poter ricomparire. Il Doppio riprende il profilo del giocatore. Gli altri quattro boss, le battute e i temi musicali sono originali. In assenza di sintesi vocale italiana locale restano i sottotitoli e le vocalizzazioni generate in Web Audio.
 
-Tra le ondate ci sono 24 secondi di tregua e il recupero della salute. La difficoltà è configurabile in `WAVE_CONFIG` in `src/incubo.js`. Con il crescere della popolazione, il motore mantiene fino a 38 infetti ordinari attivi più un boss e riusa gli stessi modelli. I cedimenti modificano tetti e cornicioni selezionati sulla stessa mappa. Riflessi e luce volumetrica sono simulati a basso costo. I rottami piccoli sono decorativi. Nelle strettoie gli NPC possono fare coda.
+La tregua ripristina la salute e dura 24 secondi, oppure 45 dopo un boss. Difficoltà, ricompense, prezzi radar, densità di oggetti, traffico e probabilità degli eventi si regolano in [bilanciamento.js](src/sistemi/bilanciamento.js). Il motore riusa fino a 108 infetti contemporaneamente. I cedimenti modificano tetti e cornicioni selezionati sulla stessa mappa. Riflessi e luce volumetrica sono simulati a basso costo. I rottami piccoli sono decorativi. Nelle strettoie gli NPC possono fare coda.
 
-**F9** apre i controlli di verifica temporanei dal menu o durante il gioco. Imposta l’ondata e, se occorre, seleziona un boss per anticiparne l'ingresso. Orario, meteo e stadio ambientale possono essere indipendenti dal numero di ondata. La sessione di prova riparte dal Valeri e non registra record. Il contatore misura intervalli fra i fotogrammi, risorse WebGL e, sui browser che lo espongono, heap JavaScript.
+**F9** apre i controlli di verifica temporanei dal menu o durante il gioco. Imposta l’ondata e, se occorre, seleziona un boss per anticiparne l'ingresso. Orario, meteo e stadio ambientale possono essere indipendenti dal numero di ondata. La sessione di prova riparte dal Valeri e non registra record. Per provare un oggetto, un evento o una mutazione scegli le relative voci. Il test con 108 infetti parte dall’ondata 25 con 60 secondi di protezione. Il contatore misura intervalli fra i fotogrammi, risorse WebGL e, sui browser che lo espongono, heap JavaScript.
 
 In via Raffaello Farnocchia la strettoia segue due tratti cartografici e la segnalazione sul posto. Rimossi scala, pianerottolo e giardino visibile. Il confine e le collisioni seguono la sezione di circa 2,8 m. Altezza e finiture della delimitazione sono stimate.
 
@@ -74,7 +84,7 @@ Le correzioni di 178 coperture, i pluviali, le delimitazioni e i dettagli vengon
 
 ## Sviluppo
 
-Usare Node.js 24 e npm. Dalla cartella del repository:
+Usare Node.js 24 e npm. Dalla cartella del repository eseguire i comandi seguenti.
 
 ```sh
 npm ci
@@ -93,6 +103,10 @@ Aprire http://127.0.0.1:8798. Il comando `npm run build` genera la pagina web `i
 | edifici, muri, patina, botteghe, valeri | Correzioni ambientali in scala metrica |
 | level, effetti, audio | Oggetti interattivi, ambiente, bersagli, effetti e audio |
 | modalita, incubo, infettiNav, infettiRig | Regia, modalità, ondate, boss, percorso e animazioni |
+| sistemi/Sessione, sistemi/Interfaccia | Coordinamento della partita, zaino, diario, carte, negozi e HUD |
+| sistemi/PlayerTraversalSystem, sistemi/PercorsiOrda | Collegamenti tra strade, tetti e rete sotterranea |
+| sistemi/TrafficManager, sistemi/EnvironmentalEventManager | Simulazione dei mezzi, dei sorvoli e degli eventi del paese |
+| sistemi/CombatSystem, sistemi/AnimationController | Comportamento della Dispensa, proiettili, impatti e gesti |
 | puntatore | Blocco del mouse, pausa nativa, conferma della cattura e recupero dopo Esc |
 | catalogo, arsenale, officina | Inventario, salvataggio, depositi e anteprima 3D |
 | atmosfera, meteoCielo, meteoMateriali, meteoRovine, suono | Ciclo di luce, danni, meteo e audio dinamico |
@@ -100,7 +114,13 @@ Aprire http://127.0.0.1:8798. Il comando `npm run build` genera la pagina web `i
 
 ## Verifiche
 
-La suite Node verifica il controller a 30, 60 e 120 Hz, il modello glTF, la carta e le collisioni, la gestione dei download, la persistenza, le geometrie dei quindici oggetti, le nove divise, i timbri sintetici, il meteo e la rotazione dei boss. Un test in arena simulata esaurisce le ondate 1, 5, 10, 15, 20 e 30 fino alla tregua e al passaggio successivo. La simulazione sulla griglia del borgo controlla gli ingorghi e il numero di NPC ad alto dettaglio. Le prestazioni effettive dipendono dalla macchina e dalla zona del paese.
+La suite Node verifica il controller a 30, 60 e 120 Hz, il modello glTF, la carta e le collisioni, la gestione dei download, la persistenza, le geometrie dei 15 oggetti dell’Officina e dei 20 della Dispensa, le nove divise, i timbri sintetici, il meteo e la rotazione dei boss. Un test in arena simulata esaurisce le ondate 1, 5, 10, 15, 20 e 30 fino alla tregua e al passaggio successivo. La simulazione sulla griglia del borgo controlla gli ingorghi e il numero di NPC ad alto dettaglio. Le prestazioni effettive dipendono dalla macchina e dalla zona del paese.
+
+### Prova in Chrome
+
+Dopo `npm run build`, usa `npm run test:browser` per avviare il file autonomo in un profilo temporaneo. Per controllare la versione pubblicata usa `npm run test:browser -- https://callofstefanino.online/`. Imposta `CHROME_BIN` con il percorso di Chrome o Chromium se l’eseguibile si trova altrove. L’uso di WebGL richiede un ambiente grafico compatibile.
+
+La prova attraversa i menu di gioco, apre la carta del sottosuolo e lo zaino, seleziona il Lanciamortadelle da F9 e misura dieci secondi con 108 avversari. Al termine controlla la prima scelta di carte da tastiera. Il test riporta gli FPS e il 95° percentile degli intervalli tra fotogrammi, senza imporre una soglia legata alla macchina. Il profilo temporaneo viene eliminato al termine.
 
 ## Crediti
 

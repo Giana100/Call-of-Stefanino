@@ -1,3 +1,5 @@
+import { EQUIPMENT } from './sistemi/Dispensa.js';
+import { MODIFIERS, WORLD_EVENTS, FLIGHTS, stream } from './sistemi/bilanciamento.js';
 import { Sessione } from './sistemi/Sessione.js';
 import { Incubo, BOSSES } from './incubo.js';
 import { DynamicAudioManager } from './suono.js';
@@ -20,14 +22,23 @@ export class GameModeManager {
     this.game = new Incubo(engine, level, (type, info) => this.event(type, info));
     this.loot = new LootManager(engine, level, progress);
     for (const { name, id } of BOSSES) $('force').add(new Option(name, id));
-    this.session=new Sessione(this,audio);
+    for (const { name, id } of MODIFIERS) $('modifier').add(new Option(name, id));
+    for (const { name, id } of [...WORLD_EVENTS, ...FLIGHTS.filter((a) => a.id !== 'heli')])
+      $('incident').add(new Option(name, id));
+    this.session = new Sessione(this, audio);
     this.clock = 0;
     this.mix = 0;
     this.clear();
   }
   survey(enabled, fx) {
     if (enabled) {
-      const groups = [this.session.root,this.game.zombies.rig.root, this.loot.group, this.env.layer, fx.root];
+      const groups = [
+        this.session.root,
+        this.game.zombies.rig.root,
+        this.loot.group,
+        this.env.layer,
+        fx.root,
+      ];
       this.hidden = groups.map((n) => [n, n.visible]);
       this.env.update(0, { mode: 'day', quality: this.opt.quality, time: this.clock });
       for (const n of groups) n.visible = false;
@@ -69,15 +80,32 @@ export class GameModeManager {
     this.t = 0;
     this.night = night;
     this.test = test;
-    this.session.start(night,test);
+    this.session.start(night, test);
     $('survival').hidden = !night;
     $('cut').hidden = true;
     for (const id of ['home', 'toRange']) $(id).hidden = night;
     $('distMode').textContent = night ? 'Mostra sulla carta' : 'Viaggio rapido';
-    $('mapHint').textContent = night ? 'Di notte ci si sposta a piedi. Trascina la mappa e usa la rotella per cambiare scala.' : 'Scegli una meta per raggiungerla. Trascina la mappa per esplorare i dintorni.';
+    $('mapHint').textContent = night
+      ? 'Di notte ci si sposta a piedi. Trascina la mappa e usa la rotella per cambiare scala.'
+      : 'Scegli una meta per raggiungerla. Trascina la mappa per esplorare i dintorni.';
     if (night) {
       this.game.start(test?.wave || 1, test?.boss, this.profile);
       if (test?.boss) this.game.summon(test.boss);
+      if (EQUIPMENT[test?.kit]?.food) {
+        const c = this.session;
+        c.loadout.pickup(EQUIPMENT[test.kit], c.player, c.run);
+        c.player.equip(test.kit, true);
+      }
+      if (test?.stress) {
+        const c = this.session;
+        c.run.timer('grace', 60);
+        this.game.stress(c.player.s, stream(test.seed));
+        this.announce(
+          'VERIFICA   /   60 s DI PROTEZIONE',
+          'ONDATA 25',
+          this.game.zombies.count + ' infetti già presenti',
+        );
+      }
     }
   }
   camera(x, z, y, yaw, pitch, fov) {
@@ -91,6 +119,7 @@ export class GameModeManager {
   scene(dt, mode, player, extra = {}) {
     const s = this.game.state;
     this.clock += dt;
+    if (mode === 'day' || mode === 'night') extra = this.session.events.climate(extra);
     this.env.update(dt, {
       mode: mode === 'intro' ? 'night' : mode,
       wave: this.test?.stage || s.wave,
@@ -109,7 +138,8 @@ export class GameModeManager {
       active: s.active,
       player,
       cam: this.engine.cam,
-      blackout: extra.blackout || 0,silence:this.session.combat.catastrophe>0,
+      blackout: extra.blackout || 0,
+      silence: this.session.combat.catastrophe > 0,
     });
   }
   background(dt, hover, avatar) {
@@ -177,8 +207,8 @@ export class GameModeManager {
     this.toast = { life, danger, total: life };
   }
   event(type, data) {
-    this.session.emit(type,data);
-    if(type!=='damage'||data.taken)this.sound.emit(type, data);
+    this.session.emit(type, data);
+    if (type !== 'damage' || data.taken) this.sound.emit(type, data);
     switch (type) {
       case 'wave':
         this.announce(
@@ -209,23 +239,34 @@ export class GameModeManager {
         } else this.kills++;
         break;
       case 'rest':
-        this.announce('TREGUA   /   '+data.duration+' s', 'ONDATA SUPERATA', 'Salute ripristinata   ·   +'+data.money+' Stefanini', 2.2);
+        this.announce(
+          'TREGUA   /   ' + data.duration + ' s',
+          'ONDATA SUPERATA',
+          'Salute ripristinata   ·   +' + data.money + ' Stefanini',
+          2.2,
+        );
     }
   }
   step(dt, p) {
     this.t += dt;
-    const c=this.session, r=c.run;
-    const world=c.before(dt,p);
-    if(!this.night&&!p.layer&&!p.climbing)this.loot.update(dt,p);
-    else{this.loot.group.visible=false;this.loot.near=null}
+    const c = this.session,
+      r = c.run;
+    const world = c.before(dt, p);
+    if (!this.night && !p.layer && !p.climbing) this.loot.update(dt, p);
+    else {
+      this.loot.group.visible = false;
+      this.loot.near = null;
+    }
     if (!this.night) {
-      this.scene(dt, 'day', p, { night: this.opt.evening ? 0.35 : 0 });c.after(dt,p);
+      this.scene(dt, 'day', p, { night: this.opt.evening ? 0.35 : 0 });
+      c.after(dt, p);
       return;
     }
     this.cool -= dt;
     this.pain = Math.max(0, this.pain - dt * 1.64);
-    if(r.hp>0)this.game.update(this.game.state.phase==='rest'?dt:world,p);
-    this.hp=r.hp;this.killer=r.killer||'';
+    if (r.hp > 0) this.game.update(this.game.state.phase === 'rest' ? dt : world, p);
+    this.hp = r.hp;
+    this.killer = r.killer || '';
     const s = this.game.state,
       warning = s.phase === 'warning';
     this.scene(dt, 'night', p, {
@@ -233,10 +274,10 @@ export class GameModeManager {
       weather: this.test?.weather,
       flicker: warning ? 1 : 0,
     });
-    c.after(dt,p);
+    c.after(dt, p);
     $('wounds').style.opacity = Math.max(this.pain * 0.83, (1 - this.hp / r.maxHp) * 0.56);
     $('bodyhp').firstElementChild.style.transform = 'scaleX(' + this.hp / r.maxHp + ')';
-    $('bodyhp').firstElementChild.style.background = this.hp > r.maxHp*.35 ? '#c3d597' : '#ed6043';
+    $('bodyhp').firstElementChild.style.background = this.hp > r.maxHp * 0.35 ? '#c3d597' : '#ed6043';
     set($('count'), 'ONDATA ' + String(s.wave).padStart(2, '0'));
     set(
       $('infected'),
@@ -268,7 +309,7 @@ export class GameModeManager {
       points = Math.floor(
         (wave - 1) * 500 + this.t * 2 + this.kills * 100 + this.bosses * 1000 + this.items.length * 300,
       );
-    const r=this.session.run;
+    const r = this.session.run;
     r.end();
     const record = this.test ? this.progress.data.record : this.progress.record(points);
     const root = $('results');
@@ -279,7 +320,7 @@ export class GameModeManager {
       ['Eliminati', this.kills],
       ['Boss sconfitti', this.bosses],
       ['Eliminato da', this.killer],
-      ['Livello / serie', r.level+' / '+r.bestCombo],
+      ['Livello / serie', r.level + ' / ' + r.bestCombo],
       ['Punteggio', points],
       ['Record', record],
     ]) {
@@ -291,7 +332,12 @@ export class GameModeManager {
       row.append(small, b);
       root.append(row);
     }
-    set($('lootList'), this.test ? 'Prova F9 · Record invariato' : r.economy.earned+' Stefanini guadagnati   ·   '+this.items.length+' ritrovamenti');
+    set(
+      $('lootList'),
+      this.test
+        ? 'Prova F9 · Record invariato'
+        : r.economy.earned + ' Stefanini guadagnati   ·   ' + this.items.length + ' ritrovamenti',
+    );
     this.sound.reset();
   }
 }

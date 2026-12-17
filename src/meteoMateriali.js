@@ -94,17 +94,20 @@ if(notteLuco>.001){
  float windowMask=smoothstep(.015,.066,diffuseColor.b)*(1.-smoothstep(.147,.32,diffuseColor.r));
  outgoingLight+=windowMask*lamp*t*vec3(.79,.34,.092);
  if(rovinaLuco>.04){
-   vec2 pane=cell*vec2(1.19,.92);
+   vec2 pane=cell*vec2(.725,.681);
    float chance=granaBorgo(floor(pane));
-   vec2 st=fract(pane)-vec2(.34+.24*chance,.39);
+   float seed=granaBorgo(floor(pane)+vec2(5.3,-2.61));
+   vec2 st=fract(pane)-vec2(.21+.57*seed,.27+.43*fract(chance*3.63));
+   st.y*=.77+.48*seed;
    float rd=length(st);
-   float zz=atan(st.y,st.x+.0001);
-   float raggio=fract(zz*1.91+chance+.25*nubeBorgo(st*9.));
-   float bord=1.-smoothstep(.006,.024,abs(rd-.22-.11*granaBorgo(floor(vec2(zz*1.91)))));
-   float rete=max(bord,1.-smoothstep(.008,.034,min(raggio,1.-raggio)));
-   float rotto=smoothstep(1.-.66*rovinaLuco,1.04-.64*rovinaLuco,chance)*(1.-smoothstep(.25,.49,rd));
-   outgoingLight=mix(outgoingLight,vec3(.009,.011,.016),rotto*(1.-smoothstep(.11,.13,rd+.075*cos(zz*7.))));
-   outgoingLight+=vec3(.173,.201,.234)*rotto*rete;
+   float zz=atan(st.y,st.x+.0001)+seed*13.671;
+   float chiave=nubeBorgo(st*24.+seed*33.);
+   float raggio=fract(zz*(.956+.674*seed)+chance+.068*chiave+.19*nubeBorgo(st*4.));
+   float bordo=abs(rd-.09-.16*seed+.05*sin(zz*4.)+.056*chiave);
+   float rete=max((1.-smoothstep(.001,.006,bordo))*smoothstep(.39,.56,chiave),1.-smoothstep(.004,.025,min(raggio,1.-raggio)));
+   float rotto=smoothstep(1.-.38*rovinaLuco,1.09-.37*rovinaLuco,chance)*(1.-smoothstep(.13,.32+.11*seed,rd));
+   outgoingLight=mix(outgoingLight,vec3(.009,.011,.016),rotto*(1.-smoothstep(.04,.061,rd+.019*cos(zz*6.)+.041*chiave)));
+   outgoingLight+=vec3(.099,.124,.166)*rotto*rete;
    outgoingLight*=1.-.43*rovinaLuco;
  }
 }

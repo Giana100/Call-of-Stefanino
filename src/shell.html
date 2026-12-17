@@ -18,14 +18,14 @@
 <button id="listen" aria-label="Attiva audio del menu" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 10v4m4-8v12m5-16v20m5-16v12m4-8v4"/></svg><span>AUDIO OFF</span></button></header>
 <main>
 <div id="hub">
-<h1><small>CALL OF</small>STEFANINO</h1>
+<h1><small>CALL OF</small>STEFANINO</h1><div class="chapter">Mugello Warfare</div>
 <div id="launch">
 <button id="play" disabled><svg viewBox="0 0 36 36"><path d="M3 30h30M7 30V15l6-4v19m0-13 9-5 7 5v13M20 30v-7h4v7M7 15V8l3-6 3 6v4M16 20h1M10 20v1m0 3v1"/></svg><span>ENTRA A LUCO<small id="startText">CARICAMENTO</small></span><svg><use href="#arrow"/></svg></button>
 <button id="night" disabled><svg viewBox="0 0 36 36"><path d="M6 20C1 1 35-4 30 20l-4 4v5l-5 3h-6l-5-3v-5ZM15 31v-4m6 4v-4m-4-4 1-2 1 2"/><path fill="currentColor" d="m10 15 5 2q-1 6-5 2Zm16 0-5 2q1 6 5 2Z"/></svg><span>DOPO IL TRAMONTO<small>Orde zombie · Carte e sinergie</small></span><svg><use href="#arrow"/></svg></button>
 </div>
 <div class="links">
 <button id="person"><svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="5"/><path d="M3 22v-3q0-5 9-5t9 5v3Z"/></svg> PERSONAGGIO</button>
-<button class="arm"><svg viewBox="0 0 24 24"><path d="M2 7h20v14H2zM8 7V3h8v4M2 12h20M7 11v4m10-4v4"/></svg> ARSENALE <span id="owned"></span></button>
+<button class="arm" disabled><svg viewBox="0 0 24 24"><path d="M2 7h20v14H2zM8 7V3h8v4M2 12h20M7 11v4m10-4v4"/></svg> ARSENALE <span id="owned"></span></button>
 <button class="settings"><svg><use href="#gear"/></svg> IMPOSTAZIONI</button></div></div>
 <div id="wardrobe" hidden><h2>PERSONAGGIO</h2>
 <div class="subhead"><b>Il tuo operatore</b><span id="saved">SALVATO</span></div>
@@ -71,8 +71,11 @@
 <label>Decadimento<select id="stage"><option value="">Segui l’ondata</option><option value="1">I · Tramonto</option><option value="5">II · Abbandono</option><option value="10">III · Collasso</option><option value="15">IV · Notte nera</option><option value="20">V · Luco perduta</option><option value="30">VI · Incubo</option></select></label>
 <label>Orario<select id="hour"><option value="">Automatico</option><option value="0">Giorno</option><option value=".32">Tramonto</option><option value="1">Notte</option></select></label>
 <label>Meteo<select id="weather"><option value="auto">Automatico</option><option>sereno</option><option>pioggia</option><option>temporale</option><option>cenere</option></select></label>
+<label>Prima ondata della prova<select id="modifier"><option value="">Modificatore casuale</option><option value="none">Senza modificatori</option></select></label>
+<label>Evento iniziale<select id="incident"><option value="">Automatico</option></select></label>
+<label>Dotazione di prova<select id="sampleWeapon"><option value="">Uvetta e salame</option></select></label>
 <label>Monitora FPS, memoria e NPC<input id="monitor" type="checkbox" checked></label>
-<button class="start" id="testWave">AVVIA PROVA</button></section>
+<div class="launchDev"><button class="start" id="testWave">AVVIA PROVA</button><button id="benchmark" title="Ondata 25 con 60 secondi di protezione">PROVA 108 INFETTI</button></div></section>
 <section class="box wide" id="settings" hidden><button class="close" aria-label="Chiudi impostazioni">×</button>
 <div class="eyebrow">CALL OF STEFANINO</div><h2>IMPOSTAZIONI</h2>
 <nav id="sections"><button class="active">Gioco</button><button>Video</button><button>Audio</button><button>Comandi</button><button>Crediti</button></nav>

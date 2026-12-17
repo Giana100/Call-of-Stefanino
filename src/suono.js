@@ -213,7 +213,7 @@ export class DynamicAudioManager {
         const it = tts.getVoices().filter((v) => v.localService && /^it[-_]/i.test(v.lang));
         if (it.length) {
           const u = new Utterance(line);
-          const n = Math.max(0,Object.keys(parti).indexOf(id));
+          const n = Math.max(0, Object.keys(parti).indexOf(id));
           u.voice = it[n % it.length];
           u.lang = 'it-IT';
           u.volume = 0.82 * this.audio.speechLevel;
@@ -230,7 +230,10 @@ export class DynamicAudioManager {
         this.speech = null;
       }
     }
-    if(id==='radio'){if(!spoken)this.sound('radio',{position,intensity:.49,rate:1.1});return}
+    if (id === 'radio') {
+      if (!spoken) this.sound('radio', { position, intensity: 0.49, rate: 1.1 });
+      return;
+    }
     if (!this.voices.has(id)) this.voices.set(id, voce(this.ctx, id));
     this.sound('voce', {
       buffer: this.voices.get(id),
@@ -287,7 +290,14 @@ export class DynamicAudioManager {
         );
         break;
       case 'groan':
-        if (!this.warning) this.sound('groan', { position, intensity: 0.78, rate: info.hz?Math.max(.47,Math.min(1.93,info.hz/107))*rand(.92,1.09):rand(0.72,1.35) });
+        if (!this.warning)
+          this.sound('groan', {
+            position,
+            intensity: 0.78,
+            rate: info.hz
+              ? Math.max(0.47, Math.min(1.93, info.hz / 107)) * rand(0.92, 1.09)
+              : rand(0.72, 1.35),
+          });
         break;
       case 'damage':
         this.sound('moan', { position, rate: 1.23 });
@@ -495,7 +505,7 @@ export class DynamicAudioManager {
               : 0.39 + 0.52 * tension;
     if (Math.abs(this.musicLevel - level) > 0.014 || (!level && this.musicLevel)) {
       this.musicLevel = level;
-      this.music.gain.setTargetAtTime(level, t, this.warning||s.silence ? 0.023 : 0.28);
+      this.music.gain.setTargetAtTime(level, t, this.warning || s.silence ? 0.023 : 0.28);
     }
     if (level && !quiet) this.score(mode, night, tension);
     if (survival && !this.warning && phase !== 'rest' && tension > 0.55 && (this.heart -= dt) <= 0) {

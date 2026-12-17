@@ -1,5 +1,7 @@
 import * as T from 'three';
 import { device } from './viewmodel.js';
+import { EQUIPMENT, STARTERS, FOOD, mealCards } from './sistemi/Dispensa.js';
+import { RARITIES } from './sistemi/bilanciamento.js';
 import { luci, rarita } from './catalogo.js';
 const $ = (id) => document.getElementById(id);
 export const pigmenti = ['#dddccb', '#adcca4', '#9acdf0', '#d6aff7', '#ff9e47'];
@@ -100,7 +102,7 @@ export class LootManager {
   }
 }
 const numero = (id) => String(id + 1).padStart(2, '0');
-const filtri = ['Tutte', ...new Set(luci.map((l) => l.family)), 'Disponibili'];
+const filtri = ['Dispensa', 'Officina', ...new Set(luci.map((l) => l.family)), 'Disponibili'];
 
 function scheda(progress, l) {
   const found = progress.has(l.id),
@@ -157,7 +159,23 @@ export function distanzaVetrina(camera, rotazione, meta, base) {
   return dist;
 }
 
-export function vetrina(progress, equip) {
+export function vetrina(progress, equip, getSession = () => null) {
+  const current = () => {
+    const c = getSession();
+    if (c?.run) return c.player.s.weapon;
+    const id = c?.diary.data.dayKit;
+    return Number.isInteger(id) && EQUIPMENT[id] ? id : STARTERS[0];
+  };
+  const foodList = () =>
+    mealCards(getSession()?.diary, current(), getSession()?.run ? getSession().loadout?.items : null);
+  const card = (id) => {
+    const spec = EQUIPMENT[id];
+    if (spec.food) return foodList()[spec.index];
+    const v = scheda(progress, spec);
+    v.worn = current() === id;
+    if (v.found) v.stato = v.worn ? 'In uso' : 'Disponibile';
+    return v;
+  };
   const canvas = $('campione'),
     scene = new T.Scene(),
     cam = new T.PerspectiveCamera(34, 1, 5, 8500);
@@ -218,26 +236,42 @@ export function vetrina(progress, equip) {
     nav.append(b);
   }
   // I pulsanti rimangono stabili per preservare il focus durante la scelta.
-  const rows = luci.map((l) => {
+  const rows = EQUIPMENT.map((l) => {
     const b = document.createElement('button');
-    b.style.setProperty('--rarity', pigmenti[l.rank]);
+    b.style.setProperty('--rarity', l.food ? RARITIES[l.rarity].color : pigmenti[l.rank]);
+    b.dataset.item = l.id;
     b.onclick = () => show(l.id);
     list.append(b);
     return b;
   });
 
   function renderList(preferred) {
-    const visible = schede(progress, filtro);
+    const pantry = filtro === 'Dispensa';
+    const items = foodList();
+    const vintage = schede(progress, filtro === 'Officina' ? 'Tutte' : filtro).map((a) => card(a.id));
+    const visible = pantry
+      ? items
+      : filtro === 'Disponibili'
+        ? [...items.filter((a) => a.usable), ...vintage]
+        : vintage;
     if (!visible.length) return;
     for (const button of nav.children) button.setAttribute('aria-pressed', button.textContent === filtro);
-    $('collection').textContent = progress.data.found.length + ' / ' + luci.length;
+    $('collection').textContent =
+      'Dispensa   ' +
+      items.filter((a) => a.found).length +
+      ' / ' +
+      FOOD.length +
+      '   ·   Officina   ' +
+      progress.data.found.length +
+      ' / ' +
+      luci.length;
     for (const row of rows) row.hidden = true;
     for (const { id, name, found, worn, stato } of visible) {
       const row = rows[id];
       row.hidden = false;
       row.classList.toggle('found', found);
       row.classList.toggle('worn', worn);
-      row.setAttribute('aria-label', numero(id) + ' ' + name + ' · ' + stato);
+      row.setAttribute('aria-label', numero(EQUIPMENT[id].index ?? id) + ' ' + name + ' · ' + stato);
       row.title = stato;
       const path = worn
         ? 'M12 2l3.1 6.4 6.9 1-5 5 1.2 7L12 18l-6.2 3.4 1.2-7-5-5 6.9-1Z'
@@ -246,7 +280,7 @@ export function vetrina(progress, equip) {
           : 'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3m-4 4v3';
       row.innerHTML =
         '<small>' +
-        numero(id) +
+        numero(EQUIPMENT[id].index ?? id) +
         '</small><span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="' +
         path +
         '"/></svg>';
@@ -256,9 +290,9 @@ export function vetrina(progress, equip) {
   }
   function show(id) {
     selected = id;
-    const spec = luci[id],
+    const spec = EQUIPMENT[id],
       { compact, rank, capacity, place, power, cycle } = spec;
-    const { found, worn, name } = scheda(progress, spec);
+    const { found, worn, name, usable = found, stato } = card(id);
     item = models.get(id) ?? device(anchor, compact, id);
     models.delete(id);
     models.set(id, item);
@@ -268,12 +302,19 @@ export function vetrina(progress, equip) {
       models.delete(oldest);
     }
     for (const model of models.values()) model.root.visible = model === item;
-    item.cell.position.set(-51, -85, -34);
-    item.aim.visible = false;
+    if (!spec.food) {
+      item.cell.position.set(-51, -85, -34);
+      item.aim.visible = false;
+    }
     rig.rotation.set(0, 0, 0);
     anchor.position.set(0, 0, 0);
-    anchor.updateWorldMatrix(true, false);
-    const volume = new T.Box3().setFromObject(item.root);
+    // Anche le sculture appena riprese dalla cache devono perdere la
+    // trasformazione della posa precedente prima di misurare il volume.
+    anchor.updateWorldMatrix(true, true);
+    const volume = new T.Box3();
+    item.root.traverseVisible((o) => {
+      if (o.isMesh) volume.expandByObject(o);
+    });
     volume.getCenter(anchor.position).negate();
     volume.getSize(meta).multiplyScalar(0.5);
     yaw = 1.25;
@@ -287,21 +328,34 @@ export function vetrina(progress, equip) {
     if (r.top < box.top) list.scrollTop += r.top - box.top;
     else if (r.bottom > box.bottom) list.scrollTop += r.bottom - box.bottom;
 
-    canvas.classList.toggle('sealed', !found);
-    slot.disabled = !found || worn;
+    canvas.classList.toggle('sealed', !found && !spec.food);
+    slot.disabled = !usable || worn;
     slot.classList.toggle('worn', worn);
-    slot.textContent = !found ? 'DA SCOPRIRE' : worn ? 'IN USO' : 'EQUIPAGGIA';
-    family.textContent = numero(id) + '   /   ' + spec.family;
+    slot.textContent = !usable ? stato.toUpperCase() : worn ? 'IN USO' : 'EQUIPAGGIA';
+    family.textContent = numero(spec.index ?? id) + '   /   ' + spec.family;
     $('objName').textContent = name.toUpperCase();
-    $('clue').textContent = (found ? 'Origine  /  ' : 'Indizio  /  ') + place;
-    $('rarity').textContent = rarita[rank] + (found ? '    /    ' + spec.pattern : '');
-    $('rarity').style.color = pigmenti[rank];
+    if (spec.food) {
+      $('clue').textContent =
+        spec.description + (found ? '' : ' Cerca le cassette con la fascia luminosa.');
+      $('rarity').textContent =
+        RARITIES[spec.rarity].name + '   /   ' + (spec.oneUse ? 'Monouso' : 'Dispensa');
+      $('rarity').style.color = RARITIES[spec.rarity].color;
+    } else {
+      $('clue').textContent = (found ? 'Origine  /  ' : 'Indizio  /  ') + place;
+      $('rarity').textContent = rarita[rank] + (found ? '    /    ' + spec.pattern : '');
+      $('rarity').style.color = pigmenti[rank];
+    }
     $('gauges').replaceChildren();
-    for (const [label, n, v] of [
-      ['Intensità', power, 232],
-      ['Capacità', capacity, 61],
-      ['Ritmo', +(1 / cycle).toFixed(1), 20],
-    ]) {
+    for (const [label, n, v] of spec.oneUse
+      ? [
+          ['Cariche', 1, 1],
+          ['Durata · s', 8.4, 8.4],
+        ]
+      : [
+          ['Intensità', power, 248],
+          ['Capacità', capacity, 61],
+          ['Ritmo', +(1 / cycle).toFixed(1), 20],
+        ]) {
       const row = document.createElement('div');
       row.innerHTML =
         label + ' <b>' + n + '</b><i style="width:' + Math.min(100, Math.round((n / v) * 100)) + '%"></i>';
@@ -342,9 +396,9 @@ export function vetrina(progress, equip) {
   canvas.ondblclick = () => show(selected);
   return {
     open() {
-      filtro = 'Tutte';
+      filtro = EQUIPMENT[current()].food ? 'Dispensa' : 'Officina';
       $('arsenal').scrollTop = 0;
-      renderList(progress.data.current);
+      renderList(current());
     },
     frame(dt) {
       const w = canvas.clientWidth,
@@ -356,8 +410,10 @@ export function vetrina(progress, equip) {
         cam.updateProjectionMatrix();
       }
       if (!noMotion) time += dt;
-      const narrow = luci[selected].compact;
-      const base = Math.max(narrow ? 585 : 745, (narrow ? 865 : 1210) / cam.aspect);
+      const narrow = EQUIPMENT[selected].compact;
+      const base = EQUIPMENT[selected].food
+        ? meta.length() * 1.71
+        : Math.max(narrow ? 585 : 745, (narrow ? 865 : 1210) / cam.aspect);
       const idle = spin && !drag ? Math.sin(time * 0.58) : 0;
       rig.rotation.set(pitch, yaw + 0.35 * idle, -0.085 + 0.025 * idle, 'XYZ');
       cam.position.z = distanzaVetrina(cam, rig.quaternion, meta, base);

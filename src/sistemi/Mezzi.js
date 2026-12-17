@@ -1,291 +1,440 @@
 import * as T from 'three';
-import {Model,group,place,V,Batch,lit,steel}from './Scena.js';
-import {VEHICLES}from './bilanciamento.js';
-import {motocarro,pneumatico}from './Motocarro.js';
-const {PI,cos,sin}=Math;
-const rubber=0x1b2023,frame=0x383f40,chrome=0xadbbb9,glass=0x263942,sky=0x4f6875,shadow=0x151c21,red=0xbc3125,cream=0xffeabc,amber=0xf68726,white=0xe9e6d9;
-const dx=[0,0,PI/2],dz=[PI/2,0,0];
-const paints=[0xa2382c,0x506e61,0xe5dcc6,0x426075,0xafafa5,0xc49c51,0x454445,0x6a8696,0x716957];
-function number(m,x,y,z,sign=1){
- m.box([x,y,z],[.347,.094,.021],white);
- for(const d of [-1,1])m.box([x+.153*d,y,z+.013*sign],[.028,.094,.01],0x375593);
- m.box([x,y,z+.013*sign],[.201,.019,.006],frame);
+import { Model, group, place, V, Batch, lit, steel } from './Scena.js';
+import { VEHICLES } from './bilanciamento.js';
+import { motocarro, pneumatico } from './Motocarro.js';
+const { PI, cos, sin } = Math;
+const rubber = 0x1b2023,
+  frame = 0x383f40,
+  chrome = 0xadbbb9,
+  glass = 0x263942,
+  sky = 0x4f6875,
+  shadow = 0x151c21,
+  red = 0xbc3125,
+  cream = 0xffeabc,
+  amber = 0xf68726,
+  white = 0xe9e6d9;
+const dx = [0, 0, PI / 2],
+  dz = [PI / 2, 0, 0];
+const paints = [0xa2382c, 0x506e61, 0xe5dcc6, 0x426075, 0xafafa5, 0xc49c51, 0x454445, 0x6a8696, 0x716957];
+function number(m, x, y, z, sign = 1) {
+  m.box([x, y, z], [0.347, 0.094, 0.021], white);
+  for (const d of [-1, 1]) m.box([x + 0.153 * d, y, z + 0.013 * sign], [0.028, 0.094, 0.01], 0x375593);
+  m.box([x, y, z + 0.013 * sign], [0.201, 0.019, 0.006], frame);
 }
-function wheels(m,z,w,r=.283){
- for(const side of [-1,1]){
-  const x=(w*.5-.071)*side;
-  pneumatico(m,x,z,r,r*.637,r,chrome,16);
-  for(let j=0;j<6;j++){
-   const a=j*PI/3;
-   m.box([x+side*r*.368,r+r*.442*cos(a),z+r*.442*sin(a)],[.022,r*.204,r*.137],frame,[a,0,0])
+function wheels(m, z, w, r = 0.283) {
+  for (const side of [-1, 1]) {
+    const x = (w * 0.5 - 0.071) * side;
+    pneumatico(m, x, z, r, r * 0.637, r, chrome, 16);
+    for (let j = 0; j < 6; j++) {
+      const a = (j * PI) / 3;
+      m.box(
+        [x + side * r * 0.368, r + r * 0.442 * cos(a), z + r * 0.442 * sin(a)],
+        [0.022, r * 0.204, r * 0.137],
+        frame,
+        [a, 0, 0],
+      );
+    }
+    m.drum([x + side * r * 0.419, r, z], 0.037, 0.021, chrome, dx, 8);
   }
-  m.drum([x+side*r*.419,r,z],.037,.021,chrome,dx,8)
- }
 }
-function stripe(m,lo,hi,tint){
- // Profilo trasversale con normali verso l’esterno.
- const [a,b,w]=lo,[x,y,v]=hi;
- m.quad([-w,b,a],[-v,y,x],[v,y,x],[w,b,a],tint)
+function stripe(m, lo, hi, tint) {
+  // Profilo trasversale con normali verso l’esterno.
+  const [a, b, w] = lo,
+    [x, y, v] = hi;
+  m.quad([-w, b, a], [-v, y, x], [v, y, x], [w, b, a], tint);
 }
-function car(type,paint){
- const [length,width]=VEHICLES[type],w=width/2,L=length/2;
- const old=type==='panda',long=type==='berlina',high=type==='panda2';
- const roof=old?1.419:high?1.537:1.382,lower=high?.918:.872,back=-L+.138,front=L-.848;
- const rearTop=back+(long?.514:old?.147:.327),tip=front-(long?.65:old?.311:.441);
- const rearAxle=back+.496,frontAxle=L-.619;
- const m=new Model(),lid=new Model();
- // Scocca, sottoporta e vani ruota separati dal portellone.
- m.box([0,.434,0],[width-.395,.427,length-.24],rubber);
- m.box([0,(.581+lower)/2,.024],[width,lower-.581,length-.229],paint);
- m.box([0,.737,back+.158],[width-.143,.258,.145],shadow);
- m.box([0,.417,.01],[width-.281,.264,length-.194],paint);
- m.box([0,.421,(frontAxle+rearAxle)*.5],[width-.027,.315,frontAxle-rearAxle-.634],paint);
- m.box([0,.417,-L+.239],[width-.08,.332,.262],paint);
- m.box([0,.417,L-.232],[width-.08,.332,.271],paint);
- for(const q of [frontAxle,rearAxle]){
-  wheels(m,q,width,high?.303:.281);
-  for(let j=0;j<7;j++)for(const s of [-1,1]){
-   const x=s*(w-.024),a=.16+j*.42;
-   m.box([x,.294+.328*sin(a),q+.336*cos(a)],[.098,.055,.155],old||high?frame:paint,[a-PI/2,0,0])
+function car(type, paint) {
+  const [length, width] = VEHICLES[type],
+    w = width / 2,
+    L = length / 2;
+  const old = type === 'panda',
+    long = type === 'berlina',
+    high = type === 'panda2';
+  const roof = old ? 1.419 : high ? 1.537 : 1.382,
+    lower = high ? 0.918 : 0.872,
+    back = -L + 0.138,
+    front = L - 0.848;
+  const rearTop = back + (long ? 0.514 : old ? 0.147 : 0.327),
+    tip = front - (long ? 0.65 : old ? 0.311 : 0.441);
+  const rearAxle = back + 0.496,
+    frontAxle = L - 0.619;
+  const m = new Model(),
+    lid = new Model();
+  // Scocca, sottoporta e vani ruota separati dal portellone.
+  m.box([0, 0.434, 0], [width - 0.395, 0.427, length - 0.24], rubber);
+  m.box([0, (0.581 + lower) / 2, 0.024], [width, lower - 0.581, length - 0.229], paint);
+  m.box([0, 0.737, back + 0.158], [width - 0.143, 0.258, 0.145], shadow);
+  m.box([0, 0.417, 0.01], [width - 0.281, 0.264, length - 0.194], paint);
+  m.box(
+    [0, 0.421, (frontAxle + rearAxle) * 0.5],
+    [width - 0.027, 0.315, frontAxle - rearAxle - 0.634],
+    paint,
+  );
+  m.box([0, 0.417, -L + 0.239], [width - 0.08, 0.332, 0.262], paint);
+  m.box([0, 0.417, L - 0.232], [width - 0.08, 0.332, 0.271], paint);
+  for (const q of [frontAxle, rearAxle]) {
+    wheels(m, q, width, high ? 0.303 : 0.281);
+    for (let j = 0; j < 7; j++)
+      for (const s of [-1, 1]) {
+        const x = s * (w - 0.024),
+          a = 0.16 + j * 0.42;
+        m.box(
+          [x, 0.294 + 0.328 * sin(a), q + 0.336 * cos(a)],
+          [0.098, 0.055, 0.155],
+          old || high ? frame : paint,
+          [a - PI / 2, 0, 0],
+        );
+      }
   }
- }
- m.box([0,lower+.147,(back+front)/2+.369],[width-.28,.38,front-back-.738],shadow);
- const cab=[ [back,lower,w-.018],[rearTop,roof,w-.107],[tip,roof,w-.107],[front,lower,w-.017],[L-.127,lower-.035,w-.072] ];
- for(let j=1;j<4;j++)stripe(m,cab[j],cab[j+1],j===2?sky:paint);
- for(const s of [-1,1]){
-  const pt=(z,y,b)=>[b*s,y,z];
-  const bottom=w-.013,top=w-.106;
-  const side=[pt(back,lower,bottom),pt(rearTop,roof,top),pt(tip,roof,top),pt(front,lower,bottom)];
-  m.quad(...(s===1?side:side.reverse()),glass);
-  for(const [base,end,tint,breadth]of [[back,rearTop,paint,.119],[(back+front)/2,(tip+rearTop)/2,frame,.082],[front,tip,paint,.089]]){
-   m.beam(pt(base,lower,bottom),pt(end,roof,top),.048,breadth,tint)
+  m.box([0, lower + 0.141, (back + tip) / 2 + 0.398], [width - 0.42, 0.32, tip - back - 0.742], shadow);
+  for (const s of [-1, 1]) {
+    m.box([s * 0.274, lower - 0.04, L - 0.032], [0.195, 0.042, 0.039], chrome);
+    m.box([s * 0.333, lower + 0.069, front - 0.112], [0.492, 0.014, 0.026], frame, [0.025, 0, 0.13]);
+    m.pipe(
+      [s * (w - 0.063), lower + 0.045, front - 0.036],
+      [s * (w - 0.123), roof - 0.064, tip + 0.029],
+      0.014,
+      frame,
+    );
   }
-  m.box(pt((back+front)*.5,lower,bottom),[.057,.053,front-back],rubber);
-  m.box(pt((rearTop+tip)*.5,roof-.04,top),[.047,.081,tip-rearTop+.062],paint);
-  m.box(pt((back+front)*.5,.604,w),[.024,.051,front-back-.088],old?rubber:frame);
-  m.box(pt((rearAxle+frontAxle)*.5,.28,w-.015),[.045,.082,frontAxle-rearAxle-.652],rubber);
-  for(const q of [front-.11,(back+front)*.5,back+.296])m.box(pt(q,.753,w),[.014,.232,.009],frame);
-  for(const q of old?[(back+front)*.5+.179]:[back+.466,(back+front)*.5+.18])m.box(pt(q,.783,w+.017),[.032,.037,.163],frame);
-  m.pipe(pt(front-.146,.991,w-.077),pt(front-.188,1.018,w+.066),.021,frame);
-  m.box(pt(front-.174,1.045,w+.097),[.153,.092,.129],paint);
-  m.box(pt(front-.24,1.045,w+.098),[.133,.073,.013],sky);
-  m.box(pt(L-.074,.731,w-.192),[.298,.136,.095],cream);
-  m.box(pt(L-.067,.724,w-.039),[.056,.114,.068],amber);
-  m.box(pt(-L+.094,.745,w-.081),[.166,.387,.116],red);
-  m.box(pt(-L+.031,.806,w-.081),[.144,.062,.018],high?cream:amber);
-  m.box(pt(-L+.097,.482,w-.085),[.134,.226,.116],paint);
-  if(high)m.pipe(pt(rearTop+.16,roof+.046,w-.168),pt(tip-.09,roof+.046,w-.168),.023,rubber);
- }
- m.box([0,roof-.012,(rearTop+tip)/2],[width-.173,.074,tip-rearTop+.032],paint);
- m.box([0,.699,L-.086],[.827,.207,.088],rubber);
- for(let j=0;j<4;j++)m.box([0,.632+j*.043,L-.039],[.813,.017,.017],old?chrome:frame);
- m.box([0,.725,L-.015],[.084,.081,.036],0x95705b);
- for(const s of [-1,1])m.box([0,.421,s*(L-.077)],[width-.032,.193,.122],old?frame:paint);
- m.box([0,.333,L-.022],[1.052,.114,.051],rubber);
- number(m,0,.463,L-.005);
- m.pipe([-w+.161,.236,-L+.189],[-w+.172,.229,-L+.009],.043,frame);
- m.box([0,.609,-L+.211],[width-.327,.389,.059],rubber);
- // Battuta, tasca e ammortizzatori sul portellone.
- const reach=rearTop+L-.048;
- const tilt=Math.atan2(reach,roof-lower);
- lid.box([0,(lower-roof)*.5,-reach*.5],[width-.304,Math.hypot(reach,roof-lower),.059],glass,[tilt,0,0]);
- lid.box([0,.008,-.027],[width-.218,.07,.149],paint);
- lid.box([0,lower-roof-.179,-reach],[width-.309,.342,.089],paint);
- lid.box([0,lower-roof-.029,-reach-.044],[.351,.064,.029],frame);
- number(lid,0,lower-roof-.182,-reach-.054,-1);
- lid.box([-.052,(lower-roof)*.727,-reach*.727-.042],[.537,.019,.025],rubber,[0,tilt*.061,-.08]);
- for(const sign of [-1,1])lid.beam([sign*(w-.118),0,0],[sign*(w-.141),lower-roof,-reach],.076,.066,paint);
- return {m,lid,hinge:[0,roof,rearTop]}
+  m.box(
+    [0, lower - 0.026, (front + L) / 2 - 0.064],
+    [width - 0.049, 0.021, L - front - 0.125],
+    paint,
+    [0.051, 0, 0],
+  );
+  const cab = [
+    [back, lower, w - 0.018],
+    [rearTop, roof, w - 0.107],
+    [tip, roof, w - 0.107],
+    [front, lower, w - 0.017],
+    [L - 0.127, lower - 0.035, w - 0.072],
+  ];
+  for (let j = 1; j < 4; j++) stripe(m, cab[j], cab[j + 1], j === 2 ? sky : paint);
+  for (const s of [-1, 1]) {
+    const pt = (z, y, b) => [b * s, y, z];
+    const bottom = w - 0.013,
+      top = w - 0.106;
+    const side = [
+      pt(back, lower, bottom),
+      pt(rearTop, roof, top),
+      pt(tip, roof, top),
+      pt(front, lower, bottom),
+    ];
+    m.quad(...(s === 1 ? side : side.reverse()), glass);
+    for (const [base, end, tint, breadth] of [
+      [back, rearTop, paint, 0.119],
+      [(back + front) / 2, (tip + rearTop) / 2, frame, 0.082],
+      [front, tip, paint, 0.089],
+    ]) {
+      m.beam(pt(base, lower, bottom), pt(end, roof, top), 0.048, breadth, tint);
+    }
+    m.box(pt((back + front) * 0.5, lower, bottom), [0.057, 0.053, front - back], rubber);
+    m.box(pt((rearTop + tip) * 0.5, roof - 0.04, top), [0.047, 0.081, tip - rearTop + 0.062], paint);
+    m.box(pt((back + front) * 0.5, 0.604, w), [0.024, 0.051, front - back - 0.088], old ? rubber : frame);
+    m.box(
+      pt((rearAxle + frontAxle) * 0.5, 0.28, w - 0.015),
+      [0.045, 0.082, frontAxle - rearAxle - 0.652],
+      rubber,
+    );
+    for (const q of [front - 0.11, (back + front) * 0.5, back + 0.296])
+      m.box(pt(q, 0.753, w), [0.014, 0.232, 0.009], frame);
+    for (const q of old ? [(back + front) * 0.5 + 0.179] : [back + 0.466, (back + front) * 0.5 + 0.18])
+      m.box(pt(q, 0.783, w + 0.017), [0.032, 0.037, 0.163], frame);
+    m.pipe(pt(front - 0.146, 0.991, w - 0.077), pt(front - 0.188, 1.018, w + 0.066), 0.021, frame);
+    m.box(pt(front - 0.174, 1.045, w + 0.097), [0.153, 0.092, 0.129], paint);
+    m.box(pt(front - 0.24, 1.045, w + 0.098), [0.133, 0.073, 0.013], sky);
+    m.box(pt(L - 0.074, 0.731, w - 0.192), [0.298, 0.136, 0.095], cream);
+    m.box(pt(L - 0.067, 0.724, w - 0.039), [0.056, 0.114, 0.068], amber);
+    m.box(pt(-L + 0.094, 0.745, w - 0.081), [0.166, 0.387, 0.116], red);
+    m.box(pt(-L + 0.031, 0.806, w - 0.081), [0.144, 0.062, 0.018], high ? cream : amber);
+    m.box(pt(-L + 0.097, 0.482, w - 0.085), [0.134, 0.226, 0.116], paint);
+    if (high)
+      m.pipe(
+        pt(rearTop + 0.16, roof + 0.046, w - 0.168),
+        pt(tip - 0.09, roof + 0.046, w - 0.168),
+        0.023,
+        rubber,
+      );
+  }
+  m.box([0, roof - 0.012, (rearTop + tip) / 2], [width - 0.173, 0.074, tip - rearTop + 0.032], paint);
+  m.box([0, 0.699, L - 0.086], [0.827, 0.207, 0.088], rubber);
+  for (let j = 0; j < 4; j++)
+    m.box([0, 0.632 + j * 0.043, L - 0.039], [0.813, 0.017, 0.017], old ? chrome : frame);
+  m.box([0, 0.725, L - 0.015], [0.084, 0.081, 0.036], 0x95705b);
+  for (const s of [-1, 1])
+    m.box([0, 0.421, s * (L - 0.077)], [width - 0.032, 0.193, 0.122], old ? frame : paint);
+  m.box([0, 0.333, L - 0.022], [1.052, 0.114, 0.051], rubber);
+  number(m, 0, 0.463, L - 0.005);
+  m.pipe([-w + 0.161, 0.236, -L + 0.189], [-w + 0.172, 0.229, -L + 0.009], 0.043, frame);
+  m.box([0, 0.609, -L + 0.211], [width - 0.327, 0.389, 0.059], rubber);
+  // Battuta, tasca e ammortizzatori sul portellone.
+  const reach = rearTop + L - 0.048;
+  const tilt = Math.atan2(reach, roof - lower);
+  lid.box(
+    [0, (lower - roof) * 0.5, -reach * 0.5],
+    [width - 0.304, Math.hypot(reach, roof - lower), 0.059],
+    glass,
+    [tilt, 0, 0],
+  );
+  lid.box([0, 0.008, -0.027], [width - 0.218, 0.07, 0.149], paint);
+  lid.box([0, lower - roof - 0.179, -reach], [width - 0.309, 0.342, 0.089], paint);
+  lid.box([0, lower - roof - 0.029, -reach - 0.044], [0.351, 0.064, 0.029], frame);
+  number(lid, 0, lower - roof - 0.182, -reach - 0.054, -1);
+  lid.box([-0.052, (lower - roof) * 0.727, -reach * 0.727 - 0.042], [0.537, 0.019, 0.025], rubber, [
+    0,
+    tilt * 0.061,
+    -0.08,
+  ]);
+  for (const sign of [-1, 1])
+    lid.beam([sign * (w - 0.118), 0, 0], [sign * (w - 0.141), lower - roof, -reach], 0.076, 0.066, paint);
+  return { m, lid, hinge: [0, roof, rearTop] };
 }
 
-function commercial(type,paint){
- const [l,w]=VEHICLES[type],L=l/2,W=w/2;
- const bus=type==='bus',truck=type==='camion';
- const h=bus?2.787:truck?2.74:2.26;
- const m=new Model(),panel=bus?0xe6debc:truck?0xd2d0b9:paint;
- const nose=bus?L-.12:truck?L-.144:L-.72;
- const back=bus?-L+.094:truck?L-1.89:L-1.78;
- const topFront=nose-(bus?.163:truck?.193:.499);
- const waist=bus?1.147:truck?1.47:1.161;
- const r=bus?.426:truck?.41:.32;
- const a=L-l*.203,b=-L+l*.223;
- for(const z of [a,b])wheels(m,z,w,r);
- m.box([0,.56,0],[w-.441,.382,l-.22],rubber);
- m.box([0,.592,(a+b)/2],[w-.052,.47,a-b-r*2.2],panel);
- m.box([0,.646,-L+(b+L-r)/2],[w-.041,.534,b+L-r*1.1],panel);
- m.box([0,.634,L-(L-a-r)/2],[w-.036,.449,L-a-r*1.03],paint);
- m.box([0,(waist+r*2)*.5,0],[w-.04,waist-r*2,l-.16],paint);
- m.box([0,h-.194,(back+topFront)/2],[w-.103,.394,topFront-back+.146],paint);
- m.box([0,(waist+h-.16)*.5,(back+topFront)/2],[w-.12,h-.16-waist,topFront-back+.12],glass);
- const h2=h-.269;
- stripe(m,[topFront,h2,W-.056],[nose,waist,W-.026],sky);
- m.box([0,.895,L-.093],[w-.066,.573,.147],paint);
- m.box([0,.737,L-.014],[w*.584,.391,.05],rubber);
- m.box([0,.388,L-.075],[w-.073,.201,.125],frame);
- m.box([0,.399,-L+.076],[w-.091,.192,.117],frame);
- for(let j=0;j<5;j++)m.box([0,.56+.069*j,L+.02],[w*.504,.017,.019],chrome);
- number(m,0,.391,L-.003);number(m,0,.487,-L+.008,-1);
- for(const s of [-1,1]){
-  const x=s*(W-.037);
-  m.beam([x,waist,nose],[x,h2,topFront],.049,.123,paint);
-  m.box([x,(waist+h2)*.5,(nose+topFront)/2-.115],[.041,h2-waist,.347],glass);
-  m.box([x,(waist+h2)*.5,back],[.117,h2-waist,.12],paint);
-  m.box([s*(W-.198),.8,L-.003],[.313,.132,.071],cream);
-  m.box([s*(W-.122),.816,-L+.046],[.217,.28,.102],red);
-  m.box([s*(W-.122),.733,-L-.01],[.203,.072,.025],cream);
-  m.pipe([x,waist+.582,nose-.381],[x+s*.235,waist+.477,nose-.47],.021,rubber);
-  m.box([x+s*.221,waist+.391,nose-.501],[.146,.27,.085],rubber);
-  m.box([x+s*.221,waist+.391,nose-.549],[.12,.226,.015],sky);
-  for(const z of [a,b])m.box([x,.534,z-r-.066],[.065,.557,.082],rubber);
- }
- if(bus){
-  for(let i=0;i<8;i++){
-   const u=-L+.814*i+.232;
-   for(const s of [-1,1]){
-    m.box([s*(W-.041),1.748,u],[.037,1.28,.081],frame);
-    m.box([s*(W-.061),2.117,u+.312],[.028,.044,.55],0x658187)
-   }
+function commercial(type, paint) {
+  const [l, w] = VEHICLES[type],
+    L = l / 2,
+    W = w / 2;
+  const bus = type === 'bus',
+    truck = type === 'camion';
+  const h = bus ? 2.787 : truck ? 2.74 : 2.26;
+  const m = new Model(),
+    panel = bus ? 0xe6debc : truck ? 0xd2d0b9 : paint;
+  const nose = bus ? L - 0.12 : truck ? L - 0.144 : L - 0.72;
+  const back = bus ? -L + 0.094 : truck ? L - 1.89 : L - 1.78;
+  const topFront = nose - (bus ? 0.163 : truck ? 0.193 : 0.499);
+  const waist = bus ? 1.147 : truck ? 1.47 : 1.161;
+  const r = bus ? 0.426 : truck ? 0.41 : 0.32;
+  const a = L - l * 0.203,
+    b = -L + l * 0.223;
+  for (const z of [a, b]) wheels(m, z, w, r);
+  m.box([0, 0.56, 0], [w - 0.441, 0.382, l - 0.22], rubber);
+  m.box([0, 0.592, (a + b) / 2], [w - 0.052, 0.47, a - b - r * 2.2], panel);
+  m.box([0, 0.646, -L + (b + L - r) / 2], [w - 0.041, 0.534, b + L - r * 1.1], panel);
+  m.box([0, 0.634, L - (L - a - r) / 2], [w - 0.036, 0.449, L - a - r * 1.03], paint);
+  m.box([0, (waist + r * 2) * 0.5, 0], [w - 0.04, waist - r * 2, l - 0.16], paint);
+  m.box([0, h - 0.194, (back + topFront) / 2], [w - 0.103, 0.394, topFront - back + 0.146], paint);
+  m.box(
+    [0, (waist + h - 0.16) * 0.5, (back + topFront) / 2],
+    [w - 0.12, h - 0.16 - waist, topFront - back + 0.12],
+    glass,
+  );
+  const h2 = h - 0.269;
+  stripe(m, [topFront, h2, W - 0.056], [nose, waist, W - 0.026], sky);
+  m.box([0, 0.895, L - 0.093], [w - 0.066, 0.573, 0.147], paint);
+  m.box([0, 0.737, L - 0.014], [w * 0.584, 0.391, 0.05], rubber);
+  for (const s of [-1, 1]) {
+    m.box([s * 0.474, waist + 0.115, nose - 0.051], [0.664, 0.029, 0.026], rubber, [0.133, 0.07, -0.083]);
+    m.box([s * (W - 0.009), waist - 0.138, back + 0.28], [0.041, 0.056, 0.231], frame);
+    m.box([s * (W - 0.019), waist - 0.213, back + 0.083], [0.026, 0.466, 0.011], rubber);
   }
-  for(const d of [-2.277,2.7]){
-   m.box([-W,.977,d],[.058,1.45,.799],frame);
-   for(const s of [-1,1])m.box([-W-.017,1.339,d+.181*s],[.044,1.93,.321],glass);
+  m.box([0, 0.388, L - 0.075], [w - 0.073, 0.201, 0.125], frame);
+  m.box([0, 0.399, -L + 0.076], [w - 0.091, 0.192, 0.117], frame);
+  for (let j = 0; j < 5; j++) m.box([0, 0.56 + 0.069 * j, L + 0.02], [w * 0.504, 0.017, 0.019], chrome);
+  number(m, 0, 0.391, L - 0.003);
+  number(m, 0, 0.487, -L + 0.008, -1);
+  for (const s of [-1, 1]) {
+    const x = s * (W - 0.037);
+    m.beam([x, waist, nose], [x, h2, topFront], 0.049, 0.123, paint);
+    const pt = (y, z) => [x, y, z];
+    const flank = [
+      pt(waist, topFront - 0.151),
+      pt(h2, topFront - 0.151),
+      pt(h2, topFront),
+      pt(waist, nose),
+    ];
+    m.quad(...(s === 1 ? flank : flank.reverse()), glass);
+    m.box([x, (waist + h2) * 0.5, back], [0.117, h2 - waist, 0.12], paint);
+    m.box([s * (W - 0.198), 0.8, L - 0.003], [0.313, 0.132, 0.071], cream);
+    m.box([s * (W - 0.122), 0.816, -L + 0.046], [0.217, 0.28, 0.102], red);
+    m.box([s * (W - 0.122), 0.733, -L - 0.01], [0.203, 0.072, 0.025], cream);
+    m.pipe([x, waist + 0.582, nose - 0.381], [x + s * 0.235, waist + 0.477, nose - 0.47], 0.021, rubber);
+    m.box([x + s * 0.221, waist + 0.391, nose - 0.501], [0.146, 0.27, 0.085], rubber);
+    m.box([x + s * 0.221, waist + 0.391, nose - 0.549], [0.12, 0.226, 0.015], sky);
+    for (const z of [a, b]) m.box([x, 0.534, z - r - 0.066], [0.065, 0.557, 0.082], rubber);
   }
-  m.box([0,h+.067,-.52],[1.58,.136,2.378],chrome);
-  for(const side of [-1,1])m.box([W*side,1.053,0],[.026,.142,l-.19],0xeba431);
-  m.box([0,2.345,L-.046],[1.33,.274,.059],rubber);
-  for(let j=0;j<14;j++)m.box([-.52+.077*j,2.342,L-.012],[.051,j%4===2?.102:.062,.029],amber);
- }else{
-  const top=truck?3.076:h;
-  const len=back+L-.174;
-  m.box([0,(top+.89)/2,-L+len/2+.069],[w-.022,top-.89,len],panel);
-  for(const s of [-1,1]){
-   m.box([s*W,1.16,-L+len/2+.071],[.025,.123,len],truck?0xca781e:frame);
-   if(truck)for(let i=0;i<18;i++)m.box([s*W,2.158,-L+.181+i*len/18],[.038,1.488,.047],0xb3b4ac);
-   else{
-    m.box([s*W,1.816,-L+len/2+.069],[.041,.337,len*.61],0x286353);
-    m.box([s*(W+.018),1.821,-L+len/2+.075],[.022,.066,len*.51],cream)
-   }
-   m.box([s*W*.444,1.54,-L+.011],[.041,1.158,.04],chrome)
+  if (bus) {
+    for (let i = 0; i < 8; i++) {
+      const u = -L + 0.814 * i + 0.232;
+      for (const s of [-1, 1]) {
+        m.box([s * (W - 0.041), 1.748, u], [0.037, 1.28, 0.081], frame);
+        m.box([s * (W - 0.061), 2.117, u + 0.312], [0.028, 0.044, 0.55], 0x658187);
+      }
+    }
+    for (const d of [-2.277, 2.7]) {
+      m.box([-W, 0.977, d], [0.058, 1.45, 0.799], frame);
+      for (const s of [-1, 1]) m.box([-W - 0.017, 1.339, d + 0.181 * s], [0.044, 1.93, 0.321], glass);
+    }
+    m.box([0, h + 0.067, -0.52], [1.58, 0.136, 2.378], chrome);
+    for (const side of [-1, 1]) m.box([W * side, 1.053, 0], [0.026, 0.142, l - 0.19], 0xeba431);
+    m.box([0, 2.345, L - 0.046], [1.33, 0.274, 0.059], rubber);
+    for (let j = 0; j < 14; j++)
+      m.box([-0.52 + 0.077 * j, 2.342, L - 0.012], [0.051, j % 4 === 2 ? 0.102 : 0.062, 0.029], amber);
+  } else {
+    const top = truck ? 3.076 : h;
+    const len = back + L - 0.174;
+    m.box([0, (top + 0.89) / 2, -L + len / 2 + 0.069], [w - 0.022, top - 0.89, len], panel);
+    for (const s of [-1, 1]) {
+      m.box([s * W, 1.16, -L + len / 2 + 0.071], [0.025, 0.123, len], truck ? 0xca781e : frame);
+      if (truck)
+        for (let i = 0; i < 18; i++)
+          m.box([s * W, 2.158, -L + 0.181 + (i * len) / 18], [0.038, 1.488, 0.047], 0xb3b4ac);
+      else {
+        m.box([s * W, 1.816, -L + len / 2 + 0.069], [0.041, 0.337, len * 0.61], 0x286353);
+        m.box([s * (W + 0.018), 1.821, -L + len / 2 + 0.075], [0.022, 0.066, len * 0.51], cream);
+      }
+      m.box([s * W * 0.444, 1.54, -L + 0.011], [0.041, 1.158, 0.04], chrome);
+    }
+    if (!truck) {
+      m.box([0, 1.112, L - 0.421], [w - 0.118, 0.145, 0.602], paint);
+      m.box([0, 2.23, -0.05], [w - 0.115, 0.123, l - 0.886], panel);
+    }
   }
-  if(!truck){
-   m.box([0,1.112,L-.421],[w-.118,.145,.602],paint);
-   m.box([0,2.23,-.05],[w-.115,.123,l-.886],panel)
-  }
- }
- return {m}
+  return { m };
 }
-function tractor(){
- const m=new Model();
- m.box([0,.69,0],[1.138,.558,2.535],frame);
- m.box([0,.683,1.481],[1.35,.422,.491],rubber);
- m.box([0,1.219,.758],[1.212,.773,1.494],0x826324);
- m.box([0,1.356,.779],[1.23,.644,1.468],0xcb4326);
- m.box([0,1.303,1.52],[.96,.603,.043],frame);
- for(let j=0;j<6;j++)m.box([0,1.124+.076*j,1.553],[.776,.022,.027],chrome);
- m.box([0,1.839,-.595],[1.361,1.435,1.245],glass);
- m.box([0,2.583,-.588],[1.731,.128,1.661],cream);
- m.pipe([.46,1.55,.423],[.46,2.674,.423],.059,frame);
- m.pipe([.46,2.674,.423],[.46,2.761,.58],.054,frame);
- for(const s of [-1,1]){
-  for(const z of [-1.274,.051])m.box([s*.708,1.787,z],[.074,1.579,.082],frame);
-  m.box([s*.837,1.421,-.94],[.376,.116,1.364],0xc7472c);
-  m.drum([s*.403,1.443,1.571],.092,.061,cream,dz,9);
-  m.box([s*.644,.651,.143],[.363,.062,.449],frame);
- }
- for(const [z,r] of [[-.933,.641],[1.059,.408]]){
-  wheels(m,z,1.667,r);
-  for(const s of [-1,1]){
-   m.drum([s*(.76+.365*r),r,z],r*.496,.065,0xefc34f,dx,12);
-   for(let j=0;j<16;j++){
-    const a=PI*j/8;
-    m.box([s*.759,r+r*cos(a),z+r*sin(a)],[.591*r,.057,r*.236],rubber,[a,s*.22,0])
-   }
+function tractor() {
+  const m = new Model();
+  m.box([0, 0.69, 0], [1.138, 0.558, 2.535], frame);
+  m.box([0, 0.683, 1.481], [1.35, 0.422, 0.491], rubber);
+  m.box([0, 1.219, 0.758], [1.212, 0.773, 1.494], 0x826324);
+  m.box([0, 1.356, 0.779], [1.23, 0.644, 1.468], 0xcb4326);
+  m.box([0, 1.303, 1.52], [0.96, 0.603, 0.043], frame);
+  for (let j = 0; j < 6; j++) m.box([0, 1.124 + 0.076 * j, 1.553], [0.776, 0.022, 0.027], chrome);
+  m.box([0, 1.839, -0.595], [1.361, 1.435, 1.245], glass);
+  m.box([0, 2.583, -0.588], [1.731, 0.128, 1.661], cream);
+  m.pipe([0.46, 1.55, 0.423], [0.46, 2.674, 0.423], 0.059, frame);
+  m.pipe([0.46, 2.674, 0.423], [0.46, 2.761, 0.58], 0.054, frame);
+  for (const s of [-1, 1]) {
+    for (const z of [-1.274, 0.051]) m.box([s * 0.708, 1.787, z], [0.074, 1.579, 0.082], frame);
+    for (let j = 0; j < 10; j++)
+      m.box([s * 0.618, 1.33, 0.636 + j * 0.079], [0.028, 0.291, 0.04], frame, [0.29, 0, 0]);
+    m.box([s * 0.619, 1.55, 0.832], [0.036, 0.076, 1.22], cream);
+    m.box([s * 0.693, 1.938, -0.351], [0.034, 1.074, 0.055], rubber);
+    m.box([s * 0.716, 1.801, -0.236], [0.056, 0.045, 0.172], chrome);
+    m.box([s * 0.837, 1.421, -0.94], [0.376, 0.116, 1.364], 0xc7472c);
+    m.drum([s * 0.403, 1.443, 1.571], 0.092, 0.061, cream, dz, 9);
+    m.box([s * 0.644, 0.651, 0.143], [0.363, 0.062, 0.449], frame);
   }
- }
- m.drum([-.531,2.718,-1.128],.094,.152,amber);
- return {m}
+  for (const [z, r] of [
+    [-0.933, 0.641],
+    [1.059, 0.408],
+  ]) {
+    wheels(m, z, 1.667, r);
+    for (const s of [-1, 1]) {
+      m.drum([s * (0.76 + 0.365 * r), r, z], r * 0.496, 0.065, 0xefc34f, dx, 12);
+      for (let j = 0; j < 16; j++) {
+        const a = (PI * j) / 8;
+        m.box([s * 0.759, r + r * cos(a), z + r * sin(a)], [0.591 * r, 0.057, r * 0.236], rubber, [
+          a,
+          s * 0.22,
+          0,
+        ]);
+      }
+    }
+  }
+  m.drum([-0.531, 2.718, -1.128], 0.094, 0.152, amber);
+  return { m };
 }
-function twoWheels(type,paint){
- const m=new Model(),bike=type==='bici';
- const r=bike?.326:.236,L=bike?.561:.636;
- for(const s of [-1,1]){
-  if(bike){
-   for(let j=0;j<14;j++){
-    const p=i=>[0,r+r*cos(i*PI/7),s*L+r*sin(i*PI/7)];
-    m.pipe(p(j),p(j+1),.022,rubber,5);
-    m.pipe([0,r,s*L],p(j),.005,chrome,3)
-   }
-   m.pipe([0,r,s*L],[0,r+.064,s*.043],.019,paint)
-  }else pneumatico(m,0,s*L,r,.115)
- }
- if(bike){
-  for(const s of [-1,1]){
-   m.pipe([0,.314,-.555],[s*.063,.83,-.176],.017,paint);
-   m.pipe([s*.051,.391,.007],[s*.049,.88,.422],.021,paint)
+function twoWheels(type, paint) {
+  const m = new Model(),
+    bike = type === 'bici';
+  const r = bike ? 0.326 : 0.236,
+    L = bike ? 0.561 : 0.636;
+  for (const s of [-1, 1]) {
+    if (bike) {
+      for (let j = 0; j < 14; j++) {
+        const p = (i) => [0, r + r * cos((i * PI) / 7), s * L + r * sin((i * PI) / 7)];
+        m.pipe(p(j), p(j + 1), 0.022, rubber, 5);
+        m.pipe([0, r, s * L], p(j), 0.005, chrome, 3);
+      }
+      m.pipe([0, r, s * L], [0, r + 0.064, s * 0.043], 0.019, paint);
+    } else pneumatico(m, 0, s * L, r, 0.115);
   }
-  m.pipe([0,.306,0],[0,.971,-.147],.023,frame);
-  m.pipe([0,.778,-.152],[0,.852,.437],.026,paint);
-  m.pipe([0,r,L],[0,1.062,.384],.027,chrome);
-  m.oval([0,.947,-.156],[.233,.079,.278],rubber);
- }else{
-  m.box([0,.333,-.041],[.374,.119,1.112],frame);
-  m.oval([0,.533,-.437],[.512,.473,.883],paint);
-  m.oval([0,.751,-.323],[.468,.16,.841],rubber);
-  m.oval([0,.711,.451],[.503,.852,.301],paint,[-.19,0,0]);
-  m.drum([0,.972,.59],.109,.071,cream,dz);
-  m.box([0,.663,-.826],[.184,.083,.058],red);
-  for(const s of [-1,1]){
-   m.pipe([s*.138,1.032,.431],[s*.261,1.222,.44],.011,chrome);
-   m.oval([s*.247,1.246,.446],[.141,.072,.061],frame)
+  if (bike) {
+    for (const s of [-1, 1]) {
+      m.pipe([0, 0.314, -0.555], [s * 0.063, 0.83, -0.176], 0.017, paint);
+      m.pipe([s * 0.051, 0.391, 0.007], [s * 0.049, 0.88, 0.422], 0.021, paint);
+    }
+    m.pipe([0, 0.306, 0], [0, 0.971, -0.147], 0.023, frame);
+    m.pipe([0, 0.778, -0.152], [0, 0.852, 0.437], 0.026, paint);
+    m.pipe([0, r, L], [0, 1.062, 0.384], 0.027, chrome);
+    m.oval([0, 0.947, -0.156], [0.233, 0.079, 0.278], rubber);
+  } else {
+    m.box([0, 0.333, -0.041], [0.374, 0.119, 1.112], frame);
+    m.oval([0, 0.533, -0.437], [0.512, 0.473, 0.883], paint);
+    m.oval([0, 0.751, -0.323], [0.468, 0.16, 0.841], rubber);
+    m.oval([0, 0.711, 0.451], [0.503, 0.852, 0.301], paint, [-0.19, 0, 0]);
+    m.drum([0, 0.972, 0.59], 0.109, 0.071, cream, dz);
+    m.box([0, 0.663, -0.826], [0.184, 0.083, 0.058], red);
+    for (const s of [-1, 1]) {
+      m.pipe([s * 0.138, 1.032, 0.431], [s * 0.261, 1.222, 0.44], 0.011, chrome);
+      m.oval([s * 0.247, 1.246, 0.446], [0.141, 0.072, 0.061], frame);
+    }
   }
- }
- m.pipe([-.278,1.041,.382],[.278,1.041,.382],.021,frame);
- // Conducente generico con casco e mani sul manubrio.
- const y=bike?.961:.823,coat=bike?0x9e963f:0x425869;
- m.oval([0,y+.283,-.028],[.46,.686,.331],coat,[bike?.54:.21,0,0],10);
- m.oval([0,y+.663,.059],[.273,.294,.271],0xbc8464);
- m.oval([0,y+.728,.023],[.342,.257,.377],bike?white:rubber);
- m.oval([0,y+.678,.143],[.29,.116,.116],glass);
- for(const s of [-1,1]){
-  m.pipe([s*.165,y+.416,.04],[s*.239,y+.178,.148],.089,coat,7,.064);
-  m.pipe([s*.239,y+.178,.148],[s*.237,1.048,.392],.064,coat,7,.04);
-  m.oval([s*.228,1.046,.382],[.094,.094,.103],0x302c27);
-  if(!bike){
-   m.pipe([s*.129,y,-.14],[s*.127,.651,.205],.098,shadow);
-   m.pipe([s*.127,.651,.205],[s*.149,.414,.059],.076,shadow);
-   m.oval([s*.149,.397,.131],[.123,.09,.222],rubber)
+  m.pipe([-0.278, 1.041, 0.382], [0.278, 1.041, 0.382], 0.021, frame);
+  // Conducente generico con casco e mani sul manubrio.
+  const y = bike ? 0.961 : 0.823,
+    coat = bike ? 0x9e963f : 0x425869;
+  m.oval([0, y + 0.283, -0.028], [0.46, 0.686, 0.331], coat, [bike ? 0.54 : 0.21, 0, 0], 10);
+  m.oval([0, y + 0.663, 0.059], [0.273, 0.294, 0.271], 0xbc8464);
+  m.oval([0, y + 0.728, 0.023], [0.342, 0.257, 0.377], bike ? white : rubber);
+  m.oval([0, y + 0.678, 0.143], [0.29, 0.116, 0.116], glass);
+  for (const s of [-1, 1]) {
+    m.pipe([s * 0.165, y + 0.416, 0.04], [s * 0.239, y + 0.178, 0.148], 0.089, coat, 7, 0.064);
+    m.pipe([s * 0.239, y + 0.178, 0.148], [s * 0.237, 1.048, 0.392], 0.064, coat, 7, 0.04);
+    m.oval([s * 0.228, 1.046, 0.382], [0.094, 0.094, 0.103], 0x302c27);
+    if (!bike) {
+      m.pipe([s * 0.129, y, -0.14], [s * 0.127, 0.651, 0.205], 0.098, shadow);
+      m.pipe([s * 0.127, 0.651, 0.205], [s * 0.149, 0.414, 0.059], 0.076, shadow);
+      m.oval([s * 0.149, 0.397, 0.131], [0.123, 0.09, 0.222], rubber);
+    }
   }
- }
- return {m,bike}
+  return { m, bike };
 }
-export function vehicle(type,index=1){
- const paint=paints[index%paints.length];
- if(type==='ape')return {m:motocarro(paint)};
- if(type==='bici'||type==='motorino')return twoWheels(type,paint);
- if(type==='trattore')return tractor();
- if(['furgone','camion','bus'].includes(type))return commercial(type,type==='bus'?0xb96827:paint);
- return car(type,paint)
+export function vehicle(type, index = 1) {
+  const paint = paints[index % paints.length];
+  if (type === 'ape') return { m: motocarro(paint) };
+  if (type === 'bici' || type === 'motorino') return twoWheels(type, paint);
+  if (type === 'trattore') return tractor();
+  if (['furgone', 'camion', 'bus'].includes(type))
+    return commercial(type, type === 'bus' ? 0xb96827 : paint);
+  return car(type, paint);
 }
-export function bicyclePedals(parent){
- const legs=[];
- const unit=new Model().drum([0,0,0],.068,1,0x324053,null,7,.079).geo();
- for(const side of [-1,1]){
-  const upper=new T.Mesh(unit,steel),lower=new T.Mesh(unit,steel),foot=new Model().oval([0,0,.059],[.128,.109,.239],rubber).mesh(parent);
-  parent.add(upper,lower);legs.push({side,upper,lower,foot})
- }
- const a=V(),b=V(),k=V(),axis=V(0,1,0),vec=V();
- function bone(mesh,i,j){
-  vec.subVectors(j,i);mesh.scale.y=vec.length();mesh.quaternion.setFromUnitVectors(axis,vec.normalize());
-  mesh.position.lerpVectors(i,j,.5)
- }
- return (t)=>{
-  for(const {side,upper,lower,foot}of legs){
-   a.set(.129*side,.924,-.142);
-   b.set(.12*side,.383+.181*sin(t)*side,.143*cos(t)*side);
-   const u=b.y-a.y,v=b.z-a.z,d=Math.sqrt(u*u+v*v);
-   const cross=Math.sqrt(Math.max(0,.422**2-d*d*.25));
-   k.lerpVectors(a,b,.5);k.y+=v*cross/d;k.z-=u*cross/d;
-   bone(upper,a,k);bone(lower,k,b);foot.position.copy(b)
+export function bicyclePedals(parent) {
+  const legs = [];
+  const unit = new Model().drum([0, 0, 0], 0.068, 1, 0x324053, null, 7, 0.079).geo();
+  for (const side of [-1, 1]) {
+    const upper = new T.Mesh(unit, steel),
+      lower = new T.Mesh(unit, steel),
+      foot = new Model().oval([0, 0, 0.059], [0.128, 0.109, 0.239], rubber).mesh(parent);
+    parent.add(upper, lower);
+    legs.push({ side, upper, lower, foot });
   }
- }
+  const a = V(),
+    b = V(),
+    k = V(),
+    axis = V(0, 1, 0),
+    vec = V();
+  function bone(mesh, i, j) {
+    vec.subVectors(j, i);
+    mesh.scale.y = vec.length();
+    mesh.quaternion.setFromUnitVectors(axis, vec.normalize());
+    mesh.position.lerpVectors(i, j, 0.5);
+  }
+  return (t) => {
+    for (const { side, upper, lower, foot } of legs) {
+      a.set(0.129 * side, 0.924, -0.142);
+      b.set(0.12 * side, 0.383 + 0.181 * sin(t) * side, 0.143 * cos(t) * side);
+      const u = b.y - a.y,
+        v = b.z - a.z,
+        d = Math.sqrt(u * u + v * v);
+      const cross = Math.sqrt(Math.max(0, 0.422 ** 2 - d * d * 0.25));
+      k.lerpVectors(a, b, 0.5);
+      k.y += (v * cross) / d;
+      k.z -= (u * cross) / d;
+      bone(upper, a, k);
+      bone(lower, k, b);
+      foot.position.copy(b);
+    }
+  };
 }

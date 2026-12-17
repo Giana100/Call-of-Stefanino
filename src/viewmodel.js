@@ -420,21 +420,23 @@ function arm(scene, rig, side) {
   part.name = left ? 'Avambraccio sinistro' : 'Avambraccio destro';
   const wrist = new V(),
     dir = new V(),
-    elbow = new V(),pole=new V(),shoulder=new V();
-  function pose(x, y, z, open, reach, fire, run, t, twist=0) {
+    elbow = new V(),
+    pole = new V(),
+    shoulder = new V();
+  function pose(x, y, z, open, reach, fire, run, t, twist = 0) {
     hand.position.set(x, y, z);
     hand.rotation.set(
       (left ? -0.07 : -0.275) + reach * 0.21,
       side * (0.05 + reach * 0.24),
-      -side * 0.065 - reach * 0.18+twist,
+      -side * 0.065 - reach * 0.18 + twist,
     );
     fingers.list[thumb].rotation.x = 0.26 * open - 0.04 * fire;
     fingers.list[thumb].rotation.y = -side * 0.18 * open;
     for (let j = 0; j < 4; j++) {
       let [i, k] = knuckles[j],
         f = open * (1 - j * 0.06);
-      if(!left&&j===0)f=Math.max(f,.2-.26*fire);
-      f=clamp(f+.035*Math.sin(5.2*t+j*1.65)*open,-.15,1.12);
+      if (!left && j === 0) f = Math.max(f, 0.2 - 0.26 * fire);
+      f = clamp(f + 0.035 * Math.sin(5.2 * t + j * 1.65) * open, -0.15, 1.12);
       fingers.list[i].rotation.y = side * (0.89 * f + 0.013 * Math.sin(t * 3 + j));
       fingers.list[k].rotation.y = side * 0.57 * f;
     }
@@ -444,9 +446,17 @@ function arm(scene, rig, side) {
       .add(hand.position)
       .applyQuaternion(rig.quaternion)
       .add(rig.position);
-    shoulder.set(side*(186+4*Math.cos(2.2*t)),-192+Math.sin(t*2.6)*5-21*run,69+run*17);
-    pole.set(side*(396+31*run+Math.max(0,wrist.y+100)*1.3),-424-27*run,-161+.38*wrist.z);
-    solveArm(shoulder,wrist,pole,321,285,elbow);
+    shoulder.set(
+      side * (186 + 4 * Math.cos(2.2 * t)),
+      -192 + Math.sin(t * 2.6) * 5 - 21 * run,
+      69 + run * 17,
+    );
+    pole.set(
+      side * (396 + 31 * run + Math.max(0, wrist.y + 100) * 1.3),
+      -424 - 27 * run,
+      -161 + 0.38 * wrist.z,
+    );
+    solveArm(shoulder, wrist, pole, 321, 285, elbow);
     dir.subVectors(elbow, wrist);
     part.position.copy(wrist);
     part.scale.z = clamp(dir.length() / 278, 0.44, 2.72);
@@ -466,7 +476,7 @@ function arm(scene, rig, side) {
 // Il contrassegno al centro resta un elemento dell'interfaccia di gioco.
 export function device(rig, small, id = +small) {
   const scultura = creaScultura(rig, luci[id]);
-  if(luci[id].food)return scultura;
+  if (luci[id].food) return scultura;
   const ret = batch();
   ret.cyl(0xffefe0, 0, 0, 0, 1.1, 0.5, 'z', 12);
   for (const d of [-1, 1]) ret.box(0xf8cf86, d * 9, 0, 0, 4, 0.85, 0.5);
@@ -520,7 +530,7 @@ export function createViewmodel() {
     pulse = new T.PointLight(0xffb035, 0, 550, 1.7);
   flare.renderOrder = 25;
   scene.add(hemi, sun, rim, pulse, flare);
-  const animation=new AnimationController();
+  const animation = new AnimationController();
   const kits = [device(rig, false), device(rig, true)];
   const left = arm(scene, rig, -1),
     right = arm(scene, rig, 1);
@@ -682,9 +692,11 @@ export function createViewmodel() {
       bank + check * (-0.52 + 0.18 * Math.cos(time * 3 + weapon)),
       'YXZ',
     );
-    if(animation.pose(dt,state,rig,kit,luci[weapon],left,right,muzzle,camera.aspect)){
-      flare.visible=false;pulse.intensity=0;prevFlash=0;
-      if(kit.aim)kit.aim.visible=false;
+    if (animation.pose(dt, state, rig, kit, luci[weapon], left, right, muzzle, camera.aspect)) {
+      flare.visible = false;
+      pulse.intensity = 0;
+      prevFlash = 0;
+      if (kit.aim) kit.aim.visible = false;
       return;
     }
     slide.position.z = 6 * kick + 8 * emptyTrip + 1.5 * busy;

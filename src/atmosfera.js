@@ -45,6 +45,9 @@ export function condizioni({
   weather = 'auto',
   flicker = 0,
   blackout = 0,
+  mist = false,
+  bloodMoon = false,
+  purple = false,
   time = 0,
 } = {}) {
   const menu = mode === 'menu';
@@ -56,9 +59,11 @@ export function condizioni({
   // Il ritmo di distorsione cambia ancora oltre la trentesima ondata.
   const disturb =
     wave >= 21 ? 0.61 + 0.39 * Math.pow(0.5 + 0.5 * Math.sin(wave * 2.176 + 0.24 * time), 2) : 1;
-  const scarlet = menu
-    ? smoothstep(input, 0.52, 0.99) * 0.84
-    : smoothstep(wave, 15, 20) * smoothstep(night, 0.5, 0.94);
+  const scarlet = bloodMoon
+    ? 1
+    : menu
+      ? smoothstep(input, 0.52, 0.99) * 0.84
+      : smoothstep(wave, 15, 20) * smoothstep(night, 0.5, 0.94);
   // Un banco di foschia a intervalli pseudo-casuali. Il tempo di gioco
   // mantiene gli eventi fermi in pausa.
   const t = time + wave * 7.721;
@@ -121,7 +126,10 @@ export function condizioni({
     scarlet,
     horror: saturate(horror + 0.37 * evento),
     evento,
-    haze,
+    haze: mist ? Math.max(0.079, haze) : haze,
+    purple,
+    mist,
+    bloodMoon,
     storm,
     wind,
     clouded,
@@ -184,6 +192,15 @@ export class EnvironmentDecayManager {
     paletteMix(fill.color, 3, night, p);
     paletteMix(fill.groundColor, 4, night, p);
     paletteMix(sun.color, 5, night, p);
+    if (p.purple) {
+      sky.horizon.value.lerp(palette[3][1], 0.63);
+      fill.color.lerp(palette[6][2], 0.41);
+      sun.color.lerp(palette[3][2], 0.38);
+      const weather = this.weather.motes.material.uniforms;
+      weather.colore.value.setHex(0xde91ff);
+      weather.densita.value = 0.93;
+    }
+    if (p.mist) sky.horizon.value.lerp(palette[4][3], 0.44);
     const violet = smoothstep(night, 0.4, 0.82);
     const weight = 1 - 0.55 * violet - 0.18 * storm;
     let altSun = night < 0.15 ? lerp(42, 13, night / 0.15) : 13 - (night - 0.15) * 45.4;

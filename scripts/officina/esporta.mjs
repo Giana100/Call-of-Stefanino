@@ -5,8 +5,13 @@ import { resolve } from 'node:path';
 import { validateBytes } from 'gltf-validator';
 import * as T from 'three';
 import { luci } from '../../src/catalogo.js';
+import { FOOD } from '../../src/sistemi/Dispensa.js';
 import { creaScultura } from '../../src/officina.js';
-const out = resolve(process.argv[2] || 'dist/Officina');
+const dispensa = process.argv.includes('--dispensa');
+const out = resolve(
+  process.argv.slice(2).find((p) => !p.startsWith('--')) ||
+    (dispensa ? 'dist/Dispensa/GLB' : 'dist/Officina'),
+);
 fs.mkdirSync(out, { recursive: true });
 const word = (n) => {
   const b = Buffer.alloc(4);
@@ -17,9 +22,9 @@ const chunk = (b, kind) => {
   const padding = Buffer.alloc((4 - (b.length % 4)) % 4, kind === 'JSON' ? 32 : 0);
   return Buffer.concat([word(b.length + padding.length), Buffer.from(kind), b, padding]);
 };
-for (const spec of luci) {
+for (const spec of dispensa ? FOOD : luci) {
   const { root } = creaScultura(new T.Group(), spec);
-  const name = String(spec.id + 1).padStart(2, '0') + '_' + spec.name.replaceAll(' ', '_');
+  const name = String((spec.index ?? spec.id) + 1).padStart(2, '0') + '_' + spec.name.replaceAll(' ', '_');
   const verts = [],
     normal = [],
     color = [],
@@ -27,6 +32,7 @@ for (const spec of luci) {
     used = new Map();
   root.updateMatrixWorld(true);
   for (const m of root.children) {
+    if (!m.isMesh || !m.visible) continue;
     const { position: p, normal: n, color: c, finitura: f } = m.geometry.attributes;
     for (let i = 0; i < p.count; i++) {
       const metal = Math.round(f.getX(i) * 255),
@@ -93,7 +99,20 @@ for (const spec of luci) {
     };
     const material =
       materials.push({
-        name: ['Smalto', 'Metallo', 'Gomma', 'Legno', 'Tela', 'Stampa', 'Vetro'][style],
+        name:
+          [
+            'Smalto',
+            'Metallo',
+            'Gomma',
+            'Legno',
+            'Tela',
+            'Stampa',
+            'Vetro',
+            'Crosta',
+            'Impasto',
+            'Farcitura',
+            'Lucido',
+          ][style] || 'Dispensa',
         pbrMetallicRoughness,
         ...(glass ? { alphaMode: 'BLEND' } : {}),
       }) - 1;
@@ -104,7 +123,7 @@ for (const spec of luci) {
     primitives.push({ attributes, indices, material });
   }
   const doc = {
-    asset: { version: '2.0', generator: 'Officina / Luco' },
+    asset: { version: '2.0', generator: dispensa ? 'Dispensa / Mugello Warfare' : 'Officina / Luco' },
     scenes: [{ nodes: [0] }],
     scene: 0,
     nodes: [{ mesh: 0, name }],
