@@ -271,6 +271,16 @@ export class Foley {
       ),
     );
   }
+  async preparaEffetti() {
+    let t = performance.now();
+    for (const name of Object.keys(palette)) {
+      this.prepara(name);
+      if (performance.now() - t > 7) {
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        t = performance.now();
+      }
+    }
+  }
   play(key, position, intensity = 0.7, rate = 1, reference = 5, delay = 0) {
     const { audio } = this.c;
     if (!audio.context) return;

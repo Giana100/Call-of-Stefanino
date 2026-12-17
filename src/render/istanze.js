@@ -254,6 +254,20 @@ export function istanze(root, rows, wind, visibility) {
     far = chiome(root, source, wind, n, 2, parametri);
   const look = new T.Vector3();
   const conf = { density: 0, level: 1 };
+  const volume = new T.Box3(),
+    riga = new T.Box3();
+  // I limiti di Three riguarderebbero tutte le istanze dell'intero paese.
+  // Ricalcola solo l'inviluppo delle pose già scelte dalla griglia spaziale.
+  for (const b of tracked)
+    if (b.ruolo !== 'fronde') {
+      const o = b.o;
+      o.frustumCulled = true;
+      o.boundingSphere = new T.Sphere();
+      o.boundingBox = new T.Box3();
+      o.intersectsFrustum = (frustum) => frustum.intersectsBox(o.boundingBox);
+      o.geometry.computeBoundingBox();
+    }
+  const pose = new T.Matrix4();
   function update(camera, eye) {
     if (old === eye.rev) return false;
     const start = performance.now();
@@ -287,6 +301,7 @@ export function istanze(root, rows, wind, visibility) {
       const dst = o.instanceMatrix.array,
         trunk = branches?.o.instanceMatrix.array;
       let used = 0;
+      volume.makeEmpty();
       for (const part of celle) {
         const { center, radius } = part.sphere,
           d = center.distanceTo(origin);
@@ -313,12 +328,21 @@ export function istanze(root, rows, wind, visibility) {
             if (!grass && real > Math.min(limit, 9 + 98 * r) * (0.87 + 0.13 * s)) continue;
           }
           if (real > near) continue;
+          if (!tree) {
+            pose.fromArray(a, i);
+            volume.union(riga.copy(o.geometry.boundingBox).applyMatrix4(pose));
+          }
           const dest = 16 * used++;
           for (let k = 0; k < 16; k++) dst[dest + k] = a[i + k];
           if (tree) for (let k = 0; k < 16; k++) trunk[dest + k] = branches.a[i + k];
         }
       }
       if (used !== o.count && !grass) changed = true;
+      if (used && !tree) {
+        // Includi il movimento delle punte al vento e le correzioni del fondo.
+        o.boundingBox.copy(volume).expandByScalar(grass || germogli ? 0.85 : 0.15);
+        o.boundingBox.getBoundingSphere(o.boundingSphere);
+      }
       o.count = used;
       o.visible = used > 0;
       limita(o.instanceMatrix, used);

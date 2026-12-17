@@ -91,3 +91,41 @@ export class Ottica {
       : Math.max(0, d - Math.min(r * 0.65, 13)) / this.factor;
   }
 }
+
+// La profondità scritta dalle sagome vicine evita il calcolo delle superfici
+// nascoste. Rispetta sempre le precedenze esplicite di scena e materiale.
+// Il passaggio dei trasparenti continua a usare l'ordine di Three.
+export function ordineOpachi() {
+  const valori = new WeakMap();
+  function fascia(a) {
+    const o = a.object,
+      m = a.material;
+    if (o.isSkinnedMesh || o.name.startsWith('Presenze')) return 0;
+    const v = valori.get(m);
+    if (v !== undefined) return v;
+    const name = m.name;
+    // Sui bordi quasi complanari lascia scossaline, pluviali e
+    // coprigiunti sopra i muri e mantieni la precedenza dei fondi.
+    const i = /Rame e zinco|Coprigiunti|Alberi|Macchia|Prato di Luco/.test(name)
+      ? 5
+      : /Colline|Campagna|Torrenti/.test(name)
+        ? 4
+        : /Strade|Parcheggi|Marciap|Campo|Piazze|Pietre/.test(name)
+          ? 3
+          : /Calce|lateriz|intonaco|muratura|sasso|pietr|anness|monument|villa|cotto|Loggiat|Serramenti|Persiane|Sentieri|Luco · isolati/i.test(
+                name,
+              )
+            ? 2
+            : 1;
+    valori.set(m, i);
+    return i;
+  }
+  return (a, b) =>
+    a.groupOrder - b.groupOrder ||
+    a.renderOrder - b.renderOrder ||
+    fascia(a) - fascia(b) ||
+    a.material.id - b.material.id ||
+    a.materialVariant - b.materialVariant ||
+    a.z - b.z ||
+    a.id - b.id;
+}

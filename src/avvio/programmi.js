@@ -1,5 +1,8 @@
-import { Color, Group, InstancedMesh, Mesh, PlaneGeometry, WebGLRenderTarget } from 'three';
-import { STARTERS } from '../sistemi/Dispensa.js';
+import { Color, Group, InstancedMesh, Mesh, PlaneGeometry, SkinnedMesh, WebGLRenderTarget } from 'three';
+import { luceSquadra, sagoma, ritratto, ombra } from '../online/Ritratto.js';
+import { stampo } from '../dispensa/Modello.js';
+import { creaScultura } from '../officina.js';
+import { EQUIPMENT, STARTERS } from '../sistemi/Dispensa.js';
 
 // Compila anche i materiali dei gruppi nascosti. I buffer delle istanze
 // lontane non sono trasferiti alla GPU da compileAsync.
@@ -15,6 +18,14 @@ export async function preparaProgrammi(avvio, manager, vm, player) {
   // Il passaggio per la profondità dipende anche dai colori per istanza,
   // dallo scheletro e dal numero di luci visibili.
   const caster = [session.operatore.body.mesh];
+  // Il compagno può essere visibile, coperto da un ostacolo oppure ritratto
+  // dalla camera della lobby. Usiamo la geometria e le ossa già in memoria.
+  const source = caster[0],
+    team = new Group();
+  const ally = new SkinnedMesh(source.geometry, source.material.clone());
+  ally.bind(source.skeleton, source.bindMatrix);
+  luceSquadra(ally.material, source.material.onBeforeCompile);
+  team.visible = false;
   // Selezione indipendente dalla prima inquadratura. Ogni combinazione
   // di lato, alfa e istanza attraversa il vero passaggio di profondità.
   const samples = new Group(),
@@ -103,6 +114,11 @@ export async function preparaProgrammi(avvio, manager, vm, player) {
     for (const id of [17, 1, ...STARTERS]) vm.update(0, { ...player.s, weapon: id });
     vm.update(0, player.s);
     coda(vm.scene, vm.camera);
+    ritratto(e, ally, true);
+    sagoma(ally, 0xffffff);
+    team.add(ally, ombra());
+    creaScultura(team, EQUIPMENT[STARTERS[0]], 'squadra');
+    scene.add(team);
     step(0.1);
     const priming = audioPromise(manager);
     // Il gioco passa da sole diretto a lampioni, braci e meteo.
@@ -123,7 +139,20 @@ export async function preparaProgrammi(avvio, manager, vm, player) {
     coda(sample, cam, scene);
     sample.children.length = 0;
     level.room.visible = false;
-    await completa(0.25, 0.75);
+    // Una volta inviati i link al driver, la CPU può costruire i tre
+    // livelli dell’arsenale senza dover aspettare prima la GPU.
+    const avvioBanco = performance.now();
+    let cursor = 0;
+    for (const w of EQUIPMENT) {
+      for (let i = 0; i < 3; i++) stampo(w, i);
+      session.foley.prepara(w.id);
+      if (++cursor % 10 === 0) {
+        step(0.25 + (0.24 * cursor) / EQUIPMENT.length);
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      }
+    }
+    avvio.stats.bancoMs = Math.round(performance.now() - avvioBanco);
+    await completa(0.49, 0.75);
     step(0.75);
     // Una vista ridotta inizializza i programmi già collegati prima del
     // primo ingresso. Il passaggio di presentazione dietro la cartolina
@@ -156,6 +185,7 @@ export async function preparaProgrammi(avvio, manager, vm, player) {
     lampade.visible = old;
     r.debug.onShaderError = hook;
     r.setRenderTarget(null);
+    team.removeFromParent();
     samples.removeFromParent();
     for (const o of samples.children) if (o.isInstancedMesh) o.dispose();
     tri.dispose();
@@ -166,6 +196,7 @@ export async function preparaProgrammi(avvio, manager, vm, player) {
 }
 async function audioPromise(manager) {
   try {
-    await manager.session.audio?.prime?.();
+    const { audio, foley } = manager.session;
+    await Promise.all([audio?.prime?.(), foley.preparaEffetti()]);
   } catch {}
 }

@@ -11,7 +11,6 @@ import { createAvatar } from './avatar.js';
 import { createLevel } from './level.js';
 import { GameModeManager, durata } from './modalita.js';
 import { mirino } from './dispensa/Mirino.js';
-import { stampo } from './dispensa/Modello.js';
 import { vetrina } from './arsenale.js';
 import { ProgressionManager } from './catalogo.js';
 import { Studio } from './moto/Studio.js';
@@ -1075,14 +1074,7 @@ async function init() {
   const z = manager.game.zombies;
   z.rig.prime(profile);
   session.operatore.start(profile);
-  for (const w of EQUIPMENT) {
-    for (let i = 0; i < 3; i++) stampo(w, i);
-    session.foley.prepara(w.id);
-    if ((w.id + 1) % 10 === 0) {
-      avvio.update(6, 0.48 + (0.515 * (w.id + 1)) / EQUIPMENT.length);
-      await new Promise((r) => setTimeout(r, 0));
-    }
-  }
+  avvio.update(6, 1);
   await avvio.fase(7);
   await preparaProgrammi(avvio, manager, vm, player);
   await avvio.fase(8);

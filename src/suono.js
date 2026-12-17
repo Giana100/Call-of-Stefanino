@@ -190,6 +190,8 @@ export class DynamicAudioManager {
     this.hush = 0;
     this.musicLevel = 0;
     this.rainLevel = 0;
+    this.lastCrowd = -1;
+    this.moans = 0;
     this.audio.atmosphere(false, 1, false);
     if (this.music) this.music.gain.setTargetAtTime(0, this.ctx.currentTime, 0.035);
     if (this.rain) this.rain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.06);
@@ -305,6 +307,17 @@ export class DynamicAudioManager {
         this.risk = 1;
         break;
       case 'kill':
+        // Una scarica può eliminare tutta l'orda nello stesso istante.
+        // Il missaggio conserva un piccolo coro spaziale e la voce del boss.
+        if (!info.boss) {
+          const t = this.ctx.currentTime;
+          if (t - this.lastCrowd >= 0.055 || t < this.lastCrowd) {
+            this.lastCrowd = t;
+            this.moans = 0;
+          }
+          if (this.moans >= 6) break;
+          this.moans++;
+        }
         this.sound('moan', {
           position,
           rate: info.boss ? 0.61 : rand(0.91, 1.27),

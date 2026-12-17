@@ -211,3 +211,17 @@ test('Portoni · rimozione dei doppioni delle finiture e tutela del segnale del 
   assert.ok(!m.libero(65.17, 5.93, -146.61));
   assert.ok(m.libero(112, 2, 66));
 });
+
+test('Operatore · il taglio degli indici in soggettiva esclude solo i triangoli scartati dallo shader', () => {
+  const a = new Corpo({ outfit: 7 });
+  const g = a.mesh.geometry,
+    limit = g.userData.soggettiva,
+    zone = g.attributes.zona.array;
+  assert.ok(limit > 0 && limit < g.index.count && limit % 3 === 0);
+  // Il collo nel busto può restare nella prima sezione. Il taglio è sicuro
+  // se tutti i vertici omessi passerebbero comunque dal discard.
+  for (let i = limit; i < g.index.count; i++) {
+    assert.ok(zone[g.index.array[i]] > 0.5);
+  }
+  a.dispose();
+});

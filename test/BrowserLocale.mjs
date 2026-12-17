@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 
-export async function browser(origin, job, width = 1120, height = 648) {
+export async function browser(origin, job, width = 1120, height = 648, misura = null) {
   if (!/^http:\/\/127\.0\.0\.1:\d+$/.test(origin)) throw Error('Richiesto il server locale');
   const endpoint = origin + '/';
   const profile = await mkdtemp(join(tmpdir(), 'luco-coop-'));
@@ -19,6 +19,8 @@ export async function browser(origin, job, width = 1120, height = 648) {
     process.env.CHROME_BIN || programs[process.platform] || 'chromium',
     [
       '--headless=new',
+      ...(misura ? ['--enable-precise-memory-info', '--enable-benchmarking'] : []),
+      ...(misura?.free ? ['--disable-frame-rate-limit', '--disable-gpu-vsync'] : []),
       '--no-first-run',
       '--no-default-browser-check',
       '--disable-background-networking',
@@ -40,21 +42,27 @@ export async function browser(origin, job, width = 1120, height = 648) {
     watch = new Map(),
     sid,
     closed = false;
-  const errors = [];
+  const errors = [],
+    events = [];
   const command = (method, params = {}, sessionId = sid) =>
     new Promise((resolve, reject) => {
       if (closed) return reject(Error('Browser chiuso'));
       const key = ++id;
-      const timeout = setTimeout(() => {
-        watch.delete(key);
-        reject(Error('timeout ' + method));
-      }, 25000);
+      const timeout = setTimeout(
+        () => {
+          watch.delete(key);
+          reject(Error('timeout ' + method));
+        },
+        misura ? 60000 : 25000,
+      );
       watch.set(key, (re) => {
         clearTimeout(timeout);
         if (re.error) reject(Error(JSON.stringify(re.error)));
         else resolve(re.result);
       });
-      app.stdio[3].write(JSON.stringify({ id: key, method, params, sessionId }) + '\0');
+      app.stdio[3].write(
+        JSON.stringify({ id: key, method, params, sessionId: sessionId ?? undefined }) + '\0',
+      );
     });
 
   const finished = new Promise((r) => app.once('close', r));
@@ -79,7 +87,11 @@ export async function browser(origin, job, width = 1120, height = 648) {
           fn(a);
           watch.delete(a.id);
         }
-      } else if (a.method === 'Runtime.exceptionThrown')
+      } else if (a.method === 'Tracing.dataCollected') {
+        for (const q of a.params.value)
+          if (q.name.includes('GC') || q.name.includes('CompileShader')) events.push(q);
+      } else if (a.method === 'Tracing.tracingComplete') events.push('fine');
+      else if (a.method === 'Runtime.exceptionThrown')
         errors.push(
           String(a.params.exceptionDetails.exception?.description || a.params.exceptionDetails.text).slice(
             0,
@@ -166,11 +178,15 @@ export async function browser(origin, job, width = 1120, height = 648) {
           JSON.stringify(JSON.stringify(saved)) +
           ')',
       });
+    if (misura) {
+      await send('Performance.enable');
+      await send('Page.addScriptToEvaluateOnNewDocument', { source: misura.source });
+    }
     await send('Page.navigate', { url });
     async function ready() {
       await wait(
         'location.href!=="about:blank"&&document.querySelector("#play")&&(!document.getElementById("play").disabled||!document.getElementById("fail").hidden)',
-        72000,
+        misura ? 175000 : 72000,
       );
       let issue = await ev(
         '!document.getElementById("fail").hidden&&document.getElementById("fail").textContent',
@@ -213,7 +229,7 @@ export async function browser(origin, job, width = 1120, height = 648) {
     };
   };
   try {
-    await job({ open, sleep, command, errors, endpoint });
+    await job({ open, sleep, command, errors, endpoint, events });
     if (errors.length) throw Error('errori ' + errors.length);
   } finally {
     if (errors.length) console.error(errors.slice(0, 7));

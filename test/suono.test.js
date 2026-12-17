@@ -166,3 +166,40 @@ test('Suono · 85 timbri riutilizzabili, cinque temi e voci distinte, temporale 
   assert.equal(mix.quiet, false);
   mix.dispose();
 });
+
+test('Lanciamortadelle · sirena e impatto sono pronti, sei voci comuni più il boss', async (t) => {
+  const ctx = new Contesto();
+  const old = globalThis.AudioBuffer;
+  globalThis.AudioBuffer = class {
+    constructor({ numberOfChannels, length }) {
+      return ctx.createBuffer(numberOfChannels, length);
+    }
+  };
+  t.after(() => {
+    if (old) globalThis.AudioBuffer = old;
+    else delete globalThis.AudioBuffer;
+  });
+  const audio = { context: ctx, onPause() {}, atmosphere() {}, play: (kind, d) => d.buffer };
+  const foley = new Foley({ audio });
+  await foley.preparaEffetti();
+  const size = foley.cache.size;
+  assert.ok(size >= 40);
+  for (const key of ['horn', 'blast', 'cloud', 'boom', 'snap']) {
+    const sample = foley.cache.get(key);
+    energia(sample);
+    assert.equal(foley.play(key), sample);
+  }
+  assert.equal(foley.cache.size, size);
+  const mix = new DynamicAudioManager(audio);
+  mix.ctx = ctx;
+  mix.connect = () => true;
+  const voices = [];
+  mix.sound = (name) => voices.push(name);
+  for (let i = 0; i < 100; i++) mix.emit('kill', { x: i, y: 0, z: 8 });
+  assert.equal(voices.length, 6);
+  mix.emit('kill', { x: 4, y: 0, z: 2, boss: true });
+  assert.deepEqual(voices.slice(6), ['moan', 'chime']);
+  ctx.currentTime += 0.056;
+  mix.emit('kill', { x: 8, y: 0, z: 4 });
+  assert.equal(voices.length, 9);
+});

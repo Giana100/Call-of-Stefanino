@@ -790,11 +790,14 @@ export function costume(p) {
   const b = new Pelle();
   busto(b, p);
   for (let i = 0; i < 2; i++) gamba(b, p, i);
+  const soggettiva = b.a.length;
   b.section = 1;
   for (let i = 0; i < 2; i++) braccio(b, p, i);
   b.section = 2;
   volto(b, p);
-  return b.finish();
+  const g = b.finish();
+  g.userData.soggettiva = soggettiva;
+  return g;
 }
 
 // Proiezione di vertici in celle solidali con le singole ossa. Si riusano

@@ -185,3 +185,19 @@ Il secondo browser usa Medio a 1.120 × 630. Gli altri sei nella seconda prova u
 In una terza misura isolata senza catture, un browser 1080p Alto e sette client di rete sull’M3 Pro hanno dato 59,99 FPS, 44,67 FPS di 1% low e 18,9 ms di P95 in 10,3 s. Il fotogramma più lungo è durato 28,6 ms. Nessuna richiesta di asset o nuovo collegamento di programmi WebGL. I tre carichi hanno obiettivi diversi e non rappresentano otto PC separati via Internet.
 
 Superati 282 test automatici incluso il controllo di tutte le notifiche di eliminazione nella partita a otto. La prova di 57 s con voce sintetica, due client WebGL, sei client di rete, tre livelli di carico e riconnessioni ha completato 100, 150 e 200 infetti senza errori di rete.
+
+## 13J · 0.9.0 · Secondo ciclo di ottimizzazione
+
+Il primo confronto con 0.8.1 indicava un guadagno sui fotogrammi lenti ma anche una regressione nella media a frequenza libera. In cooperativa un fotogramma è durato 185,6 ms. Una seconda prova ha permesso di riprodurre il collegamento tardivo dei programmi grafici per i compagni anche dopo aver scaricato tutti i dati.
+
+- Il menu ora prepara anche il ritratto e la sagoma dei compagni visibili attraverso gli ostacoli. Nella ripetizione mirata con Specchio a otto si sono mantenuti gli stessi 315 programmi dalla stanza alla partita. Il lavoro CPU per costruire i modelli della DISPENSA si sovrappone alla compilazione.
+- La visuale soggettiva disegna 11.296 triangoli del corpo invece di 52.492, conservando il modello completo per le ombre. Il motore disegna prima le sagome opache vicine, così può scartare parti di strade e facciate già coperte. Per l’occlusione ambientale alterna due metà del campione con storia temporale valida e movimento ridotto.
+- Il motore prepara in anticipo 46 effetti audio. Quando molti infetti cadono insieme limita a sei le voci ordinarie per intervallo di 55 ms. Restano indipendenti la voce del boss, le ricompense e tutte le notifiche di eliminazione.
+- In 31 inquadrature a 1080p, il ritaglio specifico dei gruppi di oggetti per camera e ombre ha portato le chiamate di disegno da 12.936 a 11.646 e i triangoli da 32.376.826 a 30.025.490. In ciascuna coppia il test forza il ricalcolo delle ombre e confronta i canali HDR prima dell’accumulo temporale. Nessuna differenza oltre 0,0001. Questi valori isolano il ritaglio a parità di tutti gli altri interventi.
+- Verificati produzione, impostazioni video e i due punti di vista della prova combinata. Con due browser e altri sei partecipanti di rete l’osservatore ha ottenuto 60 FPS e il lanciatore 30 FPS ai rispettivi limiti. Il primo ha visto insieme 189 fotogrammi di mirino, fette e almeno 101 avversari. La prova di rete da 57 s con voce sintetica, ritardi e rientri ha attraversato tre carichi fino a 200 infetti senza errori di comunicazione.
+
+[Procedura per ripetere il confronto, esportare CSV e misurare la stabilità](test/misure/README.md). I client sono automatizzati e i risultati descrivono l’Apple M3 Pro indicato sopra.
+
+Il controllo finale comprende 287 test automatici e una partita con quattro browser. Sono passati anche lo scambio di oggetti, il soccorso, l’ingresso di rinforzi, il rientro dopo oltre 30 secondi, il boss condiviso, la classifica e la rivincita.
+
+La distribuzione completa per il browser usa 52 blocchi verificati con SHA-256 per 42.482.006 byte. Includendo pagina, stili e applicazione si arriva a 44.539.890 byte con Brotli, prima delle intestazioni HTTP e senza server regionali aggiuntivi. L’HTML autonomo pesa 61.681.890 byte. La versione 0.5.0 aveva un pacchetto di gioco da 33.514.198 byte e un HTML da 46.429.042.

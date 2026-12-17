@@ -1,7 +1,7 @@
 import { squadra } from '../moto/Meccanismi.js';
 import { Contatti } from './Contatti.js';
 import { Gesto, RegiaGesto, inCorso, fila, avvicina } from './Gesti.js';
-import { ritratto, ombra, sagoma } from './Ritratto.js';
+import { ritratto, ombra, sagoma, luceSquadra } from './Ritratto.js';
 import { Group, Ray, Vector3, MathUtils } from 'three';
 import { Model } from '../sistemi/Scena.js';
 import { Corpo } from '../moto/Corpo.js';
@@ -44,25 +44,7 @@ class Sopravvissuto {
     this.profile = JSON.stringify(p.profile);
     this.body = new Corpo(p.profile, 0.075 + p.slot * 0.117).preparaLod();
     this.root = this.body.mesh;
-    // Luce di riempimento e controluce caldo nella scena al tramonto.
-    const mat = this.root.material,
-      base = mat.onBeforeCompile,
-      fill = (this.fill = { value: 0 });
-    mat.customProgramCacheKey = () => 'luco_ritratto_squadra';
-    mat.onBeforeCompile = (shader) => {
-      base(shader);
-      shader.uniforms.luceSala = fill;
-      shader.fragmentShader =
-        'uniform float luceSala;\n' +
-        shader.fragmentShader.replace(
-          '#include <opaque_fragment>',
-          `
-          float mainLight=max(0.,dot(normal,normalize(vec3(-.53,.62,.72))));
-          float edgeLight=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),2.2);
-          outgoingLight+=luceSala*(diffuseColor.rgb*(.26+.65*mainLight)*vec3(1.13,.97,.84)+vec3(.29,.16,.076)*edgeLight);
-          #include <opaque_fragment>`,
-        );
-    };
+    this.fill = luceSquadra(this.root.material);
     this.portrait = ritratto(host.c.engine, this.root);
     this.shadow = ombra();
     this.outline = sagoma(this.root, colori[p.slot]);

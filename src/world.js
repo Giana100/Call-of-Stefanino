@@ -15,6 +15,7 @@ import * as T from 'three';
 
 import { luciSerali } from './luce6.js';
 import { superficie } from './res6.js';
+import { ordineOpachi } from './render/ottica.js';
 import { cinema } from './render/cinema.js';
 import lamps6 from './lampioni6.json';
 import shops6 from './locali_luce6.json';
@@ -95,6 +96,7 @@ function build() {
     powerPreference: 'high-performance',
     alpha: false,
   });
+  renderer.setOpaqueSort(ordineOpachi());
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;

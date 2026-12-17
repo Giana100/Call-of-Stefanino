@@ -12,6 +12,7 @@ FPS originale per browser desktop ambientato a Luco di Mugello. Si parte davanti
 - **F10** apre e chiude la diagnostica. In partita usa **Pag Su** e **Pag Giù** per scorrere fra la vista normale e sette viste di analisi. **Maiusc + F10** avanza di una vista. Su alcune tastiere occorre anche **Fn**. I dati CPU e GPU si riferiscono al tempo di lavoro del client. **n.d.** indica una misura che il browser non espone.
 - Con Node 24 e Chrome puoi ripetere il collaudo del menu e delle viste con `npm run test:video`.
 - `npm run test:festa` ricrea l’ondata 20 in cooperativa con due browser e sei partecipanti WebSocket. Per provare otto browser separati sullo stesso computer usa `npm run test:festa -- 8`. È un test pesante. Usa il server di sviluppo locale, mette il caposquadra ai piedi della scala davanti al Valeri e ripete salita, mira attraverso il Vinsanto, temporale e lancio di un compagno. Salva immagini e dati in `dist/festa-*/`.
+- `npm run test:campi` controlla il ritaglio delle geometrie visibili nelle viste di gioco e nelle ombre. Per misurare FPS, memoria e rete usa `npm run benchmark` o `npm run benchmark -- --durata` per aggiungere mezz’ora di cooperativa. [Istruzioni e definizioni delle misure](test/misure/README.md).
 
 ## Luco 13 · Avvio e archivio locale
 

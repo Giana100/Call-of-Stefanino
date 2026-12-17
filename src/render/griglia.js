@@ -122,6 +122,7 @@ export function griglia(root, visibility, livelli = new Map()) {
     hlod: 0,
     ms: 0,
   };
+  const identity = new T.Matrix4();
   for (const b of buckets) {
     const { o, soil, detail } = b;
     const mat = o.material.name;
@@ -158,6 +159,17 @@ export function griglia(root, visibility, livelli = new Map()) {
     }
     b.sectors = Array.from(partition.values());
     for (const s of b.sectors) s.sphere = s.box.getBoundingSphere(new T.Sphere());
+    // La griglia tiene una corona di oggetti anche dietro la camera per
+    // proiettare le ombre. Fai un ultimo test con il frustum specifico del
+    // colore o della cascata, sulle sole celle con indici in questo lotto.
+    b.attive = [];
+    if (o.matrixWorld.equals(identity)) {
+      o.frustumCulled = true;
+      o.intersectsFrustum = (frustum) => {
+        for (let i = 0; i < b.attive.length; i++) if (frustum.intersectsBox(b.attive[i])) return true;
+        return false;
+      };
+    }
     b.dirty = true;
     b.retire = b.detail && b.g.index.count > 3000;
     b.lastUsed = -Infinity;
@@ -229,12 +241,14 @@ export function griglia(root, visibility, livelli = new Map()) {
         }
       }
       if (update) {
+        b.attive.length = 0;
         let n = 0;
         for (const zone of sectors)
           if (zone.active)
             for (const k of zone.list)
               if (k.draw !== -1) {
                 const ids = k.levels[k.draw];
+                if (ids.length) b.attive.push(k.box);
                 g.index.array.set(ids, n);
                 n += ids.length;
               }

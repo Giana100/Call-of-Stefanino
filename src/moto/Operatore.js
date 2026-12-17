@@ -66,6 +66,13 @@ export class Operatore {
       this.record = JSON.stringify(profile);
       this.body?.dispose();
       this.body = new Corpo(profile, 0.117);
+      // Una sola copia degli indici. Il passaggio colore in prima persona
+      // finisce dopo busto e gambe. L'ombra e la regia mantengono tutto il corpo.
+      const { mesh, fp } = this.body;
+      mesh.onBeforeRender = (_r, _s, _cam, g) => {
+        if (fp.value && g.userData.soggettiva) g.setDrawRange(0, g.userData.soggettiva);
+      };
+      mesh.onAfterRender = (_r, _s, _cam, g) => g.setDrawRange(0, Infinity);
       this.c.root.add(this.body.mesh);
       this.body.mesh.add(this.prop);
     }

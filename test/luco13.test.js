@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
+import { ordineOpachi } from '../src/render/ottica.js';
 import { cascata } from '../src/render/cascate.js';
 import { pellicola } from '../src/render/negativo.js';
 import { nubi } from '../src/meteoCielo.js';
@@ -174,4 +175,32 @@ test('Minuterie · una sola geometria per famiglia, pose finite incluse le pende
   assert.ok(o.isInstancedMesh && o.count === 2);
   assert.ok(o.instanceMatrix.array.every(Number.isFinite));
   for (const attr of Object.values(o.geometry.attributes)) assert.ok(attr.array.every(Number.isFinite));
+});
+
+test('Profondità · i lotti opachi conservano le precedenze esplicite e gli spareggi del renderer', () => {
+  const compare = ordineOpachi();
+  function voce(name, id, override = {}) {
+    return {
+      object: { name: '' },
+      material: { name, id },
+      id,
+      groupOrder: 0,
+      renderOrder: 0,
+      z: 0,
+      materialVariant: 0,
+      ...override,
+    };
+  }
+  const p = voce('Calce', 1),
+    m = voce('Arredo', 11),
+    f = voce('Colline', 7),
+    z = voce('Orda', 21, { object: { name: 'Presenze · head' } }),
+    street = voce('Strade', 2);
+  assert.deepEqual([m, p, street, f, z].sort(compare), [z, m, p, street, f]);
+  assert.ok(compare({ ...m, groupOrder: 1 }, p) > 0);
+  assert.ok(compare({ ...m, renderOrder: 1 }, p) > 0);
+  assert.ok(compare({ ...p, materialVariant: 1 }, p) > 0);
+  assert.ok(compare({ ...p, z: -0.9 }, p) < 0);
+  assert.ok(compare({ ...p, id: 910 }, p) > 0);
+  assert.equal(compare(p, p), 0);
 });

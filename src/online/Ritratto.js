@@ -17,8 +17,29 @@ const size = 76;
 let scene, camera, frame, quad;
 const pixels = new Uint8Array(size * size * 4);
 const sky = new Color();
+// Lo stesso programma serve nella sala e quando il compagno è in partita.
+export function luceSquadra(mat, base = mat.onBeforeCompile) {
+  const fill = { value: 0 };
+  mat.customProgramCacheKey = () => 'luco_ritratto_squadra';
+  mat.onBeforeCompile = (shader) => {
+    base(shader);
+    shader.uniforms.luceSala = fill;
+    shader.fragmentShader =
+      'uniform float luceSala;\n' +
+      shader.fragmentShader.replace(
+        '#include <opaque_fragment>',
+        `
+          float mainLight=max(0.,dot(normal,normalize(vec3(-.53,.62,.72))));
+          float edgeLight=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),2.2);
+          outgoingLight+=luceSala*(diffuseColor.rgb*(.26+.65*mainLight)*vec3(1.13,.97,.84)+vec3(.29,.16,.076)*edgeLight);
+          #include <opaque_fragment>`,
+      );
+  };
+
+  return fill;
+}
 // Usa il modello effettivo alla posa di riposo, una volta per cambio di divisa.
-export function ritratto(engine, mesh) {
+export function ritratto(engine, mesh, soloProgramma = false) {
   if (!scene) {
     scene = new Scene();
     camera = new PerspectiveCamera(31, 1, 0.02, 3);
@@ -40,6 +61,10 @@ export function ritratto(engine, mesh) {
   try {
     scene.add(mesh);
     r.setRenderTarget(frame);
+    if (soloProgramma) {
+      r.compile(scene, camera);
+      return;
+    }
     r.autoClear = true;
     r.setClearColor(0, 0);
     r.render(scene, camera);

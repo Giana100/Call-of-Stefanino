@@ -26,6 +26,7 @@ export function cinema(T, renderer, coarse, ombre) {
         exposure: { value: null },
         status: { value: new T.Vector4() },
         enableAO: { value: 1 },
+        alternanza: { value: -1 },
         grade: { value: new T.Vector3() },
         limiti: { value: new T.Vector2() },
         heightAxis: { value: new T.Vector3() },
@@ -54,7 +55,7 @@ export function cinema(T, renderer, coarse, ombre) {
   uniform vec4 effetti;
   uniform vec3 sunNdc;
   uniform sampler2D rgba,depth6;
-  uniform float sera, enableAO;
+  uniform float sera, enableAO, alternanza;
   uniform sampler2D exposure;
   uniform vec4 status;
   uniform vec3 grade,lightView;
@@ -71,7 +72,7 @@ export function cinema(T, renderer, coarse, ombre) {
    vec3 a=eye(t+vec2(0.,dp.y))-p,b=p-eye(t-vec2(0.,dp.y));
    return normalize(cross(abs(r.z)<abs(l.z)?r:l,abs(a.z)<abs(b.z)?a:b));
   }
-  float obscurity(vec3 p,vec3 N){
+  float obscurity(vec3 p,vec3 N,bool storiaValida){
    vec2 dp=1./vp;
    float z=-p.z;
    float radius=mix(.54,1.72,smoothstep(2.,28.,z));
@@ -80,15 +81,22 @@ export function cinema(T, renderer, coarse, ombre) {
    vec2 vec=vec2(cos(u*6.283),sin(u*6.283));
    float ao=0.;
    float samples=enableAO>2.5?16.:(enableAO>1.5?10.:6.);
+   // Solo con una storia attendibile distribuisci il disco su due
+   // fotogrammi. In rotazione veloce o al cambio camera torna al disco intero.
+   bool coppia=alternanza>=0. && storiaValida;
+   float n=coppia?samples*.5:samples;
+   mat2 giro=mat2(-.73737,.67549,-.67549,-.73737);
+   if(coppia&&alternanza>.5)vec=giro*vec;
+   if(coppia)giro=mat2(.08743,-.99617,.99617,.08743);
    for(int i=0;i<16;i++){
-    if(float(i)>=samples)break;
-    float k=(float(i)+.73)/samples;
+    if(float(i)>=n)break;
+    float k=((coppia?2.*float(i)+alternanza:float(i))+.73)/samples;
     vec2 off=vec*max(1.5,siz*k*k);
     vec3 q=eye(t+floor(off+.5)*dp)-p;
     float d=length(q);
     float harm=max(0.,dot(q,N)-(.014+.00039*z))/(d+.001);
     ao+=harm*max(0.,1.-d/radius);
-    vec=mat2(-.73737,.67549,-.67549,-.73737)*vec;
+    vec=giro*vec;
    }
    // Traccia cortissima verso la sorgente per saldare piedi e arredi al terreno.
    float contatto=0.;
@@ -103,7 +111,7 @@ export function cinema(T, renderer, coarse, ombre) {
        contatto=max(contatto,occ);
      }
    }
-   return min(.52,ao*1.73/samples+.169*contatto*(1.-smoothstep(13.,21.,z)))*(1.-smoothstep(45.,106.,z));
+   return min(.52,ao*1.73/n+.169*contatto*(1.-smoothstep(13.,21.,z)))*(1.-smoothstep(45.,106.,z));
   }
   void main(){
    vec3 p=eye(t);
@@ -143,7 +151,7 @@ export function cinema(T, renderer, coarse, ombre) {
    if(z<106.){
     vec3 n=norm(p);
     if(effetti.y>.5&&src.a>1.02&&z<44.) c=riflessi(p,n,c,src.a-1.);
-    if(enableAO>.5)c*=vec3(1.)-obscurity(p,n)*vec3(.99,.947,.863);
+    if(enableAO>.5)c*=vec3(1.)-obscurity(p,n,valid && motion<.014)*vec3(.99,.947,.863);
    }
    if(effetti.x>.5||effetti.w>.0) c+=atmosferaSchermo(z);
    float dist2=dot(t-.5,t-.5);
@@ -313,6 +321,7 @@ export function cinema(T, renderer, coarse, ombre) {
     const dark = T.MathUtils.smoothstep(hour, 0.39, 0.88);
     u.sunNdc.value.z *= 1 - T.MathUtils.smoothstep(hour, 0.37, 0.69) * 0.91;
     u.enableAO.value = opts.ambient;
+    u.alternanza.value = taa && opts.ambient > 1 ? (index >> 1) & 1 : -1;
     const volume = player.indoor || state?.inside ? 0 : opts.volume;
     u.lente.value.set(+(ok && !!prevCam), +opts.blur, +(cinematic && opts.dof), player.focusDistance || 8);
     u.effetti.value.set(volume, opts.riflessi, +taa, opts.bloom);
