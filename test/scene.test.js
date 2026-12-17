@@ -29,7 +29,12 @@ test('Integrità del GLB HD dopo la decompressione e validazione Khronos', async
   const check = await validateBytes(new Uint8Array(glb));
   assert.equal(check.issues.numErrors, 0);
   assert.equal(check.issues.numWarnings, 0);
-  assert.equal(desc.meshes.length, 472);
+  const additions = desc.meshes.filter(({ name }) => name.startsWith('Prospetti9 | '));
+  assert.equal(desc.meshes.length - additions.length, 472);
+  assert.deepEqual(
+    additions.map(({ name }) => name.split(' | ')[1]).sort(),
+    ['Calce', 'Cotto', 'Dettagli', 'Ferro', 'Intonaco', 'Pietre', 'Sasso', 'Serramenti', 'Siepe'],
+  );
   assert.equal(desc.nodes.filter((n) => n.extensions?.EXT_mesh_gpu_instancing).length, 47);
 });
 test('Mappa e 3 destinazioni utilizzabili', () => {
@@ -45,6 +50,26 @@ test('Mappa e 3 destinazioni utilizzabili', () => {
     const k = Math.floor((z + 850) * 2) * 4000 + Math.floor((x + 1000) * 2);
     assert.equal(mask[k >> 3] & (1 << (k % 8)), 0);
   }
+});
+test('Luco · varchi percorribili e scala di Luco Campagna separata dal marciapiede', () => {
+  const start = 12 + glb.length;
+  const mask = unpacked.subarray(start, start + unpacked.readUInt32LE(4));
+  function blocked(x, z) {
+    const bit = Math.floor((z + 850) * 2) * 4000 + Math.floor((x + 1000) * 2);
+    return !!(mask[bit >> 3] & (1 << (bit % 8)));
+  }
+  for (const [id, x, z] of [
+    ['M0238', -403.79, 514.49],
+    ['M0497', -170.84, 72.86],
+    ['M0123', -314.73, 367.63],
+    ['M0543', -312.42, 466.2],
+    ['M0304', -62.56, 33.17],
+  ]) {
+    assert.equal(blocked(x, z), false, id);
+  }
+  assert.equal(blocked(18.34, 340.25), true, 'scala del villino A_0271');
+  assert.equal(blocked(16.07, 341.68), false, 'marciapiede davanti alla scala');
+  assert.equal(blocked(15.4, 342.1), false, 'carreggiata davanti al villino');
 });
 test('Occlusione sul triangolo più vicino prima e dopo il culling', () => {
   const scene = new T.Scene();

@@ -22,7 +22,15 @@ Da **Personaggio** personalizza l’operatore, trascina il personaggio per ruota
 
 Quando il blocco del puntatore non è disponibile, le frecce consentono una rotazione continua. In Impostazioni si possono rimappare tasti e pulsanti, attivare la mira a interruttore, regolare visuale, suoni, oscillazione e qualità video. Le preferenze e l’operatore si salvano in locale per origine. L’HTML offline non richiede un server. Il browser deve supportare WebGL 2 e DecompressionStream.
 
-Sul server di gioco il modello di Luco pesa 30,6 MB. Il primo accesso mostra la percentuale ricevuta. Il browser scarica i 30 blocchi in gruppi di massimo quattro, riutilizza i blocchi già in cache e ritenta i singoli trasferimenti interrotti. È possibile personalizzare il personaggio durante il caricamento. L’HTML offline contiene già tutta la scena.
+Sul server di gioco il modello di Luco pesa 30,8 MB. Il primo accesso mostra la percentuale ricevuta. Il browser scarica i 30 blocchi in gruppi di massimo quattro, riutilizza i blocchi già in cache e ritenta i singoli trasferimenti interrotti. È possibile personalizzare il personaggio durante il caricamento. L’HTML offline contiene già tutta la scena.
+
+## Luco · checkpoint 09
+
+Le modifiche riguardano 428 volumi e le loro pertinenze in 213 settori, conteggiati in base al settore di ciascun edificio. La revisione comprende 156 prospetti, 366 soglie su 284 volumi, 27 ingressi stimati dai punti di accesso regionali e 69 correzioni della pendenza dei tetti. A Luco Campagna le schede comunali A_0271 e A_0272 hanno guidato la ricostruzione della scala, del resede con ringhiera e delle tende.
+
+Sono stati eliminati 34 tratti di recinzione stimati, aperti cinque varchi e aggiornati i relativi ostacoli nella mappa di movimento. La suite di test controlla i cinque passaggi, il marciapiede davanti al villino e la continuità del terreno.
+
+Le fonti fotografiche comunali, l’ortofoto e i dati regionali integrano i riscontri stradali precedenti. Le quote e le finiture restano in parte stimate. La verifica casa per casa su Street View è ancora parziale. I livelli di verifica in F8 sono invariati. I riferimenti sono nei [crediti](assets/crediti.txt).
 
 ## Officina e territorio · revisione 08
 

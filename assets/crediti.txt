@@ -141,3 +141,20 @@ Assi corretti e passaggi coperti derivati da © OpenStreetMap contributors.
 Dati adattati in assets/dati/percorsi8.json, ODbL 1.0.
 https://www.openstreetmap.org/copyright
 https://opendatacommons.org/licenses/odbl/1-0/
+
+Luco · checkpoint 09
+Comune di Borgo San Lorenzo, Piano operativo. Riscontri visivi di
+facciate, finiture e resedi. I modelli sono ricostruzioni interpretative.
+QC04, schede L_001–L_126
+https://cloud.ldpgis.it/borgosanlorenzo/sites/borgosanlorenzo/files/po/ALL_14_QC_04_Schedatura_Casaglia_Razzuolo_Grezzano_Luco_Ronta_fino_78.pdf#page=117
+QC03c, quadro localizzativo di Luco
+https://cloud.ldpgis.it/borgosanlorenzo/sites/borgosanlorenzo/files/po/ALL_10_QC_03_c_Quadro_localizzativo_Luco_Panicaglia.pdf
+QC02, territorio rurale, tra cui A_0271 e A_0272
+https://cloud.ldpgis.it/borgosanlorenzo/sites/borgosanlorenzo/files/po/ALL_04_QC_02_Schedatura_territorio_rurale_0001_0349.pdf#page=272
+Regione Toscana, ITER.NET, punti di accesso 06/2022, CC BY 4.0.
+Proiezione sulla sagoma edilizia e interpretazione degli ingressi.
+https://www502.regione.toscana.it/geoscopio/download/grafo_stradale/
+https://creativecommons.org/licenses/by/4.0/
+Regione Toscana, ortofoto, DBT e modello digitale di superficie.
+Stima del verde, dei percorsi e delle pendenze delle falde.
+https://www502.regione.toscana.it/geoscopio/servizi/wms/OFC_RT.htm
