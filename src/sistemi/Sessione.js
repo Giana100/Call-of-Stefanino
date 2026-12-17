@@ -23,6 +23,7 @@ import { CombatSystem } from './CombatSystem.js';
 import { Esperienza } from './Esperienza.js';
 import { group, V } from './Scena.js';
 import { EffettiDispensa } from './EffettiDispensa.js';
+import { filtraVarchi, apriVarchi } from '../brigata/Varchi.js';
 import { Foley } from './Foley.js';
 
 export class Sessione {
@@ -35,6 +36,7 @@ export class Sessione {
     this.diary = new Diario(undefined, this.emit);
     this.diary.importa(manager.progress?.data);
     this.combat = new CombatSystem(this);
+    this.engine.scene.userData.buio = game.piazza.buio;
     this.fx = new EffettiDispensa(this);
     this.xp = new Esperienza(this);
     this.foley = new Foley(this);
@@ -111,12 +113,16 @@ export class Sessione {
     this.loot.reset();
     this.root.visible = false;
     this.combat.reset();
+    this.game.piazza.pulisci();
+    apriVarchi(this.engine.scene, this.game.piazza);
     this.fx.reset();
     this.xp.reset();
     this.gui?.reset();
   }
   raycast(ray, reach) {
     let hit = this.traversal.raycast(ray, reach);
+    if (this.game.piazza.sfondati.size)
+      hit = filtraVarchi(this.game.piazza, ray, reach, hit, (r, d) => this.traversal.raycast(r, d));
     const moving = this.interactions?.raycast(ray, hit?.distance ?? reach);
     if (moving) hit = moving;
     return hit;
@@ -231,6 +237,7 @@ export class Sessione {
   after(dt, s) {
     this.under.render(dt, s);
     this.ladders.draw(s);
+    apriVarchi(this.engine.scene, this.game.piazza);
     this.fx.tick(dt, s);
     this.stores.tick(dt, s);
     this.radar.tick(dt, s);

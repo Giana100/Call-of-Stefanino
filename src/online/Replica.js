@@ -158,6 +158,8 @@ export class Replica {
       this.nextMove = v.move;
     }
     if (m.you.portate) this.c.diary?.ricevi?.(this.host.room.seed, u.portate);
+    if (m.you.gruppo) s.gruppo = m.you.gruppo;
+    if (m.you.corazza != null) r.corazza = m.you.corazza;
     if (m.you.mag) Object.assign(s.mag, u.mag);
     if (v.weapon === s.weapon && m.you.ammo !== undefined && s.reload < 0) s.ammo = u.ammo;
     if (s.weapon !== v.weapon && !s.swap && this.net.now() > this.keepWeapon) {
@@ -218,6 +220,7 @@ export class Replica {
     Object.assign(this.you, m.you);
     this.reconcile(this.me, m);
     if (this.me) this.host.aid.reconcile(this.me);
+    if (m.piazza) c.game.piazza?.applica(m.piazza);
     this.scene.packet(m);
     let missing = false;
     for (const data of m.spawn) {
@@ -353,6 +356,7 @@ export class Replica {
       a.frozen = (stato >> 1) & 1;
       a.honey = (stato >> 2) & 1;
       a.float = (stato >> 3) & 1;
+      a.sospeso = (stato >> 4) & 1;
       if (this.last.boss?.serial === a.serialNo) a.scale = this.last.boss.scale;
       a.hp = v.hpUnit * a.maxHp;
       for (let i = 0; i < 6; i++) a.body.removed[i] = (v.removed >> i) & 1;
@@ -362,7 +366,7 @@ export class Replica {
       ritmo(a, dt);
     }
     if (!host.showBoss.draw(dt, this)) {
-      z.rig.draw(z.actors, p, z.time);
+      z.disegna(p);
       host.allies.draw(dt, time);
     }
     return dt;

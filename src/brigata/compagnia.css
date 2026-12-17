@@ -1,0 +1,146 @@
+.compagnia13,
+.nebbia13,
+.flash13 {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.compagnia13 {
+  z-index: 3;
+  font: 600 clamp(11px, 1vw, 15px)/1.22 var(--mono);
+  letter-spacing: 0.02em;
+}
+.marchio13,
+.fumetto13,
+.scheda13 {
+  position: absolute;
+  color: #fff1cf;
+  background: linear-gradient(110deg, #121912eb, #151813bd);
+  border-left: 3px solid #e4a43f;
+  padding: 6px 10px;
+  text-shadow: 0 1px 3px #130e0a;
+}
+.marchio13 {
+  bottom: 3.4%;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.89em;
+  max-width: 48%;
+  text-align: center;
+  text-transform: uppercase;
+}
+.fumetto13 {
+  white-space: nowrap;
+  max-width: 55vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 700;
+}
+.scheda13,
+.polaroid13 {
+  top: 25%;
+  right: 3.5%;
+  width: min(29vw, 308px);
+  box-shadow: 0 9px 28px #14100b55;
+}
+.scheda13 {
+  padding: 1em;
+  background: #171b18f2;
+  border: 1px solid #ddab54c9;
+  border-top: 4px solid #ddab54;
+}
+.scheda13 strong {
+  color: #ffbb55;
+  text-transform: uppercase;
+  display: block;
+}
+.scheda13 p {
+  margin: 0.48em 0 0.6em;
+  font:
+    700 1.46em/1.07 barlow-condensed,
+    sans-serif;
+}
+.scheda13 > div {
+  display: grid;
+  grid-template-columns: 1.6em auto 1.55em;
+  gap: 0.5em;
+  align-items: center;
+  font-size: 0.89em;
+  padding: 0.42em 0;
+  border-top: 1px solid #fbdfae29;
+}
+.scheda13 kbd {
+  border: 1px solid #ddbe89b0;
+  text-align: center;
+  padding: 0.21em;
+  border-radius: 2px;
+}
+.scheda13 b {
+  text-align: end;
+}
+.scheda13 .scelto {
+  color: #ffd584;
+}
+.scheda13 .scelto kbd {
+  background: #ffd584;
+  color: #24241d;
+  text-shadow: none;
+}
+.polaroid13 {
+  position: absolute;
+  transform: rotate(3deg);
+  background: #fff3d7;
+  padding: 9px;
+  text-shadow: none;
+  color: #282421;
+  right: 3%;
+  top: 15%;
+  width: min(20vw, 240px);
+}
+.polaroid13 canvas {
+  width: 100%;
+  display: block;
+  filter: sepia(0.24) saturate(0.8);
+}
+.polaroid13 b {
+  font:
+    700 1.2em barlow-condensed,
+    sans-serif;
+  display: block;
+  text-align: center;
+  padding: 0.4em 0;
+}
+.polaroid13 small {
+  font-size: 0.77em;
+  letter-spacing: 0;
+}
+.flash13 {
+  background: white;
+}
+.nebbia13 {
+  background: repeating-radial-gradient(
+    ellipse at 34% 42%,
+    #23361a 0%,
+    #3c581b 12%,
+    #6e9826 15%,
+    #273316e8 23%
+  );
+  backdrop-filter: blur(9px);
+  opacity: 0.91;
+  mask-image: radial-gradient(ellipse, #000 49%, transparent 84%);
+}
+@media (max-width: 760px) {
+  .scheda13 {
+    top: 15%;
+    width: 36vw;
+    padding: 0.7em;
+  }
+  .marchio13 {
+    font-size: 9px;
+    max-width: 40%;
+    bottom: 1%;
+  }
+  .polaroid13 {
+    width: 24vw;
+  }
+}

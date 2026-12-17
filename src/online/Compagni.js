@@ -1,3 +1,4 @@
+import { squadra } from '../moto/Meccanismi.js';
 import { Contatti } from './Contatti.js';
 import { Gesto, RegiaGesto, inCorso, fila, avvicina } from './Gesti.js';
 import { ritratto, ombra, sagoma } from './Ritratto.js';
@@ -135,9 +136,11 @@ class Sopravvissuto {
     }
     const fired = this.shot !== null && s.fire > this.shot;
     this.shot = s.fire;
+    squadra(this.model, tool, dt, s, fired);
     if (fired) {
       this.kick = 1;
-      this.host.c.foley.play(tool.index, point.set(s.x, s.y + 1.4, s.z), 0.61);
+      if (tool.key !== 'cinghiale')
+        this.host.c.foley.play(tool.index, point.set(s.x, s.y + 1.4, s.z), 0.61);
     }
     this.kick = MathUtils.damp(this.kick, 0, 19, dt);
     const reload = sin(PI * max(0, s.reload)),

@@ -389,6 +389,7 @@ export async function createWorld(canvas, avvio) {
       );
     else renderer.render(scene, cam);
     gates.fine();
+    scene.userData.istantanea?.(renderer.domElement, cam);
     if (vm) {
       renderer.autoClear = false;
       renderer.clearDepth();

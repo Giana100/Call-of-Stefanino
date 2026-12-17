@@ -33,6 +33,7 @@ class Fogna extends UndergroundSystem {
     return null;
   }
 }
+import { filtraVarchi } from '../src/brigata/Varchi.js';
 export class Mondo {
   constructor(sim) {
     Object.assign(this, ambiente());
@@ -114,7 +115,9 @@ export class Mondo {
   }
   hit(c, r, d) {
     const underground = r.origin.y < this.level.alt(r.origin.x, r.origin.z) - 1.5;
-    const wall = underground ? this.under.hit(r, d) : this.level.hit(r, d);
+    let wall = underground ? this.under.hit(r, d) : this.level.hit(r, d);
+    if (!underground && this.game.piazza?.sfondati.size)
+      wall = filtraVarchi(this.game.piazza, r, d, wall, (u, d) => this.level.hit(u, d));
     return this.interactions.raycast(r, wall?.distance ?? d) || wall;
   }
   advance(dt) {

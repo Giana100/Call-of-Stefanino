@@ -82,7 +82,7 @@ class Insieme {
       b[a] = min(b[a], p[i]);
       b[a + 3] = max(b[a + 3], p[i]);
     }
-    const pivot = [0, 1, 2].map((i) => (b[i] + b[i + 3]) * 0.5);
+    const pivot = this.fulcro ?? [0, 1, 2].map((i) => (b[i] + b[i + 3]) * 0.5);
     for (let k = 0; k < idx.length; k += 3) {
       const a = 3 * idx[k],
         d = 3 * idx[k + 1],
@@ -152,6 +152,7 @@ export class Impasto {
   }
   gruppo(i, fn) {
     const p = this.part;
+    while (this.parts.length <= i) this.parts.push(new Insieme());
     this.part = i;
     fn(this);
     this.part = p;
@@ -166,7 +167,7 @@ export class Impasto {
       x * m[8] + y * m[9] + z * m[10] + m[11],
     );
     col.push((c >> 16) & 255, (c >> 8) & 255, c & 255, s);
-    uv.push(round(u * 65535), round(v * 65535));
+    uv.push(round(u * (this.w.gruppo ? 43690 : 65535)), round(v * 65535));
     return j;
   }
   fasce(a, b, n, loop = true) {
@@ -377,6 +378,33 @@ export class Impasto {
       sides,
     );
   }
+  // Terza pagina dell'atlante della Compagnia. Riquadri in pixel, origine in alto.
+  timbro(p, w, h, rot = [], sezione = 0) {
+    const [x, y, l, a] = Array.isArray(sezione)
+      ? sezione
+      : [
+          [0, 0, 1024, 576],
+          [0, 576, 1024, 224],
+          [0, 800, 1024, 224],
+        ][sezione];
+    this.locale(p, rot, () => {
+      const r = [[], []];
+      for (let j = 0; j <= 1; j++)
+        for (let i = 0; i <= 1; i++)
+          r[j].push(
+            this.v(
+              (i - 0.5) * w,
+              (j - 0.5) * h,
+              0,
+              CREMA,
+              M.etichetta,
+              1 + (x + 4 + i * (l - 8)) / 2048,
+              1 - (y + 4 + (1 - j) * (a - 8)) / 1024,
+            ),
+          );
+      this.fasce(r[0], r[1], 1, false);
+    });
+  }
   stampa(p, w, h, rot = [], retro = false, rad = 0, fascia = false) {
     const n = rad ? this.n(24, 6) : 1;
     this.labelCount++;
@@ -396,7 +424,7 @@ export class Impasto {
                 CREMA,
                 15,
                 0.003 + (1 - j) * 0.494 + (retro ? 0.5 : 0),
-                0.003 + (fascia ? 0.79 : 0) + t * (fascia ? 0.207 : 0.783),
+                0.003 + (fascia ? 0.79 : 0) + t * (fascia ? 0.207 : 0.994),
               ),
             );
           }
@@ -419,7 +447,7 @@ export class Impasto {
               CREMA,
               15,
               0.003 + t * 0.494 + (retro ? 0.5 : 0),
-              0.003 + (fascia ? 0.79 : 0) + j * (fascia ? 0.207 : 0.783),
+              0.003 + (fascia ? 0.79 : 0) + j * (fascia ? 0.207 : 0.994),
             ),
           );
         }
@@ -438,6 +466,11 @@ export class Impasto {
   }
   finisci() {
     if (!this.labelCount) throw Error('Prodotto privo di etichetta ' + this.w.key);
-    return { end: this.end, grip: this.grip, parts: this.parts.map((b) => b.finisci()) };
+    return {
+      end: this.end,
+      grip: this.grip,
+      inserti: this.inserzioni || 0,
+      parts: this.parts.map((b) => b.finisci()),
+    };
   }
 }

@@ -29,6 +29,7 @@ export class RoguelikeProgression {
     this.rerolls = 0;
     this.freeRolls = 0;
     this.shield = 0;
+    this.corazza = 0;
     this.shieldUp = false;
     this.lastDamage = 10;
     this.ended = false;
@@ -231,6 +232,12 @@ export class RoguelikeProgression {
         (t.blessing ? 0.72 : 1),
     );
     if (value < 1) return 0;
+    if (this.corazza > 0 && !fall) {
+      const presa = min(this.corazza, value);
+      this.corazza -= presa;
+      value -= presa;
+      this.emit('shield', { absorbed: presa, left: this.corazza });
+    }
     if (this.shieldUp && this.shield > 0 && !fall) {
       const absorbed = min(value, this.shield);
       value -= absorbed;

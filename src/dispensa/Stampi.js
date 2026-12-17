@@ -1,3 +1,5 @@
+import { decora } from './Montaggio.js';
+import { storiche } from './Storiche.js';
 import { Impasto } from './Impasto.js';
 import { leggere, automatiche } from './Merenda.js';
 import { assalto, dispensaGrande } from './Primi.js';
@@ -7,7 +9,26 @@ import { speciali } from './Speciali.js';
 import { lanciabili } from './Volo.js';
 import { utensili } from './Utensili.js';
 import { leggende } from './Reliquie.js';
+import { bestiario } from './Bestiario.js';
+import { messaggi } from './Messaggi.js';
+import { azzardo } from './Azzardo.js';
+import { cantiere } from './Cantiere.js';
+import { tavolata } from './Tavolata.js';
+import { arredi } from './Arredi.js';
+import { servizi } from './Servizi.js';
+import { archivio } from './Archivio.js';
+import { podere } from './Podere.js';
 const stampi = {
+  ...podere,
+  ...archivio,
+  ...servizi,
+  ...arredi,
+  ...tavolata,
+  ...cantiere,
+  ...azzardo,
+  ...messaggi,
+  ...bestiario,
+  ...storiche,
   ...leggende,
   ...utensili,
   ...lanciabili,
@@ -20,10 +41,11 @@ const stampi = {
   ...leggere,
   ...automatiche,
 };
-export function prepara(w, lod = 0) {
+export function prepara(w, lod = 0, inserisci = true) {
   const g = new Impasto(w, lod);
   const fn = stampi[w.key];
   if (!fn) throw Error('Stampo assente per ' + w.key);
   fn(g);
+  if (inserisci) decora(g);
   return g.finisci();
 }

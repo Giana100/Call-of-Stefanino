@@ -474,7 +474,7 @@ function action(code, down) {
     if (code.startsWith('Arrow')) arrow[code] = down;
     return;
   }
-  if (k === 'aim' && opt.toggle) {
+  if (k === 'aim' && opt.toggle && !EQUIPMENT[player.s.weapon].secondario) {
     if (down) keys.aim = holdAim = !holdAim;
     return;
   }
@@ -527,6 +527,17 @@ function action(code, down) {
 }
 document.addEventListener('keydown', (e) => {
   if (online?.key(e)) return;
+  const urna = mode === 'play' && manager.session?.game.piazza?.proposte;
+  if (urna && /^(Digit|Numpad)[1-5]$/.test(e.code) && !e.metaKey && !e.altKey && !e.ctrlKey) {
+    e.preventDefault();
+    if (!e.repeat) {
+      const scelta = Number(e.code.at(-1)) - 1;
+      if (online?.playing) online.act('voto', { urna: urna.id, scelta });
+      else manager.session.game.piazza.vota(0, urna.id, scelta);
+      urna.scelto = scelta;
+    }
+    return;
+  }
   if (mode === 'studio') {
     studio.key(e);
     return;
@@ -916,6 +927,8 @@ function tick(t) {
     net?.input(dt, held);
     vm.update(dt, s, engine.scene.userData.atmosfera);
     if (shot) {
+      if (EQUIPMENT[s.weapon].key === 'foto')
+        manager.session.fx.spettacolo.cartelli.prepara((s.gruppo?.foto || 0) + 1);
       if (!net) manager.session.fire(shot, vm);
       else {
         net.flights.muzzle = manager.session.tip

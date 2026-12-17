@@ -1,3 +1,4 @@
+import { aspetto } from '../src/brigata/Aspetto.js';
 import { info, horde, pack, subset } from '../src/online/Pacchetti.js';
 import { angolo } from '../src/online/Protocollo.js';
 const { round } = Math;
@@ -49,9 +50,11 @@ export function giocatore(a) {
     climb: s.climbing,
     ads: n(s.ads),
     inspect: n(s.inspect),
+    rare: s.inspect > 0 && s.rare ? 1 : undefined,
     phase: n(s.phase),
     dash: n(s.dashTime),
     weapon: s.weapon,
+    aspetto: aspetto(s),
     reload: n(s.reload),
     fire: a.shot || 0,
     bread: !!r.timers.bread,
@@ -87,6 +90,8 @@ export function persona(a) {
     ammo: s.ammo,
     mag: Object.fromEntries(c.loadout.items.concat(s.weapon).map((id) => [id, s.mag[id]])),
     portate: a.portate,
+    gruppo: s.gruppo,
+    corazza: r.corazza,
     lv: r.lv,
     earned: r.economy.earned,
     speedBonus: r.teamSpeed || 1,
@@ -117,7 +122,11 @@ export function persona(a) {
   };
 }
 export function sequenza(sim) {
-  return { players: sim.people.map(giocatore), zombies: horde(sim.z.actors) };
+  return {
+    piazza: sim.game.piazza?.quadro(),
+    players: sim.people.map(giocatore),
+    zombies: horde(sim.z.actors),
+  };
 }
 export function fotografia(sim, p, full = false, batch = null) {
   if (p.peer.queued > 196608 && !full) {
@@ -216,6 +225,7 @@ export function fotografia(sim, p, full = false, batch = null) {
           phase: s.boss.downUntil ? 0 : sim.spells.reprise ? 2 : 1,
         }
       : null,
+    piazza: batch?.piazza ?? sim.game.piazza?.quadro(),
     flights: sim.shots.packet(p, observer, full),
     sky: sim.climate.packet(p, full),
     market: sim.market.packet(),

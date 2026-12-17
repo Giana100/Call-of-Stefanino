@@ -157,6 +157,26 @@ export class ZombieManager {
         rnd,
       );
     if (!pos) return null;
+    const a = this.forma(
+      this.pool.pop(),
+      p,
+      wave,
+      boss,
+      pos,
+      forced,
+      rnd,
+      boss ? this.serial : ++this.serial,
+    );
+    a.serialNo = ++this.physicalId;
+    this.team?.spawn(a);
+    inizio(a);
+    this.actors.push(a);
+    return a;
+  }
+  // I personaggi estranei all'orda non sottraggono posti agli infetti,
+  // non ricevono collisioni e non avanzano il seme della simulazione.
+  forma(oggetto, p, wave, boss, pos, forced, rnd, index) {
+    const first = wave === 1;
     const stage = min(5, Math.floor(wave / 5));
     const chosen = chooseType(wave, rnd, boss ? 0 : (forced ?? this.forceType));
     const type = chosen.index;
@@ -172,8 +192,8 @@ export class ZombieManager {
       : Math.floor((42 + wave * 3.2) * chosen.hp * (this.redMoon ? 1.26 : 1));
     const x = pos.x,
       z = pos.z;
-    const actor = Object.assign(this.pool.pop(), {
-      id: boss?.id || 'luco-' + ++this.serial,
+    const actor = Object.assign(oggetto, {
+      id: boss?.id || 'luco-' + index,
       name: boss?.name || chosen.name,
       color: boss?.color || chosen.color,
       line: boss?.line || '',
@@ -221,7 +241,7 @@ export class ZombieManager {
       death: 0,
       ghost: 0,
       detail: false,
-      index: this.serial,
+      index,
       style: type ? chosen.style : Math.floor(rnd() * 7),
       skin: Math.floor(rnd() * 5),
       pose: Math.floor(rnd() * 5),
@@ -229,16 +249,59 @@ export class ZombieManager {
       lastZ: z,
       playerDistance: hypot(p.x - x, p.z - z),
     });
-    this.ai.init(actor, chosen, p, wave);
+    this.ai.init(actor, chosen, p, wave, rnd);
     this.limbs.init(actor);
     actor.layer = pos.layer ?? this.navTarget?.layer ?? 0;
     actor.y = pos.y ?? this.paths?.floor(actor.x, actor.z, actor) ?? actor.y;
     actor.translucent = false;
-    actor.serialNo = ++this.physicalId;
-    this.team?.spawn(actor);
-    inizio(actor);
-    this.actors.push(actor);
     return actor;
+  }
+  disegna(p) {
+    const extra = this.piazza?.azioni;
+    if (!extra?.length || !this.engine.renderer) return this.rig.draw(this.actors, p, this.time);
+    const tutti = (this.folla ??= []);
+    tutti.length = 0;
+    tutti.push(...this.actors);
+    for (let q of extra) {
+      if (q.fine || !['amico', 'corteo', 'retro', 'ieri'].includes(q.k)) continue;
+      if (tutti.length >= this.rig.capacity || hypot(p.x - q.x, p.z - q.z) > 155) continue;
+      const memoria = q.k === 'retro' || q.k === 'ieri';
+      const ombra = q.k === 'ieri',
+        info = q.info;
+      let a = q.comparsa;
+      if (!a) {
+        const tipo = memoria ? info[3] : info[1];
+        let stato = q.id;
+        const rnd = () => (stato = (Math.imul(stato, 1664525) + 1013904223) >>> 0) / 4294967296;
+        a = q.comparsa = this.forma({}, p, 3, null, q, tipo || 0, rnd, 10000 + q.id);
+        a.serialNo = 1000000 + q.id;
+        a.birth = 1;
+        a.sleep = false;
+        a.downed = 0;
+        a.skin = memoria ? (ombra ? info[1] : (info[5] ?? info[1])) : info[0];
+        a.scale = memoria ? info[0] : info[2];
+        a.style = (memoria ? info[4] : info[5]) ?? a.style;
+        if (!memoria && info[3] && info[6]) {
+          a.id = info[6];
+          a.boss = true;
+        }
+        a.translucent = memoria;
+        inizio(a);
+      }
+      const dt = max(0, min(0.125, q.t - a.age));
+      a.walk += hypot(a.x - q.x, a.z - q.z) * 4.5;
+      a.x = q.x;
+      a.y = q.y;
+      a.z = q.z;
+      a.yaw = q.yaw;
+      a.age = q.t;
+      a.aim = q.k === 'amico' ? 0.67 : 0;
+      if (ombra) a.scale = info[0] * max(0.012, 1 - (q.t / q.vita) ** 3);
+      a.playerDistance = hypot(p.x - a.x, p.z - a.z);
+      ritmo(a, dt);
+      tutti.push(a);
+    }
+    this.rig.draw(tutti, p, this.time);
   }
   collect(p, dt) {
     this.time += dt;
@@ -268,7 +331,7 @@ export class ZombieManager {
         const follow = this.team?.target(a) || p;
         a.playerDistance = hypot(a.x - follow.x, a.z - follow.z);
         this.ai.step(a, dt);
-        this.ai.schedule(a, follow);
+        if (!a.regia) this.ai.schedule(a, follow);
       }
     }
     this.team?.primary(p);
@@ -323,6 +386,10 @@ export class ZombieManager {
     this.emit('ability', eventData(a));
   }
   move(a, p, dt) {
+    if (a.regia) {
+      a.swing = a.cast = a.leap = a.above = 0;
+      return;
+    }
     if (a.downUntil && this.team) {
       a.downed = 1;
       return;
@@ -344,7 +411,7 @@ export class ZombieManager {
       return;
     }
     if (!a.honey && this.paths?.advance(a, p, dt, this)) return;
-    if (a.boss && !a.stun) {
+    if (a.boss && !a.stun && !a.disarmato) {
       const cue = this.team && !a.echo && a.special >= 0.84;
       a.special -= dt;
       if (cue && a.special < 0.84) this.emit('omen', eventData(a));
@@ -410,7 +477,7 @@ export class ZombieManager {
         this.cooldown = 0.48;
         const amount = Math.round(
           ((a.boss ? 18 : 8) + (a.type === 2 ? 3 : 0) + min(a.wave * 0.53, 19)) *
-            (a.bite ? 0.58 : a.armLoss ? 0.78 : 1),
+            (a.disarmato ? 0.27 : a.bite ? 0.58 : a.armLoss ? 0.78 : 1),
         );
         this.emit('damage', { ...eventData(a), amount, to: p.member });
       }
@@ -529,8 +596,9 @@ export class ZombieManager {
     for (let pass = 0; pass < 2; pass++) {
       for (let i = 0; i < actors.length; i++) {
         const a = actors[i];
-        if (a.dead) continue;
+        if (a.dead || a.regia) continue;
         for (const b of this.director.neighbors(a, a.serialNo)) {
+          if (b.regia) continue;
           const x = a.x - b.x,
             z = a.z - b.z,
             d2 = x * x + z * z,
@@ -567,7 +635,7 @@ export class ZombieManager {
     this.director.index(this.actors);
     this.separate(p);
     for (const a of this.actors) ritmo(a, dt);
-    this.rig.draw(this.actors, p, this.time);
+    this.disegna(p);
   }
   hit(ray, reach, damage, options) {
     return this.limbs.hit(ray, reach, damage, options);
@@ -611,11 +679,10 @@ export class Incubo {
       (type, event) => {
         if (type === 'kill') {
           if (event.boss) {
-            this.done = true;
+            this.fineBoss();
             this.defeated++;
-            this.state.boss = null;
-          } else this.state.remaining--;
-          this.state.active--;
+          } else this.state.remaining = max(0, this.state.remaining - 1);
+          this.state.active = max(0, this.state.active - 1);
         }
         emit(type, event);
       },
@@ -628,6 +695,7 @@ export class Incubo {
     this.previewActors = [];
   }
   clear() {
+    this.piazza?.pulisci();
     this.zombies.clear();
     this.bosses.clear();
     this.director.clear();
@@ -702,6 +770,14 @@ export class Incubo {
     this.spawn = 0;
     this.emit('wave', { wave: this.state.wave, total: this.state.total });
   }
+  fineBoss() {
+    // Oltre al boss previsto possono esserci invitati da un'altra
+    // ondata o figure ricomposte da una foto (anche dello stesso tipo).
+    if (this.state.phase === 'warning') return;
+    const ancora = this.zombies.actors.find((a) => a.boss && !a.dead && !a.echo);
+    this.state.boss = ancora || null;
+    this.done = !ancora && (!this.hasBoss || this.warned);
+  }
   summon(id) {
     const s = this.state;
     if (this.warned || s.phase !== 'wave') return;
@@ -730,9 +806,9 @@ export class Incubo {
     z.player = p;
     if (s.phase === 'rest') {
       s.timer = max(0, s.timer - dt);
-      if (z.actors.length) {
+      if (z.actors.length || z.piazza?.azioni.length) {
         z.collect(p, dt);
-        z.rig.draw(z.actors, p, z.time);
+        z.disegna(p);
       } else z.rig.hide();
       if (s.timer === 0) this.begin(s.wave + 1);
       return;
@@ -746,7 +822,7 @@ export class Incubo {
         this.spawn = this.director.interval(s.wave, z.rng) * (this.cadence || 1);
       } else this.spawn = 0.19;
     }
-    if (this.hasBoss && !this.warned && !s.remaining) this.summon();
+    if (this.hasBoss && !this.warned && !s.remaining && !s.boss) this.summon();
     if (s.phase === 'warning' && (s.timer = max(0, s.timer - dt)) === 0) {
       let loc = this.pending;
       if (

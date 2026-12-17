@@ -93,6 +93,7 @@ export function fixtures(c, base) {
     panel.mesh(node, undefined, true);
     const door = box(x, z, w, 0.092, h, y, {
       anchor,
+      recinto: gate,
       applyNetwork(open, turn, broken, t) {
         if (broken && !door.broken) breakGlass();
         if (door.open !== open) c.foley.play('hinge', anchor, 0.54, open ? 0.88 : 1.19);

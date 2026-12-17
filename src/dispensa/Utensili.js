@@ -218,23 +218,25 @@ export const utensili = {
           ferro,
           M.inox,
         );
-        g.locale([0, -15, 0], [-PI / 2, 0, 0.1], () => {
-          g.oliva(
-            [0, 0, 0],
-            [108, 86, 7.9],
-            0xfff4d4,
-            M.crema,
-            34,
-            (a) => 1 + 0.124 * sin(a * 4) + 0.053 * cos(a * 7),
-          );
-          g.oliva([-22, 17, 5], [44, 41, 22], 0xf89c1d, M.liquido, 25);
-          if (g.hi)
-            for (let i = 0; i < 49; i++) {
-              const a = g.rnd() * TAU,
-                r = 55 + g.rnd() * 23;
-              g.oliva([cos(a) * r, sin(a) * r, 6], [1.37, 1.73, 1.5], SCURO, M.crosta, 6);
-            }
-        });
+        g.gruppo(1, () =>
+          g.locale([0, -15, 0], [-PI / 2, 0, 0.1], () => {
+            g.oliva(
+              [0, 0, 0],
+              [108, 86, 7.9],
+              0xfff4d4,
+              M.crema,
+              34,
+              (a) => 1 + 0.124 * sin(a * 4) + 0.053 * cos(a * 7),
+            );
+            g.oliva([-22, 17, 5], [44, 41, 22], 0xf89c1d, M.liquido, 25);
+            if (g.hi)
+              for (let i = 0; i < 49; i++) {
+                const a = g.rnd() * TAU,
+                  r = 55 + g.rnd() * 23;
+                g.oliva([cos(a) * r, sin(a) * r, 6], [1.37, 1.73, 1.5], SCURO, M.crosta, 6);
+              }
+          }),
+        );
         g.locale([0, -33, 0], [PI / 2, 0, -0.18], () => bollo(g, [0, 0, 0], 59));
       });
       sigillo(g, [-13, 0, 105], [0.16, -0.67, 0.065], 55);

@@ -69,6 +69,7 @@ export class Partecipante {
     c.raycast = (r, d) => world.hit(c, r, d);
     c.floor = (pos) => c.traversal.surface(pos);
     if (sim.room.settings.friendly) c.friendly = new Fuoco(this);
+    c.attivo = () => this.active && !this.helping && !this.carry;
     c.combat = new CombatSystem(c);
     this.player = c.player = makePlayer(c.level, c.audio, EQUIPMENT, c);
     this.s = c.player.s;

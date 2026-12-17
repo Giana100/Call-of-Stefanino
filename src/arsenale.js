@@ -1,3 +1,5 @@
+import { dimostra, risistema } from './moto/Meccanismi.js';
+import { maniere } from './moto/Repertorio.js';
 import * as T from 'three';
 import { creaScultura } from './dispensa/Modello.js';
 import { VARIANTI, LISTINO, FAMIGLIE, PESO } from './dispensa/Ricette.js';
@@ -315,6 +317,7 @@ export function vetrina(progress, equip, getSession = () => null) {
       models.delete(oldest);
     }
     for (const model of models.values()) model.root.visible = model === item;
+    risistema(item);
     rig.rotation.set(0, 0, 0);
     anchor.position.set(0, 0, 0);
     // Anche le sculture appena riprese dalla cache devono perdere la
@@ -344,9 +347,17 @@ export function vetrina(progress, equip, getSession = () => null) {
     slot.disabled = !usable || worn;
     slot.classList.toggle('worn', worn);
     slot.textContent = !usable ? stato.toUpperCase() : worn ? 'IN USO' : 'EQUIPAGGIA';
-    family.textContent = numero(spec.number) + '   /   ' + spec.family;
+    family.textContent =
+      numero(spec.number) +
+      '   /   ' +
+      (spec.gruppo ? [spec.gruppo.tipo, spec.gruppo.autore].filter(Boolean).join('  ·  ') : spec.family);
     $('objName').textContent = name.toUpperCase();
-    $('clue').textContent = spec.description;
+    const motto = $('mottoProd');
+    motto.classList.toggle('detto', Boolean(spec.gruppo?.frase));
+    motto.textContent = spec.gruppo?.frase
+      ? '«' + spec.gruppo.frase + '»'
+      : 'Ispezione rara   ·   ' + maniere[spec.key][6];
+    $('clue').textContent = [spec.description, spec.gruppo?.uso].filter(Boolean).join(' ');
     $('rarity').textContent = RARITIES[spec.rarity].name + '   /   ' + (spec.oneUse ? 'Monouso' : stato);
     $('rarity').style.color = RARITIES[spec.rarity].color;
     $('gauges').replaceChildren();
@@ -362,7 +373,12 @@ export function vetrina(progress, equip, getSession = () => null) {
         ]) {
       const row = document.createElement('div');
       row.innerHTML =
-        label + ' <b>' + n + '</b><i style="width:' + Math.min(100, Math.round((n / v) * 100)) + '%"></i>';
+        label +
+        ' <b>' +
+        (label === 'Capacità' && spec.key === 'proloco' ? '∞' : n) +
+        '</b><i style="width:' +
+        Math.min(100, Math.round((n / v) * 100)) +
+        '%"></i>';
       $('gauges').append(row);
     }
   }
@@ -426,8 +442,9 @@ export function vetrina(progress, equip, getSession = () => null) {
         -0.085 + 0.025 * idle + 0.27 * v,
         'XYZ',
       );
+      dimostra(item, EQUIPMENT[item.id], dt, u);
       const base = meta.length() * 1.66;
-      cam.position.z = distanzaVetrina(cam, rig.quaternion, meta, base) / scala / (1 + 0.28 * v);
+      cam.position.z = distanzaVetrina(cam, rig.quaternion, meta, base) / scala / (1 + 0.14 * v);
       item.movimento.x = time;
       item.movimento.y = 0.019 * Math.sin(time * 1.35);
       item.movimento.z = v;

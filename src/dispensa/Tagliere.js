@@ -240,7 +240,7 @@ function vinsanto(g) {
   for (let j = 0; j < 6; j++) {
     g.anello(
       [0, -39, -464 - j * 4.1],
-      32,
+      29.6,
       1.68,
       j % 3 ? 0x996734 : ORO,
       j % 3 ? M.tessuto : M.ottone,
@@ -249,7 +249,8 @@ function vinsanto(g) {
       6,
     );
   }
-  g.anello([0, -39, -412], 39, 4.21, ORO, M.ottone);
+  g.tubo([0, -39, -408], 38, 28, 13, 0x794529, M.pelle);
+  g.anello([0, -39, -412], 38, 4.21, ORO, M.ottone);
   if (g.mid)
     for (let j = 0; j < 2; j++)
       g.locale([j * 15 - 37, -56, -417], [0, -0.61, 0.17], () => biscotto(g, [0, 0, 0], 0.62));

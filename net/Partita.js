@@ -99,6 +99,7 @@ export class Partita {
         this.retired.push(dati(a));
         this.retiredDevices.add(a.p.device);
       }
+      a.c.combat.banda.reset();
       this.actors.delete(p.id);
       this.people = this.people.filter((q) => q !== a);
     }
@@ -129,6 +130,7 @@ export class Partita {
       return null;
     }
     if (!p.actor?.active || p.actor.helping || p.actor.carry) return 'locked';
+    if (m.do === 'voto') return this.game.piazza?.vota(p.id, m.urna, m.scelta) ? null : 'invalid';
     if (m.do === 'equip' && p.actor.active && p.actor.c.loadout.items.includes(m.id)) {
       p.actor.player.equip(m.id);
       return;

@@ -1,3 +1,5 @@
+import { bricioleInVolo } from '../dispensa/Bocconi.js';
+import { Spettacolo } from '../brigata/Spettacolo.js';
 import * as T from 'three';
 import { V, Model, Batch, group, lit, matte } from './Scena.js';
 import { Pozze } from './Pozze.js';
@@ -97,6 +99,18 @@ export class EffettiDispensa {
     this.flying = Object.fromEntries(
       Object.entries(inVolo()).map(([k, m]) => [k, new Batch(this.root, m, LOOT.rollingLimit, matte)]),
     );
+    this.assaggi = Object.create(null);
+    for (const [k, m] of Object.entries(bricioleInVolo())) {
+      const b = (this.assaggi[k] = new Batch(
+        this.root,
+        m,
+        38,
+        k === 'meganavi' || k === 'pastina' ? lit : matte,
+      ));
+      b.mesh.name = 'In volo · ' + k;
+      b.mesh.castShadow = b.mesh.receiveShadow = false;
+    }
+    this.vassoi = Object.values(this.assaggi);
     this.rings = new Batch(
       this.root,
       new T.RingGeometry(0.974, 1, 64),
@@ -163,11 +177,13 @@ export class EffettiDispensa {
     );
     this.bits = Array.from({ length: 730 }, () => ({ p: V(), v: V(), live: false }));
     this.arcs = Array.from({ length: 32 }, () => ({ p: V(), live: false }));
+    this.spettacolo = new Spettacolo(this);
     this.preview = V();
     this.vec = V();
     this.reset();
   }
   reset() {
+    this.spettacolo.reset();
     for (const v of [...this.bits, ...this.arcs]) v.live = false;
     this.wave.visible = false;
     this.festival.flush();
@@ -180,6 +196,7 @@ export class EffettiDispensa {
     this.cursor = 0;
     for (const v of [
       ...Object.values(this.flying),
+      ...this.vassoi,
       this.spores,
       this.rings,
       this.stain,
@@ -208,23 +225,69 @@ export class EffettiDispensa {
         dist = v.length();
       if (!dist) return;
       const key = d.key,
-        jet = key === 'caffe',
-        speed = jet ? 58 : key === 'grissini' ? 64 : 108;
+        forma = this.assaggi[key];
+      const laser = key === 'comune' || key === 'lambrusco' || key === 'retro';
+      if (laser) {
+        const colore = key === 'comune' ? 0xffdd8b : key === 'lambrusco' ? 0xfc72e6 : 0x97f9ff;
+        for (let i = 0; i < 2; i++) {
+          const a = this.piece(d.start, i ? colore : 0xffffff, 0, i ? 0.032 : 0.014, 0.112, 'raggio', 0);
+          a.p.addScaledVector(v, 0.5);
+          a.v.set(0, 0, 0);
+          a.span = dist * 0.5;
+          a.yaw = atan2(v.x, v.z);
+          a.pitch = -atan2(v.y, hypot(v.x, v.z));
+        }
+        return;
+      }
+      const getto =
+        key === 'caffe' ||
+        key === 'yogurt' ||
+        key === 'nduja' ||
+        key === 'prosecco' ||
+        key === 'miele' ||
+        key === 'viola';
+      const punta = key === 'grissini' || key === 'balestra';
+      const velocita = min(dist / (forma ? 0.078 : getto ? 0.086 : 0.049), getto ? 46 : forma ? 77 : 108);
       v.normalize();
-      for (let i = 0; i < (jet ? 11 : 2); i++) {
+      if (forma) {
+        const a = this.piece(d.start, 0xffffff, 0, 1, dist / velocita, 'boccone', 0);
+        a.v.copy(v).multiplyScalar(velocita);
+        a.yaw = atan2(v.x, v.z);
+        a.pitch = -atan2(v.y, hypot(v.x, v.z));
+        a.forma = forma;
+        a.spin = key === 'meganavi' || key === 'nonci' ? 0.64 : key === 'pastina' ? 27 : punta ? 5 : 11;
+        a.seed = key === 'meganavi' ? -0.08 : a.seed;
+      }
+      // Fine della scia limitata al punto d'impatto anche nei vicoli corti.
+      const n = getto ? (dist < 2.75 ? 4 : this.c.low ? 7 : 12) : forma ? 1 : 2;
+      const colore =
+        key === 'yogurt'
+          ? 0xf6f2e8
+          : key === 'caffe'
+            ? 0x682e18
+            : key === 'nduja'
+              ? 0xff7229
+              : key === 'viola'
+                ? 0x9f36c4
+                : d.tool.color;
+      for (let i = 0; i < n; i++) {
+        const gap = min(i * 0.17, (dist * 0.52 * i) / n);
         const a = this.piece(
           d.start,
-          i ? d.tool.color : key === 'caffe' ? 0x642917 : 0xffefc2,
+          i % 3 ? colore : key === 'caffe' ? 0x9b5126 : 0xffefc2,
           0,
-          jet ? 0.027 : 0.014,
-          dist / speed,
+          getto ? (key === 'yogurt' ? 0.062 : 0.041) : forma ? 0.008 : 0.014,
+          (dist - gap) / velocita,
           'line',
           0,
         );
-        a.v.copy(v).multiplyScalar(speed);
-        a.p.addScaledVector(v, min(i * 0.18, dist * 0.39));
-        a.span = key === 'grissini' ? 0.6 : key === 'ceci' ? 0.066 : jet ? 0.175 : 0.087;
-        if (jet) a.v.y += mix(-0.4, 0.36);
+        a.v.copy(v).multiplyScalar(velocita);
+        a.p.addScaledVector(v, gap);
+        a.span = min((dist - gap) * 0.11, punta ? 0.26 : getto ? 0.193 : forma ? 0.073 : 0.092);
+        if (getto) {
+          a.v.y += mix(-0.45, 0.45);
+          a.v.x += mix(-0.38, 0.38);
+        }
       }
     }
     if (k === 'spray') {
@@ -245,6 +308,17 @@ export class EffettiDispensa {
       const lod = this.c.low ? 0.48 : 1;
       const powder = d.key === 'filone' || d.key === 'pane',
         heat = d.key === 'pizza' || d.key === 'zuppa';
+      if (burst && d.key === 'pastina') {
+        for (let i = 0; i < 5; i++) {
+          const theta = (tau * i) / 5;
+          const a = this.piece(d.pos, 0xffdf64, 0, 0.98, 0.31, 'boccone', 3.2);
+          a.v.set(5.1 * cos(theta), 2.71, 5.1 * sin(theta));
+          a.yaw = theta;
+          a.pitch = 0.58;
+          a.forma = this.assaggi.pastina;
+          a.spin = 17;
+        }
+      }
       if (powder || heat || burst) {
         for (let i = 0; i < (burst ? 16 : powder ? 2 : 1) * lod; i++) {
           const puff = this.piece(
@@ -403,6 +477,7 @@ export class EffettiDispensa {
   tick(dt, s) {
     this.time += dt;
     const battle = this.c.coop?.flights || this.c.combat;
+    this.spettacolo.tick(dt, s, battle);
     this.film(s, battle.catastrophe, dt);
     for (const v of battle.shots)
       if (v.live) {
@@ -523,7 +598,13 @@ export class EffettiDispensa {
         const { x, y, z } = a.p,
           w = a.size * min(1, a.t * 5),
           u = a.t * 4 + a.seed;
-        if (a.kind === 'dust') {
+        if (a.kind === 'boccone') {
+          const sc = a.size * min(1.64, 1 + 7 * (a.life - a.t)) * min(1, a.t * 42);
+          a.forma.at(x, y, z, a.yaw, sc, sc, sc, a.pitch, a.seed + (a.life - a.t) * a.spin);
+        } else if (a.kind === 'raggio') {
+          const r = (a.size * a.t) / a.life;
+          this.light.at(x, y, z, a.yaw, r, r, a.span, a.pitch, 0, a.color);
+        } else if (a.kind === 'dust') {
           const q = a.t / a.life,
             d = a.size * (1 - 0.56 * q) * min(1, q * 3.7),
             o = this.billboard;
@@ -552,6 +633,7 @@ export class EffettiDispensa {
         } else if (a.kind === 'glow') this.light.at(x, y, z, u, w, w * 1.41, w, u, u, a.color);
         else this.crumb.at(x, y, z, u, w, w * 0.66, w * 1.26, u * 2, a.seed, a.color);
       }
+    for (const v of this.vassoi) v.flush();
     this.dust.flush();
     this.cuts.flush();
     this.light.flush();

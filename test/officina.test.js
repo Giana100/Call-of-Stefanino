@@ -7,7 +7,7 @@ import { stampo } from '../src/dispensa/Modello.js';
 import { VARIANTI } from '../src/dispensa/Ricette.js';
 import { GRIPS } from '../src/sistemi/AnimationController.js';
 
-test('DISPENSA · 240 sculture a tre distanze con etichette, indici e normali valide', () => {
+test('DISPENSA · 255 sculture a tre distanze con etichette, indici e normali valide', () => {
   const tot = [0, 0, 0];
   for (const w of EQUIPMENT) {
     assert.ok(GRIPS[w.key].flat().every(Number.isFinite));
@@ -15,6 +15,10 @@ test('DISPENSA · 240 sculture a tre distanze con etichette, indici e normali va
     for (let lod = 0; lod < 3; lod++) {
       const data = stampo(w, lod);
       assert.ok(Number.isFinite(data.end + data.grip));
+      assert.ok(
+        lod === 0 ? data.inserti >= 2 : data.inserti === 0,
+        w.key + ' · inserti della matrice Blender',
+      );
       let n = 0,
         etichetta = 0;
       for (const b of data.parts.filter(Boolean)) {

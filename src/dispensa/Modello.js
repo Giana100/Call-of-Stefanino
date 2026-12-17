@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { prepara } from './Stampi.js';
 import { finisci } from './Finitura.js';
-const nomi = ['Prodotto', 'Porzione', 'Movimento', 'Ricarica'];
+const nomi = ['Prodotto', 'Porzione', 'Movimento', 'Ricarica', 'Timone', 'Cannocchiale'];
 const banco = new Map();
 export function deposita(id, lod, data) {
   banco.set(3 * id + lod, data);
@@ -38,7 +38,7 @@ export function creaScultura(rig, w, uso = 'fps', variante = 0) {
       mesh.position.fromArray(b.pivot);
     } else mesh = new T.Group();
     mesh.userData.home = mesh.position.clone();
-    mesh.name = nomi[index];
+    mesh.name = index === 4 && !w.gruppo ? 'Snodo' : nomi[index];
     root.add(mesh);
     return mesh;
   });
@@ -46,6 +46,7 @@ export function creaScultura(rig, w, uso = 'fps', variante = 0) {
   pack.visible = false;
   return {
     root,
+    id: w.id,
     end,
     grip,
     base,

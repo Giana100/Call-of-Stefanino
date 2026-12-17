@@ -1,3 +1,4 @@
+import { emblema } from './Emblema.js';
 import { CanvasTexture, DataTexture, SRGBColorSpace } from 'three';
 import { MARCA, PRODUTTORE, MOTTO, PESO, VARIANTI } from './Ricette.js';
 
@@ -40,7 +41,7 @@ const titolo = 'barlow-condensed, Impact, sans-serif';
 const mono = 'ibm-plex-mono,monospace';
 export function disegna(w, variante = 0, n = 1024) {
   const c = typeof document === 'object' ? document.createElement('canvas') : new OffscreenCanvas(n * 2, n);
-  c.width = n * 2;
+  c.width = n * (w.gruppo ? 3 : 2);
   c.height = n;
   const g = c.getContext('2d', { alpha: false });
   g.scale(n / 1024, n / 1024);
@@ -160,6 +161,10 @@ export function disegna(w, variante = 0, n = 1024) {
   testo(w.barcode, 752, 826, 41, bruno, 393, 'center', mono);
   testo('LOTTO ' + w.batch + '   •   SERIE ' + w.serial, 50, 910, 38, bruno, 919, 'left', mono);
   testo('DA CONSUMARSI PREFERIBILMENTE ENTRO IL ' + w.date, 50, 971, 40, rosso, 923, 'left');
+  if (w.gruppo) {
+    g.translate(1024, 0);
+    emblema(w, g, box, testo, dot, mono);
+  }
   return c;
 }
 

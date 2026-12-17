@@ -10,7 +10,7 @@ import { distanzaVetrina, schede } from '../src/arsenale.js';
 test('Vetrina · ogni modello appartiene a una sola famiglia e conserva il suo ID', () => {
   const p = new Diario();
   const all = schede(p, 'Tutte');
-  assert.equal(all.length, 80);
+  assert.equal(all.length, 85);
   const ids = [];
   for (const family of FAMIGLIE) {
     const cards = schede(p, family);

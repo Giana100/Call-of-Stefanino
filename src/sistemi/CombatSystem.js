@@ -1,3 +1,5 @@
+import { rinvia } from '../brigata/Parata.js';
+import { Compagnia } from '../brigata/Compagnia.js';
 import * as T from 'three';
 import { EQUIPMENT } from './Dispensa.js';
 import { LOOT } from './bilanciamento.js';
@@ -19,6 +21,7 @@ const colors = {
   honey: 0xf4a80a,
   jam: 0xffdc9c,
   oil: 0xb3a52b,
+  sugo: 0xd34017,
   vinegar: 0x6c2642,
   egg: 0xbbc151,
   broth: 0xc86131,
@@ -29,6 +32,7 @@ const projectile = () => ({ pos: V(), velocity: V(), skip: new Set(), live: fals
 export class CombatSystem {
   constructor(context) {
     this.ctx = context;
+    this.banda = new Compagnia(this);
     this.shots = pool(LOOT.rollingLimit, projectile);
     this.zones = pool(45, () => ({ pos: V(), live: false }));
     this.feste = [];
@@ -46,8 +50,10 @@ export class CombatSystem {
     for (const x of this.zones) x.live = false;
     for (const a of this.attese) a.live = false;
     this.feste.length = 0;
+    this.banda.reset();
     this.catastrophe = 0;
     this.elapsed = 0;
+    this.grappolo = null;
     this.combo = 0;
     this.chain = 0;
   }
@@ -204,9 +210,29 @@ export class CombatSystem {
     const n = c.run,
       power = w.power * n.damage * n.food * c.loadout.modifier(w.id);
     if (w.oneUse && !c.loadout.items.includes(w.id)) return;
-    this.signal({ ...ray.origin, layer: s.layer }, w.melee ? 7 : k === 'ceci' ? 4 : 22, k);
+    if (k !== 'uvetta') this.grappolo = null;
+    if (k !== 'cinghiale')
+      this.signal({ ...ray.origin, layer: s.layer }, w.melee ? 7 : w.carica ? 4 : 22, k);
     this.emit('fireFood', { tool: w, pos: muzzle });
+    if (w.gruppo) return this.banda.piatto(ray, s, w, power, muzzle);
+    if (k === 'tortello') {
+      const h = this.wall(ray, w.range);
+      const a = this.ctx.run.night && this.ctx.game.zombies.limbs.cast(ray, h?.distance ?? w.range);
+      const p = a?.point || h?.point || ray.at(13, V());
+      const loc = p.clone();
+      loc.y = this.ctx.floor?.(p) ?? this.ctx.level.alt(p.x, p.z);
+      this.banda.m.limita('pasta', 9, this.banda);
+      this.banda.crea('pasta', loc, 4);
+    }
     if (w.oneUse) return invoca(this, w, s, ray, power);
+    if (k === 'brodo') {
+      const pos = ray.origin.clone();
+      pos.y -= 0.74;
+      this.blast(pos, 9.2, power, w, { stun: 3.2, push: 10 });
+      this.zone(pos, 5, 6, 'holy', 16 * n.food, w);
+      n.heal(23 * n.food);
+      return;
+    }
     if (w.melee) return azioneCorpo(this, ray, w, power, s);
     if (traiettorie[k]) return lancia(this, ray, w, power, s);
     if (w.category === 4) return rosata(this, ray, w, power, s, muzzle);
@@ -226,7 +252,8 @@ export class CombatSystem {
       return;
     }
     if (v.age >= v.life) return this.finish(v);
-    if (k === 'prosciutto' && (v.back || v.age > 0.59)) {
+    rinvia(this.banda.m, v);
+    if (k === 'prosciutto' && !v.parata && (v.back || v.age > 0.59)) {
       if (!v.back) {
         v.back = true;
         v.skip.clear();
@@ -235,7 +262,7 @@ export class CombatSystem {
       if (v.velocity.length() < 0.6) return this.finish(v);
       v.velocity.normalize().multiplyScalar(31);
     }
-    correggi(this, v, h);
+    if (!v.parata) correggi(this, v, h);
     v.velocity.y -= v.gravity * h * (this.ctx.events?.gravity ?? 1);
     const dist = v.velocity.length() * h;
     v.dir.copy(v.velocity).normalize();
@@ -249,7 +276,7 @@ export class CombatSystem {
     let wall = this.wall(this.ray, dist + 0.028);
     const friend = c.friendly?.direct(this.ray, wall?.distance ?? dist);
     if (friend) wall = friend;
-    const elastic = k === 'mozzarella' || k === 'polpette';
+    const elastic = k === 'mozzarella';
     const direct = elastic || k === 'schiaccio' || k === 'cavatappi' || k === 'prosciutto' || roll;
     const limbs = c.game.zombies.limbs;
     const infected =
@@ -300,7 +327,7 @@ export class CombatSystem {
       if (friend) c.friendly.damage(friend, v.power);
       else this.impact(wall, v.tool, v.dir);
       if (k === 'burrata') return aggancia(v, null);
-      if (k === 'prosciutto' && !v.back) {
+      if (k === 'prosciutto' && !v.back && !v.parata) {
         v.back = true;
         v.skip.clear();
         return;
@@ -321,7 +348,7 @@ export class CombatSystem {
     if (v.pos.y < floor - 0.25) return this.finish(v);
     if ((v.trail -= h) <= 0) {
       v.trail = 0.07;
-      if (k === 'pizza' || k === 'filone' || k === 'baguette' || k === 'panettone' || k === 'guidato') {
+      if (k === 'pizza' || k === 'filone' || k === 'panettone' || k === 'guidato') {
         this.emit('crumbs', { pos: v.pos, key: k, color: v.tool.color, n: 3, normal: Y });
         if (k === 'pizza' && v.pos.y < floor + 2.4)
           this.zone(v.pos, 0.7, 3, 'fire', v.power * 0.13, v.tool);
@@ -330,6 +357,7 @@ export class CombatSystem {
   }
   tick(dt, s) {
     this.elapsed += dt;
+    this.banda.tick(dt, s);
     aggiornaSagre(this, dt);
     for (const q of this.attese)
       if (q.live && (q.left -= dt) <= 0) {
@@ -398,7 +426,7 @@ export class CombatSystem {
                 a.snare = 0.94;
                 break;
               case 'wine':
-                a.confused = 2;
+                a.confused = max(2, a.confused || 0);
                 break;
               case 'smoke':
                 a.confused = 1.92;
@@ -407,7 +435,7 @@ export class CombatSystem {
                 break;
               case 'cheese':
                 a.ink = max(a.ink, 1.64);
-                a.confused = 0.47;
+                a.confused = max(0.47, a.confused || 0);
                 break;
               case 'pepper':
                 a.snare = 0.88;
@@ -422,6 +450,7 @@ export class CombatSystem {
                 a.honey = max(a.honey || 0, 0.72);
                 a.rush = a.leap = 0;
                 break;
+              case 'sugo':
               case 'oil': {
                 const dx = a.vx || sin(a.yaw),
                   dz = a.vz || cos(a.yaw);

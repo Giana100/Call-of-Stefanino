@@ -89,7 +89,7 @@ function energia(buffer) {
   return power;
 }
 
-test('Suono · 80 timbri riutilizzabili, cinque temi e voci distinte, temporale e pause', async (t) => {
+test('Suono · 85 timbri riutilizzabili, cinque temi e voci distinte, temporale e pause', async (t) => {
   const originale = globalThis.AudioContext;
   globalThis.AudioContext = Contesto;
   t.after(() => {
@@ -119,7 +119,7 @@ test('Suono · 80 timbri riutilizzabili, cinque temi e voci distinte, temporale 
     timbri.add(first.buffer);
     assert.equal(foley.play(id).buffer, first.buffer);
   }
-  assert.equal(timbri.size, 80);
+  assert.equal(timbri.size, 85);
   const themes = new Set();
   for (const boss of BOSSES) {
     const info = { ...boss, x: 9, y: -3, z: -7, boss: true };

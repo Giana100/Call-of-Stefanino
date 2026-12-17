@@ -4,6 +4,7 @@ import { V, distance2 } from './Scena.js';
 const { sin, cos, hypot, abs, max, min } = Math;
 // Il piano corrente segue i triangoli delle falde, le pedane e la rete dei condotti.
 // Lasciando un bordo cambia il piano d'appoggio, mai la quota dei piedi.
+import { varco } from '../brigata/Varchi.js';
 export class PlayerTraversalSystem {
   constructor(c) {
     this.c = c;
@@ -44,7 +45,7 @@ export class PlayerTraversalSystem {
       }
       if (s.layer > 0 && s.feet > c.level.alt(x, z) + 1.4) return false;
     }
-    return c.level.blocked(x, z);
+    return !varco(c.game?.piazza, x, z) && c.level.blocked(x, z);
   }
   floor(s, x, z) {
     if (s.indoor) return this.c.level.alt(x, z);

@@ -130,3 +130,17 @@ Restano da rifinire i gesti individuali, l'allineamento delle ottiche, il suono 
 La revisione successiva al checkpoint ha individuato quattordici traiettorie nuove senza un modello in volo. Il disegno di una di queste traiettorie poteva interrompere il fotogramma. La geometria dei lanciabili adesso deriva dal prodotto semplificato e le altre porzioni hanno sagome proprie. Durante l'ingrandimento pieno il mirino nasconde le mani. Protocollo 19 invariato.
 
 Passati 232 test, build di produzione e prova in Chrome a 1440 × 900. Il test di regressione percorre i 21 tipi di traiettoria in locale e attraverso il ramo di disegno cooperativo. La prova in browser ha attivato in sequenza gli 80 prodotti, verificando anche la presenza dei lanci in scena.
+
+## 13G · 0.7.0 · La Compagnia
+
+Protocollo 20. Aggiornare tutti i client prima di rientrare in squadra. Il banco espone 85 articoli, inclusi i cinque recuperi storici, le tredici proposte firmate e le sette leggende. Il diario conserva la posizione dei venti articoli sostituiti e riconosce i nomi precedenti negli sblocchi. I classici comprendono il Pecorino rotolante, la Schiacciatina e la Pizzetta. Le singole armi si scoprono in partita. Si possono ruotare, ispezionare e confrontare tutte nel menu anche prima dello sblocco.
+
+- Il tasto destro comanda il gesto secondario quando previsto. Con la Polaroid, P sfoglia fino a sedici foto della partita, il secondario strappa una figura e P con il secondario ricompone. I fotogrammi restano nel browser del fotografo. La simulazione conserva le identità e gli stati per le ricomparse. Una riconnessione può perdere le immagini locali.
+- Il Sondaggio accetta i numeri da 1 a 5. Il server registra un voto per partecipante e scheda, e apre un altro turno in caso di parità. Gli eventi di gioco condividono la stessa logica in singolo e sul server. Le trasformazioni, i recinti aperti e i lampioni spenti durano per la partita.
+- La Retroattiva mette in scena il passato di 1.164 giorni come un'eco della vittima. Il Comune protocolla la richiesta nell'universo del gioco. Lo script di Giana e le notifiche sono animazioni e suoni locali.
+- I 44 stampi costruiti in Blender sono riproducibili con `scripts/officina/matrice.py`, `compagnia.py` e `pressa.mjs`. Insieme ai dettagli procedurali producono 255 modelli, per un totale di 2.096.857, 379.625 e 99.299 triangoli nei tre livelli. Le tre raccolte complete occupano 49,5 MiB di array tipizzati. Ogni arma dichiara 20 movimenti, fra cui due ispezioni. I compagni usano un modello semplificato e ricevono lo stato degli elementi mobili.
+
+269 test passati sul Mac M3 Pro, inclusi i casi di otto partecipanti e le regressioni su parata, boss rinviati, ricomparsa, bersagli sospesi e pulizia della partita. Controllate tutte le schede, le 85 transizioni alle armi, gli effetti di attacco, il mirino a 6×, le schede di voto e la stampa su Chrome. Verificati gli 85 GLB statici con glTF Validator senza errori o avvisi. Il test di carico a otto giocatori su tetto, boss e temporale è separato da questi controlli funzionali.
+
+Verificati inoltre la build di produzione, il file HTML autonomo e il collaudo con quattro browser. Funzionano ingresso in stanze separate, rianimazione, oggetto conteso, rientro dopo 30,8 s, boss comune, classifica e rivincita.
+Il collaudo della cache ha verificato recupero dei due blocchi alterati, memoria ridotta, navigazione privata, avvio senza worker e avvio offline. Durante il percorso di prova il browser ha effettuato zero richieste aggiuntive di asset.

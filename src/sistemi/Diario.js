@@ -1,12 +1,16 @@
+import { precedenti } from '../brigata/Registro.js';
+const traduci = (key) => (Object.hasOwn(precedenti, key) ? precedenti[key] : key);
 import { EQUIPMENT, PRODUCTS_BY_ID, STARTERS, GIORNO } from './Dispensa.js';
-// Le chiavi del vecchio diario persistono solo in questa tabella di migrazione.
-const alias = new Map([
+// Le edizioni 13E e 13F avevano accorpato alcune ricette storiche.
+// Alla prima apertura restituiamo entrambe senza duplicare le statistiche.
+const ereditati = [
   ['fionda', 'ceci'],
   ['viola', 'gorgonzola'],
   ['chianti', 'lambrusco'],
-]);
+  ['balestra', 'grissini'],
+  ['brodo', 'lampredotto'],
+];
 const prodotto = (key) => Object.hasOwn(PRODUCTS_BY_ID, key);
-const codice = (key) => alias.get(key) ?? key;
 const intero = (n) => (Number.isSafeInteger(n) && n >= 0 ? n : 0);
 const KEY = 'luco.diario.1';
 const empty = () => ({
@@ -62,7 +66,7 @@ export class Diario {
           }
         } else if (k === 'prodotti') {
           for (const [key, stats] of Object.entries(v ?? {})) {
-            const p = codice(key);
+            const p = traduci(key);
             if (prodotto(p))
               this.data.prodotti[p] = {
                 usi: intero(stats?.usi),
@@ -77,7 +81,16 @@ export class Diario {
       }
     } catch {}
     const keys = this.data.equipment;
-    this.data.equipment = [...new Set(keys.map(codice).filter(prodotto))];
+    const presenti = new Set(keys.map(traduci).filter(prodotto));
+    if (this.data.edizione < 14) {
+      for (const [storica, nuova] of ereditati) {
+        if (presenti.has(storica) || presenti.has(nuova)) {
+          presenti.add(storica);
+          presenti.add(nuova);
+        }
+      }
+    }
+    this.data.equipment = [...presenti];
     if (this.data.equipment.some((k, i) => k !== keys[i]) || keys.length !== this.data.equipment.length)
       this.dirty = true;
   }
@@ -91,7 +104,17 @@ export class Diario {
       const id = prima?.current;
       if (d.dayKit === -1 && Number.isInteger(id) && prima.found.includes(id) && !EQUIPMENT[id]?.oneUse)
         d.dayKit = id;
+      if (d.dayKit !== -1) {
+        const vecchia = ereditati.find(
+          ([a, b]) => PRODUCTS_BY_ID[b].id === d.dayKit && d.equipment.includes(a),
+        );
+        if (vecchia) d.dayKit = PRODUCTS_BY_ID[vecchia[0]].id;
+      }
       d.edizione = 13;
+      this.dirty = true;
+    }
+    if (d.edizione === 13) {
+      d.edizione = 14;
       this.dirty = true;
     }
     if (

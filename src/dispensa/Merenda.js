@@ -53,7 +53,7 @@ function pistacchio(g) {
       }),
     );
   }
-  fascia(g, [0, -32, -11], 88, 63);
+  fascia(g, [0, -32, -81], 84, 64);
   for (let j = 0; j < 5; j++)
     seme(g, [-66, -1, -95 - j * 20], 13, j % 2 ? 0x739542 : 0xb3bd53, 'pistacchio');
   g.gruppo(2, () => {

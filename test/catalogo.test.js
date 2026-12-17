@@ -54,7 +54,7 @@ test('Depositi · occlusione, interni e rimozione dopo la scoperta', () => {
   assert.equal(loot.draws[0].mesh.count, 0);
 });
 
-test('80 modelli con geometria distinta, ispezione animata, carica e ripristino', () => {
+test('85 modelli con geometria distinta, ispezione animata, carica e ripristino', () => {
   const vm = createViewmodel(),
     seen = new Set();
   const level = { cam: new T.PerspectiveCamera(), alt: () => 0, blocked: () => false, hit: () => null };
@@ -83,7 +83,7 @@ test('80 modelli con geometria distinta, ispezione animata, carica e ripristino'
     });
     seen.add(digest.digest('hex'));
     let ray = player.update(0.04, { fire: true }, opt);
-    if (l.key === 'ceci') ray = player.update(0.04, {}, opt);
+    if (l.carica) ray = player.update(0.04, {}, opt);
     assert.ok(ray);
     assert.equal(s.ammo, l.capacity - Number(l.oneUse || l.renewable));
     vm.update(0.04, s);
@@ -92,7 +92,7 @@ test('80 modelli con geometria distinta, ispezione animata, carica e ripristino'
     for (let j = 0; j < 251; j++) player.update(1 / 30, {}, opt);
     assert.equal(s.ammo, l.oneUse ? 0 : l.capacity);
   }
-  assert.equal(seen.size, 80);
+  assert.equal(seen.size, 85);
 });
 
 test('Nessun segno sospeso su infetti e nessun effetto residuo alla nuova partita', () => {
@@ -120,6 +120,6 @@ test('Il nuovo catalogo recupera gli indici della versione precedente e la scelt
     },
   });
   assert.deepEqual(p.data, data);
-  assert.equal(new Set(EQUIPMENT.map((l) => l.name)).size, 80);
+  assert.equal(new Set(EQUIPMENT.map((l) => l.name)).size, 85);
   for (const i of found) assert.equal(EQUIPMENT[i].id, i);
 });

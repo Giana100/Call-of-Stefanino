@@ -140,7 +140,7 @@ export class LimbDamageSystem {
     return best;
   }
   apply(a, damage, k = 1, options = {}) {
-    if (!a || a.dead || !Number.isFinite(damage) || damage < 0) return null;
+    if (!a || a.sospeso || a.dead || !Number.isFinite(damage) || damage < 0) return null;
     const b = a.body;
     const direct = !options.area;
     let factor = (direct ? mult[k] : 1) * (1 - a.armor);
@@ -158,7 +158,7 @@ export class LimbDamageSystem {
     if (options.slow) a.snare = max(a.snare, options.slow);
     if (a.ink && !options.ink) factor *= 1.37;
     if (a.frozen || a.baked) factor *= 1.46;
-    const amount = min(a.hp, max(0, Math.round(damage * factor)));
+    const amount = options.escluso ? a.hp : min(a.hp, max(0, Math.round(damage * factor)));
     if (amount || options.push) {
       b.direction.copy(options.dir || q4.set(-Math.sin(a.yaw), 0.1, -Math.cos(a.yaw)));
       const push = (options.push || 0.35) / (a.boss ? 3.2 : a.size);
@@ -202,11 +202,15 @@ export class LimbDamageSystem {
       this.z.rig.detach(a, k, b.direction);
     }
     if (amount || options.push) colpo(a, amount, k, options, detached);
-    if (a.hp <= 0 && !a.downUntil && !this.z.team?.comeback(a)) {
+    if (a.hp <= 0 && !a.downUntil && (options.escluso || !this.z.team?.comeback(a))) {
       a.dead = true;
       a.death = 0;
-      this.z.ai.onDeath(a);
-      this.z.rig.fall(a, b.direction);
+      if (options.escluso) {
+        a.lifeAfter = 0;
+      } else {
+        this.z.ai.onDeath(a);
+        this.z.rig.fall(a, b.direction);
+      }
       this.z.kill(a);
     }
     const info = {
@@ -215,7 +219,7 @@ export class LimbDamageSystem {
       material: 'Infetto',
       boss: a.boss,
       killed: a.dead,
-      critical: k === 0,
+      critical: k === 0 || !!options.critico,
       zone: ZONES[k],
       part: k,
       amount,

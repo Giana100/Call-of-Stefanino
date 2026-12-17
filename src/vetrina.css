@@ -591,3 +591,27 @@
   background: #51372b;
   color: #fff3df;
 }
+
+#mottoProd {
+  position: absolute;
+  bottom: 8%;
+  left: 0;
+  right: 0;
+  text-align: center;
+  text-shadow: 0 1px 6px #21190f;
+  pointer-events: none;
+  color: #d6c6ad;
+  font: 500 10px/1.4 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+#mottoProd.detto {
+  font: italic 600 clamp(15px, 1.27vw, 20px) var(--head);
+  text-transform: none;
+  color: #f6d9a3;
+}
+@media (max-height: 750px), (max-width: 850px) {
+  #mottoProd {
+    display: none;
+  }
+}

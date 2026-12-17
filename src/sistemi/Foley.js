@@ -1,6 +1,6 @@
 // Timbri sintetizzati localmente. Gli inviluppi di meccanica, aria e risonanza
 // condividono panner, riverbero e compressore dell'audio principale.
-const { sin, cos, exp, PI, max, min, random } = Math;
+const { sin, cos, exp, PI, max, min, random, floor } = Math;
 import { LISTINO } from '../dispensa/Ricette.js';
 // Frequenza della cassa, secondi di decadimento, quota di fruscio, articolazione.
 const voci = [
@@ -84,8 +84,38 @@ const voci = [
   [414, 1.29, 0.09, 6],
   [73, 1.17, 0.16, 4],
   [92, 1.01, 0.42, 5],
+  [1229, 0.18, 0.99, 6],
+  [533, 0.28, 0.17, 1],
+  [302, 0.61, 0.36, 5],
+  [478, 0.34, 0.38, 3],
+  [377, 0.82, 0.29, 4],
 ];
-const food = Object.fromEntries(LISTINO.map((w) => [w.id, voci[w.number - 1]]));
+// La compagnia ha frequenze, durate e transienti propri, indipendenti
+// dall'ordine del vecchio scaffale. Il cinghiale non emette un colpo.
+const suoni = {
+  meganavi: [932, 0.267, 0.014, 2],
+  mimetico: [385, 0.302, 0.162, 4],
+  divano: [67, 0.519, 0.61, 2],
+  teseo: [184, 0.202, 0.37, 3],
+  nofly: [99, 0.512, 0.47, 2],
+  comune: [1109, 0.36, 0.092, 7],
+  cinghiale: [227, 0.132, 0.11, 2],
+  foto: [613, 0.567, 0.72, 3],
+  yogurt: [232, 0.15, 0.77, 7],
+  dado: [566, 0.287, 0.33, 6],
+  usucapione: [315, 0.387, 0.29, 4],
+  quattordici: [106, 0.527, 0.109, 3],
+  tornio: [87, 0.64, 0.43, 6],
+  nonci: [784, 0.392, 0.07, 2],
+  undici: [267, 0.45, 0.81, 6],
+  fune: [329, 0.39, 0.54, 6],
+  pinguino: [1066, 0.481, 0.043, 3],
+  sondaggio: [611, 0.324, 0.22, 5],
+  proloco: [141, 0.164, 0.42, 6],
+  retro: [362, 0.746, 0.14, 8],
+};
+const food = Object.fromEntries(LISTINO.map((w) => [w.id, suoni[w.key] || voci[w.number - 1]]));
+const nome = Object.fromEntries(LISTINO.map((w) => [w.id, w.key]));
 const palette = {
   ball: [2412, 0.056, 0.18],
   flick: [491, 0.122, 0.56],
@@ -136,6 +166,7 @@ const palette = {
 };
 export function synthEffect(ctx, key) {
   const [freq, len, noise, colpi] = palette[key] || food[+key] || palette.tone;
+  const id = nome[key];
   const rate = ctx.sampleRate;
   const buffer = ctx.createBuffer(1, Math.ceil(rate * len), rate),
     data = buffer.getChannelData(0);
@@ -174,8 +205,43 @@ export function synthEffect(ctx, key) {
       tone = 0.76 + 0.5 * sin(t * 4.6) + 0.047 * sin(t * 72);
       envelope = sin(PI * u) ** 0.67;
     } else if (key === 'drip' || key === 'dodge') tone = 0.65 + u * 0.93;
+    if (id === 'meganavi') {
+      // Due note di notifica originali accordate a una quinta.
+      const v = t < 0.084 ? t : t - 0.084;
+      tone = t < 0.084 ? 1 : 1.499;
+      envelope = min(1, v * 260) * exp(-v * 21);
+    } else if (id === 'foto') {
+      // Apertura, chiusura e rullo di trascinamento.
+      const tendi = min(1, max(0, (t - 0.14) / (len - 0.14)));
+      tone = u < 0.25 ? 0.463 : 1.71 - 0.18 * tendi + 0.073 * sin(115 * t);
+      envelope = t < 0.14 ? exp(-97 * (t % 0.078)) : 0.33 * sin(PI * tendi) ** 0.54;
+    } else if (id === 'dado') {
+      tone = 0.7 + floor(u * 6) * 0.103;
+      envelope = exp(-u * 1.38 - 5.2 * ((u * u * 10) % 1));
+    } else if (id === 'pinguino' || id === 'nonci') {
+      tone =
+        id === 'pinguino'
+          ? 0.69 + 0.34 * sin(4 * u) + 0.041 * cos(41 * u)
+          : u < 0.32
+            ? 1.4
+            : u < 0.52
+              ? 1.12
+              : 0.81;
+      envelope *= 0.69 + 0.31 * cos(t * 44);
+    } else if (id === 'retro') {
+      tone = 0.39 + u * 1.87;
+      envelope = 0.078 + u * u * 0.68 + exp(-29 * u) * 0.91;
+    } else if (id === 'comune' || id === 'fune') tone = 0.82 + 1.7 * exp(-8 * u) + 0.19 * sin(57 * u);
+    else if (id === 'tornio') {
+      tone = 0.67 + 1.53 * u;
+      envelope = 0.52 + 0.18 * sin(73 * u * u);
+    } else if (id === 'mimetico') {
+      tone = 0.34 + 1.1 * sin(PI * u);
+      envelope = sin(PI * u) * 0.8;
+    }
     phase += (2 * PI * freq * tone) / rate;
     color = sin(phase) + 0.4 * sin(2.01 * phase + sin(u * 14)) + 0.25 * sin(phase * 3.07);
+    if (id === 'meganavi') color = sin(phase) + 0.13 * sin(2 * phase) + 0.088 * sin(3 * phase);
     if (steady) color = Math.tanh(1.91 * color) + 0.36 * sin(phase * 0.5);
     if (key === 'blast' || key === 'boom') color += 0.42 * sin(phase * 0.5) + 1.25 * low;
     const mix = (1 - noise) * color + noise * (freq < 320 ? low * 3.5 : high * 1.54);
@@ -243,7 +309,11 @@ export class Foley {
     const c = this.c;
     switch (k) {
       case 'fireFood':
-        this.play(d.tool.index, null, 0.87, 0.96 + 0.09 * random());
+        if (d.tool.key === 'cinghiale') return;
+        this.play(d.tool.index, null, 0.87, d.tool.key === 'meganavi' ? 1 : 0.96 + 0.09 * random());
+        if (d.tool.key === 'teseo' && c.player?.s.gruppo?.barca === 9) this.play('boom', null, 0.64, 0.74);
+        if (d.tool.key === 'nonci') this.play('paper', null, 0.58, 0.77);
+        if (d.tool.key === 'quattordici') this.play('cork', null, 0.49, 0.63);
         this.feedback(min(0.78, 0.126 + 4 * d.tool.force));
         break;
       case 'impact':

@@ -1,11 +1,17 @@
 const sagome = [
   ['#c59a48', '<circle r="33"/><path d="M-3 -4L0 1 3 -4 M0 5V17"/>'],
-  ['#a77c5f', '<circle r="21" stroke-dasharray="6 5"/><path d="M-8 19L0 6 8 19"/>'],
+  [
+    '#a77c5f',
+    '<rect x="-31" y="-31" width="62" height="62" stroke-dasharray="8 4"/><path d="M-15 24L0 9 15 24 M-10 19V29H10V19"/>',
+  ],
   ['#f1cc80', '<circle r="48"/><circle r="20"/><circle r="12" stroke-dasharray="1 2"/>'],
   ['#e8c88d', '<path d="M0 -64V-21 M0 21V64 M-64 0H-21 M21 0H64" stroke-width="3"/>'],
   ['#ffb557', '<path d="M-12 18L0 5 12 18 M-5 22H5 M-9 31H9 M-12 40H12"/>'],
   ['#c7838b', '<circle r="48" stroke-dasharray=".5 4.5"/><path d="M-10 0L0 -10 10 0 0 10Z"/>'],
-  ['#e8c78c', '<path d="M-42 -6V0H-29 M42 -6V0H29 M-16 18L0 4 16 18"/>'],
+  [
+    '#e8c78c',
+    '<circle r="53" stroke-dasharray="2 11.875"/><path d="M-12 -19L12 19H-12L12 -19ZM-52 0L-57 -4 M0 -52V-63"/>',
+  ],
 ];
 function vetro(i) {
   const [c, d] = sagome[i];

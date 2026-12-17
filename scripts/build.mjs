@@ -49,6 +49,7 @@ const css =
     () => 'data:image/webp;base64,' + base('assets/panorama.webp'),
   ) +
   txt('src/vetrina.css') +
+  txt('src/brigata/compagnia.css') +
   txt('src/geodebug.css') +
   txt('src/survival.css') +
   txt('src/moto/studio.css') +

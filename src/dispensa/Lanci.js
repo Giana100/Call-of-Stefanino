@@ -10,14 +10,11 @@ export const traiettorie = {
   filone: [39, 0, 0, 2.15],
   pecorino: [17, 14, 6, 4.4],
   prosciutto: [24, 1, 0, 1.36],
+  chianti: [16, 11, 0, 1.64, 3.15],
   zuppa: [15, 10, 0, 1.85, 3.15],
   cavatappi: [46, 0, 0, 2.16],
-  baguette: [31, 0.8, 0, 2.57],
   guidato: [27, 0.36, 0, 3.5],
-  mortadellina: [33, 2, 0, 2.35],
-  raviolo: [28, 5.4, 0, 3.14, 1.68],
   panettone: [41, 6.6, 0, 4.05, 3.8],
-  polpette: [23, 11, 3, 2.09, 1.8],
   cacciucco: [23, 7.6, 0, 2.7, 2.46],
   mozzarella: [18, 14, 5, 2.34, 1.13],
   uovo: [16, 12, 0, 1.86, 3.23],
@@ -40,6 +37,7 @@ export function lancia(c, ray, w, power, s) {
     bounces,
     age: 0,
     back: false,
+    parata: null,
     trail: 0,
     layer: s.layer,
     stuck: false,
@@ -107,8 +105,7 @@ export function correggi(c, v, h) {
         .normalize()
         .multiplyScalar(27);
     }
-  } else if (v.key === 'filone' || v.key === 'baguette')
-    v.velocity.multiplyScalar(1 + (v.key === 'filone' ? 0.37 : 0.41) * h);
+  } else if (v.key === 'filone') v.velocity.multiplyScalar(1 + 0.37 * h);
 }
 export function aggancia(v, target) {
   v.stuck = true;
@@ -122,14 +119,11 @@ export function aggancia(v, target) {
   }
 }
 const impatti = {
+  chianti: [7.3, 3, 0],
   pane: [4.6, 11, 0.89],
   filone: [5.2, 11, 0.89],
-  baguette: [6.87, 17, 1.47],
   guidato: [4.19, 8, 0.85],
-  mortadellina: [3.36, 10, 0.57],
-  raviolo: [8.35, 9, 1.08],
   panettone: [7.94, 12, 1.23],
-  polpette: [2.33, 3, 0.39],
   cacciucco: [6.18, 9, 0.6],
   pizza: [2.6, 2, 0],
   zuppa: [3.5, 2, 0],
@@ -141,6 +135,7 @@ const impatti = {
   mozzarella: [1.47, 3, 0.55],
 };
 const condimenti = {
+  chianti: ['wine', 4.2, 3.2, 0],
   pizza: ['fire', 2.39, 3.6, 0.23],
   zuppa: ['soup', 3.77, 8, 0.23],
   cacciucco: ['broth', 5.61, 4.67, 0.12],
@@ -158,7 +153,7 @@ export function termina(c, v) {
     c.blast(pos, imp[0], power, w, {
       push: imp[1],
       stun: imp[2],
-      confuse: k === 'farina' || k === 'uovo' ? 2.67 : 0,
+      confuse: k === 'chianti' ? 6 : k === 'farina' || k === 'uovo' ? 2.67 : 0,
     });
   const extra = condimenti[k];
   if (extra) c.zone(pos, extra[1], extra[2], extra[0], power * extra[3], w);

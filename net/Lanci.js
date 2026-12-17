@@ -85,7 +85,12 @@ export class Lanci {
       if (c.catastrophe && a.deli && (!ult || ult[0] < a.deli[0])) ult = a.deli;
     }
     for (const a of g.z.actors) {
-      const bits = (a.baked ? 1 : 0) | (a.frozen ? 2 : 0) | (a.honey ? 4 : 0) | (a.float ? 8 : 0);
+      const bits =
+        (a.baked ? 1 : 0) |
+        (a.frozen ? 2 : 0) |
+        (a.honey ? 4 : 0) |
+        (a.float ? 8 : 0) |
+        (a.sospeso ? 16 : 0);
       if (bits && !a.dead) stati.push(a.serialNo, bits);
     }
     this.portate =

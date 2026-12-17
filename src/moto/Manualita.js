@@ -1,3 +1,5 @@
+import { cucina } from './Cucina.js';
+import { compagnia } from './Compagnia.js';
 import { MathUtils } from 'three';
 import { maniere, ricetta } from './Repertorio.js';
 import { Dettagli } from './Dettagli.js';
@@ -14,6 +16,31 @@ function move(hand, amount, x, y, z) {
 // Posizioni di presentazione misurate con il FOV verticale costante delle mani.
 // La traiettoria della mano fuori presa deve lasciare visibile il meccanismo.
 const presentazione = {
+  brodo: [71, -54, -592, 0.32, 0.36, -0.16],
+  viola: [33, 13, -427, 0.28, 0.36, -0.28],
+  fionda: [85, 33, -415, 0.14, 0.56, -0.11],
+  mucca: [108, -45, -569, 0.19, 0.56, -0.21],
+  padella: [126, 15, -636, 0.21, 0.777, -0.211],
+  panettone: [124, -21, -634, 0.125, 0.657, -0.12],
+  anguria: [39, 10, -504, 0.311, 0.39, -0.066],
+  uovo: [63, 41, -507, 0.11, 0.43, -0.09],
+  magnum: [91, -12, -554, 0.21, 0.466, -0.23],
+  cavatappi: [105, 8, -556, 0.16, 0.624, -0.124],
+  gelato: [73, 8, -593, 0.164, 0.569, -0.08],
+  foto: [68, 33, -428, 0.26, 0.52, -0.03],
+  dado: [41, 24, -454, 0.169, 0.83, -0.05],
+  meganavi: [127, -16, -589, 0.22, 0.63, -0.16],
+  mimetico: [73, -6, -518, 0.31, 0.77, -0.21],
+  usucapione: [103, -14, -596, 0.081, 0.74, -0.14],
+  cinghiale: [99, -17, -531, 0.24, 0.95, -0.14],
+  pinguino: [72, -27, -449, 0.25, 0.73, -0.094],
+  retro: [112, -46, -622, 0.15, 0.69, -0.17],
+  tornio: [122, -9, -524, 0.255, 0.66, -0.23],
+  divano: [110, 19, -533, 0.33, 0.56, -0.06],
+  yogurt: [94, -29, -514, 0.31, 0.56, -0.1],
+  proloco: [88, -32, -592, 0.25, 0.61, -0.12],
+  sondaggio: [31, 17, -398, 0.19, 0.67, -0.1],
+  undici: [126, 44, -649, 0.04, 0.59, -0.16],
   pizza: [52, 23, -452, 0.657, 0.071, -0.083],
   gorgonzola: [82, 97, -508, 0.14, 0.23, 0.172],
   pala: [124, -38, -592, 0.05, 0.67, -0.196],
@@ -568,6 +595,8 @@ export class Manualita {
         break;
       }
     }
+    if (tool.gruppo) compagnia(dt, s, kit, tool, params, fx, P, A, check, inspect, m, reload, rare, cue);
+    else cucina(s, kit, tool, params, fx, P, A, check, inspect, m, reload, rare, cue);
     this.lastAge = m;
     this.lastCheck = inspect;
     this.lastFill = reload;

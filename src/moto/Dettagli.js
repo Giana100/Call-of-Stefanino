@@ -29,6 +29,91 @@ function bits(parent, name, count, color, smoke) {
   parent.add(object);
   return object;
 }
+// Colori dei frammenti sul rig. Ogni famiglia usa un'unica istanza
+// disegnata solo mentre le particelle sono presenti nell'inquadratura.
+const residui = {
+  pistacchio: 0x96ac45,
+  spicchi: 0xff9a23,
+  cannolo: 0xffecc6,
+  doppi: 0xf9e7c4,
+  pastina: 0xffc451,
+  spuma: 0xf7cc60,
+  popcorn: 0xffecad,
+  rigatoni: 0xffc24a,
+  tortello: 0xe99537,
+  mulino: 0xf8f1bb,
+  pepe: 0x452d1c,
+  lasagna: 0xcc4315,
+  reggiano: 0xffde79,
+  olio: 0xb59d1a,
+  vinsanto: 0xc18134,
+  occhio: 0xcc392b,
+  magnum: 0xdea062,
+  balsamico: 0x4b2625,
+  guidato: 0xe39142,
+  panettone: 0xc87825,
+  cacciucco: 0xcd4623,
+  nduja: 0xff5921,
+  gelato: 0xef909e,
+  prosecco: 0xeee78c,
+  miele: 0xf4a019,
+  mozzarella: 0xfff4df,
+  uovo: 0xd8bb60,
+  farina: 0xfffaef,
+  burrata: 0xfff5dc,
+  gazzosa: 0xadedff,
+  anguria: 0xf95443,
+  mattarello: 0xffefcb,
+  padella: 0xe7bd35,
+  cinque: 0xffbc88,
+  cucchiaio: 0xffd5af,
+  forno: 0xffaf5b,
+  sagra: 0xd79244,
+  cinta: 0x81ffed,
+  viola: 0xb43585,
+  fionda: 0xb55f3f,
+  chianti: 0x9d2549,
+  brodo: 0xdab336,
+  yogurt: 0xfffbec,
+  tornio: 0xccb58d,
+  quattordici: 0xd88637,
+  proloco: 0xeeb868,
+};
+const gocce = [
+  'spicchi',
+  'spuma',
+  'olio',
+  'vinsanto',
+  'balsamico',
+  'prosecco',
+  'miele',
+  'gazzosa',
+  'anguria',
+  'viola',
+  'chianti',
+  'brodo',
+  'gelato',
+  'cacciucco',
+  'yogurt',
+  'uovo',
+];
+const fumi = {
+  mulino: 0xfcf0c9,
+  pepe: 0x604227,
+  lasagna: 0xffddb4,
+  panettone: 0xffe39b,
+  cacciucco: 0xfbefd2,
+  nduja: 0xff6d30,
+  gelato: 0xbbecff,
+  prosecco: 0xffdf8d,
+  uovo: 0xabbb53,
+  farina: 0xfff9db,
+  forno: 0xe4d5c8,
+  sagra: 0xe6d1ad,
+  viola: 0x9e2874,
+  brodo: 0xffdfa4,
+  mattarello: 0xfffcdf,
+};
 export class Dettagli {
   constructor(kit, k) {
     const parent = kit.root;
@@ -37,6 +122,7 @@ export class Dettagli {
     parent.add(group);
     this.extra = [];
     this.k = k;
+    this.versato = gocce.includes(k);
     if (k === 'pizza') {
       this.cheese = Array.from({ length: 4 }, () =>
         shape(group, new T.CylinderGeometry(0.78, 1.46, 1, 6), 0xffecad),
@@ -63,6 +149,7 @@ export class Dettagli {
       m.needsUpdate = true;
     }
     if (
+      residui[k] ||
       [
         'pizza',
         'pane',
@@ -75,21 +162,59 @@ export class Dettagli {
         'uvetta',
         'fagioli',
         'lampredotto',
+        'undici',
+        'quattordici',
+        'yogurt',
+        'tornio',
+        'proloco',
+        'chianti',
+        'brodo',
+        'balestra',
+        'viola',
       ].includes(k)
     ) {
       this.crumb = bits(
         group,
         'Briciole',
         16,
-        k === 'fagioli' ? 0x98412c : k === 'uvetta' ? 0x633148 : k === 'parmigiano' ? 0xffdc8e : 0xe6af63,
+        residui[k] ||
+          (k === 'fagioli'
+            ? 0x98412c
+            : k === 'uvetta'
+              ? 0x633148
+              : k === 'parmigiano'
+                ? 0xffdc8e
+                : 0xe6af63),
       );
     }
-    if (['filone', 'gorgonzola', 'caffe', 'zuppa', 'lampredotto', 'mortadella', 'lambrusco'].includes(k)) {
+    if (
+      fumi[k] ||
+      [
+        'quattordici',
+        'yogurt',
+        'comune',
+        'meganavi',
+        'proloco',
+        'teseo',
+        'retro',
+        'tornio',
+        'chianti',
+        'brodo',
+        'viola',
+        'filone',
+        'gorgonzola',
+        'caffe',
+        'zuppa',
+        'lampredotto',
+        'mortadella',
+        'lambrusco',
+      ].includes(k)
+    ) {
       this.mist = bits(
         group,
         k === 'filone' ? 'Farina' : 'Vapore',
         27,
-        k === 'gorgonzola' ? 0xb576eb : k === 'lambrusco' ? 0x8c1f37 : 0xfff6da,
+        fumi[k] || (k === 'gorgonzola' ? 0xb576eb : k === 'lambrusco' ? 0x8c1f37 : 0xfff6da),
         true,
       );
     }
@@ -147,7 +272,10 @@ export class Dettagli {
       );
       o.rotation.set(i + f * 12, i * 2 + f * 9, 11 * f);
       const size = d * (this.k === 'fagioli' ? 6.3 : 2.1 + 0.64 * sin(i * 13));
-      o.scale.set(size * 1.39, size, size * 0.779);
+      if (this.versato) {
+        o.rotation.set(0.22 * sin(i), 0, 0.28 * sin(i * 5));
+        o.scale.set(size * 0.81, size * (1.1 + f * 2.1), size * 0.71);
+      } else o.scale.set(size * 1.39, size, size * 0.779);
       o.updateMatrix();
       mesh.setMatrixAt(mesh.count++, o.matrix);
     }
@@ -156,7 +284,8 @@ export class Dettagli {
   steam(start, t, amount = 1, side = 1) {
     const m = this.mist;
     if (!m || amount < 0.024) return;
-    const flour = this.k === 'filone',
+    const flour =
+        this.k === 'filone' || this.k === 'farina' || this.k === 'mulino' || this.k === 'mattarello',
       paint = this.k === 'gorgonzola',
       wine = this.k === 'lambrusco';
     m.visible = true;

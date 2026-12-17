@@ -23,6 +23,7 @@ export const defaults = {
   map: 'KeyM',
   cycle: 'KeyQ',
   inspect: 'KeyI',
+  album: 'KeyP',
   discard: 'KeyG',
   dash: 'KeyE',
   journal: 'KeyB',
@@ -91,6 +92,11 @@ export function makePlayer(level, audio, catalog = EQUIPMENT, systems = {}) {
     motionAge: 6,
     motionWeapon: -1,
     serie: 0,
+    gruppo: {},
+    ordine: 0,
+    impulso: false,
+    primario: false,
+    alt: false,
     zoomTarget: 1,
     zoom: 1,
     magnification: 1,
@@ -205,6 +211,9 @@ export function makePlayer(level, audio, catalog = EQUIPMENT, systems = {}) {
     }
     if (key === 'crouch') s.posture = s.posture === 1 ? 0 : 1;
     if (key === 'prone') s.posture = s.posture === 2 ? 0 : 2;
+    if (key === 'album') s.ordine = 1;
+    if (key === 'aim') s.impulso = true;
+    if (key === 'reload' && catalog[s.weapon].key === 'comune') s.segnala = 1;
     if (key === 'fire') fireQueue = 0.2;
     if (key === 'reload') reload();
     if (key === 'one' || key === 'two') {
@@ -474,7 +483,7 @@ export function makePlayer(level, audio, catalog = EQUIPMENT, systems = {}) {
     else for (let i = 0; i < pieces; i++) locomotion(dt / pieces, key, opt);
     if (swapTime >= 0) {
       swapTime += dt;
-      const change = catalog[next].key === 'compact' ? 0.31 : 0.48;
+      const change = catalog[next].key === 'dado' ? 0.31 : 0.48;
       s.swap = Math.sin(Math.min(1, swapTime / change) * Math.PI);
       if (swapTime >= change * 0.5 && s.weapon !== next) {
         s.weapon = next;
@@ -498,6 +507,7 @@ export function makePlayer(level, audio, catalog = EQUIPMENT, systems = {}) {
       if (s.reload >= 1) {
         s.reload = -1;
         s.ammo = s.mag[s.weapon] = tool.capacity;
+        if (tool.gruppo) s.rifornito = s.weapon;
         audio.play('ready', { weapon: s.weapon });
       }
     }
@@ -546,7 +556,10 @@ export function makePlayer(level, audio, catalog = EQUIPMENT, systems = {}) {
     }
     s.wall = damp(s.wall, wall, 17, dt);
     const available = movie < 3.84 && swapTime < 0 && s.reload < 0 && !lunge && !s.climbing && !s.action;
-    const aim = key.aim && available && s.sprint < 0.43 && s.wall < 0.6;
+    s.albumAperto = !!(key.album && available);
+    s.alt = !!(key.aim && available);
+    s.primario = !!(key.fire && available);
+    const aim = !tool.secondario && key.aim && available && s.sprint < 0.43 && s.wall < 0.6;
     s.shield = systems.run?.shield || 0;
     s.guarding = !!(aim && tool.key === 'parmigiano' && s.shield);
     if (systems.run) systems.run.shieldUp = s.guarding;
@@ -566,12 +579,19 @@ export function makePlayer(level, audio, catalog = EQUIPMENT, systems = {}) {
       s.serie = 0;
       s.raffica = 0;
     }
-    const charged = tool.key === 'ceci';
+    const charged = tool.carica;
+    const singolo =
+      tool.oneUse ||
+      tool.key === 'tornio' ||
+      tool.key === 'dado' ||
+      tool.key === 'foto' ||
+      tool.key === 'sondaggio';
+    const barca = tool.key === 'teseo' && s.gruppo?.barca === 9;
     const ready = available && s.sprint < 0.2 && nextFire <= 0;
     if (charged && ready && key.fire && s.ammo) s.drawPower = Math.min(1, s.drawPower + dt / 0.91);
     const trigger = charged
       ? (!key.fire && (fireQueue > 0 || s.drawPower > 0)) || (!s.ammo && key.fire)
-      : s.raffica > 0 || (key.fire && (!tool.oneUse || !triggerHeld)) || fireQueue > 0;
+      : s.raffica > 0 || (key.fire && (!singolo || !triggerHeld)) || fireQueue > 0;
     // Un oggetto monouso richiede una nuova pressione dopo il cambio d'arma.
     triggerHeld = !!key.fire;
     if (trigger && ready) {
@@ -592,6 +612,8 @@ export function makePlayer(level, audio, catalog = EQUIPMENT, systems = {}) {
           if (!s.raffica) s.raffica = Math.min(3, s.ammo);
           if (--s.raffica) step = 0.073;
         }
+        if (barca) step = 0.92;
+        if (tool.key === 'meganavi') step = 0.4 * (systems.run?.cadence || 1);
         if (tool.key === 'mulino') step *= 1.84 - Math.min(0.94, s.serie * 0.062);
         nextFire += step / (systems.run?.cadence || 1);
         if (tool.oneUse || (tool.renewable !== false && !systems.run?.timers.energy))
@@ -601,20 +623,21 @@ export function makePlayer(level, audio, catalog = EQUIPMENT, systems = {}) {
         s.shots++;
         s.kick = s.flash = 1;
         if (s.gesture?.kind !== 'annulla') s.gesture = null;
+        const sagra = tool.key === 'proloco' ? (s.gruppo?.santino ? 0.1 : 1) : 0;
         const spread =
-          (tool.key === 'pinoli' ? 0.32 : tool.zoom ? 0.72 : tool.key === 'penne' ? 0.52 : 1) *
+          (sagra || (tool.zoom ? 0.72 : tool.key === 'teseo' && s.gruppo?.pezzi?.[3] ? 0.57 : 1)) *
           (0.011 + 0.021 * s.speed + 0.025 * Math.abs(s.air)) *
           (1 - (tool.zoom ? 0.999 : 0.975) * s.ads) *
           (1 - 0.42 * s.prone - 0.19 * s.crouch);
         const angle = ++shotNo * 2.39996,
           r = Math.sqrt(Math.random()) * spread;
-        const d = new T.Vector3(Math.cos(angle) * r, Math.sin(angle) * r, -1)
+        const onda = sagra * 0.064 * Math.sin(shotNo * 1.89);
+        const d = new T.Vector3(Math.cos(angle) * r + onda, Math.sin(angle) * r + onda * 0.56, -1)
           .normalize()
           .applyQuaternion(cam.quaternion);
         shot = new T.Ray(position.clone(), d);
         recoil += tool.force * (1 - 0.35 * s.ads);
-        side +=
-          Math.sin(shotNo * 2.73) * (tool.key === 'penne' || tool.key === 'grissini' ? 0.0018 : 0.008);
+        side += Math.sin(shotNo * 2.73) * (tool.key === 'grissini' ? 0.0018 : 0.008) + onda * 0.6;
       }
     }
     fireQueue = Math.max(0, fireQueue - dt);
@@ -628,6 +651,8 @@ export function makePlayer(level, audio, catalog = EQUIPMENT, systems = {}) {
     press,
     update,
     cancel() {
+      s.ordine = 0;
+      s.albumAperto = s.impulso = s.alt = s.primario = false;
       s.raffica = fireQueue = driftX = driftY = queued = s.drawPower = 0;
       requestDash = false;
     },

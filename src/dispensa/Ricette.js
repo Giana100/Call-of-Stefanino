@@ -1,3 +1,4 @@
+import { GRUPPO } from '../brigata/Registro.js';
 import righe from './Formulario.json' with { type: 'json' };
 import posti from './Depositi.json' with { type: 'json' };
 
@@ -16,6 +17,9 @@ export const FAMIGLIE = [
   'Da lancio',
   'Mischia',
   'Mitologiche',
+  'Ricette storiche',
+  'La compagnia',
+  'Leggende del gruppo',
 ];
 export const VARIANTI = [
   ['Classica', 0x8e2830, 0xf2ddb2],
@@ -31,12 +35,12 @@ export const VARIANTI = [
 ];
 export const OTTICHE = {
   vinsanto: 8,
-  finocchiona: 6,
+  usucapione: 6,
   occhio: 5,
   grissini: 4,
   magnum: 9,
   balsamico: 12,
-  prato: 7,
+  retro: 11,
 };
 export const PESO = (g) =>
   g < 1000 ? g + ' g' : (g / 1000).toLocaleString('it-IT', { maximumFractionDigits: 3 }) + ' kg';
@@ -82,6 +86,7 @@ export const LISTINO = righe.map(
       id,
       index: id,
       number,
+      gruppo: GRUPPO[key],
       key,
       name,
       family: FAMIGLIE[category],
@@ -98,12 +103,16 @@ export const LISTINO = righe.map(
       force: impulse / 1000,
       zoom: OTTICHE[key] || 0,
       food: true,
+      secondario: ['foto', 'mimetico', 'divano', 'nofly', 'yogurt', 'undici', 'proloco'].includes(key),
+      carica: key === 'ceci' || key === 'fionda',
       renewable: reload > 0,
       oneUse: category === 10,
-      melee: category === 9,
+      melee: category === 9 || key === 'undici' || key === 'tornio',
       throwable: category === 8,
       compact:
+        ['dado', 'foto', 'nonci', 'sondaggio'].includes(key) ||
         category === 0 ||
+        (category === 11 && key !== 'balestra') ||
         category === 8 ||
         [2, 20, 23, 29, 32, 33, 34, 36, 39, 60, 62, 71, 72, 76, 78].includes(id),
       batch,

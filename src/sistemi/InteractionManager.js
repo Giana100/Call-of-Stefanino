@@ -87,8 +87,12 @@ export class InteractionManager {
     if (o.update) this.movers.push(o);
     return o;
   }
+  ostacoli(lista) {
+    const ripari = this.c.game?.piazza?.ripari;
+    return ripari?.length ? lista.concat(ripari) : lista;
+  }
   blocked(x, z, layer, y, actor = null) {
-    for (const o of this.local) {
+    for (const o of this.ostacoli(this.local)) {
       if (o.layer !== layer || !o.solid || o.disabled || o.ghost || o.y + o.h < y + 0.1 || o.y > y + 1.72)
         continue;
       if (inside(o, x, z, o.pad ?? 0.22)) {
@@ -104,7 +108,7 @@ export class InteractionManager {
   }
   refreshPaths() {
     let count = 0;
-    for (const o of this.local) {
+    for (const o of this.ostacoli(this.local)) {
       if (!o.solid || o.disabled || o.ghost || o.force) continue;
       count++;
       if (
@@ -127,7 +131,7 @@ export class InteractionManager {
     }
   }
   obstacles(mask, ox, oz, n, layer) {
-    for (const o of this.local) {
+    for (const o of this.ostacoli(this.local)) {
       // Gli infetti possono forzare porte e saracinesche.
       if (o.layer !== layer || !o.solid || o.disabled || o.ghost || o.force) continue;
       const pad = o.pad ?? 0.21,
@@ -142,7 +146,7 @@ export class InteractionManager {
     }
   }
   pathBlocked(x, z, layer) {
-    for (const o of this.local) {
+    for (const o of this.ostacoli(this.local)) {
       if (
         o.layer === layer &&
         o.solid &&
@@ -159,7 +163,7 @@ export class InteractionManager {
     const dx = p.x - a.x,
       dz = p.z - a.z,
       d = hypot(dx, dz);
-    for (const o of this.local) {
+    for (const o of this.ostacoli(this.local)) {
       if (
         o.layer !== a.layer ||
         !o.solid ||
@@ -185,13 +189,13 @@ export class InteractionManager {
   }
   floor(x, z) {
     let y = -Infinity;
-    for (const o of this.local)
+    for (const o of this.ostacoli(this.local))
       if (!o.layer && (o.climb || o.step) && !o.disabled && !o.ghost && inside(o, x, z, 0))
         y = max(y, o.y + o.h);
     return y;
   }
   vault(s, x, z) {
-    for (const o of this.local) {
+    for (const o of this.ostacoli(this.local)) {
       if (o.layer !== s.layer || o.disabled || (o.ghost && !o.window) || (!o.climb && !o.window)) continue;
       if (!inside(o, s.x + x * 1.04, s.z + z * 1.04, 0.54)) continue;
       if (o.window && !o.open) return false;
@@ -234,7 +238,7 @@ export class InteractionManager {
     const r = this.pos.copy(ray.direction).multiplyScalar(dist).add(ray.origin);
     const x = ray.origin.x,
       z = ray.origin.z;
-    for (const o of this.solids) {
+    for (const o of this.ostacoli(this.solids)) {
       if (
         o.disabled ||
         (o.ghost && !o.hit) ||

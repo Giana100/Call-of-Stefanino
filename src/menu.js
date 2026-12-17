@@ -34,7 +34,7 @@ export const opt = {
 };
 export const binds = { ...defaults, ...saved.binds };
 // I comandi personalizzati dei profili precedenti hanno la precedenza.
-for (const name of ['cycle', 'inspect', 'dash', 'journal', 'discard']) {
+for (const name of ['cycle', 'inspect', 'dash', 'journal', 'discard', 'album']) {
   if (!saved.binds?.[name] && Object.entries(binds).some(([k, v]) => k !== name && v === binds[name]))
     binds[name] = Array.from('VBNJKLHGUYPOZXTEASDFRWCMQI', (c) => 'Key' + c).find(
       (v) => !Object.values(binds).includes(v),
@@ -85,6 +85,7 @@ const labels = {
   reload: 'Ricarica',
   cycle: 'Prossimo dispositivo',
   inspect: 'Ispeziona',
+  album: 'Album e gesto speciale',
   discard: 'Posa oggetto',
   dash: 'Scatto · carta Dash',
   journal: 'Zaino e diario',

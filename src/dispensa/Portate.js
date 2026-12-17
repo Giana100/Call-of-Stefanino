@@ -103,7 +103,7 @@ function vicini(c, from, skip, radius, source) {
     best = radius;
   const v = V();
   for (const a of c.ctx.game.zombies.actors) {
-    if (a.dead || a === source || skip.has(a)) continue;
+    if (a.dead || a.sospeso || a === source || skip.has(a)) continue;
     v.set(a.x, a.y + (a.crawl ? 0.4 : 1), a.z).sub(from);
     const d = v.length();
     if (d > best || d < 0.01) continue;
@@ -136,8 +136,52 @@ function catena(c, start, w, power, electric) {
     from.copy(end);
   }
 }
+// I mezzi gusci partono entrambi dal contatto. Cerca un bersaglio
+// distinto e visibile per parte, senza propagarsi lungo una catena.
+function sguscia(c, w, p, primo, power) {
+  const saltati = new Set();
+  for (let j = 0; j < 2; j++) {
+    const a = vicini(c, p, saltati, 2.81, primo);
+    if (!a) break;
+    saltati.add(a);
+    const end = V(a.x, a.y + (a.crawl ? 0.43 : 1.02), a.z);
+    c.ctx.game.zombies.limbs.apply(a, power * 0.32, 1, {
+      food: true,
+      weapon: w.key,
+      push: 1.26,
+      dir: end.clone().sub(p).normalize(),
+    });
+    c.emit('trace', { start: p, end, tool: w, key: w.key });
+  }
+}
+// Il piatto scatta solo durante una raffica continua, anche a munizioni infinite.
+function portata(s, n) {
+  return s.serie > 0 && s.serie % n === 0;
+}
+function grappolo(c, a, p, w, power) {
+  const g = c.grappolo;
+  if (!g || a !== g.a || g.serial !== a.serialNo || g.fine < c.elapsed) {
+    c.grappolo = { a, serial: a.serialNo, n: 1, fine: c.elapsed + 0.57 };
+    return;
+  }
+  g.fine = c.elapsed + 0.57;
+  if (++g.n < 5) return;
+  c.grappolo = null;
+  c.blast(p, 2.72, 1.08 * power, w, { push: -4.1, stun: 0.44, slow: 1.27 });
+}
 export function porzione(c, ray, w, power, s, muzzle) {
   const k = w.key;
+  if (k === 'viola') {
+    const hits = c.melee(ray, w, power, w.range, 0.87, { ink: 6, slow: 6, push: 0.6 });
+    c.emit('trace', {
+      tool: w,
+      key: k,
+      start: muzzle,
+      end: ray.at(Math.min(w.range, c.wall(ray, w.range)?.distance ?? w.range), V()),
+    });
+    return hits;
+  }
+  if (k === 'balestra') return c.direct(ray, w.range, w, power, { push: 4, slow: 1.48 }, muzzle, 4);
   if (k === 'prosecco' || k === 'nduja' || k === 'pepe') {
     const pepper = k === 'pepe',
       heat = k === 'nduja',
@@ -163,7 +207,7 @@ export function porzione(c, ray, w, power, s, muzzle) {
       }
       return p;
     }
-    if ((s.shots || 0) % 4 === 0)
+    if (portata(s, 4))
       c.zone(
         ray.at(min(reach, c.wall(ray, reach)?.distance ?? reach) - 0.14, V()),
         2.4,
@@ -196,27 +240,56 @@ export function porzione(c, ray, w, power, s, muzzle) {
     return hit;
   }
   const carica = s.releasedPower || 0;
-  if (k === 'ceci') power *= 1 + 3.3 * carica;
+  if (w.carica) power *= 1 + 3.3 * carica;
   if (k === 'lasagna') power *= 1 + min(4, Math.floor((s.serie || 0) / 6)) * 0.33;
+  const trafila = k === 'rigatoni' && portata(s, 4);
   const hit = c.direct(
     ray,
     w.range,
     w,
     power,
     {
-      push: k === 'ceci' ? 3 + 6 * carica : (pushes[k] ?? 0.74),
-      stun: k === 'lambrusco' ? 1.69 : k === 'ceci' ? 0.58 : k === 'magnum' ? 1.25 : 0,
+      push: trafila ? 4.12 : w.carica ? 3 + 6 * carica : (pushes[k] ?? 0.74),
+      stun: k === 'lambrusco' ? 1.69 : w.carica ? 0.58 : k === 'magnum' ? 1.25 : 0,
       slow: k === 'gelato' ? 2.45 : 0,
     },
     muzzle,
-    through[k] || 1,
+    trafila ? 3 : through[k] || 1,
   );
+  if (k === 'uvetta' && !hit?.actor) c.grappolo = null;
   if (!hit?.point) return hit;
   const p = hit.point.clone().addScaledVector(ray.direction, -0.064);
   const a = hit.actor;
   switch (k) {
+    case 'pistacchio':
+      if (c.ctx.run.night) sguscia(c, w, p, a, power);
+      break;
+    case 'pastina':
+      if (portata(s, 9)) c.blast(p, 2.32, 0.64 * power, w, { slow: 1.12, stun: 0.17, push: 0.36 });
+      break;
+    case 'uvetta':
+      if (a) grappolo(c, a, p, w, power);
+      break;
+    case 'fagioli':
+      if (portata(s, 8)) {
+        // Il vapore del barattolo va verso l'alto. Il punto di appoggio
+        // resta dalla parte del tiratore, anche sui muri sottili.
+        c.ritarda(0.074, p, 1.25, power * 0.55, w);
+        c.ritarda(0.311, p, 1.99, power * 0.42, w);
+        c.ritarda(0.598, p, 2.84, power * 0.32, w);
+      }
+      break;
+    case 'caffe':
+      if (a) s.stamina = min(1, (s.stamina ?? 1) + 0.043);
+      break;
+    case 'vinsanto':
+      if (a && hit.critical && s.ads > 0.84) {
+        c.ctx.run.heal(5);
+        c.emit('crumbs', { key: k, pos: p, normal: hit.normal || Y, n: 13, color: 0xffd36a });
+      }
+      break;
     case 'spicchi':
-      if (s.ammo === 0 || (s.serie || 0) % 6 === 0) c.blast(p, 2.8, power * 0.64, w, { push: 3 });
+      if (s.ammo === 0 || portata(s, 6)) c.blast(p, 2.8, power * 0.64, w, { push: 3 });
       break;
     case 'cannolo':
       c.blast(p, 2.27, power * 0.42, w, { push: 5, slow: 1.36 });
@@ -225,7 +298,7 @@ export function porzione(c, ray, w, power, s, muzzle) {
       c.ritarda(0.22, p, 2.14, power * 0.66, w);
       break;
     case 'popcorn':
-      if ((s.shots || 0) % 4 === 0) {
+      if (portata(s, 4)) {
         c.ritarda(0.1, p, 2.28, power * 0.7, w);
         if (a) catena(c, hit, w, power, false);
       }

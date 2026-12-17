@@ -16,6 +16,7 @@ export function luciSerali(T, scene, lamps = [], shops = []) {
     sources.push({
       p,
       shop,
+      id: sources.length,
       power: shop ? 3.15 : 1.23 * height * height,
       radius: shop ? 5.6 : 2.12 * height,
       held: false,
@@ -65,7 +66,7 @@ export function luciSerali(T, scene, lamps = [], shops = []) {
         float d=max(.001,length(eye));
         // Il cappello del lampione oscura il vetro nella vista dall'alto.
         float below=1.-smoothstep(-.035,.185,eye.y/d);
-        visibleLight=mix(below,1.,shop)*smoothstep(.3,1.4,d)*
+        visibleLight=step(.001,extent.x)*mix(below,1.,shop)*smoothstep(.3,1.4,d)*
           (1.-smoothstep(56.,mix(206.,116.,shop),d));
         float r=min(extent.x+.0027*d,.145*d);
         mvPosition.xy+=uv*r;
@@ -113,6 +114,7 @@ export function luciSerali(T, scene, lamps = [], shops = []) {
     nearest.length = 0;
     for (const a of sources) {
       a.goal = 0;
+      if (!a.shop && scene.userData.buio?.has(a.id)) continue;
       const d = camera.distanceTo(a.p);
       const outer = a.shop ? 36 : 55;
       if (d >= outer) continue;
@@ -129,7 +131,17 @@ export function luciSerali(T, scene, lamps = [], shops = []) {
   }
   let last = 0;
   const here = new T.Vector3(1e5, 1e5, 1e5);
+  let off = 0;
   return function aggiorna(camera, evening) {
+    const spenti = scene.userData.buio;
+    if (off !== (spenti?.size || 0)) {
+      off = spenti?.size || 0;
+      const sizes = geo.getAttribute('extent');
+      for (let i = 0; i < lamps.length; i++)
+        for (let j = 0; j < 4; j++) sizes.setX(i * 4 + j, spenti?.has(i) ? 0 : 0.89);
+      sizes.needsUpdate = true;
+      here.x = 1e5;
+    }
     const meteo = scene.userData.atmosfera;
     const intensita = meteo?.power ?? (evening ? 1 : 0);
     // Conserviamo la configurazione di luci durante le intermittenze. Il cambio

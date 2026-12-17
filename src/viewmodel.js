@@ -384,6 +384,10 @@ function arm(scene, rig, side, tracce) {
       -161 + 0.38 * wrist.z,
     );
     solveArm(shoulder, wrist, pole, 321, 285, elbow);
+    // L'avambraccio del rig termina al gomito. Quando la presa sale
+    // teniamo la giunzione, incluso il raggio della manica, sotto il
+    // bordo inferiore della camera delle mani (54° di campo verticale).
+    elbow.y = Math.min(elbow.y, 0.50952545 * elbow.z - 81);
     dir.subVectors(elbow, wrist);
     part.position.copy(wrist);
     part.scale.z = clamp(dir.length() / 278, 0.44, 2.72);
@@ -618,10 +622,7 @@ export function createViewmodel(variante = () => 0) {
     rig.rotation.y -= 0.08 * down;
     animation.pose(dt, state, rig, kit, EQUIPMENT[weapon], left, right, muzzle, camera.aspect);
     rig.visible = !(EQUIPMENT[weapon].zoom && ads > 0.82);
-    if (EQUIPMENT[weapon].zoom) {
-      rig.position.y -= 155 * smooth(0.32, 0.81, ads);
-      rig.position.x += 81 * smooth(0.14, 0.73, ads);
-    }
+    left.part.visible = right.part.visible = rig.visible;
     contatto.update(kit, rig, left, right);
   }
   customize();

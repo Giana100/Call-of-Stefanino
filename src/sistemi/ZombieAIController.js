@@ -60,8 +60,7 @@ export class ZombieAIController {
     this.tiers.fill(0);
     this.delayed = this.thought = 0;
   }
-  init(a, kind, p, wave) {
-    const random = this.z.rng;
+  init(a, kind, p, wave, random = this.z.rng) {
     Object.assign(a, {
       simulation: 0,
       kind: kind.id,
@@ -107,6 +106,13 @@ export class ZombieAIController {
       speedFactor: 1,
       extinguish: 0,
       frozen: 0,
+      regia: null,
+      disarmato: false,
+      espropriato: false,
+      sospeso: false,
+      volante: false,
+      ritorno: 0,
+      ricomposto: false,
       baked: 0,
       honey: 0,
       gelo: 0,
@@ -339,7 +345,7 @@ export class ZombieAIController {
     if (a.kind === 'ombra')
       a.translucent = !a.ink && a.flinch < 0.4 && a.swing < 0.15 && sin(a.age * 1.2 + a.seed) < 0.72;
     if (a.kind === 'fame' && a.grow > 0) a.size += min(dt * 0.63, max(0, 1.18 + a.grow - a.size));
-    if (a.boss && a.mutation === 'crust') a.armor = sin(a.age * 1.6) > 0.54 ? 0.5 : 0;
+    if (!a.espropriato && a.boss && a.mutation === 'crust') a.armor = sin(a.age * 1.6) > 0.54 ? 0.5 : 0;
     let speed =
       a.sleep || a.wake || a.stun || a.chant ? 0 : a.rush ? 2.14 : a.leap ? 2.9 : a.berserk ? 1.49 : 1;
     if (a.tripped > 0) speed *= 0.25;
