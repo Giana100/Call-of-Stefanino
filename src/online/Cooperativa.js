@@ -10,7 +10,7 @@ import { Collegamento } from './Collegamento.js';
 import { Presagio } from './Presagio.js';
 import { Replica } from './Replica.js';
 import { Compagni } from './Compagni.js';
-import { errori, normalizza, mmss, difficolta, status, preset } from './Protocollo.js';
+import { errori, daInvito, normalizza, mmss, difficolta, status, preset } from './Protocollo.js';
 const $ = (id) => document.getElementById(id);
 function put(id, t) {
   if ($(id).textContent !== t) $(id).textContent = t;
@@ -20,7 +20,11 @@ export class Cooperativa {
   constructor(ui) {
     this.ui = ui;
     this.c = ui.manager.session;
-    this.net = new Collegamento((m) => this.receive(m));
+    const regions = document.querySelector('meta[name="luco-regioni"]')?.content;
+    this.net = new Collegamento(
+      (m) => this.receive(m),
+      regions ? JSON.parse(decodeURIComponent(regions)) : [],
+    );
     this.allies = new Compagni(this);
     this.uiBindings();
     this.lobby = new Sala(this);
@@ -71,9 +75,10 @@ export class Cooperativa {
        <section id="entrance" class="recruit" hidden>
          <small>LUCO DI MUGELLO   /   1 – 8 OPERATORI</small>
          <h2>Cooperativa</h2><p>Invita gli amici con un codice. Resistete insieme alle ondate.</p>
+         <label id="pickServer" hidden>Nuova stanza <select id="newServer"></select></label>
          <button id="createRoom" class="yes">Crea stanza</button>
          <form id="findRoom"><label for="roomInput">Unisciti a una stanza</label><div>
-           <input id="roomInput" maxlength="8" placeholder="CODICE" autocomplete="off" spellcheck="false"><button>Cerca</button></div></form>
+           <input id="roomInput" maxlength="8" placeholder="CODICE" title="Incolla il codice o il link di invito" autocapitalize="characters" autocomplete="off" spellcheck="false"><button>Cerca</button></div></form>
          <div id="preview" hidden><small id="peekCode"></small><p id="peekText"></p><fieldset id="lateRoom" hidden><legend>Equipaggiamento di rinforzo</legend><div id="lateBuilds"></div><small>3 s di protezione, fino al primo attacco</small></fieldset><button id="joinRoom" class="yes">Unisciti alla partita</button><button id="otherCode">Cambia codice</button></div>
          <button id="rejoinRoom">Rientra in partita</button>
          <button data-leave>Menu principale</button>
@@ -118,6 +123,14 @@ export class Cooperativa {
           this.ui.manager.progress.data.record,
       );
     };
+    if (this.net.nodes.length > 1) {
+      const select = $('newServer');
+      for (const node of this.net.nodes) select.add(new Option(node.name, node.id));
+      select.onchange = () => {
+        this.net.home = select.value;
+      };
+      $('pickServer').hidden = false;
+    }
     $('createRoom').onclick = () => this.net.connect({ t: 'create', ...this.details() });
     $('rejoinRoom').onclick = () => this.net.resume();
     $('findRoom').onsubmit = (e) => {
@@ -125,12 +138,17 @@ export class Cooperativa {
       this.peek();
     };
     $('otherCode').onclick = () => {
-      $('preview').hidden = true;
+      this.cancelPreview();
       $('roomInput').focus();
       $('roomInput').select();
     };
-    $('roomInput').oninput = () => {
-      $('preview').hidden = true;
+    $('roomInput').oninput = () => this.cancelPreview();
+    $('roomInput').onpaste = (e) => {
+      const code = daInvito(e.clipboardData?.getData('text'));
+      if (!code) return;
+      e.preventDefault();
+      this.cancelPreview();
+      $('roomInput').value = code;
     };
     this.preset = 0;
     const description = [
@@ -201,10 +219,16 @@ export class Cooperativa {
     $('preview').hidden = true;
     $('rejoinRoom').disabled = !this.net.prev;
   }
+  cancelPreview() {
+    if (this.inquiry) this.send('unwatch');
+    this.preview = this.inquiry = null;
+    $('preview').hidden = true;
+  }
   peek() {
     const code = normalizza($('roomInput').value);
     $('roomInput').value = code;
-    this.net.connect({ t: 'peek', code });
+    this.inquiry = code;
+    this.net.connect({ t: 'peek', code, watch: true });
   }
   link() {
     return location.origin + '/join/' + this.room.code;
@@ -253,6 +277,7 @@ export class Cooperativa {
     this.hudTeam.clear();
     this.lobby.close();
     this.net.leave();
+    this.inquiry = this.preview = null;
     this.room = null;
     this.allies.clear();
     this.replica = this.c.coop = null;
@@ -285,6 +310,7 @@ export class Cooperativa {
             put('joinRoom', 'Unisciti alla partita');
           }
         }
+        if (this.inquiry && ['expired', 'missing', 'kicked'].includes(m.error)) this.cancelPreview();
         if (m.t === 'terminal') {
           this.ui.toMenu();
           this.open();
@@ -318,9 +344,12 @@ export class Cooperativa {
         if (m.error) this.alert(errori[m.error] || errori.invalid);
         break;
       case 'preview': {
+        if (this.inquiry !== m.code || this.net.me || this.page !== 'entrance') break;
         $('linkStatus').hidden = true;
+        const first = this.preview?.code !== m.code;
         this.preview = m;
-        put('peekCode', 'Stanza   ' + m.code);
+        const site = this.net.nodes.find((n) => n.id === m.code[0]);
+        put('peekCode', 'Stanza   ' + m.code + (site ? '   ·   ' + site.name : ''));
         this.joinSaved = this.net.prev?.code === m.code;
         const closed =
           m.phase === 'over'
@@ -358,7 +387,7 @@ export class Cooperativa {
             m.players.length +
             ' in squadra  ·  ' +
             free +
-            ' posti liberi' +
+            (free === 1 ? ' posto libero' : ' posti liberi') +
             (m.wave
               ? '\nOndata ' + m.wave + '  ·  ' + mmss(m.elapsed) + '  ·  ' + (m.boss || 'Nessun boss')
               : '') +
@@ -366,10 +395,11 @@ export class Cooperativa {
             (closed && !this.joinSaved ? '\n' + errori[closed] : ''),
         );
         $('preview').hidden = false;
-        $('entrance').scrollTop = 0;
+        if (first) $('entrance').scrollTop = 0;
         break;
       }
       case 'seat':
+        this.inquiry = this.preview = null;
         this.radio.seat(m);
         this.replica?.reset();
         this.joinSaved = false;

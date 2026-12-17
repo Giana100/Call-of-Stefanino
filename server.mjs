@@ -1,22 +1,60 @@
 // Distribuzione dell'applicazione compilata. Le richieste non risolvono mai percorsi dal client.
 import { createServer } from 'node:http';
 import { rete } from './net/Rete.js';
+import { accesso } from './net/Accesso.js';
 import { Partita } from './net/Partita.js';
 import { spazio } from './net/Spazio.js';
-import { readFileSync, statSync, createReadStream } from 'node:fs';
+import { readFileSync, createReadStream, openSync, closeSync, readSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { pipeline } from 'node:stream';
-const local = process.env.LUCO_DEV === '1' && !process.env.DYNO && process.env.NODE_ENV !== 'production';
+const site = accesso();
+const local = process.env.LUCO_DEV === '1' && !site.production;
 const assets = new Map();
 function register(url, file, type, compress = false, download = false) {
-  const path = fileURLToPath(new URL(file, import.meta.url)),
-    length = statSync(path).size;
-  const body = readFileSync(path),
+  const path = fileURLToPath(new URL(file, import.meta.url));
+  if (!compress) {
+    // Le risorse grandi vengono servite in streaming. Anche durante l'avvio
+    // calcola il digest senza portare l'intero download o la mappa in RAM.
+    const h = createHash('sha256'),
+      buffer = Buffer.allocUnsafe(128 * 1024);
+    const fd = openSync(path, 'r');
+    let length = 0;
+    try {
+      for (;;) {
+        const n = readSync(fd, buffer, 0, buffer.length, null);
+        if (!n) break;
+        h.update(buffer.subarray(0, n));
+        length += n;
+      }
+    } finally {
+      closeSync(fd);
+    }
+    assets.set(url, { path, type, etag: '"' + h.digest('hex') + '"', length, download });
+    return;
+  }
+  const original = readFileSync(path);
+  // Pubblica soltanto il catalogo configurato dal gestore. Il file offline non lo contiene.
+  const inline =
+    url === '/' && site.nodes.length
+      ? Buffer.from(
+          original
+            .toString('utf8')
+            .replace(
+              '<head>',
+              () =>
+                '<head><meta name="luco-regioni" content="' +
+                encodeURIComponent(JSON.stringify(site.nodes)) +
+                '">',
+            ),
+        )
+      : null;
+  const body = inline || original,
+    length = body.length,
     etag = '"' + createHash('sha256').update(body).digest('hex') + '"';
-  const packed = compress ? gzipSync(body, { level: 7 }) : null;
-  assets.set(url, { path, type, etag, length, packed, download });
+  const packed = gzipSync(body, { level: 7 });
+  assets.set(url, { path, type, etag, length, packed, download, inline });
 }
 register('/', local ? 'dist/laboratorio.html' : 'index.html', 'text/html; charset=utf-8', true);
 assets.set('/index.html', assets.get('/'));
@@ -48,15 +86,17 @@ register('/crediti', 'assets/crediti.txt', 'text/plain; charset=utf-8', true);
 if (!local) register('/download', 'dist/Call_of_Stefanino.html', 'text/html; charset=utf-8', false, true);
 const server = createServer((req, res) => {
   const path = req.url.split('?')[0];
-  if (live.production && req.headers['x-forwarded-proto'] !== 'https' && path !== '/healthz') {
-    if (!/^[a-z0-9.-]+(?::\d+)?$/i.test(req.headers.host || '')) {
+  if (path !== '/healthz') {
+    if (!site.valid(req.headers.host) || !req.url.startsWith('/') || /[\\\x00-\x20]/.test(req.url)) {
       res.writeHead(400);
       res.end();
       return;
     }
-    res.writeHead(308, { Location: 'https://' + req.headers.host + req.url });
-    res.end();
-    return;
+    if (site.production && !site.secure(req)) {
+      res.writeHead(308, { Location: 'https://' + req.headers.host + req.url });
+      res.end();
+      return;
+    }
   }
   res.setHeader('X-Frame-Options', 'DENY');
   res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -105,8 +145,8 @@ const server = createServer((req, res) => {
     res.end();
     return;
   }
-  if (gzip) {
-    res.end(item.packed);
+  if (gzip || item.inline) {
+    res.end(gzip ? item.packed : item.inline);
     return;
   }
   pipeline(createReadStream(item.path, item.range), res, () => {});
@@ -114,8 +154,14 @@ const server = createServer((req, res) => {
 spazio();
 
 const lab = local ? await import('./net/Collaudo.js') : null;
-const live = rete(server, { game: (room) => new Partita(room), dev: lab?.prova, auto: lab?.autoInput });
-server.listen(Number(process.env.PORT || 8798), process.env.PORT && !local ? '0.0.0.0' : '127.0.0.1', () =>
+const live = rete(
+  server,
+  { game: (room) => new Partita(room), dev: lab?.prova, auto: lab?.autoInput },
+  site,
+);
+const port = Number(process.env.PORT || 8798);
+const localOnly = local || !process.env.PORT || port === 0 || process.env.LUCO_LOOPBACK === '1';
+server.listen(port, localOnly ? '127.0.0.1' : '0.0.0.0', () =>
   console.log('Call of Stefanino · ' + server.address().port),
 );
 process.on('SIGTERM', () => {

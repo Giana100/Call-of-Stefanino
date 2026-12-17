@@ -7,10 +7,17 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 // Porta effimera e sola interfaccia loopback. Il banco di prova non accetta URL esterni.
 export async function laboratorio(job) {
   await access(new URL('../dist/laboratorio.html', import.meta.url));
-  const child = spawn(process.execPath, ['server.mjs'], {
-    cwd: root,
+  return avvia(job, { NODE_ENV: 'development', LUCO_DEV: '1' });
+}
+
+export async function avvia(job, env, cwd = root) {
+  const heap = process.execArgv.filter((v) => /^--max-(old|semi)-space-size=\d+$/.test(v));
+  if (!heap.some((v) => v.startsWith('--max-old-'))) heap.push('--max-old-space-size=192');
+  if (!heap.some((v) => v.startsWith('--max-semi-'))) heap.push('--max-semi-space-size=8');
+  const child = spawn(process.execPath, [...heap, 'server.mjs'], {
+    cwd,
     stdio: ['ignore', 'pipe', 'inherit'],
-    env: { NODE_ENV: 'development', LUCO_DEV: '1', PORT: '0', PATH: process.env.PATH },
+    env: { ...env, PORT: '0', LUCO_LOOPBACK: '1', PATH: process.env.PATH },
   });
   const stop = () => child.kill('SIGTERM');
   const done = once(child, 'exit');

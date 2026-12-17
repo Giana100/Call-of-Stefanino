@@ -91,6 +91,9 @@ async function sample(origin, rooms, size, horde, audio, span) {
       gcMax: Math.max(...m('gcMax')),
       delayMax: Math.max(...m('delayMax')),
       rssMiB: Math.max(...m('memoryMB')),
+      lastMiB: m('memoryMB').at(-1),
+      heapMiB: Math.max(...m('heapMiB')),
+      externalMiB: Math.max(...m('externalMiB')),
       txKBs: round(outgoing / seconds / 1000),
       rxKBs: round(incoming / seconds / 1000),
       clientKBs: round(outgoing / seconds / 1000 / peers.length),
@@ -113,8 +116,10 @@ const tests = [
   [1, 8, 0, false],
   [1, 8, 100, false],
   [1, 8, 100, true],
+  [1, 8, 150, true],
   [1, 8, 200, true],
   [2, 8, 100, false],
+  [2, 8, 200, true],
 ];
 for (const conf of tests) {
   if (process.env.LUCO_CASE && process.env.LUCO_CASE !== conf.join(',')) continue;

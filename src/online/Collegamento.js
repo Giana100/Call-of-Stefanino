@@ -1,4 +1,4 @@
-import { PROTOCOLLO, errori } from './Protocollo.js';
+import { PROTOCOLLO, errori, ROOM_RE } from './Protocollo.js';
 import { unpack } from './Pacchetti.js';
 const storage = 'stefanino.sessione12';
 const key = 'stefanino.riapri',
@@ -13,7 +13,9 @@ function previous(session = false) {
   return null;
 }
 export class Collegamento {
-  constructor(rx) {
+  constructor(rx, nodes = []) {
+    this.nodes = nodes;
+    this.home = nodes[0]?.id;
     this.rx = rx;
     this.prev = previous(true) || previous();
     this.last = 0;
@@ -85,16 +87,32 @@ export class Collegamento {
       this.emit('error', { error: 'offline' });
       return;
     }
+    // Solo gli indirizzi serviti con questa pagina. Mai dall'invito, dal
+    // messaggio di un utente, da un redirect o dal salvataggio del browser.
+    const creating = command.t === 'create';
+    if (!creating && !ROOM_RE.test(command.code)) return this.emit('error', { error: 'code' });
+    const id = creating ? this.home : command.code[0];
+    const node = this.nodes.find((n) => n.id === id);
+    if (this.nodes.length && !node) return this.emit('error', { error: 'region' });
+    const origin = node?.origin || location.origin;
+    if (command.t === 'resume' && origin !== (this.prev?.origin || location.origin))
+      return this.emit('error', { error: 'region' });
+    if (this.busy) return;
+    if (this.socket && this.origin !== origin) {
+      if (this.me) return;
+      this.socket.close();
+      this.stop();
+    }
+    this.origin = origin;
     if (this.live && this.socket?.readyState === 1) {
       this.recovering = command.t === 'resume';
       this.send(command);
       return;
     }
-    if (this.busy) return;
     this.busy = true;
     this.closing = false;
-    const url = new URL('/partita', location.origin);
-    url.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const url = new URL('/partita', origin);
+    url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
     clearTimeout(this.retry);
     this.recovering = command.t === 'resume';
     const ws = (this.socket = new WebSocket(url));
@@ -210,7 +228,7 @@ export class Collegamento {
     }
     if (data.t === 'seat') {
       this.recovering = false;
-      this.prev = { code: data.room.code, token: data.token };
+      this.prev = { code: data.room.code, token: data.token, origin: this.origin || location.origin };
       this.me = data.id;
       this.seq = 0;
       this.attempts = 0;

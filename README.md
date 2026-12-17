@@ -6,7 +6,9 @@ FPS originale per browser desktop ambientato a Luco di Mugello. Si parte davanti
 
 ## Luco 12 · Cooperativa online per 1–8 persone
 
-Nel [gioco online](https://callofstefanino.online/) scegli **Zombie · Multiplayer**, crea una stanza e condividi il link oppure i sei caratteri. Ognuno conferma **Pronto**. Il caposquadra avvia quando tutti hanno caricato Luco. In una partita già avviata puoi entrare dal link e scegliere una delle tre dotazioni di rinforzo se la squadra è avanzata.
+[Come giocare, rientrare e configurare il server](COOPERATIVA.md) · [Prove locali, Internet e costi](VERIFICHE-12.md)
+
+Nel [gioco online](https://callofstefanino.online/) scegli **Zombie · Multiplayer**, crea una stanza e condividi il link oppure i sei caratteri. Chi riceve il messaggio può anche incollarlo nel campo della stanza e premere **Cerca**. Ognuno conferma **Pronto**. Il caposquadra avvia quando tutti hanno caricato Luco. In una partita già avviata puoi entrare dal link e scegliere una delle tre dotazioni di rinforzo se la squadra è avanzata.
 
 - **H** vota per saltare la presentazione del boss o anticipare l’ondata successiva durante la tregua. Serve la maggioranza dei giocatori connessi e pronti.
 - **T** apre o rinvia la scelta delle carte individuali. L’esperienza è comune. La simulazione continua anche con i menu aperti.

@@ -398,3 +398,38 @@ test('Boss · maggioranza dei giocatori pronti, voto singolo e avviso prima di a
   assert.equal(g.orda.factor.n, 2);
   assert.equal(room.votes.size, 0);
 });
+
+test('La classifica libera il simulatore e resta accessibile durante una seconda partita', () => {
+  const { g, room, hub, list, step } = squadra(2);
+  const [a, b] = list;
+  const { code, round } = room,
+    token = b.player.token;
+  hub.capacity = 1;
+  const c = { ...a, player: null, device: 82, events: [] };
+  c.write('create');
+  c.write('ready', { value: true });
+  c.write('start');
+  assert.equal(c.events.at(-1).error, 'busy');
+  for (const q of g.people) g.damage(q, 900, 'Orda');
+  step();
+  assert.equal(room.phase, 'over');
+  const board = structuredClone(room.view().board);
+  assert.equal(board.rows.length, 2);
+  assert.equal(room.game, null);
+  assert.equal(a.player.actor, null);
+  assert.equal(a.player.state, null);
+  assert.equal(g.actors.size, 0);
+  c.write('start');
+  assert.equal(c.player.room.phase, 'countdown');
+  hub.leave(b);
+  b.write('resume', { code, token });
+  assert.equal(b.player.room, room);
+  assert.deepEqual(b.events.filter((x) => x.t === 'seat').at(-1).room.board, board);
+  a.write('again');
+  assert.equal(a.events.at(-1).error, 'busy');
+  assert.deepEqual(room.view().board, board);
+  c.write('leave');
+  a.write('again');
+  assert.equal(room.round, round + 1);
+  assert.equal(room.view().board, undefined);
+});

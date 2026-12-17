@@ -372,7 +372,8 @@
   width: 100%;
 }
 
-#entrance:has(#preview:not([hidden])) > :is(p, h2, #createRoom, #findRoom, #rejoinRoom, small) {
+#entrance:has(#preview:not([hidden]))
+  > :is(p, h2, #createRoom, #pickServer, #findRoom, #rejoinRoom, small) {
   display: none;
 }
 #squad #peekCode {
@@ -405,4 +406,19 @@
   color: #ffbc6c;
   padding: 8px 12px;
   font: 600 12px var(--mono);
+}
+
+#pickServer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+#newServer {
+  min-width: 32%;
+  max-width: 62%;
+  border: 1px solid #f1e9d561;
+  background: #162024;
+  color: #fff;
+  font: 600 15px var(--mono);
+  padding: 6px;
 }

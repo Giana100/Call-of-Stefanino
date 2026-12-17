@@ -81,7 +81,12 @@ test('Orda · riempimento graduale fino a 200 in una sola stanza con boss, UAV e
   prova(list[0].player, { op: 'all' });
   step(1);
   assert.equal(g.room.phase, 'over');
-  assert.equal(g.room.game.result.rows.length, 8);
+  assert.equal(g.room.game, null);
+  assert.equal(g.room.view().board.rows.length, 8);
+  for (const peer of list) {
+    const end = peer.events.findLast((e) => e.t === 'room' && e.phase === 'over');
+    assert.deepEqual(end.board, g.result);
+  }
 });
 
 import { stream } from '../src/sistemi/bilanciamento.js';

@@ -1,5 +1,5 @@
 // Dati condivisi. Il browser invia intenzioni, mai coordinate del giocatore o premi.
-export const PROTOCOLLO = 17;
+export const PROTOCOLLO = 18;
 export const POSTI = 8;
 export const HZ = 30,
   SNAP = 15;
@@ -37,6 +37,7 @@ export const iniziali = Object.freeze({
 export const errori = {
   version: 'Versione incompatibile. Ricarica la pagina per aggiornare il gioco.',
   code: 'Servono sei lettere o numeri. Evita 0, O, I, L e 1.',
+  region: 'Sede di gioco non disponibile. Controlla il codice o riapri il link di invito.',
   missing: 'Stanza inesistente. Verifica il codice con il caposquadra.',
   expired: 'Stanza scaduta. Crea una nuova stanza.',
   seat: 'Posto non più riservato. Puoi entrare con il codice della stanza.',
@@ -134,6 +135,15 @@ export function angolo(a) {
   return Math.atan2(Math.sin(a), Math.cos(a));
 }
 export const normalizza = (s) => (typeof s === 'string' ? s.replace(/[ -]/g, '').toUpperCase() : '');
+// Un invito incollato può contenere il testo della condivisione. Ricava
+// soltanto il codice, senza navigare né utilizzare il dominio ricevuto.
+export function daInvito(raw) {
+  if (typeof raw !== 'string') return '';
+  const text = raw.trim();
+  const m = text.match(/(?:^|\s)(?:https?:\/\/[^\s/?#]+)?\/join\/([a-z0-9]{6})(?=\/?(?:[?#\s]|$))/i);
+  const code = normalizza(m ? m[1] : text);
+  return ROOM_RE.test(code) ? code : '';
+}
 export const testo = (s, len = 20) =>
   typeof s === 'string'
     ? Array.from(

@@ -16,7 +16,8 @@ import {
 } from '../src/online/Protocollo.js';
 const nonce = () => randomBytes(32).toString('base64url');
 const seed = () => randomInt(0x100000000);
-const codice = () => Array.from({ length: 6 }, () => CODICI[randomInt(CODICI.length)]).join('');
+const codice = (prefix) =>
+  prefix + Array.from({ length: 6 - prefix.length }, () => CODICI[randomInt(CODICI.length)]).join('');
 const bool = (b) => typeof b === 'boolean';
 const option = (v, max) => Number.isInteger(v) && v >= 0 && v < max;
 export const send = (peer, type, fields = {}) => peer?.send({ ...fields, t: type });
@@ -31,6 +32,7 @@ export class Stanza {
     this.settings = parametri(iniziali, settings);
     this.players = new Map();
     this.blocked = new Set();
+    this.waiting = new Set();
     this.phase = 'lobby';
     this.round = 0;
     this.leader = 0;
@@ -79,7 +81,7 @@ export class Stanza {
       majority: this.majority,
       choice:
         this.phase === 'over' ? list.map((p) => [p.id, this.players.get(p.id).choice || '']) : undefined,
-      ...this.game?.summary(),
+      ...(this.final || this.game?.summary()),
     };
   }
   publish(message, omit = null) {
@@ -97,7 +99,30 @@ export class Stanza {
   sync() {
     this.changed = false;
     this.lastSync = this.hub.now();
-    this.publish({ t: 'room', ...this.view() });
+    const view = this.view();
+    this.publish({ t: 'room', ...view });
+    if (this.waiting.size) {
+      const next = this.preview(view),
+        key = JSON.stringify(next);
+      if (this.lastPreview === key) return;
+      this.lastPreview = key;
+      for (const p of this.waiting) if (!(p.queued > 65536)) p.send(next);
+    }
+  }
+  // Chi attende ha solo il riepilogo dell'invito. Non è seduto, non
+  // riceve chat, audio, profili completi, inventari o coordinate.
+  preview({ code, phase, settings, players, wave, elapsed, boss, level }) {
+    return {
+      t: 'preview',
+      code,
+      phase,
+      settings,
+      wave,
+      elapsed,
+      boss,
+      level,
+      players: players.map((p) => ({ name: p.profile.name, online: p.online })),
+    };
   }
   // Un alias di stanza rende distinguibili anche otto profili appena creati.
   // Resta assegnato durante la riserva e non sovrascrive il salvataggio locale.
@@ -158,6 +183,7 @@ export class Stanza {
       };
       this.players.set(id, player);
     }
+    this.hub.unwatch(peer);
     player.peer = peer;
     if (resume) player.device = peer.device;
     peer.player = player;
@@ -216,9 +242,16 @@ export class Stanza {
     this.event(temp ? 'lost' : 'left', { id: p.id, name: p.profile.name });
     this.sync();
   }
-  lobby() {
+  release() {
     this.game?.dispose();
     this.game = null;
+    for (const p of this.players.values()) {
+      p.actor = p.state = p.invite = p.emote = null;
+    }
+  }
+  lobby() {
+    this.release();
+    this.final = null;
     this.phase = 'lobby';
     this.clock = this.until = 0;
     this.votes.clear();
@@ -226,10 +259,7 @@ export class Stanza {
     for (const p of this.players.values()) {
       p.ready = false;
       p.loaded = !!p.peer;
-      p.emote = null;
-      p.actor = null;
       p.choice = '';
-      p.invite = null;
     }
   }
   begin() {
@@ -325,6 +355,13 @@ export class Stanza {
       this.clock++;
       if (this.hub.auto) for (const q of this.online) if (q.peer.fake) this.hub.auto(q, this.clock);
       this.game.tick(1 / HZ);
+      if (this.phase === 'over') {
+        // Classifica, premi e prenotazioni bastano per rientrare sul risultato.
+        // Lascia subito il posto a una nuova simulazione, anche se il gruppo
+        // resta sulla classifica o apre il guardaroba.
+        this.final = this.game.summary();
+        this.release();
+      }
     }
     if (this.changed || now - this.lastSync > (this.phase === 'play' ? 4500 : 2000)) this.sync();
   }
@@ -555,6 +592,7 @@ export class Stanze {
     abandoned = 240000,
     limit = 36,
     capacity = 10,
+    prefix = '',
     debug = false,
   } = {}) {
     this.rooms = new Map();
@@ -562,10 +600,21 @@ export class Stanze {
     this.now = now;
     this.hold = Math.max(90000, hold);
     this.abandoned = Math.max(this.hold, abandoned);
-    Object.assign(this, { limit, game, capacity, debug });
+    if (typeof prefix !== 'string' || prefix.length > 1 || !CODICI.includes(prefix))
+      throw Error('Prefisso stanza non valido');
+    Object.assign(this, { limit, game, capacity, debug, prefix });
+  }
+  unwatch(peer) {
+    if (!peer.watching) return;
+    peer.watching.waiting.delete(peer);
+    peer.watching = null;
   }
   expire(room) {
     this.rooms.delete(room.code);
+    for (const p of room.waiting) {
+      this.unwatch(p);
+      errore(p, 'expired');
+    }
     room.game?.dispose();
     if (this.expired.size >= 4096) this.expired.delete(this.expired.keys().next().value);
     this.expired.set(room.code, this.now() + 1800000);
@@ -592,16 +641,20 @@ export class Stanze {
     if (p?.peer === peer) {
       if (m.t === 'dev' && this.debug) return this.dev?.(p, m);
       if (m.t === 'start' || m.t === 'again') {
-        const n = [...this.rooms.values()].filter((a) => a !== p.room && a.phase !== 'lobby').length;
+        const n = [...this.rooms.values()].filter(
+          (a) => a !== p.room && a.phase !== 'lobby' && a.phase !== 'over',
+        ).length;
         if (n >= this.capacity) return errore(peer, 'busy');
       }
       return p.room.command(p, m);
     }
+    if (m.t === 'unwatch') return this.unwatch(peer);
+    if (m.t === 'peek' || m.t === 'create') this.unwatch(peer);
     if (m.t === 'create') {
       if (this.rooms.size >= this.limit) return errore(peer, 'busy');
       let code;
       do {
-        code = codice();
+        code = codice(this.prefix);
       } while (this.rooms.has(code) || this.expired.has(code));
       const room = new Stanza(this, code, m.settings);
       this.rooms.set(code, room);
@@ -613,22 +666,19 @@ export class Stanze {
     const room = this.rooms.get(code);
     if (!room) return errore(peer, this.expired.has(code) ? 'expired' : 'missing');
     if (m.t === 'peek') {
-      const { phase, settings, players, wave, elapsed, boss, level } = room.view();
-      send(peer, 'preview', {
-        code,
-        phase,
-        settings,
-        players: players.map((p) => ({ name: p.profile.name, online: p.online })),
-        wave,
-        elapsed,
-        boss,
-        level,
-      });
+      if (room.blocked.has(peer.device)) return errore(peer, 'kicked');
+      if (m.watch === true) {
+        room.waiting.add(peer);
+        peer.watching = room;
+        room.lastPreview = null;
+      }
+      peer.send(room.preview(room.view()));
       return;
     }
     return room.admit(peer, m, m.t === 'resume');
   }
   leave(peer) {
+    this.unwatch(peer);
     const p = peer.player;
     if (p?.peer === peer) p.room.remove(p);
   }

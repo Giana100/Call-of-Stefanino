@@ -1,0 +1,16 @@
+*
+!server.mjs
+!package.json
+!package-lock.json
+!THREE-LICENSE.txt
+!FFLATE-LICENSE.txt
+!src/
+!scripts/
+!net/
+!assets/
+net/Collaudo.js
+assets/dati/
+assets/Confini.geojson
+**/.DS_Store
+**/__pycache__/
+**/*.log

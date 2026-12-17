@@ -5,7 +5,7 @@ import { once } from 'node:events';
 import { WebSocket } from 'ws';
 import { rete } from '../net/Rete.js';
 import { Stanze } from '../net/Stanze.js';
-import { PROTOCOLLO, ROOM_RE } from '../src/online/Protocollo.js';
+import { PROTOCOLLO, ROOM_RE, daInvito } from '../src/online/Protocollo.js';
 function prove() {
   let now = 100000;
   const hub = new Stanze({
@@ -191,4 +191,67 @@ test('Stanza · omonimi in squadra, chat, rientro e cambio divisa', () => {
   const labels = room.view().players.map((p) => p.profile.name);
   assert.equal(new Set(labels.map((x) => x.toLowerCase())).size, 8);
   assert.ok(labels.every((x) => Array.from(x).length <= 20));
+});
+
+test('Invito · link incollato, messaggio condiviso e separatori senza cambio di dominio', () => {
+  assert.equal(daInvito(' 2KM-9DP '), '2KM9DP');
+  assert.equal(
+    daInvito('Ci troviamo al Valeri.\nhttps://esempio.invalid/join/2km9dp/?fonte=app'),
+    '2KM9DP',
+  );
+  assert.equal(daInvito('/join/2km9dp/'), '2KM9DP');
+  assert.equal(daInvito('https://esempio.invalid/join/2km9dp7'), '');
+  assert.equal(daInvito('https://esempio.invalid/?q=/join/2km9dp'), '');
+  assert.equal(daInvito('https://esempio.invalid/join/OOOOOO'), '');
+});
+test('Attesa · un invito segue apertura e avvio senza ricevere eventi privati o occupare posti', () => {
+  const { a, connect, code, room, add, hub } = prove(),
+    b = connect();
+  a.write('settings', { value: { locked: true } });
+  const first = b.write('peek', { code, watch: true });
+  assert.equal(first.settings.locked, true);
+  assert.equal(first.players.length, 1);
+  assert.equal(first.players[0].name, 'Ada');
+  a.write('chat', { line: 'Riservato' });
+  a.write('settings', { value: { locked: false } });
+  add(100);
+  assert.equal(b.out.at(-1).settings.locked, false);
+  a.write('ready', { value: true });
+  a.write('start');
+  a.write('loaded', { round: room.round });
+  assert.equal(b.out.at(-1).phase, 'countdown');
+  assert.equal(b.write('join', { code }).error, 'countdown');
+  add(5300);
+  assert.equal(b.out.at(-1).phase, 'intro');
+  add(5800);
+  assert.equal(b.out.at(-1).phase, 'play');
+  assert.equal(room.players.size, 1);
+  assert(!JSON.stringify(b.out).includes('Riservato'));
+  assert(!JSON.stringify(b.out).includes(a.player.token));
+  assert(b.out.every((m) => !m.board && !m.players?.[0]?.profile));
+  b.write('join', { code });
+  assert.equal(room.waiting.size, 0);
+  assert.equal(room.players.size, 2);
+  const c = connect();
+  c.write('peek', { code, watch: true });
+  hub.leave(c);
+  assert.equal(room.waiting.size, 0);
+  a.write('kick', { id: b.player.id });
+  assert.equal(b.write('peek', { code, watch: true }).error, 'kicked');
+});
+test('Attesa · cambia codice, rinuncia e scadenza interrompono gli aggiornamenti', () => {
+  const { connect, code, room, add, a } = prove(),
+    b = connect(),
+    c = connect();
+  c.write('create');
+  b.write('peek', { code, watch: true });
+  b.write('peek', { code: c.player.room.code, watch: true });
+  assert.equal(room.waiting.size, 0);
+  b.write('unwatch');
+  assert.equal(c.player.room.waiting.size, 0);
+  b.write('peek', { code, watch: true });
+  a.write('leave');
+  add(1);
+  assert.equal(b.out.at(-1).error, 'expired');
+  assert.equal(b.watching, null);
 });

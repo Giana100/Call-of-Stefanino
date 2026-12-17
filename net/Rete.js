@@ -3,6 +3,7 @@ import { randomBytes } from 'node:crypto';
 import { WebSocketServer, WebSocket } from 'ws';
 import { inoltraVoce } from './Fonia.js';
 import { Stanze } from './Stanze.js';
+import { accesso } from './Accesso.js';
 import { HZ } from '../src/online/Protocollo.js';
 const int = (s, d, min, max) => (Number.isInteger(+s) && +s >= min && +s <= max ? +s : d);
 export function locale(h) {
@@ -21,12 +22,13 @@ function bucket(limit, speed) {
   };
 }
 const cookie = () => randomBytes(18).toString('base64url');
-export function rete(server, opts = {}) {
+export function rete(server, opts = {}, site = accesso()) {
   const env = process.env,
-    production = !!env.DYNO || env.NODE_ENV === 'production';
+    { production } = site;
   const debug = !production && env.LUCO_DEV === '1';
   const extraOrigins = new Set((env.LUCO_ORIGINS || '').split(',').filter((s) => s.startsWith('https://')));
   const hub = new Stanze({
+    prefix: site.prefix,
     hold: int(env.LUCO_HOLD, 120, 90, 1800) * 1000,
     abandoned: int(env.LUCO_ABANDON, 240, 90, 3600) * 1000,
     limit: int(env.LUCO_ROOMS, 36, 1, 500),
@@ -68,6 +70,7 @@ export function rete(server, opts = {}) {
     last = stamp,
     bank = 0;
   function sample() {
+    const ram = process.memoryUsage();
     return {
       rooms: hub.rooms.size,
       running: [...hub.rooms.values()].filter((r) => r.phase === 'play').length,
@@ -84,7 +87,9 @@ export function rete(server, opts = {}) {
         0,
       ),
       zombies: [...hub.rooms.values()].reduce((s, r) => s + (r.game?.count || 0), 0),
-      memoryMB: Math.round(process.memoryUsage().rss / 1048576),
+      memoryMB: Math.round(ram.rss / 1048576),
+      heapMiB: Math.round(ram.heapUsed / 1048576),
+      externalMiB: Math.round(ram.external / 1048576),
       hz: stats.tps,
       slips: stats.slips,
       errors: stats.errors,
@@ -111,7 +116,7 @@ export function rete(server, opts = {}) {
     stats.peakDelay = Math.max(stats.peakDelay, gap - 8);
     bank += gap;
     last = now;
-    // Limita il recupero a due turni ravvicinati per non affamare I/O e voce.
+    // Limita il recupero a quattro turni ravvicinati per non affamare I/O e voce.
     if (bank > step * 8) {
       stats.dropped += bank - step * 8;
       stats.slips++;
@@ -185,20 +190,16 @@ export function rete(server, opts = {}) {
       host = req.headers.host || '';
     const loop =
       locale(host) && ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress);
-    const secure =
-      req.socket.encrypted ||
-      ((env.DYNO || env.TRUST_PROXY === '1') && req.headers['x-forwarded-proto'] === 'https');
+    const secure = site.secure(req);
     if (req.url !== '/partita' || req.method !== 'GET') return fail('404 Not Found');
-    if ((production && !secure) || (debug && !loop)) return fail('403 Forbidden');
+    if (!site.valid(host) || (production && !secure) || (debug && !loop)) return fail('403 Forbidden');
     if (!(
       origin === 'https://' + host ||
       (!production && loop && origin === 'http://' + host) ||
       extraOrigins.has(origin)
     ))
       return fail('403 Forbidden');
-    const ip =
-      (env.DYNO ? req.headers['x-forwarded-for']?.split(',').at(-1)?.trim() : null) ||
-      req.socket.remoteAddress;
+    const ip = site.address(req);
     if (!rates.has(ip)) {
       if (rates.size >= 8192) return fail('503 Unavailable');
       rates.set(ip, { handshake: bucket(68, 1), room: bucket(54, 0.58) });

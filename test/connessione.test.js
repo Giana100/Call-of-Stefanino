@@ -140,3 +140,64 @@ test('Connessione · una prenotazione scaduta si cancella anche dal rientro manu
   assert.equal(events.at(-1).t, 'terminal');
   assert.equal(create().prev, null);
 });
+
+test('Sedi · il codice determina la sede, il menu sceglie solo dove creare', (t) => {
+  const { link, sockets, a, events } = stage(t);
+  link.leave();
+  link.nodes = [
+    { id: 'E', name: 'Europa', origin: '' },
+    { id: 'A', name: 'Asia', origin: 'https://asia.test.invalid' },
+  ];
+  link.home = 'E';
+  link.connect({ t: 'peek', code: 'AKM456' });
+  const remote = sockets.at(-1);
+  assert.equal(remote.url.href, 'wss://asia.test.invalid/partita');
+  remote.open();
+  assert.deepEqual(remote.sent.at(-1), { t: 'peek', code: 'AKM456' });
+  link.connect({ t: 'join', code: 'AKM456' });
+  assert.equal(remote.sent.at(-1).t, 'join');
+  remote.seat('tokenA', 'AKM456');
+  remote.end();
+  link.resume();
+  const recovery = sockets.at(-1);
+  assert.equal(recovery.url.href, remote.url.href);
+  recovery.open();
+  assert.deepEqual(recovery.sent.at(-1), { t: 'resume', code: 'AKM456', token: 'tokenA' });
+  recovery.seat('tokenA', 'AKM456');
+  link.leave(false);
+  link.nodes[1].origin = 'https://replacement.test.invalid';
+  link.resume();
+  assert.equal(events.at(-1).error, 'region');
+  assert.equal(sockets.length, 3);
+  link.connect({ t: 'peek', code: 'BKM456' });
+  assert.equal(events.at(-1).error, 'region');
+  link.connect({ t: 'peek', code: 'AA/KM4' });
+  assert.equal(events.at(-1).error, 'code');
+  link.connect({ t: 'create' });
+  const local = sockets.at(-1);
+  assert.equal(local.url.href, a.url.href);
+  local.open();
+  assert.equal(local.sent.at(-1).t, 'create');
+  assert(!JSON.stringify(local.sent).includes('tokenA'));
+});
+
+test('Sedi · una ricerca non trattiene la connessione quando cambio server', (t) => {
+  const { link, sockets } = stage(t);
+  link.leave();
+  link.nodes = [
+    { id: 'A', origin: 'https://asia.test.invalid' },
+    { id: 'E', origin: '' },
+  ];
+  link.home = 'A';
+  link.connect({ t: 'peek', code: 'EKM456' });
+  const local = sockets.at(-1);
+  local.open();
+  link.connect({ t: 'create' });
+  const remote = sockets.at(-1);
+  assert.equal(local.readyState, 2);
+  local.end();
+  remote.open();
+  assert.equal(remote.url.host, 'asia.test.invalid');
+  assert.equal(link.socket, remote);
+  assert.equal(remote.sent.at(-1).t, 'create');
+});
