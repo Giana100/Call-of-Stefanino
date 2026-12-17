@@ -1,4 +1,9 @@
 import * as T from 'three';
+import { WAVE_CONFIG } from './sistemi/bilanciamento.js';
+import { ZombieAIController,chooseType } from './sistemi/ZombieAIController.js';
+import { LimbDamageSystem } from './sistemi/LimbDamageSystem.js';
+import { HordeDirector,mutateBoss } from './sistemi/HordeDirector.js';
+export { WAVE_CONFIG };
 import { FlowField } from './infettiNav.js';
 import { CharacterVariantSystem } from './infettiRig.js';
 export { CharacterVariantSystem };
@@ -42,22 +47,6 @@ export const BOSSES = [
   },
 ];
 
-export const WAVE_CONFIG = {
-  population: [
-    [1, 8],
-    [2, 12],
-    [3, 18],
-    [5, 30],
-    [10, 55],
-    [15, 85],
-    [20, 120],
-    [30, 180],
-  ],
-  restSeconds: 24,
-  warningSeconds: 4.2,
-  maxActive: 38,
-};
-
 export class WaveManager {
   constructor(config = WAVE_CONFIG) {
     this.config = config;
@@ -88,6 +77,7 @@ export class BossManager {
   clear() {
     this.bag = [];
     this.last = null;
+    this.seen = new Map();
   }
   next(id) {
     if (!this.bag.length) this.bag = BOSSES.slice();
@@ -98,10 +88,14 @@ export class BossManager {
     this.bag = this.bag.filter((v) => v !== choice);
     return choice;
   }
+  prepare(wave,id){
+    const picked=this.next(id), previous=this.seen.get(picked.id)||{count:0};
+    const current=mutateBoss(picked,wave,previous.count);
+    if(previous.mutation&&previous.mutation===current.mutation?.id)Object.assign(current,mutateBoss(picked,wave,previous.count+1),{iteration:previous.count+1});
+    return current;
+  }
+  appeared(boss){this.seen.set(boss.id,{count:boss.iteration,mutation:boss.mutation?.id})}
 }
-const types = ['Smarrito', 'Corritore', 'Brumoso', 'Errante', 'Eco'];
-const colorByType = ['#f5ab62', '#ffe9a4', '#94d5aa', '#dcd3ff', '#e67652'];
-
 export class ZombieManager {
   constructor(engine, level, emit, rng, limit) {
     this.engine = engine;
@@ -112,6 +106,9 @@ export class ZombieManager {
     this.field = new FlowField(level);
     this.rig = new CharacterVariantSystem(engine, limit + 10);
     this.actors = [];
+    this.ai=new ZombieAIController(this);
+    this.limbs=new LimbDamageSystem(this);
+    this.director=new HordeDirector();
     this.pool = Array.from({ length: limit + 10 }, () => ({}));
     this.clear();
   }
@@ -119,11 +116,12 @@ export class ZombieManager {
     this.pool.push(...this.actors);
     this.actors.length = 0;
     this.rig.hide();
+    this.rig.physics.reset();this.ai.reset();this.director.clear();this.navTarget=null;
     this.field.clear();
     this.time = 0;
     this.cooldown = 0;
     this.shout = 1.85;
-    this.serial = 0;
+    this.physicalId=this.serial=0;
     this.player = null;
     this.flash = 0;
   }
@@ -132,41 +130,37 @@ export class ZombieManager {
     for (const a of this.actors) if (!a.dead) n++;
     return n;
   }
-  add(p, wave, boss = null, placement = null) {
+  add(p, wave, boss = null, placement = null,forced=null) {
     const rnd = this.rng;
     if (!this.pool.length) return null;
     const first = wave === 1;
     const pos =
       placement ||
-      this.field.pick(p, this.actors, boss ? 10 : first ? 8 : 10, boss ? 16 : first ? 17 : 23, rnd);
+      this.field.pick(this.navTarget||p, this.actors, boss ? 10 : first ? 8 : 10, boss ? 16 : first ? 17 : 23, rnd);
     if (!pos) return null;
-    const stage = min(5, Math.floor(wave / 5)),
-      rare = !boss && wave >= 3 && rnd() < min(0.55, 0.065 + wave * 0.018);
-    const variant = rare ? 1 + Math.floor(rnd() * min(4, 1 + Math.floor((wave - 3) / 4))) : 0;
-    const type = min(4, variant);
-    const scale = boss
-      ? 1.19 + stage * 0.057 + (boss.id === 'merenda' ? 0.11 : 0)
-      : 0.93 + rnd() * 0.13 + (type === 2 ? 0.13 : 0);
-    const hp = boss
-      ? Math.round(280 + wave * 36 + Math.sqrt(wave) * 24)
-      : Math.floor((42 + wave * 3.2) * (type === 2 ? 1.8 : type === 1 ? 0.78 : 1));
+    const stage = min(5,Math.floor(wave/5));
+    const chosen=chooseType(wave,rnd,boss?0:forced??this.forceType);
+    const type=chosen.index;
+    const scale=boss?1.19+stage*.057+(boss.id==='merenda'?.11:0):.93+rnd()*.13+(type===2?.13:0);
+    const hp=boss? Math.round((280+wave*36+Math.sqrt(wave)*24)*(boss.mutation?.boost||1)*(1+.07*((boss.iteration||1)-1))) :
+       Math.floor((42+wave*3.2)*chosen.hp*(this.redMoon?1.26:1));
     const x = pos.x,
       z = pos.z;
     const actor = Object.assign(this.pool.pop(), {
       id: boss?.id || 'luco-' + ++this.serial,
-      name: boss?.name || types[type],
-      color: boss?.color || colorByType[type],
+      name: boss?.name || chosen.name,
+      color: boss?.color || chosen.color,
       line: boss?.line || '',
       ability: boss?.ability || '',
       type,
       stage,
       wave,
-      boss: !!boss,
+      boss: !!boss,mutation:boss?.mutation?.id||'',iteration:boss?.iteration||1,
       dead: false,
       hp,
       maxHp: hp,
       scale,
-      size: boss?.id === 'merenda' ? 1.31 : 0.89 + rnd() * 0.24,
+      size: boss?.id === 'merenda' ? 1.31 : chosen.width*(.93+rnd()*.14),
       x,
       z,
       y: this.level.alt(x, z),
@@ -177,7 +171,7 @@ export class ZombieManager {
       vz: 0,
       pace:
         (first ? 0.92 : 1.04 + min(1.83, wave * 0.073)) *
-        (boss ? 1.17 : type === 1 ? 1.53 : type === 2 ? 0.85 : 0.91 + rnd() * 0.22),
+        (boss?1.17:chosen.pace*(.91+rnd()*.22))*(this.redMoon?1.18:1),
       seed: rnd() * 50,
       walk: rnd() * 6,
       step: 0,
@@ -190,20 +184,26 @@ export class ZombieManager {
       special: 2.75 + 2 * rnd(),
       cast: 0,
       activeSkill: 0,
-      lost: 0,
+      lost: 0,bash:0,
       stuck: 0,
       age: 0,
       death: 0,
       ghost: 0,
       detail: false,
       index: this.serial,
-      style: Math.floor(rnd() * 7),
+      style: type?chosen.style:Math.floor(rnd() * 7),
       skin: Math.floor(rnd() * 5),
       pose: Math.floor(rnd() * 5),
       lastX: x,
       lastZ: z,
       playerDistance: hypot(p.x - x, p.z - z),
     });
+    this.ai.init(actor,chosen,p,wave);
+    this.limbs.init(actor);
+    actor.layer=pos.layer??this.navTarget?.layer??0;
+    actor.y=pos.y??this.paths?.floor(actor.x,actor.z,actor)??actor.y;
+    actor.translucent=false;
+    actor.serialNo=++this.physicalId;
     this.actors.push(actor);
     return actor;
   }
@@ -212,7 +212,11 @@ export class ZombieManager {
     this.cooldown -= dt;
     this.shout -= dt;
     this.flash = max(0, this.flash - dt);
-    this.field.update(dt, p);
+    this.director.tick(dt);
+    this.ai.tick(dt,p);
+    this.rig.stepPhysics(dt,this.level,this.paths);
+    this.navTarget=this.paths?.anchor(p)??p;
+    this.field.update(dt,this.navTarget);
     for (let i = this.actors.length - 1; i >= 0; i--) {
       const a = this.actors[i];
       if (a.dead) {
@@ -226,11 +230,8 @@ export class ZombieManager {
         a.age += dt;
         a.birth = min(1, a.birth + dt * 2.8);
         a.playerDistance = hypot(a.x - p.x, a.z - p.z);
-        if (a.step <= 0) {
-          a.step = 0.115 + this.rng() * 0.1;
-          if (!this.field.steer(a, p)) a.lost += a.step;
-          else a.lost = 0;
-        }
+        this.ai.step(a,dt);
+        if(a.step<=0)this.ai.think(a,p);
       }
     }
   }
@@ -244,7 +245,7 @@ export class ZombieManager {
         // An echo remains at the original position, while the double
         // reappears on another reachable branch of the same street network.
         {
-          const pos = this.field.pick(p, this.actors, 5.8, 9.5, this.rng);
+          const pos = this.field.pick(this.navTarget||p, this.actors, 5.8, 9.5, this.rng);
           if (pos) {
             a.ghostX = a.x;
             a.ghostZ = a.z;
@@ -252,7 +253,8 @@ export class ZombieManager {
             a.ghost = 1.6;
             a.x = pos.x;
             a.z = pos.z;
-            a.y = this.level.alt(a.x, a.z);
+            a.layer=this.navTarget?.layer||0;
+            a.y=this.paths?.floor(a.x,a.z,a)??this.level.alt(a.x,a.z);
             a.step = 0;
             a.cool = 0.92;
             a.vx = a.vz = 0;
@@ -276,6 +278,10 @@ export class ZombieManager {
         for (const b of this.actors) if (!b.dead) b.ghost = 1.85 + a.stage * 0.22;
         break;
     }
+    if(a.mutation==='echo')this.ai.call(a,'howl',28,4.1);
+    if(a.mutation==='frost'&&this.effects)this.effects.timer('frost',3);
+    if(a.mutation==='lantern')for(const b of this.actors)if(!b.boss&&!b.dead)b.rush=1.7;
+    if(a.mutation==='crust')a.hp=min(a.maxHp,a.hp+a.maxHp*.028);
     this.emit('ability', eventData(a));
   }
   move(a, p, dt) {
@@ -287,7 +293,8 @@ export class ZombieManager {
     a.ghost = max(0, a.ghost - dt);
     a.activeSkill = max(0, a.activeSkill - dt);
     a.cool -= dt;
-    if (a.boss) {
+    if(this.paths?.advance(a,p,dt,this))return;
+    if(a.boss&&!a.stun) {
       a.special -= dt;
       if (a.special < 0.84) a.cast = min(1, 1 - a.special / 0.84);
       if (a.special <= 0) {
@@ -295,21 +302,22 @@ export class ZombieManager {
         return;
       }
     }
-    if (this.shout <= 0 && d < 8 && a.age > 1) {
+    if (!a.sleep && this.shout <= 0 && d < 8 && a.age > 1) {
       this.shout = 2.25 + this.rng() * 4.35;
       this.emit('groan', eventData(a));
     }
     // Recover a lost pursuer only after it leaves the player's field or
     // the player fast-travels. Never walk an NPC through a closed gate.
     if (
-      (d > 32 || a.lost > 1.8 || a.stuck > 3.7) &&
-      (d > 24 || !this.field.clearLine(a.x, a.z, p.x, p.z))
+      !a.edge && (d > 48 || a.lost > 1.8 || a.stuck > 3.7) &&
+      (d > 36 || !this.field.clearLine(a.x, a.z, p.x, p.z)) && (!this.paths||this.paths.canRecover(a,p))
     ) {
-      const pos = this.field.pick(p, this.actors, 16, 24, this.rng);
+      const pos = this.field.pick(this.navTarget||p, this.actors, 16, 24, this.rng);
       if (pos) {
         a.x = pos.x;
         a.z = pos.z;
-        a.y = this.level.alt(a.x, a.z);
+        a.layer=this.navTarget?.layer||0;
+        a.y=this.paths?.floor(a.x,a.z,a)??this.level.alt(a.x,a.z);
         a.lastX = a.x;
         a.lastZ = a.z;
         a.age = a.birth = a.stuck = a.lost = a.vx = a.vz = a.step = 0;
@@ -317,12 +325,15 @@ export class ZombieManager {
         return;
       }
     }
-    const range = a.boss ? 1.68 : 1.24,
+    const range = a.boss ? 1.68 : a.bite?.91:a.armLoss?1.08:a.crawl?1.12:1.24,
       near = d < range + 0.23;
     const reachable =
-      near && Math.abs((p.feet ?? a.y) - a.y) < 1.37 && this.field.clearLine(a.x, a.z, p.x, p.z);
+      near && !a.stun&&!a.confused&&!a.wake&&!a.sleep&&a.layer===(p.layer||0)&&
+      Math.abs((p.feet??a.y)-a.y)<(a.crawl?.91:1.37)&&
+      (this.paths?.line(a,p)??this.field.clearLine(a.x,a.z,p.x,p.z));
     if (near && reachable && a.cool <= 0 && a.age > 0.72 && a.cast <= 0 && a.swing <= 0) {
       a.swing = 1;
+      a.attackStyle=(a.attackStyle+1+Math.floor(this.rng()*4))%5;
       a.cool = (a.boss ? 1.55 : 1.85) + 0.2 * this.rng() - min(0.29, a.wave * 0.012);
     }
     if (a.swing > 0) {
@@ -330,7 +341,7 @@ export class ZombieManager {
       a.swing = max(0, a.swing - dt * (a.boss ? 1.32 : 1.74));
       if (old > 0.49 && a.swing <= 0.49 && reachable && d <= range && this.cooldown <= 0) {
         this.cooldown = 0.48;
-        const amount = Math.round((a.boss ? 18 : 8) + (a.type === 2 ? 3 : 0) + min(a.wave * 0.53, 19));
+        const amount = Math.round(((a.boss?18:8)+(a.type===2?3:0)+min(a.wave*.53,19))*(a.bite?.58:a.armLoss?.78:1));
         this.emit('damage', { ...eventData(a), amount });
       }
     }
@@ -339,7 +350,7 @@ export class ZombieManager {
     const r = hypot(dx, dz);
     const gait = 1 + 0.135 * sin(a.walk * 2 + a.seed) + 0.075 * sin(a.age * 2.7);
     let speed =
-      a.pace *
+      a.pace * a.speedFactor *
       gait *
       (a.activeSkill > 0 && !a.boss ? 1.42 : 1) *
       (1 - 0.55 * a.flinch) *
@@ -352,8 +363,7 @@ export class ZombieManager {
       vz = dz * factor,
       open = 1;
     // Local avoidance in a small, capped active pool. Bosses get priority.
-    for (const b of this.actors) {
-      if (b === a || b.dead) continue;
+    for(const b of this.director.neighbors(a)) {
       const x = a.x - b.x,
         z = a.z - b.z,
         sep = 0.34 * (a.scale + b.scale),
@@ -371,7 +381,7 @@ export class ZombieManager {
     }
     vx -= (1 - open) * dx * factor;
     vz -= (1 - open) * dz * factor;
-    if (d < 0.68 * a.scale) {
+    if (d < 0.68 * a.scale && a.layer===(p.layer||0)&&Math.abs((p.feet??a.y)-a.y)<1.6) {
       const force = ((0.68 * a.scale - d) * 18) / max(0.001, d);
       vx += (a.x - p.x) * force;
       vz += (a.z - p.z) * force;
@@ -379,17 +389,21 @@ export class ZombieManager {
     const smooth = 1 - exp(-dt * 12);
     a.vx += (vx - a.vx) * smooth;
     a.vz += (vz - a.vz) * smooth;
+    if(Math.abs(a.impulseX)+Math.abs(a.impulseZ)>.01){
+      a.vx+=a.impulseX*(1-exp(-dt*40));a.vz+=a.impulseZ*(1-exp(-dt*40));
+      a.impulseX*=exp(-dt*40);a.impulseZ*=exp(-dt*40);
+    }
     const dist = hypot(a.vx, a.vz);
     const delta = min(dt, 0.115 / max(dist, 0.01)),
       u = a.x + a.vx * delta,
       v = a.z + a.vz * delta;
-    const canX = !this.level.blocked(u, a.z),
-      canZ = !this.level.blocked(a.x, v);
+    const canX = !this.blocked(a,u,a.z),
+      canZ = !this.blocked(a,a.x,v);
     if (canX) a.x = u;
     else a.vx = 0;
-    if (canZ && !this.level.blocked(a.x, v)) a.z = v;
+    if (canZ && !this.blocked(a,a.x,v)) a.z = v;
     else a.vz = 0;
-    const y = this.level.alt(a.x, a.z);
+    const y=(this.paths?.floor(a.x,a.z,a)??this.level.alt(a.x,a.z))+a.above;
     a.y += (y - a.y) * (1 - exp(-dt * 25));
     if (hypot(a.x - a.lastX, a.z - a.lastZ) > 0.46 || reachable) {
       a.stuck = 0;
@@ -399,16 +413,18 @@ export class ZombieManager {
     const dir = near ? Math.atan2(p.x - a.x, p.z - a.z) : Math.atan2(dx, dz);
     const angle = dir - a.yaw;
     if (r > 0.08 || near) a.yaw += Math.atan2(sin(angle), cos(angle)) * (1 - exp(-dt * 7.2));
-    a.walk += dt * (1.75 + (dist * 3.61) / min(1.2, a.scale));
+    a.walk += dt * a.walkSpeed * (1.75 + (dist * 3.61) / min(1.2, a.scale));
     a.aim += (min(1, dist * 1.1) - a.aim) * smooth;
   }
+  blocked(a,x,z){return this.paths?.blocked(a,x,z)??this.level.blocked(x,z)}
   nudge(a, dx, dz) {
-    if (!this.level.blocked(a.x + dx, a.z + dz)) {
+    if(a.edge)return;
+    if (!this.blocked(a,a.x + dx, a.z + dz)) {
       a.x += dx;
       a.z += dz;
-    } else if (!this.level.blocked(a.x + dx, a.z)) {
+    } else if (!this.blocked(a,a.x + dx, a.z)) {
       a.x += dx;
-    } else if (!this.level.blocked(a.x, a.z + dz)) {
+    } else if (!this.blocked(a,a.x, a.z + dz)) {
       a.z += dz;
     }
   }
@@ -420,9 +436,8 @@ export class ZombieManager {
       for (let i = 0; i < actors.length; i++) {
         const a = actors[i];
         if (a.dead) continue;
-        for (let j = i + 1; j < actors.length; j++) {
-          const b = actors[j];
-          if (b.dead) continue;
+        for(const b of this.director.neighbors(a)){
+          if(b.serialNo<=a.serialNo)continue;
           const x = a.x - b.x,
             z = a.z - b.z,
             d2 = x * x + z * z,
@@ -436,6 +451,7 @@ export class ZombieManager {
           this.nudge(a, share * dx, share * dz);
           this.nudge(b, (share - 1) * dx, (share - 1) * dz);
         }
+        if(a.layer!==(p.layer||0)||Math.abs(a.y-(p.feet??a.y))>1.7)continue;
         const x = a.x - p.x,
           z = a.z - p.z,
           gap = 0.4 + 0.403 * a.scale;
@@ -448,53 +464,15 @@ export class ZombieManager {
     }
   }
   update(dt, p) {
+    this.director.index(this.actors);
     for (const a of this.actors) if (!a.dead) this.move(a, p, dt);
+    this.director.index(this.actors);
     this.separate(p);
     this.rig.draw(this.actors, p, this.time);
   }
-  hit(ray, reach, damage) {
-    // Capsules reduced to a few smoothly overlapping spheres per actor,
-    // tested against the nearest scenery distance already supplied by Luco.
-    let closest = reach,
-      target = null;
-    const point = new T.Vector3(),
-      normal = new T.Vector3(),
-      test = new T.Vector3(),
-      sphere = new T.Sphere();
-    for (const a of this.actors) {
-      if (a.dead) continue;
-      const scale = a.scale,
-        r = scale * a.size;
-      for (let j = 0; j < 5; j++) {
-        const high = j === 4;
-        sphere.center.set(a.x, a.y + (0.24 + 0.345 * j) * scale, a.z);
-        sphere.radius = (high ? 0.238 : j < 2 ? 0.245 : 0.327) * (high ? scale : r);
-        if (high) {
-          sphere.center.x += sin(a.yaw) * scale * 0.145;
-          sphere.center.z += cos(a.yaw) * scale * 0.145;
-        }
-        if (ray.intersectSphere(sphere, test)) {
-          const d = test.distanceTo(ray.origin);
-          if (d <= closest) {
-            closest = d;
-            point.copy(test);
-            normal.subVectors(point, sphere.center).normalize();
-            target = a;
-          }
-        }
-      }
-    }
-    if (!target) return null;
-    const a = target;
-    a.hp = max(0, a.hp - damage);
-    if (damage > 0) a.flinch = 1;
-    if (a.hp <= 0) {
-      a.dead = true;
-      a.death = 0;
-      this.emit('kill', eventData(a));
-    }
-    return { distance: closest, point, normal, material: 'Infetto', boss: a.boss, killed: a.dead };
-  }
+  hit(ray,reach,damage,options){return this.limbs.hit(ray,reach,damage,options)}
+  kill(a){this.emit('kill',eventData(a))}
+
 }
 
 function eventData(a) {
@@ -507,13 +485,14 @@ function eventData(a) {
     x: a.x,
     y: a.y,
     z: a.z,
-    boss: !!a.boss,
+    boss: !!a.boss,kind:a.kind,tier:a.tier,layer:a.layer,hz:a.hz,mutation:a.mutation,
   };
 }
 
 export class Incubo {
   constructor(engine, level, emit = () => {}, config = {}, rng = Math.random) {
     this.config = { ...WAVE_CONFIG, ...config };
+    this.director=new HordeDirector(this.config);
     this.emit = emit;
     this.waves = new WaveManager(this.config);
     this.bosses = new BossManager(rng);
@@ -524,6 +503,7 @@ export class Incubo {
         if (type === 'kill') {
           if (event.boss) {
             this.done = true;
+            this.defeated++;
             this.state.boss = null;
           } else this.state.remaining--;
           this.state.active--;
@@ -533,6 +513,7 @@ export class Incubo {
       rng,
       this.config.maxActive,
     );
+    this.zombies.director=this.director;
     this.state = this.waves.create(1);
     this.state.phase = 'idle';
     this.previewActors = [];
@@ -540,6 +521,9 @@ export class Incubo {
   clear() {
     this.zombies.clear();
     this.bosses.clear();
+    this.director.clear();
+    this.nextBoss=null;
+    this.defeated=0;
     this.previewActors.length = 0;
     this.state = { ...this.waves.create(1), remaining: 0, total: 0, phase: 'idle' };
   }
@@ -579,8 +563,11 @@ export class Incubo {
   }
   begin(wave, id) {
     this.state = this.waves.create(wave);
-    this.nextBoss = this.bosses.next(id);
-    this.done = this.warned = false;
+    const every=this.config.bossEvery,next=Math.ceil(this.state.wave/every)*every;
+    this.hasBoss=!!id||this.state.wave%every===0;
+    if(id||!this.nextBoss||this.nextBoss.wave!==next)this.nextBoss=this.bosses.prepare(id?this.state.wave:next,id);
+    this.done = !this.hasBoss;
+    this.warned = false;
     this.waiting = this.state.total;
     this.spawn = 0;
     this.emit('wave', { wave: this.state.wave, total: this.state.total });
@@ -588,12 +575,15 @@ export class Incubo {
   summon(id) {
     const s = this.state;
     if (this.warned || s.phase !== 'wave') return;
-    if (id && id !== this.nextBoss.id) this.nextBoss = this.bosses.next(id);
+    if (!this.hasBoss&&!id)return;
+    this.hasBoss=true;
+    this.done=false;
+    if (id && id !== this.nextBoss.id) this.nextBoss = this.bosses.prepare(s.wave,id);
     this.warned = true;
     s.phase = 'warning';
     s.timer = this.config.warningSeconds;
     const z = this.zombies;
-    this.pending = z.player ? z.field.pick(z.player, z.actors, 8, 15, z.rng) : null;
+    this.pending = z.player ? z.field.pick(z.navTarget||z.player, z.actors, 8, 15, z.rng) : null;
     const { x, z: north } = this.pending || z.player || { x: 68.35661, z: -137.95406 };
     const data = { ...this.nextBoss, boss: true, x, y: z.level.alt(x, north), z: north };
     s.boss = { ...data, hp: 0, maxHp: 0 };
@@ -619,14 +609,14 @@ export class Incubo {
     }
     z.collect(p, dt);
     this.spawn -= dt;
-    if (this.waiting > 0 && this.spawn <= 0 && z.count < min(this.config.maxActive, 8 + s.wave * 2)) {
+    if (this.waiting > 0 && this.spawn <= 0 && z.count < this.director.capacity(s.wave)) {
       const a = z.add(p, s.wave);
       if (a) {
         this.waiting--;
-        this.spawn = max(0.195, 1.04 - s.wave * 0.046) * (0.75 + z.rng() * 0.43);
+        this.spawn = this.director.interval(s.wave,z.rng);
       } else this.spawn = 0.19;
     }
-    if (!this.warned && s.remaining <= Math.ceil(s.total * 0.5)) this.summon();
+    if (this.hasBoss&&!this.warned&&!s.remaining) this.summon();
     if (s.phase === 'warning' && (s.timer = max(0, s.timer - dt)) === 0) {
       let loc = this.pending;
       if (
@@ -639,6 +629,7 @@ export class Incubo {
       const boss = z.add(p, s.wave, this.nextBoss, loc);
       if (boss) {
         s.boss = boss;
+        this.bosses.appeared(this.nextBoss);
         s.phase = 'boss';
         this.emit('boss', eventData(boss));
       }
@@ -647,13 +638,14 @@ export class Incubo {
     z.update(dt, p);
     if (this.done && !s.remaining) {
       s.phase = 'rest';
-      s.timer = this.config.restSeconds;
-      this.emit('rest', { wave: s.wave, duration: s.timer });
+      s.timer = this.hasBoss&&s.wave%this.config.bossEvery===0 ? this.config.bossRestSeconds : this.config.restSeconds;
+      if(this.hasBoss)this.nextBoss=this.bosses.prepare((Math.floor(s.wave/this.config.bossEvery)+1)*this.config.bossEvery);
+      this.emit('rest', { wave: s.wave, duration: s.timer, boss:this.hasBoss });
     }
   }
-  hit(ray, reach = 190, damage = 34) {
+  hit(ray, reach = 190, damage = 34, options) {
     return this.state.phase === 'idle' || this.state.phase === 'rest'
       ? null
-      : this.zombies.hit(ray, reach, damage);
+      : this.zombies.hit(ray, reach, damage, options);
   }
 }

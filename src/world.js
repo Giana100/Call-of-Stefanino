@@ -1,5 +1,6 @@
 import { fermate } from './fermate.js';
 import { androne } from './androni.js';
+import { Superfici } from './sistemi/Superfici.js';
 import { aggiungiMuri } from './muri.js';
 import { aggiungiEdifici } from './edifici.js';
 import { collisions, territorio, visibility } from './territorio.js';
@@ -542,6 +543,7 @@ export async function createWorld(canvas, progress) {
   function sectorUpdate(camera, range = rangeFactor) {
     sectors.update(camera, quality, range);
   }
+  const roofs=new Superfici(model);
   const bins = cells(model, visibility(alt));
   let occlusion = true,
     blur = 0,
@@ -655,7 +657,7 @@ export async function createWorld(canvas, progress) {
     scene,
     cam,
     renderer,
-    model,
+    model,roofs,
     draw,
     alt,
     blocked,

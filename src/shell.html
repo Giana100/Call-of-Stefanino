@@ -21,7 +21,7 @@
 <h1><small>CALL OF</small>STEFANINO</h1>
 <div id="launch">
 <button id="play" disabled><svg viewBox="0 0 36 36"><path d="M3 30h30M7 30V15l6-4v19m0-13 9-5 7 5v13M20 30v-7h4v7M7 15V8l3-6 3 6v4M16 20h1M10 20v1m0 3v1"/></svg><span>ENTRA A LUCO<small id="startText">CARICAMENTO</small></span><svg><use href="#arrow"/></svg></button>
-<button id="night" disabled><svg viewBox="0 0 36 36"><path d="M6 20C1 1 35-4 30 20l-4 4v5l-5 3h-6l-5-3v-5ZM15 31v-4m6 4v-4m-4-4 1-2 1 2"/><path fill="currentColor" d="m10 15 5 2q-1 6-5 2Zm16 0-5 2q1 6 5 2Z"/></svg><span>DOPO IL TRAMONTO<small>Sopravvivenza zombie</small></span><svg><use href="#arrow"/></svg></button>
+<button id="night" disabled><svg viewBox="0 0 36 36"><path d="M6 20C1 1 35-4 30 20l-4 4v5l-5 3h-6l-5-3v-5ZM15 31v-4m6 4v-4m-4-4 1-2 1 2"/><path fill="currentColor" d="m10 15 5 2q-1 6-5 2Zm16 0-5 2q1 6 5 2Z"/></svg><span>DOPO IL TRAMONTO<small>Orde zombie · Carte e sinergie</small></span><svg><use href="#arrow"/></svg></button>
 </div>
 <div class="links">
 <button id="person"><svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="5"/><path d="M3 22v-3q0-5 9-5t9 5v3Z"/></svg> PERSONAGGIO</button>
@@ -52,10 +52,11 @@
 </div>
 <div id="fade"></div>
 <div id="overlay" hidden>
+<section id="survivalPanel" hidden></section>
 <section class="box" id="pause" hidden><div class="eyebrow">CALL OF STEFANINO</div><h2>PAUSA</h2>
 <button id="continue" class="start">RIPRENDI <svg><use href="#arrow"/></svg></button>
 <button id="toRange">Vai ai bersagli</button><button id="home">Torna al Valeri</button><button id="edit">Modifica operatore</button>
-<button class="settings">Impostazioni e comandi</button><button id="mapBtn">Mappa del paese</button><button id="geoBtn">Rilievo geografico <small>F8</small></button><button class="arm">Arsenale</button><button class="return">Menu principale</button><p id="recap"></p>
+<button class="settings">Impostazioni e comandi</button><button id="journalBtn">Zaino e diario</button><button id="mapBtn">Mappa del paese</button><button id="geoBtn">Rilievo geografico <small>F8</small></button><button class="arm">Arsenale</button><button class="return">Menu principale</button><p id="recap"></p>
 </section>
 <section id="arsenal" class="box wide" hidden><button class="close" aria-label="Chiudi arsenale">×</button>
 <div class="eyebrow">COLLEZIONE &nbsp; <em id="collection"></em></div><h2>ARSENALE</h2>
@@ -77,9 +78,16 @@
 <nav id="sections"><button class="active">Gioco</button><button>Video</button><button>Audio</button><button>Comandi</button><button>Crediti</button></nav>
 <div id="settingsBody"></div><button class="start closePanel">FATTO<svg><use href="#arrow"/></svg></button>
 </section>
-<section id="mapBox" class="box wide" hidden><button class="close" aria-label="Chiudi mappa">×</button><div class="eyebrow">LUCO DI MUGELLO</div><h2>MAPPA</h2>
-<div id="mapArea"><img id="mapImg" alt="Mappa del paese"><span id="mapYou">▲</span>
-<button id="goVal">Valeri</button><button id="goJim">Bar Jimmy</button><button id="goRan">Bersagli</button></div><p id="mapHint">Seleziona una destinazione per raggiungerla. Il triangolo indica la tua posizione e la direzione dello sguardo.</p></section>
+<section id="mapBox" class="box wide" hidden><button class="close" aria-label="Chiudi mappa">×</button>
+<header><div><div class="eyebrow">LUCO DI MUGELLO</div><h2>MAPPA</h2></div>
+<nav><button id="surface">Superficie</button><button id="dive">Sottosuolo</button></nav></header>
+<div class="chart">
+<div id="mapArea"><img id="mapImg" alt="" hidden><canvas id="atlas" aria-label="Carta interattiva di Luco. Trascina per muoverti e usa la rotella per ingrandire."></canvas>
+<div class="pan"><button id="atlasPlus" aria-label="Ingrandisci">+</button><button id="atlasMinus" aria-label="Riduci">−</button><button id="atlasSelf">La mia posizione</button></div></div>
+<aside><div id="legend"></div>
+<div class="overline" id="distMode">Destinazioni</div>
+<button id="goVal">Il Valeri<small></small></button><button id="goJim">Bar Jimmy<small></small></button><button id="goEdi">L’Edicola<small></small></button><button id="goRan">Area bersagli<small></small></button>
+<p id="mapHint"></p></aside></div></section>
 </div>
 <pre id="fail" hidden></pre>
 <script type="application/json" id="packets" data-local="0">PACKETS</script><script type="application/octet-stream" id="payload">DATA</script>

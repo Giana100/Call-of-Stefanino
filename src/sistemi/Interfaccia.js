@@ -1,0 +1,242 @@
+import {EQUIPMENT,FOOD}from './Dispensa.js';
+import {SHOPS,PRODUCTS}from './ShopManager.js';
+import {CARDS}from './PowerUpManager.js';
+import {EVOLUTIONS}from './SynergyManager.js';
+import {LABELS}from './LimbDamageSystem.js';
+import {MILESTONES}from './Diario.js';
+import {RARITIES}from './bilanciamento.js';
+import {icon,crest,portrait}from './Emblemi.js';
+import {V}from './Scena.js';
+const $=k=>document.getElementById(k);
+const esc=s=>String(s).replace(/[&<>"']/g,a=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[a]));
+const txt=(n,s)=>{if(n.textContent!==s)n.textContent=s};
+const format=n=>n.toLocaleString('it-IT');
+const balance=r=>'<span class="funds">'+icon('coin')+format(r.economy.balance)+' <small>Stefanini</small></span>';
+const button=(a,title,key='')=>'<button data-do="'+a+'">'+(key?'<kbd>'+key+'</kbd>':'')+title+'</button>';
+const close=()=>button('leave','Riprendi','Esc');
+const id2=n=>String(n).padStart(2,'0');
+const category=t=>t.food?t.family:t.family+' · Officina';
+export class Interfaccia{
+ constructor(c,actions){
+  this.ctx=c;Object.assign(this,actions);
+  const hud=$('hud');
+  hud.insertAdjacentHTML('beforeend','<div id="ledger"><span></span><b></b><div><i></i></div></div><div id="purse"></div><div id="roll"></div><div id="perks"></div><div id="tide"></div><div id="subtitles"></div><div id="notices"></div><div id="towards" hidden><i></i></div><div id="motion"></div><canvas id="scopeMap" width="366" height="414" hidden></canvas>');
+  this.floats=Array.from({length:28},()=>{
+   const div=document.createElement('div');div.className='floating';div.hidden=true;hud.append(div);return {div,v:V(),live:false}
+  });
+  this.pane=$('survivalPanel');
+  this.pane.addEventListener('click',e=>{
+   const b=e.target.closest('[data-do]');if(b&&!b.disabled)this.action(b.dataset.do);
+  });
+  this.reset()
+ }
+ reset(){
+  this.shop=null;this.page='';this.pageTab='kit';
+  this.wait=0;this.next=0;this.cursor=0;this.queue=[];this.lastShot=-1;this.lastMessage='';
+  for(const a of this.floats){a.live=false;a.div.hidden=true}
+  for(const id of ['notices','roll','perks','tide','subtitles','purse'])$(id).replaceChildren();
+  $('towards').hidden=$('scopeMap').hidden=true;
+  $('motion').className='';
+  this.damage=0;this.cues=0;this.duration=0;
+ }
+ open(name){
+  const c=this.ctx;
+  this.page=name;this.pane.dataset.page=name;
+  this.pane.style.removeProperty('--accent');
+  this.pane.scrollTop=0;
+  if(name==='cards'){this.cards();c.foley.chord(.62,[1,1.25,1.5,2,2.5]);}
+  if(name==='shop'){this.commerce();c.foley.chord(this.shop.tone/802,[1,1.26,1.5])}
+  if(name==='journal'){this.pageTab='kit';this.journal();c.foley.play('switch')}
+ }
+ buyAt(shop){
+  this.shop=SHOPS.find(s=>s.id===shop);
+  if(this.shop)this.pause('shop');
+ }
+ leave(esc=false){
+  this.page='';this.pane.hidden=true;
+  this.play(esc);
+ }
+ key(code){
+  if(this.page==='cards'){
+   if(/^(Digit|Numpad)[1-5]$/.test(code))this.action('card'+(+code.at(-1)-1));
+   if(code==='KeyR')this.action('reroll');
+  }else if(code==='Escape'||code===this.binds.journal&&this.page==='journal')this.leave(code==='Escape');
+ }
+ action(a){
+  if(this.pane.hidden)return;
+  const c=this.ctx,r=c.run;
+  if(this.page==='cards'){
+   if(a==='reroll'){
+    if(r.reroll()){c.foley.chord(.78,[1,.91,1.25]);this.cards()}
+   }else if(a.startsWith('card')&&r.choose(+a.slice(4))){
+    if(r.deal())this.cards();
+    else this.leave()
+   }
+   return
+  }
+  if(a==='leave')return this.leave();
+  if(a.startsWith('buy-')){
+   const out=c.shops.buy(this.shop.id,a.slice(4));
+   if(!out.ok)c.foley.play('switch');
+   this.commerce(out.ok?out.result+'   −'+out.cost+' S':out.reason);return;
+  }
+  if(a.startsWith('tab-')){this.pageTab=a.slice(4);this.journal();return}
+  if(a.startsWith('hold-')){
+   const id=+a.slice(5);
+   if(c.inventory().includes(id)){
+    c.player.equip(id);this.leave()
+   }
+  }
+ }
+ cards(){
+  const c=this.ctx,r=c.run,hand=r.hand;
+  const info=hand.special?'Ricompensa del boss':'Avanzamento';
+  const list=hand.cards.map((a,i)=>{
+   const quality=RARITIES[a.rarity],evo=EVOLUTIONS.some(e=>!r.syn[e.id]&&
+     (e.left===a.id&&r.lv[e.right]||e.right===a.id&&r.lv[e.left]));
+   const grade=Number.isFinite(a.max)?' / '+a.max:'';
+   const cardNum=id2(Object.keys(CARDS).indexOf(a.id)+1);
+   return '<button class="offer" style="--accent:'+quality.color+';--delay:'+i*52+'ms" data-do="card'+i+'">'+
+    '<div class="cardLine"><kbd>'+(i+1)+'</kbd><small>'+quality.name+'</small></div>'+
+    crest(a.icon,cardNum)+'<h3>'+a.name+'</h3><div class="levelLine">LV '+a.rank+' <i>→</i> <strong>'+a.next+'</strong>'+grade+'</div>'+
+    '<p>'+a.description+'</p><div class="grade">'+(evo?'✦ Sinergia disponibile':a.rank?'Migliora':'Nuovo')+'</div></button>'
+  }).join('');
+  this.pane.innerHTML='<div class="drawing"><div class="rollHead"><div class="overline">'+info+' &nbsp; / &nbsp; Ondata '+id2(c.game.state.wave)+'</div>'+
+  '<h2>'+(hand.special?'Carta speciale':'Livello '+id2(hand.level))+'</h2><p>Scegli una carta per riprendere la partita'+(r.pending.length>1?' · Altre scelte '+(r.pending.length-1):'')+'</p></div>'+
+   '<div class="deck">'+list+'</div><div class="wallet">'+balance(r)+'<button data-do="reroll" '+(r.rollCost>r.economy.balance?'disabled':'')+'><kbd>R</kbd> Cambia le carte &nbsp; '+(r.rollCost?r.rollCost+' S':'Gratis')+'</button></div></div>'
+ }
+ commerce(message=''){
+  const c=this.ctx,r=c.run,shop=this.shop;
+  this.pane.style.setProperty('--accent',shop.color);
+  const old=this.pane.querySelector('.goods')?.scrollTop||0;
+  this.pane.innerHTML='<div class="counter '+shop.id+'"><div class="seller"><div class="overline">Luco di Mugello</div><h2>'+shop.name+'</h2><p>'+shop.title+'</p>'+
+    portrait(shop.id)+'<b>'+shop.clerk+'</b><q>'+shop.quote+'</q></div>'+
+    '<div class="register"><div class="wallet">'+balance(r)+close()+'</div>'+
+    '<div class="goods">'+c.shops.list(shop.id).map(item=>{
+     const short=r.economy.balance<item.cost;
+     return '<button data-do="buy-'+item.id+'" '+(item.unavailable||short?'disabled':'')+'><span><b>'+item.name+'</b><p>'+item.description+'</p></span><strong>'+(item.unavailable||format(item.cost)+' S')+'</strong></button>'
+    }).join('')+'</div><div class="receipt" role="status">'+(message||(c.events?.has('sale')?'Prezzi dimezzati in tutte le botteghe':'Gli acquisti valgono per questa partita.'))+'</div></div></div>';
+  this.pane.querySelector('.goods').scrollTop=old
+ }
+ journal(){
+  const c=this.ctx,r=c.run,d=c.diary.data,tab=this.pageTab,p=c.player.s,b=this.binds;
+  const key=k=>'<kbd>'+esc(this.pretty(b[k]))+'</kbd>';
+  const tabs={kit:'Dotazione',cards:'Poteri',album:'Profilo',help:'Guida'};
+  let body='';
+  if(tab==='kit'){
+   body='<div class="inv">'+c.inventory().map(id=>{
+    const w=EQUIPMENT[id],tier=RARITIES[c.loadout.levels.get(id)??w.rarity]||RARITIES[0];
+    return '<button class="invItem" style="--accent:'+tier.color+'" data-do="hold-'+id+'" '+(p.climbing?'disabled':'')+'><small>'+category(w)+'</small><b>'+w.name+'</b>'+
+    '<p>'+(w.description||'Dotazione classica di Luco.')+'</p><span>'+(p.weapon===id?'In uso':w.food?tier.name+'   ·   ×'+c.loadout.modifier(id).toFixed(2):'Equipaggia')+'</span></button>'
+   }).join('')+'</div>';
+   body+='<p class="note">'+(p.climbing?'Scendi dalla scala per cambiare equipaggiamento.':key('cycle')+' Cambia oggetto &nbsp; '+key('inspect')+' Ispeziona &nbsp; '+key('interact')+' Interagisci')+'</p>';
+  }else if(tab==='cards'){
+   body='<div class="inv">'+Object.values(CARDS).filter(a=>r.lv[a.id]).map(a=>'<article>'+icon(a.icon)+'<b>'+a.name+' · '+r.lv[a.id]+'</b><p>'+a.detail(r.lv[a.id])+'</p></article>').join('')+'</div>';
+   if(!Object.values(r.lv).some(Boolean))body='<p class="note">Di notte raccogli i cristalli lasciati dagli infetti per ottenere carte.</p>';
+   body+='<h3>Evoluzioni</h3><div class="inv">'+EVOLUTIONS.map(e=>'<article class="'+(r.syn[e.id]?'alive':'')+'">'+icon(e.icon)+
+    '<b>'+(r.syn[e.id]||d.evolutions.includes(e.id)?e.name:'Combinazione segreta')+'</b><p>'+(r.syn[e.id]?e.description:d.evolutions.includes(e.id)?CARDS[e.left].name+' + '+CARDS[e.right].name:r.lv[e.left]||r.lv[e.right]?CARDS[r.lv[e.left]?e.left:e.right].name+' + ?':'? + ?')+'</p></article>').join('')+'</div>';
+  }else if(tab==='album'){
+   body='<div class="inv">'+[['Partite',d.games],['Miglior ondata',d.wave],['Livello massimo',d.level],['Eliminati',d.kills],['Record di serie',d.combo],['Stefanini',d.earned],['Segreti',d.secrets.length],['Luoghi',d.places.length],['Infetti',d.bestiary.length+' / 14']].map(([n,v])=>'<article><small>'+n+'</small><b>'+v+'</b></article>').join('')+'</div><h3>Traguardi</h3><div class="tags">'+MILESTONES.map(([id,n])=>'<span class="'+(d.achievements.includes(id)?'alive':'')+'">'+n+'</span>').join('')+'</div><h3>Dispensa · '+d.equipment.length+' / '+FOOD.length+'</h3><div class="tags">'+FOOD.map(o=>'<span class="'+(d.equipment.includes(o.key)?'alive':'')+'">'+o.name+'</span>').join('')+'</div>'
+  }else{
+   body='<div class="inv guide"><article><b>Primo turno</b><p>Raccogli le sfere di esperienza. A ogni livello scegli una carta. A ogni quinta ondata, elimina il boss e approfitta dei 45 secondi di tregua.</p></article>'+
+   '<article><b>Rifornimenti</b><p>'+key('interact')+' Apri le confezioni luminose. Cerca il Valeri per le cure, Jimmy per i danni e l’Edicola per il radar. I negozi accettano Stefanini.</p></article>'+
+   '<article><b>Verticalità</b><p>'+key('interact')+' Scala o tombino. '+key('forward')+key('back')+' Sali o scendi. '+key('sprint')+' Discesa rapida. '+key('jump')+' Lascia la scala.</p></article>'+
+   '<article><b>In movimento</b><p>'+key('jump')+' Salta o supera un ostacolo. '+key('sprint')+' Corri, poi '+key('crouch')+' per scivolare. '+key('dash')+' Scatto con la carta Dash.</p></article>'+
+   '<article><b>Prima linea</b><p>'+key('fire')+' Attacca. Tieni premuto per caricare la fionda. '+key('aim')+' Mira o para col parmigiano. '+key('reload')+' Ricarica.</p></article>'+
+   '<article><b>Diario</b><p>'+key('map')+' Mappa. '+key('journal')+' Zaino. Dopo la morte conservi scoperte, traguardi e record. La prossima notte riparti con uvetta e salame.</p></article></div>'
+  }
+  this.pane.innerHTML='<div class="logbook"><div class="wallet"><h2>Zaino e diario</h2>'+balance(r)+close()+'</div>'+
+   '<nav>'+Object.entries(tabs).map(([id,title])=>'<button data-do="tab-'+id+'" aria-pressed="'+(tab===id)+'">'+title+'</button>').join('')+'</nav>'+
+   '<div class="pages">'+body+'</div></div>'
+ }
+ notice(title,desc,stamp='book',important=false){
+  const n={title,desc,stamp,important};
+  if(important){
+   this.queue.unshift(n);this.cues=0;return;
+  }
+  if(this.queue.length<4)this.queue.push(n)
+ }
+ event(k,d){
+  const c=this.ctx;
+  switch(k){
+   case 'impact':{
+    const t=c.run.time;
+    if(t-this.lastShot>.041||t<this.lastShot){
+     this.lastShot=t;$('marker').animate?.([{scale:1.48},{scale:.93},{scale:1}],{duration:198});
+    }
+    if(c.opt.numbers){
+     const a=this.floats[this.cursor++%this.floats.length],num=a.div;
+     a.v.copy(d.point);a.age=0;a.live=true;a.drift=(this.cursor%4-1.5)*14;
+     num.textContent=d.amount+(c.opt.numbers>1?' · '+LABELS[d.part]:'');
+     num.className='floating'+(d.critical?' crit':d.detached?' detach':'');
+    }
+    break
+   }
+   case 'damage':
+    if(c.opt.direction){this.source=Math.atan2(d.x-c.player.s.x,c.player.s.z-d.z);this.damage=.67}
+    break;
+   case 'xp':this.next=0;break;
+   case 'discovery':this.notice(d.secret?'Segreto trovato':'Nuovo luogo',d.id+(d.money?'  +'+d.money+' S':''),d.secret?'clover':'radar');break;
+   case 'achievement':this.notice('Traguardo',d.name,'shield');break;
+   case 'revive':this.notice('Di nuovo in piedi','Vite di riserva  '+d.left,'life',true);break;
+   case 'shield':if(!d.left)this.notice('Parmigiano esaurito','Resta il colpo di scudo','shield');break;
+   case 'dodge':this.notice('Schivata','Colpo evitato','wind');break;
+   case 'challenge':this.notice('Sfida completata',d.name+' · +'+d.xp+' EXP','bolt');break;
+   case 'pickup':this.notice(RARITIES[d.rank]?.name||'Dispensa',EQUIPMENT[d.id].name,'bread',true);break;
+   case 'synergy':this.notice(d.name,d.description,d.icon,true);break;
+   case 'siren':this.notice('Allerta alimentare','Guarda sopra i tetti','shock',true);break;
+   case 'announce':case 'radio':case 'subtitle':
+    if(!this.duration||k!=='announce'){
+     txt($('subtitles'),(k==='radio'?'RADIO   /   ':'')+d.line);this.duration=Math.max(3,d.line.length*.055);
+    }break;
+   case 'dash':case 'slide':$('motion').animate?.([{opacity:.67},{opacity:0}],{duration:k==='dash'?293:504});break;
+  }
+ }
+ frame(dt,s){
+  const c=this.ctx,r=c.run,cam=c.engine.cam;
+  if(this.damage>0){
+   this.damage-=dt;
+   const n=$('towards');n.hidden=this.damage<=0;n.style.transform='translate(-50%,-50%) rotate('+(this.source-s.yaw)+'rad)';
+   n.style.opacity=Math.min(1,this.damage*3.2)
+  }
+  if(this.duration>0&&(this.duration-=dt)<=0)txt($('subtitles'),'');
+  if((this.cues-=dt)<=0){
+   const holder=$('notices');
+   if(this.queue.length){
+    const e=this.queue.shift();
+    holder.innerHTML='<div class="gainNote '+(e.important?'rare':'')+'">'+icon(e.stamp)+'<span><b>'+esc(e.title)+'</b>'+esc(e.desc)+'</span></div>';
+    this.cues=e.important?3.35:2.46
+   }else if(holder.firstChild)holder.replaceChildren();
+  }
+  for(const a of this.floats)if(a.live){
+   a.age+=dt;
+   const n=a.div;
+   if(a.age>.69){n.hidden=true;a.live=false;continue}
+   const v=this.point??=V();v.copy(a.v);v.y+=a.age*.43;v.project(cam);
+   n.hidden=v.z>=1||v.z<=-1;
+   if(n.hidden)continue;
+   n.style.transform='translate('+Math.round((.5+v.x*.5)*innerWidth+14+a.drift)+'px,'+Math.round((.5-v.y*.5)*innerHeight-34-a.age*38)+'px) scale('+(1+.38*Math.exp(-10*a.age)).toFixed(2)+')';
+   n.style.opacity=Math.min(1,(.69-a.age)*5.7)
+  }
+  if((this.next-=dt)>0)return;
+  this.next=.083;
+  const ledger=$('ledger'),roll=$('roll');
+  ledger.hidden=!r.night;
+  $('purse').hidden=!r.night&&!r.economy.balance;
+  $('purse').classList.toggle('sun',!r.night);
+  txt($('purse'),format(r.economy.balance)+' S'+(r.lives?'   ✚ '+r.lives:''));
+  if(r.night){
+   txt(ledger.firstElementChild,'LV '+id2(r.level));
+   txt(ledger.children[1],r.xp+' / '+r.threshold+' EXP');
+   ledger.lastElementChild.firstElementChild.style.transform='scaleX('+r.xp/r.threshold+')';
+   txt(roll,r.combo>1?'×'+r.combo+'  IN SERIE':'');
+   roll.style.opacity=Math.min(1,r.timers.combo||0);
+  }
+  const active=PRODUCTS.filter(a=>r.timers[a.id]>0).map(a=>a.name+' '+Math.ceil(r.timers[a.id])+'s');
+  for(const [k,t] of [['warp','Time Warp'],['grace','Invulnerabile'],['ghost','Ghost'],['frost','Brina']])
+   if(r.timers[k]>0)active.push(t+' '+Math.ceil(r.timers[k])+'s');
+  if(r.lv.dash)active.push('Dash '+(r.dashes||Math.ceil(r.timers.dash||0)+'s'));
+  txt($('perks'),active.slice(-5).join('\n'));
+  txt($('tide'),c.events?.label||'');
+ }
+}

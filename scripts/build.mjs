@@ -36,7 +36,7 @@ const css =
   txt('src/style.css') +
   txt('src/tramonto.css') +
   txt('src/vetrina.css') +
-  txt('src/geodebug.css');
+  txt('src/geodebug.css')+txt('src/survival.css');
 const code =
   '/*\n' +
   txt('assets/crediti.txt') +

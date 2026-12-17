@@ -2,7 +2,8 @@
 // coincide con Z del rig. Un blocco dati per forma, indipendente dal colore.
 import * as T from 'three';
 import { unzlibSync } from 'three/addons/libs/fflate.module.js';
-import archive from '../assets/officina.js';
+import officina from '../assets/officina.js';
+import dispensa from '../assets/dispensa.js';
 
 const decode = (data) => {
   const compressed = Uint8Array.fromBase64
@@ -11,6 +12,7 @@ const decode = (data) => {
   return unzlibSync(compressed);
 };
 const read = (data) => JSON.parse(new TextDecoder().decode(decode(data)));
+function collection(archive){
 const palette = archive.palette.map(([rgb, m, r, style]) => [
   ...new T.Color('#' + rgb).toArray(),
   m,
@@ -27,6 +29,9 @@ function packed(id) {
   }
   return instances.get(id);
 }
+return id=>({...packed(id),palette,forms});
+}
+const source=collection(officina), kitchen=collection(dispensa);
 
 // Una sola texture condivisa, con mipmap per evitare lo sfarfallio sul legno
 // e sulla trama. I campioni sono ancorati al modello in spazio locale.
@@ -59,7 +64,7 @@ function grain() {
   return tex;
 }
 const varyings = 'varying vec3 opP; varying vec4 opK;\n';
-function finish() {
+function finish(food=false) {
   const m = new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 1 });
   m.name = 'Officina • legno, tela e metallo';
   m.onBeforeCompile = (shader) => {
@@ -98,6 +103,23 @@ function finish() {
        } else if(style==1.) {
           shade*=.86+.31*texture2D(opGrain,uvSt*vec2(.0016,.026)).g;
        }
+       if(style>=7.){
+         vec2 q0=vec2(opP.z+opP.y*.32+opP.x*.58,opP.y-.71*opP.x);
+         float pores = texture2D(opGrain,q0*.00284).r;
+         float toast = texture2D(opGrain,q0*.00043).r;
+         float fleck = texture2D(opGrain,q0*.0114).a;
+         if(style==7.){
+           float blister=smoothstep(.61,.9,pores)*smoothstep(.39,.83,toast);
+           shade*=.87+.34*(pores-.44)+.39*(toast-.43)-.43*blister;
+           diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.24,.061,.009),.46*blister);
+           diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.99,.91,.7),.5*smoothstep(.42,.72,fleck));
+         }else if(style==8.){
+           shade*=.93+.29*(pores-.37)+.25*(toast-.58);
+         }else{
+           diffuseColor.rgb*=.96+.16*sin(opP.x*.13+opP.z*.07+4.*toast)+.26*(pores-.45);
+         }
+         wear=0.;
+       }
        float chips=smoothstep(.54,.89,fibres.a)*(.06+.24*opK.a);
        vec3 base=diffuseColor.rgb*shade*(.86+.23*mottle);
        diffuseColor.rgb=mix(base,vec3(.36,.334,.28),clamp(wear+chips,0.,.48));
@@ -106,7 +128,7 @@ function finish() {
         .replace(
           '#include <roughnessmap_fragment>',
           `#include <roughnessmap_fragment>
-       roughnessFactor = clamp(opK.g+.082*opK.r+.135*(v-.5)+.12*(fibres.r-.5)-wear*.18,.39,.96);`,
+       roughnessFactor = clamp(opK.g+.082*opK.r+.135*(v-.5)+.12*(fibres.r-.5)-wear*.18,.21,.96);`,
         )
         .replace(
           '#include <metalnessmap_fragment>',
@@ -119,21 +141,41 @@ function finish() {
        float rim = 1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);
        outgoingLight += (.003 + .025*metalnessFactor)*vec3(.90,.95,1.)*(.26+rim*rim);
        // Attenua i picchi dei riflessi anche quando il gioco disattiva il tone mapping.
-       outgoingLight = outgoingLight / (1. + .91 * outgoingLight);
+       outgoingLight = outgoingLight / (1. + ${food ? '.55' : '.91'} * outgoingLight);
        #include <opaque_fragment>
     `,
         );
   };
-  m.customProgramCacheKey = () => 'officina-8';
+  m.customProgramCacheKey = () => food?'mugello-10':'officina-10';
   return m;
 }
 
+// Le forme organiche condividono le normali sui bordi dolci. Rispetta gli spigoli
+// di tagli, originali incisi e placche rigide dell'oggetto, anche nello stesso batch.
+function soften(g,weld){
+ const n=g.attributes.normal;
+
+ // I vertici di una superficie sono contigui nella tabella di origine ma non negli indici.
+ let count=0;
+ for(const i of weld)if(i>=count)count=i+1;
+ const accum=new Float32Array(count*3);
+ for(let j=0;j<n.count;j++)if(weld[j]){
+  const k=weld[j]*3;
+  accum[k]+=n.getX(j);accum[k+1]+=n.getY(j);accum[k+2]+=n.getZ(j);
+ }
+ const tmp=new T.Vector3();
+ for(let j=0;j<n.count;j++)if(weld[j]){
+  tmp.fromArray(accum,weld[j]*3).normalize();
+  if(tmp.x*n.getX(j)+tmp.y*n.getY(j)+tmp.z*n.getZ(j)>.77)n.setXYZ(j,tmp.x,tmp.y,tmp.z);
+ }
+}
 // Le superfici affini sono unite in quattro sole geometrie. Le targhette
 // stampate non contengono nomi o indizi sugli oggetti ancora da trovare.
 export function creaScultura(rig, spec) {
-  const [name, end, grip] = archive.catalogue[spec.id];
-  if (name !== spec.name || archive.version !== 3) throw Error('Collezione Officina non allineata');
-  const { rows, shading } = packed(spec.id);
+  const food=spec.food===true, archive=food?dispensa:officina, slot=food?spec.index:spec.id;
+  const [name, end, grip] = archive.catalogue[slot];
+  if (name !== spec.name.toUpperCase() || archive.version !== 3) throw Error('Collezione Officina non allineata');
+  const { rows, shading,forms,palette } = (food?kitchen:source)(slot);
   let offset = 0;
   const root = new T.Group();
   root.name = name;
@@ -144,6 +186,7 @@ export function creaScultura(rig, spec) {
     b.pos = new Float32Array(b.n * 3);
     b.cols = new Float32Array(b.n * 3);
     b.attr = new Uint8Array(b.n * 4);
+    if(food)b.weld=new Uint32Array(b.n);
   }
   const r = new T.Euler(),
     m = new T.Matrix4(),
@@ -176,6 +219,7 @@ export function creaScultura(rig, spec) {
         b.cols[a] = red * ao;
         b.cols[a + 1] = green * ao;
         b.cols[a + 2] = blue * ao;
+        if(food&&style>=7)b.weld[idx]=1+offset+indices[j];
         b.attr[c] = metal;
         b.attr[c + 1] = rough;
         b.attr[c + 2] = style;
@@ -185,17 +229,19 @@ export function creaScultura(rig, spec) {
     offset += pts.length / 3;
   }
   if (offset !== shading.length) throw Error('Dati di occlusione incompleti');
-  const coat = finish();
-  const pieces = buckets.map(({ pos, cols, attr }, part) => {
+  const coat = finish(food);
+  const pieces = buckets.map(({ pos, cols, attr, weld }, part) => {
+    if(food&&!pos.length)return new T.Group();
     const g = new T.BufferGeometry();
     g.setAttribute('position', new T.BufferAttribute(pos, 3));
     g.setAttribute('color', new T.BufferAttribute(cols, 3));
     g.setAttribute('finitura', new T.BufferAttribute(attr, 4, true));
     g.computeVertexNormals();
+    if(weld)soften(g,weld);
     g.computeBoundingBox();
     g.computeBoundingSphere();
     const mat =
-      part === 3
+      part === 3 && !food
         ? new T.MeshPhysicalMaterial({
             color: 0x799493,
             metalness: 0.24,
@@ -206,12 +252,21 @@ export function creaScultura(rig, spec) {
           })
         : coat;
     const item = new T.Mesh(g, mat);
-    item.name = ['Sagoma', 'Tessera', 'Inserto', 'Vetro'][part];
+    item.name = (food?['Oggetto','Carica','Meccanismo','Confezione']:['Sagoma','Tessera','Inserto','Vetro'])[part];
     root.add(item);
     return item;
   });
   const cell = pieces[1],
     slide = pieces[2];
+  if(food){
+    const pack=pieces[3];pack.visible=false;
+    for(const e of pieces)if(e.geometry) {
+      const center=e.geometry.boundingBox.getCenter(new T.Vector3());
+      e.geometry.translate(-center.x,-center.y,-center.z);
+      e.position.copy(center);e.userData.home=center;
+    }
+    return {root,end,grip,cell,slide,pack,pieces,color:new T.Color(spec.color)};
+  }
   // Il fulcro del gesto viene compensato qui, prima dell'animazione.
   cell.geometry.translate(51, 85, 34);
   cell.position.set(-51, -85, -34);

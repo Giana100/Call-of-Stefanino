@@ -1,4 +1,9 @@
 import * as T from 'three';
+import { recordJoint } from './sistemi/LimbDamageSystem.js';
+import { RagdollPool } from './sistemi/RagdollPool.js';
+import { poseFor } from './sistemi/Passi.js';
+import { abiti,headwear,tags } from './sistemi/Varianti.js';
+import { WAVE_CONFIG } from './sistemi/bilanciamento.js';
 import { faceModel, avatarDefaults } from './avatar.js';
 
 const { sin, cos, abs, pow, PI, min, max, exp } = Math;
@@ -658,6 +663,9 @@ export class CharacterVariantSystem {
   constructor(engine, capacity) {
     this.engine = engine;
     this.capacity = capacity;
+    this.physics=new RagdollPool();
+    this.ink=new T.Color(0xc465ff);
+    this.tint=new T.Color();this.maxDetail=WAVE_CONFIG.maxDetail;
     this.root = new T.Group();
     this.root.name = 'Luco · Dopo il tramonto';
     this.root.visible = false;
@@ -760,6 +768,12 @@ export class CharacterVariantSystem {
     for (const [key, builder] of Object.entries(garments())) {
       this.add(key, builder.geo(), key === 'shard' ? unlit : mat, key !== 'shard');
     }
+    for(const [key,shape] of Object.entries(abiti(Tailor)))this.add('abito'+key,shape.geo(),mat,true);
+    // Apparizioni semitrasparenti con posa articolata. Solo le parti necessarie sono duplicate.
+    const spectral=new T.MeshLambertMaterial({vertexColors:true,transparent:true,opacity:.29,depthWrite:false,emissive:0x263048});
+    for(const key of ['jacket','head','fore','foreL','upper','calf','pants','hair']){
+     this.add('ombra'+key,this.meshes['far'+key].geometry,spectral,false);
+    }
     const tex = shadowTexture();
     const shadow = new T.MeshBasicMaterial({
       transparent: true,
@@ -813,11 +827,28 @@ export class CharacterVariantSystem {
     return parent ? m.multiplyMatrices(parent, o.matrix) : m.copy(o.matrix);
   }
   put(key, m, c = white, k = 1) {
+    if(this.sampling)return;
     const mesh = this.meshes[key];
+    if(mesh.count>=mesh.instanceMatrix.count)return;
     this.shade.copy(c).multiplyScalar(k);
     mesh.setMatrixAt(mesh.count, m);
     mesh.setColorAt(mesh.count, this.shade);
     mesh.count++;
+  }
+  sample(a,t){
+    this.sampling=true;
+    try {this.actor(a,t,false)}finally{this.sampling=false}
+  }
+  detach(a,k,dir){
+    if(!Number.isFinite(a.body.x))this.sample(a,0);
+    this.physics.drop(a,dir,k);
+  }
+  fall(a,dir){
+    if(!Number.isFinite(a.body.x))this.sample(a,0);
+    this.physics.drop(a,dir);
+  }
+  stepPhysics(dt,level,paths){
+    this.physics.simulate(dt,(x,z,a)=>paths?.floor(x,z,a)??level.alt(x,z),(x,z,a)=>paths?.blocked(a,x,z)??level.blocked(x,z))
   }
   draw(actors, p, t) {
     if (!this.built) this.build();
@@ -838,11 +869,16 @@ export class CharacterVariantSystem {
     // Even when the whole crowd closes in, bound the detailed geometry.
     // A small hysteresis avoids toggling when two actors trade positions.
     list.sort((a, b) => a.priority - b.priority);
-    let budget = 11;
+    let budget = this.maxDetail;
     for (const a of list) {
       a.detail = !p || (a.boss ? a.renderDistance < 29 : a.priority < 11 && budget > 0);
       if (a.detail && !a.boss) budget--;
       this.actor(a, t, a.detail);
+    }
+    for(const b of this.physics.parts)if(b.active){
+      const arm=b.k===2||b.k===3;
+      this.put(arm?'farupper':'farpants',b.bones[0].out,palette[b.style][arm?0:1]);
+      this.put(arm?b.k===2?'farforeL':'farfore':'farcalf',b.bones[1].out,arm?skins[b.skin]:palette[b.style][1]);
     }
     for (const mesh of this.root.children) {
       mesh.visible = mesh.count > 0;
@@ -862,9 +898,12 @@ export class CharacterVariantSystem {
       apron = a.id === 'merenda',
       paper = a.id === 'edicola',
       mist = a.id === 'nebbia';
-    const key = near ? '' : 'far';
+    const key = near ? '' : 'far',phaseKey=a.translucent?'ombra':key;
+    const pose=poseFor(a);
+    const rag=a.dead&&a.ragdoll?.active?a.ragdoll.bones:null;
     const uniform = self ? this.palette : colors[a.id] || palette[a.style];
-    const [cloth, leg, hair] = uniform;
+    let [cloth, leg, hair] = uniform;
+    if(a.ink>0)cloth=this.tint.copy(cloth).lerp(this.ink,.86);
     const flesh = skins[a.skin];
     const blink = sin(a.seed + t * 1.2);
     const power = 1 + a.flinch * 0.65 + a.cast * 0.4 + a.pulse * 0.31;
@@ -874,7 +913,7 @@ export class CharacterVariantSystem {
     const dead = min(1, a.death * 1.65),
       collapse = dead * dead * (3 - 2 * dead);
     const s = 0.01 * a.scale * (1 - 0.27 * max(0, a.death - 0.71));
-    const walk = a.walk,
+    const walk = pose.phase,
       swing = sin(a.swing * PI),
       motion = a.aim * (1 - collapse),
       lean = sin(walk);
@@ -884,7 +923,7 @@ export class CharacterVariantSystem {
     const height =
       (90.5 -
         low * 100 +
-        abs(cos(walk)) * 2.6 * motion -
+        pose.lift -
         3.2 * motion +
         0.9 * sin(a.seed + t * 2.9) -
         a.cast * 6 -
@@ -893,16 +932,24 @@ export class CharacterVariantSystem {
         (1 - collapse) +
       collapse * 12.8;
     const y = a.y + min(0, 0.38 - a.death * 0.6) - max(0, a.death - 0.88) * 1.52;
-    const rot = collapse * (a.seed % 2 < 1 ? 1.56 : -1.56);
+    const rot = collapse * ([1.56,-1.48,1.09,1.44,-1.56][a.fallStyle]) + pose.lean;
+    const hurt=a.body.blink;
+    const gone=a.body.removed;
+    const feetY=height*(1-pose.prone)+pose.prone*(a.sleep?16:19+sin(walk)*2);
+    const show=(k,m)=>{
+      if(rag&&rag[k].active)m.copy(rag[k].out);
+      if(!a.dead)recordJoint(a,k,m);
+      return m;
+    };
     const hips = this.matrix(
       0,
       null,
       a.x,
-      y + (height - 15 * (1 - a.birth)) * s,
+      y + (feetY - 15 * (1 - a.birth)*(1-pose.prone)) * s,
       a.z,
       rot,
       a.yaw,
-      0.046 * lean * motion,
+      pose.roll+collapse*(a.fallStyle===2?1.2:a.fallStyle===3?-.6:0),
       s * a.size,
       s,
       s,
@@ -913,25 +960,29 @@ export class CharacterVariantSystem {
       0,
       0,
       0,
-      0.174 + low + 0.033 * sin(walk * 2) + 0.22 * swing - 0.15 * a.flinch + 0.12 * a.cast,
-      -0.145 * lean * motion + (paper ? 0.28 * sin(t * 2.41) : 0),
+      pose.pitch + low + 0.033 * sin(walk * 2) - 0.15 * a.flinch + 0.12 * a.cast - .33*pose.prone,
+      pose.turn-0.145 * lean * motion + (paper ? 0.28 * sin(t * 2.41) : 0),
       tilt + 0.056 * lean * motion + (apron ? 0.077 * cos(walk) : 0),
     );
+    if(rag)torso.copy(rag[1].out);
+    else {show(1,torso);show(2,torso)}
     const face = this.matrix(
       2,
       torso,
       0,
       65.6,
       4,
-      -0.21 + 0.21 * twitch - 0.24 * a.flinch + 0.098 * blink + 0.18 * a.cast,
+      -.21-.7*pose.prone-.28*hurt[0] + 0.21 * twitch - 0.24 * a.flinch + 0.098 * blink + 0.18 * a.cast,
       0.14 * sin(t * 0.68 + a.seed) + 0.23 * twitch,
       tilt + 0.115 * sin(a.seed) + 0.14 * twitch + (bell ? 0.31 * sin(t * 4) * a.cast : 0),
       1 / a.size,
       1,
       1,
     );
-    this.put(key + 'jacket', torso, cloth, bright);
-    if (self || a.style === 3 || a.style === 5) this.put('braces', torso, self ? leg : hair, bright);
+    show(0,face);
+    this.put(phaseKey + 'jacket', torso, cloth, bright+hurt[1]*1.9);
+    if(a.type && !a.boss && (!a.translucent||a.ink))this.put('abito'+tags[a.type],headwear.has(a.type)?face:torso,white,bright);
+    if (self || (!a.type&&(a.style === 3 || a.style === 5))) this.put('braces', torso, self ? leg : hair, bright);
     if (self || a.type === 2) this.put('vest', torso, leg, bright);
     if (bell) this.put('stole', torso, white, bright);
     if (apron) this.put('apron', torso, white, bright);
@@ -941,22 +992,24 @@ export class CharacterVariantSystem {
       if (!this.meshes.double) this.add('double', doubleHead(this.operator), this.fabric, true, 2);
       this.put('double', face, white, bright);
     } else {
-      this.put(key + 'head', face, flesh, bright);
-      this.put(key + 'hair', face, hair, bright);
+      this.put(phaseKey + 'head', face, flesh, bright+hurt[0]*1.9);
+      this.put(phaseKey + 'hair', face, hair, bright);
       if (apron) this.put('toque', face, white, bright);
       if (mist) this.put('hood', face, white, bright);
-      if (paper || (a.style === 1 && !a.boss)) this.put('cap', face, leg, bright);
-      if (paper || (a.style === 6 && !a.boss)) this.put('glasses', face, white, bright);
+      if (paper || (a.style === 1 && !a.boss&&!a.type)) this.put('cap', face, leg, bright);
+      if (paper || (a.style === 6 && !a.boss&&!a.type)) this.put('glasses', face, white, bright);
     }
     const eyes = self ? this.matrix(3, face, 0, 0, 0.25) : face;
     this.put(key + 'eyes', eyes, eye, (1 - collapse) * (a.type === 3 ? 0.84 : 1));
     if (near) this.put('iris', eyes, pale, (1 - collapse) * 2);
+    Object.assign(a.body,{x:a.x,y:a.y,z:a.z,time:t});
     const selection = a.pose;
     for (const side of [-1, 1]) {
       const phase = walk + (side === 1 ? PI : 0);
-      const length = motion * (selection === 4 && side === 1 ? 0.54 : 1);
-      const stride = -0.398 * sin(phase) * length - 0.146 + 0.036 * sin(a.seed);
-      const knee = 0.265 + (0.33 + 0.31 * cos(phase)) * length + 0.13 * swing + low * 2;
+      const right=side<0,arm=right?2:3,legID=arm+2;
+      const length = (a.climbing?1:motion) * (selection === 4 && side === 1 ? 0.54 : 1)*(right?1-pose.drag:1);
+      const stride = -pose.step * sin(phase) * length -.146+.036*sin(a.seed) - .44*pose.climb + pose.prone*.29-.47*a.above;
+      const knee = 0.265 + (0.33 + 0.31 * cos(phase)) * length + 0.13 * swing + low * 2+.45*pose.climb-.29*pose.prone+.63*a.above;
       const thigh = this.matrix(
         4,
         hips,
@@ -967,19 +1020,21 @@ export class CharacterVariantSystem {
         side * 0.063,
         side * (0.049 + 0.021 * cos(walk)),
       );
-      this.put(key + 'pants', thigh, leg, bright);
+      show(right?7:9,thigh);
+      if(!gone[legID])this.put(phaseKey + 'pants', thigh, leg, bright+hurt[legID]*1.75);
       const shin = this.matrix(5, thigh, 0, -42, 0, knee, 0, -side * 0.051);
-      this.put(key + 'calf', shin, leg, bright);
+      show(right?8:10,shin);
+      if(!gone[legID])this.put(phaseKey + 'calf', shin, leg, bright+hurt[legID]*1.75);
       const forward = (selection === 2 || self ? 0.49 : 0.13) + (apron ? 0.14 : 0);
       const lift = a.cast * (bell ? 1.77 : paper ? 0.8 : 1.09) + (a.pose === 3 && side === 1 ? 0.62 : 0);
-      const hand = side === (a.index % 2 ? 1 : -1) ? 1.1 : 0.61;
+      const hand=right?pose.right:pose.left;
       const angle =
         -0.52 -
         forward +
-        0.37 * sin(phase - 0.49) * length -
+        pose.reach * sin(phase - 0.49) * length -
         0.18 * sin(a.seed + side * 6.8) -
         lift -
-        hand * swing;
+        hand-pose.prone*.84-pose.climb*(1.48+sin(phase)*.44)+hurt[arm]*.58-a.chant;
       const shoulder = this.matrix(
         6,
         torso,
@@ -990,7 +1045,8 @@ export class CharacterVariantSystem {
         -side * 0.109,
         side * (0.145 + 0.188 * cos(phase) + 0.51 * a.cast + 0.12 * swing),
       );
-      this.put(key + 'upper', shoulder, cloth, bright);
+      show(right?3:5,shoulder);
+      if(!gone[arm])this.put(phaseKey+'upper',shoulder,cloth,bright+hurt[arm]*1.75);
       const elbow = this.matrix(
         7,
         shoulder,
@@ -1001,7 +1057,14 @@ export class CharacterVariantSystem {
         side * 0.133,
         -side * (0.09 + 0.12 * twitch),
       );
-      this.put(key + (side < 0 ? 'foreL' : 'fore'), elbow, self ? this.hand : flesh, bright);
+      show(right?4:6,elbow);
+      if(!gone[arm])this.put(phaseKey+(right?'foreL':'fore'),elbow,self?this.hand:flesh,bright+hurt[arm]*1.75);
+      if(!this.sampling&&a.decoy>0&&!a.dead){
+       const clone=this.matrices[11],dx=side*1.68*cos(a.yaw),dz=-side*1.68*sin(a.yaw);
+       for(const [name,m] of [['pants',thigh],['calf',shin],['upper',shoulder],[right?'foreL':'fore',elbow],['head',face],['jacket',torso]]){
+        clone.copy(m);clone.elements[12]+=dx;clone.elements[14]+=dz;this.put('ombra'+name,clone,eye,.84)
+       }
+      }
       if (a.boss)
         for (let j = 0; j < a.stage; j++) {
           const spark = this.matrix(

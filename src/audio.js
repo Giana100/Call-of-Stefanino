@@ -666,7 +666,7 @@ export function createAudio() {
     if (!ctx || paused) return;
     dt = Math.min(0.12, Math.max(0, dt));
     listener(cam);
-    const roomMix = unit(+s.indoor || 0),
+    const roomMix = unit(s.layer<0?1:+s.indoor || 0),
       speed = unit(s.speed || 0);
     if (Math.abs(roomMix - inside) > 0.024) {
       inside = roomMix;

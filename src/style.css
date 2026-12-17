@@ -468,43 +468,6 @@ nav button.active {
 a {
   color: var(--amber);
 }
-#mapArea {
-  position: relative;
-  margin: auto;
-  max-width: min(59vh, 100%);
-}
-#mapImg {
-  width: 100%;
-  display: block;
-}
-#mapYou {
-  position: absolute;
-  color: #ffaf1d;
-  font-size: 19px;
-  margin: -12px;
-  text-shadow: 1px 0 4px black;
-  z-index: 2;
-  pointer-events: none;
-}
-#mapArea button {
-  background: #172225ed;
-  padding: 6px 11px;
-  position: absolute;
-  font-size: 13px;
-  box-shadow: 0 3px 10px #23222249;
-}
-#goVal {
-  bottom: 61%;
-  left: 53%;
-}
-#goRan {
-  top: 41%;
-  left: 56%;
-}
-#goJim {
-  top: 54%;
-  right: 58%;
-}
 #hud {
   pointer-events: none;
   text-shadow: 0 2px 5px #151718;

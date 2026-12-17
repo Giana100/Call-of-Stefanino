@@ -4,8 +4,9 @@ from pathlib import Path
 scene=bpy.context.scene
 dest=Path(sys.argv[sys.argv.index('--')+1]).resolve()
 dest.mkdir(exist_ok=True,parents=True)
-assert bpy.app.background and scene.name.startswith('Officina') and len(bpy.data.scenes)==1
-assert len([o for o in scene.objects if 'catalogo' in o])==15
+collection='Dispensa' if scene.name.startswith('Dispensa') else 'Officina'
+assert bpy.app.background and scene.name.startswith(collection) and len(bpy.data.scenes)==1
+assert len([o for o in scene.objects if 'catalogo' in o])==(20 if collection=='Dispensa' else 15)
 for r in [*bpy.data.collections,*bpy.data.scenes,*bpy.data.materials,*bpy.data.worlds,*bpy.data.cameras]:
  r.name=re.sub(r'\.\d{3}$','',r.name)
 for ob in scene.objects:
@@ -32,9 +33,11 @@ for screen in bpy.data.screens:
 scene.render.resolution_x=3200
 scene.render.resolution_y=2400
 scene.cycles.samples=24
-scene.render.filepath='//Officina.png'
+scene.render.filepath='//'+collection+'.png'
 doc=bpy.data.texts.new('Leggimi')
-doc.write('CALL OF STEFANINO   /   OFFICINA\n\n15 oggetti scenici digitali originali.\nOgni raccolta contiene una scultura mobile dal proprio oggetto principale.\nSi apre sulla vista da catalogo. Premi 0 sul tastierino per uscire dalla camera.\nF12 rende il catalogo con i materiali procedurali.\nLa raccolta Studio comprende illuminazione, titoli, fondale e camera.\nI modelli per il browser si trovano anche nel pacchetto GLB a parte.\n')
-assert bpy.ops.wm.save_as_mainfile(filepath=str(dest/'Officina.blend'),compress=True)=={'FINISHED'}
-scene.render.filepath=str(dest/'Officina.png')
+if collection=='Dispensa':
+ doc.write('CALL OF STEFANINO   /   MUGELLO WARFARE\n\n20 modelli originali per il gioco. Le raccolte si possono isolare singolarmente.\nI componenti mobili sono identificati dalla proprietà gruppo. Per tornare alla vista d’insieme usa lo zero del tastierino numerico.\nF12 avvia il rendering della collezione con luci e materiali procedurali.\n')
+else:doc.write('CALL OF STEFANINO   /   OFFICINA\n\n15 oggetti scenici digitali originali.\nOgni raccolta contiene una scultura mobile dal proprio oggetto principale.\nSi apre sulla vista da catalogo. Premi 0 sul tastierino per uscire dalla camera.\nF12 rende il catalogo con i materiali procedurali.\nLa raccolta Studio comprende illuminazione, titoli, fondale e camera.\nI modelli per il browser si trovano anche nel pacchetto GLB a parte.\n')
+assert bpy.ops.wm.save_as_mainfile(filepath=str(dest/(collection+'.blend')),compress=True)=={'FINISHED'}
+scene.render.filepath=str(dest/(collection+'.png'))
 bpy.ops.render.render(write_still=True)

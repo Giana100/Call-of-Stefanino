@@ -22,7 +22,7 @@ export const opt = {
   evening: false,
   blur: false,
   dynamic: true,
-  stats: false,
+  stats: false,numbers:1, direction:true, haptic:true,voice:true,
   master: 0.74,
   ambience: 0.54,
   fx: 0.84,
@@ -30,7 +30,7 @@ export const opt = {
 };
 export const binds = { ...defaults, ...saved.binds };
 // I comandi personalizzati dei profili precedenti hanno la precedenza.
-for (const name of ['cycle', 'inspect']) {
+for (const name of ['cycle','inspect','dash','journal']) {
   if (!saved.binds?.[name] && Object.entries(binds).some(([k, v]) => k !== name && v === binds[name]))
     binds[name] = Array.from('VBNJKLHGUYPOZXTEASDFRWCMQI', (c) => 'Key' + c).find(
       (v) => !Object.values(binds).includes(v),
@@ -80,7 +80,7 @@ const labels = {
   prone: 'Posizione prona',
   reload: 'Ricarica',
   cycle: 'Prossimo dispositivo',
-  inspect: 'Ispeziona',
+  inspect: 'Ispeziona',dash:'Scatto · carta Dash',journal:'Zaino e diario',
   one: luci[0].name,
   two: luci[1].name,
   fire: 'Spara',
@@ -132,6 +132,9 @@ const settings = [
     ['bob', 'Oscillazione della testa', 0, 1, 0.05],
     ['shake', 'Scosse della visuale', 0, 1, 0.05],
     ['toggle', 'Mira con un clic'],
+    ['numbers','Danni sui bersagli',['Nascosti','Numeri','Numeri e zona']],
+    ['direction','Indica direzione dei colpi'],
+    ['haptic','Vibrazione controller'],
   ],
   [
     ['quality', 'Qualità grafica', ['Prestazioni', 'Bilanciata', 'Alta']],
@@ -144,7 +147,7 @@ const settings = [
   [
     ['master', 'Volume generale', 0, 1, 0.01],
     ['ambience', 'Ambiente', 0, 1, 0.01],
-    ['fx', 'Effetti e movimento', 0, 1, 0.01],
+    ['fx', 'Effetti e movimento', 0, 1, 0.01],['voice','Annunciatore e radio'],
   ],
 ];
 function save() {
