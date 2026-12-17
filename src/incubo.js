@@ -335,7 +335,15 @@ export class ZombieManager {
     a.ghost = max(0, a.ghost - dt);
     a.activeSkill = max(0, a.activeSkill - dt);
     a.cool -= dt;
-    if (this.paths?.advance(a, p, dt, this)) return;
+    if (a.honey || a.baked || a.frozen) {
+      a.vx = a.vz = a.impulseX = a.impulseZ = 0;
+      a.rush = a.leap = 0;
+    }
+    if (a.baked || a.frozen) {
+      a.swing = a.cast = a.chant = 0;
+      return;
+    }
+    if (!a.honey && this.paths?.advance(a, p, dt, this)) return;
     if (a.boss && !a.stun) {
       const cue = this.team && !a.echo && a.special >= 0.84;
       a.special -= dt;

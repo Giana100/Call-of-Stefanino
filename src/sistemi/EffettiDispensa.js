@@ -113,7 +113,7 @@ function flying() {
     .oval([0, 0, 0], [0.38, 0.188, 0.48], 0x953028)
     .oval([0, 0.025, -0.18], [0.205, 0.187, 0.32], 0xb25f38)
     .pipe([0, 0, -0.28], [0, 0, -0.47], 0.042, 0xfde4ae);
-  m.chianti = new Model()
+  m.lambrusco = new Model()
     .oval([0, 0, 0], [0.19, 0.204, 0.19], 0xd9a962)
     .oval([0, 0.067, 0], [0.17, 0.17, 0.17], 0x39512f)
     .drum([0, 0.18, 0], 0.031, 0.18, 0x304d2e);
@@ -255,7 +255,7 @@ export class EffettiDispensa {
         );
         a.v.copy(v).multiplyScalar(speed);
         a.p.addScaledVector(v, min(i * 0.18, dist * 0.39));
-        a.span = key === 'grissini' ? 0.6 : key === 'fionda' ? 0.066 : jet ? 0.175 : 0.087;
+        a.span = key === 'grissini' ? 0.6 : key === 'ceci' ? 0.066 : jet ? 0.175 : 0.087;
         if (jet) a.v.y += mix(-0.4, 0.36);
       }
     }

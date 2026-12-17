@@ -106,6 +106,12 @@ export class ZombieAIController {
       shootAt: 0,
       speedFactor: 1,
       extinguish: 0,
+      frozen: 0,
+      baked: 0,
+      honey: 0,
+      gelo: 0,
+      gelTimer: 0,
+      float: 0,
       lastBeat: 0,
       gait: Math.floor(random() * 8),
       runStyle: Math.floor(random() * 6),
@@ -337,6 +343,8 @@ export class ZombieAIController {
     let speed =
       a.sleep || a.wake || a.stun || a.chant ? 0 : a.rush ? 2.14 : a.leap ? 2.9 : a.berserk ? 1.49 : 1;
     if (a.tripped > 0) speed *= 0.25;
+    if (!a.gelTimer) a.gelo = 0;
+    if (a.honey || a.frozen || a.baked) speed = 0;
     if (a.snare > 0) speed *= 0.44;
     if (a.ink > 0) speed *= 0.78;
     if (a.mutation === 'surge' && a.activeSkill > 0) speed *= 1.85;
@@ -344,10 +352,19 @@ export class ZombieAIController {
     if (a.crawl) speed *= a.dragging ? 0.48 : 0.63;
     if (a.wobble) speed *= 0.75 + 0.22 * cos(a.walk);
     a.speedFactor = speed * (0.73 + 0.27 * a.aggression) * (this.z.effects?.timers?.slow ? 0.5 : 1);
-    a.above = a.leap ? sin((Math.PI * a.leap) / 0.68) * 1.18 : 0;
+    a.above = a.float
+      ? (0.74 + 0.33 * sin(a.age * 4)) * min(1, a.float * 7)
+      : a.leap
+        ? sin((Math.PI * a.leap) / 0.68) * 1.18
+        : 0;
   }
 }
 const cooldowns = [
+  'honey',
+  'frozen',
+  'baked',
+  'gelTimer',
+  'float',
   'rush',
   'chant',
   'leap',

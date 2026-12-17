@@ -157,6 +157,7 @@ export class LimbDamageSystem {
     if (options.stun) a.stun = max(a.stun, options.stun * (a.boss && !options.ultimate ? 0.2 : 1));
     if (options.slow) a.snare = max(a.snare, options.slow);
     if (a.ink && !options.ink) factor *= 1.37;
+    if (a.frozen || a.baked) factor *= 1.46;
     const amount = min(a.hp, max(0, Math.round(damage * factor)));
     if (amount || options.push) {
       b.direction.copy(options.dir || q4.set(-Math.sin(a.yaw), 0.1, -Math.cos(a.yaw)));
@@ -210,6 +211,7 @@ export class LimbDamageSystem {
     }
     const info = {
       actor: a,
+      weapon: options.weapon,
       material: 'Infetto',
       boss: a.boss,
       killed: a.dead,

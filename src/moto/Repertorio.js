@@ -6,22 +6,36 @@ export const maniere = {
   pizza: [0.41, 95, 0.75, 0.71, 0.92, 'Filo di mozzarella', 'Un morso di troppo'],
   filone: [1.34, 146, 0.46, -0.36, 0.51, 'Conta le incisioni', 'Nuvola di farina'],
   mortadella: [2.61, 185, 0.23, 0.51, 0.69, 'Il rito della Mortadella', 'Inchino al salume'],
-  viola: [0.36, 61, 0.91, 0.28, 1.27, 'Agita e ascolta', 'Ultima goccia'],
+  gorgonzola: [0.36, 61, 0.91, 0.28, 1.27, 'Agita e ascolta', 'Ultima goccia'],
   pala: [1.81, 213, 0.25, -0.87, 0.62, 'Cambio impugnatura', 'Pala da concerto'],
   uvetta: [1.24, 125, 0.61, 0.3, 0.67, 'Controllo del serbatoio', 'Chicco ribelle'],
-  fionda: [0.47, 146, 0.92, -0.63, 1.18, 'Tensione della forcella', 'Pizzicato'],
+  ceci: [0.47, 146, 0.92, -0.63, 1.18, 'Prova di tostatura', 'Cece saltato'],
   cantucci: [1.05, 136, 0.48, 0.44, 0.88, 'Prova del biscotto', 'Assaggio'],
   pecorino: [0.96, 105, 0.4, -0.55, 0.68, 'Due colpetti', 'Prova olfattiva'],
-  grissini: [1.48, 184, 0.74, 0.76, 0.47, 'Controllo dei tiranti', 'Corda stonata'],
+  grissini: [1.48, 184, 0.74, 0.76, 0.47, 'Verifica la doratura', 'Il pane che canta'],
   prosciutto: [1.58, 178, 0.55, 0.38, 0.79, 'Prova di rotazione', 'Finta partenza'],
   zuppa: [1.54, 142, 0.63, -0.25, 0.686, 'Controllo del bollore', 'Troppo calda'],
   salame: [0.92, 124, 0.78, -0.81, 0.891, 'Verifica dello spago', 'Bacchetta da direttore'],
   fagioli: [1.26, 112, 0.6, 0.721, 0.786, 'Soppesa il barattolo', 'Fagiolo in fuga'],
   caffe: [1.19, 117, 0.38, -0.717, 0.836, 'Controllo pressione', 'Schizzo di vapore'],
-  chianti: [1.06, 104, 0.61, 0.536, 0.93, 'Osserva il vino', 'Salta il tappo'],
+  lambrusco: [1.06, 104, 0.61, 0.536, 0.93, 'Osserva il vino', 'Salta il tappo'],
   parmigiano: [2.13, 138, 0.24, -0.41, 0.561, 'Prova della crosta', 'Rimbalzo'],
   lampredotto: [0.79, 107, 0.43, 0.72, 0.939, 'Controllo della salsa', 'Salsa piccante'],
 };
+for (const w of FOOD) {
+  const peso = Math.min(2.66, 0.16 + Math.sqrt(w.grams / 1810));
+  const arco = Math.min(1.31, 1.27 - 0.26 * peso + (w.melee ? 0.18 : 0));
+  const escursione = Math.round(60 + peso * 61 + w.force * 160);
+  maniere[w.key] ??= [
+    peso,
+    escursione,
+    Math.max(0.2, 1.11 - peso * 0.38),
+    0.88 * Math.sin(w.number * 1.84),
+    arco,
+    'Esamina la confezione',
+    'Controllo qualità',
+  ];
+}
 const gesti = [
   ['vesti', 'Equipaggia', 0.69],
   ['estrae', 'Estrai', 0.46],

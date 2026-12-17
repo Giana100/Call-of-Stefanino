@@ -58,9 +58,9 @@ function setup(wall) {
   };
   return { combat, add, fire, game, player, s, loadout, tick, events, run, context };
 }
-test('Dispensa · 20 identità, strumenti ricaricabili, colpi e traiettorie finite, bersagli nella portata', () => {
-  assert.equal(FOOD.length, 20);
-  assert.equal(new Set(FOOD.map((t) => t.key)).size, 20);
+test('Dispensa · 80 identità, strumenti ricaricabili, colpi e traiettorie finite, bersagli nella portata', () => {
+  assert.equal(FOOD.length, 80);
+  assert.equal(new Set(FOOD.map((t) => t.key)).size, 80);
   for (const t of FOOD) {
     const { add, fire, events, tick, combat } = setup();
     const a = add(0, t.key === 'pecorino' ? -5 : -1.62);
@@ -171,10 +171,10 @@ test('Operatore · scivolata, salto potenziato, planata, scatti concatenati, cad
   move(2, {});
   assert.ok(s.onGround && run.hp < 100);
 });
-test('Rilascio della fionda, munizioni ordinarie infinite e superarma esaurita', () => {
+test('Rilascio dei ceci tostati, munizioni ordinarie infinite e superarma esaurita', () => {
   const { s, player, run, loadout } = setup();
   const tick = (fire) => player.update(1 / 60, { fire }, opt);
-  player.equip(PRODUCTS_BY_ID.fionda.id, true);
+  player.equip(PRODUCTS_BY_ID.ceci.id, true);
   for (let i = 0; i < 60; i++) assert.equal(tick(1), null);
   assert.ok(tick(0) instanceof T.Ray && s.releasedPower === 1);
   run.timer('energy', 100);
@@ -193,4 +193,98 @@ test('Rilascio della fionda, munizioni ordinarie infinite e superarma esaurita',
   assert.equal(s.reload, -1);
   for (let i = 0; i < 110; i++) tick(0);
   assert.equal(s.weapon, loadout.items[0]);
+});
+
+test('La scarica sceglie i vicini in vista e non passa oltre una casa', () => {
+  const { add, fire, events } = setup(4.2);
+  const a = add(0, -2.2),
+    b = add(2.2, -2.9),
+    d = add(1, -6.1);
+  fire('lambrusco');
+  assert(a.hp < a.maxHp && b.hp < b.maxHp);
+  assert.equal(d.hp, d.maxHp);
+  assert.equal(events.filter(([e]) => e === 'trace').length, 2);
+});
+test('Una pressione serve tre tortelli, niente quarta uscita o raffiche dopo un cambio', () => {
+  const { s, player } = setup();
+  player.equip(PRODUCTS_BY_ID.tortello.id, true);
+  for (const fps of [30, 60, 120]) {
+    const old = s.ammo;
+    for (let i = 0; i < fps; i++) player.update(1 / fps, { fire: i === 0 }, opt);
+    assert.equal(s.ammo, old - 3);
+  }
+  player.update(0.015, { fire: true }, opt);
+  player.equip(1, true);
+  const old = s.ammo;
+  for (let i = 0; i < 60; i++) player.update(1 / 60, {}, opt);
+  assert.equal(s.ammo, old);
+});
+test('Raffreddamento, legatura, infusione e fermentazione hanno effetti diversi', () => {
+  const { add, fire, tick } = setup();
+  const a = add(0, -3.35);
+  a.hp = a.maxHp = 15000;
+  fire('gelato');
+  assert(a.snare > 0 && !a.frozen);
+  fire('gelato');
+  assert(a.frozen > 2);
+  fire('miele');
+  assert(a.honey > 0);
+  fire('gorgonzola');
+  tick(0.16);
+  assert(a.ink);
+  fire('balsamico');
+  const val = a.hp;
+  tick(0.9);
+  assert(a.hp < val);
+});
+test('Impasto mobile, tortello a inseguimento e cavatappi seguono la propria traiettoria', () => {
+  const { add, fire, tick } = setup();
+  const a = add(0, -2.55);
+  a.hp = a.maxHp = 30000;
+  const b = fire('burrata');
+  tick(0.26);
+  assert.equal(b.target, a);
+  a.x = 3.25;
+  tick(0.04);
+  assert.equal(b.pos.x, a.x);
+  const spiral = fire('cavatappi');
+  tick(0.136);
+  assert(Math.abs(spiral.pos.x) > 0.06);
+  const enemy = add(-3.1, -15);
+  const v = fire('guidato');
+  tick(0.14);
+  assert.equal(v.target?.serialNo, enemy.serialNo);
+  assert(v.velocity.x < 0);
+  tick(3);
+  assert(!b.live && !v.live);
+});
+test('Una mitologica non consuma le altre e non si può duplicare con una seconda pressione', () => {
+  for (const w of FOOD.filter((t) => t.oneUse)) {
+    const { s, add, fire, events, combat, tick, loadout } = setup();
+    const a = add(0, -4);
+    a.hp = a.maxHp = 60000;
+    fire(w.key);
+    combat.fire(new T.Ray(V(0, 1.1, 0), V(0, 0, -1)), s);
+    assert.equal(events.filter(([k]) => k === 'fireFood').length, 1);
+    assert(!loadout.items.includes(w.id));
+    tick(1.6);
+    if (w.key === 'forno') assert(a.baked > 1);
+    if (w.key === 'lampredotto') assert(a.float > 0);
+    if (w.key === 'sagra') assert(combat.attese.some((q) => q.live));
+    tick(9);
+    assert.equal(combat.feste.length, 0);
+  }
+});
+test('Ottiche · ingrandimento geometrico, rientro e rotella entro i limiti', () => {
+  const { player, s, context } = setup();
+  for (const w of FOOD.filter((q) => q.zoom)) {
+    player.equip(w.id, true);
+    for (let i = 0; i < 60; i++) player.update(1 / 60, { aim: true }, opt);
+    assert(Math.abs(s.magnification - w.zoom) < 0.01);
+    s.zoomTarget = -4;
+    for (let i = 0; i < 60; i++) player.update(1 / 60, { aim: true }, opt);
+    assert(Math.abs(s.magnification - 1.5) < 0.01);
+    for (let i = 0; i < 60; i++) player.update(1 / 60, {}, opt);
+    assert.equal(s.magnification, 1);
+  }
 });

@@ -3,8 +3,8 @@ import { wrap } from './Archivio.js';
 import { passo } from './Appoggi.js';
 const { sin, cos, floor, min, max, hypot, abs } = Math;
 const effetti = {
-  chianti: [0.66, 1.89, 11],
-  viola: [0.45, 1.12, 10],
+  lambrusco: [0.66, 1.89, 11],
+  gorgonzola: [0.45, 1.12, 10],
   pala: [1.4, 1.07, 3],
   pizza: [0.74, 0.89, 4],
   filone: [1.16, 0.84, 1],

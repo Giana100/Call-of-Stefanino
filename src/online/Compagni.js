@@ -123,7 +123,7 @@ class Sopravvissuto {
     if (this.w !== s.weapon) {
       clearKit(this);
       this.w = s.weapon;
-      this.model = creaScultura(this.pivot, tool);
+      this.model = creaScultura(this.pivot, tool, 'squadra');
       this.model.root.scale.setScalar(0.001);
       this.model.root.rotation.y = PI;
       this.model.root.traverse((n) => {

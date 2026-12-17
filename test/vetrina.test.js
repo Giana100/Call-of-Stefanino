@@ -1,59 +1,71 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { luci, ProgressionManager } from '../src/catalogo.js';
+import { EQUIPMENT } from '../src/sistemi/Dispensa.js';
+import { FAMIGLIE, LISTINO } from '../src/dispensa/Ricette.js';
+import { Diario } from '../src/sistemi/Diario.js';
 import * as T from 'three';
 import { device } from '../src/viewmodel.js';
 import { distanzaVetrina, schede } from '../src/arsenale.js';
 
 test('Vetrina · ogni modello appartiene a una sola famiglia e conserva il suo ID', () => {
-  const p = new ProgressionManager();
+  const p = new Diario();
   const all = schede(p, 'Tutte');
-  assert.equal(all.length, 15);
+  assert.equal(all.length, 80);
   const ids = [];
-  for (const family of ['Impulso', 'Compatte', 'Flusso', 'Prisma', 'Eco']) {
+  for (const family of FAMIGLIE) {
     const cards = schede(p, family);
     assert.ok(cards.length);
     for (const card of cards) {
-      assert.equal(luci[card.id].family, family);
-      assert.deepEqual(card, all[card.id]);
+      assert.equal(EQUIPMENT[card.id].family, family);
+      assert.deepEqual(
+        card,
+        all.find((a) => a.id === card.id),
+      );
       ids.push(card.id);
     }
   }
   assert.deepEqual(
     ids.sort((a, b) => a - b),
-    all.map((card) => card.id),
+    all.map((card) => card.id).sort((a, b) => a - b),
   );
 });
 
-test('Vetrina · scoperta, segretezza ed equipaggiamento sono coerenti fra i filtri', () => {
-  const p = new ProgressionManager();
-  const available = () => schede(p, 'Disponibili');
+test('Vetrina · tutti visibili in ordine commerciale, solo gli sbloccati si possono equipaggiare', () => {
+  const p = new Diario();
   assert.deepEqual(
-    available().map((c) => c.id),
-    [0, 1],
+    schede(p).map((c) => c.id),
+    LISTINO.map((w) => w.id),
   );
-  for (const model of luci.filter((l) => l.rank === 4)) {
-    const card = () => schede(p, model.family).find((c) => c.id === model.id);
-    assert.equal(card().name, 'Classificato');
+  const pronti = () => schede(p, 'Disponibili', p.data.dayKit);
+  assert.deepEqual(
+    pronti()
+      .map((c) => c.id)
+      .sort((a, b) => a - b),
+    [0, 1, 22, 29],
+  );
+  for (const w of EQUIPMENT.filter((w) => w.rarity >= 3)) {
+    const card = (items) => schede(p, w.family, p.data.dayKit, items).find((c) => c.id === w.id);
+    assert.equal(card().name, w.name);
     assert.equal(card().stato, 'Da scoprire');
-    assert.ok(!available().some((c) => c.id === model.id));
-    assert.ok(p.discover(model.id));
-    assert.equal(card().name, model.name);
-    assert.equal(card().stato, 'Disponibile');
-    assert.ok(p.equip(model.id));
-    assert.equal(card().stato, 'In uso');
-    assert.deepEqual(
-      available().filter((c) => c.worn),
-      [card()],
-    );
+    assert.ok(p.add('equipment', w.key));
+    assert.equal(card().usable, !w.oneUse);
+    assert.equal(card([w.id]).usable, true);
+    if (!w.oneUse) {
+      p.carry(w.id);
+      assert.equal(card().stato, 'In uso');
+      assert.deepEqual(
+        pronti().filter((c) => c.worn),
+        [card()],
+      );
+    }
   }
 });
 
 test('Vetrina · rotazione del modello completo senza tagli su display stretti e larghi', () => {
   const rig = new T.Group();
-  for (const spec of luci) {
+  for (const spec of EQUIPMENT) {
     const item = device(rig, spec.compact, spec.id);
-    item.cell.position.set(-51, -85, -34);
+
     const box = new T.Box3().setFromObject(item.root);
     const meta = box.getSize(new T.Vector3()).multiplyScalar(0.5);
     for (const aspect of [0.57, 1.54, 2.5]) {

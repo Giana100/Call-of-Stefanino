@@ -28,6 +28,7 @@ export class Partecipante {
     this.loud = 0;
     this.noInput = 0;
     this.moveID = 0;
+    this.portate = Object.create(null);
     this.stats = {
       kills: 0,
       assists: 0,

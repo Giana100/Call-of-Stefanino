@@ -1,3 +1,4 @@
+import { PRODUCTS_BY_ID } from '../src/sistemi/Dispensa.js';
 import { Lanci } from './Lanci.js';
 import { classifica, dati } from './Resoconto.js';
 import { Ray, Vector3 } from 'three';
@@ -171,6 +172,10 @@ export class Partita {
     if (a.c.run.hp <= 0) this.aid.down(a);
   }
   effect(a, k, d) {
+    if (k === 'fireFood') {
+      (a.portate[d.tool.id] ??= [0, 0])[0]++;
+      return;
+    }
     this.shots.effect(a, k, d);
     if (k === 'revive') {
       this.room.event('extraLife', { id: a.id, left: d.left });
@@ -196,6 +201,8 @@ export class Partita {
     if (
       [
         'siren',
+        'mito',
+        'zoccolo',
         'mortadella',
         'dash',
         'blast',
@@ -264,6 +271,8 @@ export class Partita {
     if (k === 'impact') {
       const a = d.actor;
       if (actor) {
+        if (d.killed && PRODUCTS_BY_ID[d.weapon])
+          (actor.portate[PRODUCTS_BY_ID[d.weapon].id] ??= [0, 0])[1]++;
         a.owner = actor.id;
         a.attacks.set(actor.id, this.n);
         actor.c.run.leech(d.amount);

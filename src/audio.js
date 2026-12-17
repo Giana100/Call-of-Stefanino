@@ -2,26 +2,6 @@
 // monofonici in memoria. Le sorgenti nello spazio sono tutte in metri Three.js.
 import * as T from 'three';
 
-// Impronte delle 15 luci in ordine di catalogo. Ogni riga definisce
-// fondamentale, inizio/fine del glissato, echi armonici e colore del rumore.
-const timbri = [
-  [97, 1370, 254, [1, 2], 4700], // Prisma
-  [116, 2601, 496, [1, 1.5, 2], 6100], // Eco
-  [162, 3440, 1790, [2, 4], 9100], // Lucciola
-  [133, 1460, 1980, [3, 2, 3, 4], 7200], // Coro
-  [79, 4750, 671, [6, 4, 3], 10700], // Gelo
-  [141, 540, 1710, [1, 1.25, 1.5], 2960], // Vortice
-  [67, 2770, 216, [1, 2, 4, 2, 1], 8370], // Specchio
-  [114, 663, 353, [1, 1.5, 1.025], 3330], // Onda
-  [100, 1920, 686, [1.5, 2.5, 3, 4], 4110], // Petalo
-  [63, 925, 143, [2.17, 2, 1], 2200], // Eclisse
-  [123, 480, 1040, [2.5, 3.5, 4.5], 5470], // Spirale
-  [89, 2360, 870, [1, 3, 5], 6400], // Corona
-  [53, 716, 96, [1.22, 1, 1.02], 1920], // Crosta
-  [153, 3100, 1320, [3.2, 4.3, 3.8, 5.1], 9500], // Spiccioli
-  [88, 1320, 328, [3, 2.4, 2, 1.5, 1], 5490], // Amaro
-];
-
 const TAU = Math.PI * 2,
   R = Math.random;
 const range = (a, b) => a + (b - a) * R();
@@ -59,7 +39,6 @@ function synth(ctx, kind, mat, weapon) {
       bird: 1.11,
       insects: 1.06,
       breath: 1.38,
-      shot: 0.58,
       step: 0.3,
       land: 0.47,
       reload: 0.51,
@@ -158,32 +137,6 @@ function synth(ctx, kind, mat, weapon) {
     }
   };
   switch (kind) {
-    case 'shot': {
-      const [root, from, to, partials, cut] = timbri[weapon] || timbri[0];
-      const short = root > 120;
-      snap(0, short ? 0.48 : 0.72, root / 112);
-      noise(0, 0.039, 1.18, 460, cut * 1.4, 0.00035);
-      noise(0.001, short ? 0.123 : 0.215, 0.96, 80, cut, 0.0015);
-      noise(0.023, 0.46, 0.59, 53, root * 9, 0.012);
-      note(0, 0.041, 0.47, root * 3.73, root, 0.0007, 3.5);
-      note(0.003, short ? 0.16 : 0.32, 0.62, root, root * 0.48, 0.003, 5.6);
-      note(0.004, short ? 0.082 : 0.154, 0.223, from, to, 0.003, 3.2);
-      partials.forEach((r, i) =>
-        note(
-          0.015 + i * (short ? 0.018 : 0.041),
-          0.256,
-          0.138 / (1 + i * 0.25),
-          root * 5 * r,
-          to * r,
-          0.004,
-          4.3,
-        ),
-      );
-      if (weapon === 12)
-        for (let i = 0; i < 18; i++) noise(0.014 + R() * 0.16, 0.046, 0.51, 160, range(1300, 3600));
-      if (weapon === 13) impact(0.044, 0.32);
-      break;
-    }
     case 'step':
     case 'land': {
       const landing = kind === 'land',
@@ -493,7 +446,6 @@ export function createAudio() {
       'bell',
       'thunder',
       'power',
-      'shot',
       'reload',
       'step',
       'ui',
@@ -512,7 +464,7 @@ export function createAudio() {
       'breath',
     ];
     for (const kind of jobs) {
-      const count = ['bell', 'shot', 'ui', 'bird', 'insects'].includes(kind) ? 1 : 3;
+      const count = ['bell', 'ui', 'bird', 'insects'].includes(kind) ? 1 : 3;
       for (let index = 0; index < count; index++) {
         const key = kind + '/stone/0/' + index;
         if (!pool.has(key)) pool.set(key, synth(offline, kind, 'stone', 0));
@@ -617,10 +569,9 @@ export function createAudio() {
     const ambient = data.ambient || kind === 'bird' || kind === 'insects' || kind === 'bell';
     const feet = kind === 'land' || kind === 'step',
       mat = feet || kind === 'hit' || kind === 'vault' ? surface(data.material) : 'stone';
-    const w =
-      kind === 'reload' && data.empty ? 2 : kind === 'shot' && timbri[data.weapon] ? data.weapon : 0;
+    const w = kind === 'reload' && data.empty ? 2 : 0;
     const intensity = Number.isFinite(data.intensity) ? unit(data.intensity) : 1;
-    const variant = ambient || kind === 'ui' || kind === 'shot' ? 0 : Math.floor(R() * 3);
+    const variant = ambient || kind === 'ui' ? 0 : Math.floor(R() * 3);
     const key = [kind, mat, w, variant].join('/');
     if (!data.buffer && !pool.has(key)) pool.set(key, synth(ctx, kind, mat, w));
     const src = ctx.createBufferSource();
@@ -636,7 +587,6 @@ export function createAudio() {
     if (data.rate > 0) src.playbackRate.value = data.rate;
     const strength =
       {
-        shot: 0.93,
         step: 0.57,
         jump: 0.77,
         ads: 0.69,

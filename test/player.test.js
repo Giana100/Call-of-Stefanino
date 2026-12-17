@@ -26,9 +26,13 @@ function setup(hz, level = {}) {
     surface: () => 'stone',
     ...level,
   };
-  const player = makePlayer(world, {
-    play: (name, data) => events.push({ name, data }),
-  });
+  const player = makePlayer(
+    world,
+    {
+      play: (name, data) => events.push({ name, data }),
+    },
+    tools,
+  );
   const { s } = player;
   const count = (name) => events.filter((e) => e.name === name).length;
   function frame(keys = {}) {
@@ -303,7 +307,8 @@ for (const hz of rates) {
       for (let i = 0; i < burst.length; i++) {
         close(burst[i] - burst[0], i * tool.cycle, p.dt + 1e-6);
       }
-      assert.equal(p.count('shot'), tool.capacity + 1);
+      assert.equal(p.rays.length, tool.capacity + 1);
+      assert.equal(p.count('shot'), 0); // il suono è emesso da CombatSystem
       p.until(() => p.s.reload >= 0, { fire: true });
       assert.equal(p.count('dry'), 1);
       assert.equal(p.s.empty, true);

@@ -23,7 +23,7 @@ const button = (a, title, key = '') =>
   '<button data-do="' + a + '">' + (key ? '<kbd>' + key + '</kbd>' : '') + title + '</button>';
 const close = () => button('leave', 'Riprendi', 'Esc');
 const id2 = (n) => String(n).padStart(2, '0');
-const category = (t) => (t.food ? t.family : t.family + ' · Officina');
+const category = (t) => t.family;
 export class Interfaccia {
   constructor(c, actions) {
     this.ctx = c;
@@ -295,13 +295,9 @@ export class Interfaccia {
               w.name +
               '</b>' +
               '<p>' +
-              (w.description || 'Dotazione classica di Luco.') +
+              w.description +
               '</p><span>' +
-              (p.weapon === id
-                ? 'In uso'
-                : w.food
-                  ? tier.name + '   ·   ×' + c.loadout.modifier(id).toFixed(2)
-                  : 'Equipaggia') +
+              (p.weapon === id ? 'In uso' : tier.name + '   ·   ×' + c.loadout.modifier(id).toFixed(2)) +
               '</span></button>'
             );
           })
@@ -419,7 +415,7 @@ export class Interfaccia {
         ' Scatto con la carta Dash.</p></article>' +
         '<article><b>Prima linea</b><p>' +
         key('fire') +
-        ' Attacca. Tieni premuto per caricare la fionda. ' +
+        ' Attacca. Tieni premuto per caricare i ceci. ' +
         key('aim') +
         ' Mira o para col parmigiano. ' +
         key('reload') +

@@ -1,5 +1,5 @@
 import { avatarDefaults } from './avatar.js';
-import { luci } from './catalogo.js';
+import { EQUIPMENT } from './sistemi/Dispensa.js';
 import { defaults } from './player.js';
 const $ = (s) => document.getElementById(s),
   key = 'stefanino.1';
@@ -88,8 +88,8 @@ const labels = {
   discard: 'Posa oggetto',
   dash: 'Scatto · carta Dash',
   journal: 'Zaino e diario',
-  one: luci[0].name,
-  two: luci[1].name,
+  one: EQUIPMENT[0].name,
+  two: EQUIPMENT[1].name,
   fire: 'Spara',
   aim: 'Mira',
   interact: 'Interagisci',

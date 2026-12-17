@@ -6,8 +6,6 @@ const V = () => new T.Vector3(),
   TAU = Math.PI * 2,
   R = Math.random;
 const rnd = (a, b) => a + R() * (b - a);
-import { luci } from './catalogo.js';
-const tint = luci.map((x) => x.color);
 const profile = {
   // colore dei frammenti, fumo, scintille, schegge, dimensione del segno
   energia: [0x77d8b7, 0x77d8b7, 9, 0, 0],
@@ -173,73 +171,14 @@ function batch(root, kind, max, order) {
 }
 
 // Celle di energia con una mesh condivisa e anelli luminosi.
-function cellsModel(root) {
-  const sides = 8;
-  const shape = [
-    [0, -0.032],
-    [0.009, -0.032],
-    [0.012, -0.026],
-    [0.012, -0.02],
-    [0.01, -0.018],
-    [0.01, -0.009],
-    [0.012, -0.008],
-    [0.012, 0.009],
-    [0.01, 0.011],
-    [0.01, 0.019],
-    [0.012, 0.02],
-    [0.012, 0.024],
-    [0.009, 0.03],
-    [0, 0.03],
-  ];
-  const positions = [],
-    colors = [],
-    idx = [];
-  for (let k = 1; k < shape.length; k++)
-    for (let j = 0; j < sides; j++) {
-      const base = positions.length / 3;
-      const band = k === 5 || k === 9;
-      const shade = band
-        ? 3
-        : (k === 7 ? 0.81 : k === 11 || k === 3 ? 0.62 : 0.29) *
-          (0.78 + 0.16 * Math.cos((TAU * j) / sides));
-      for (const [r, h, i] of [
-        [...shape[k - 1], j],
-        [...shape[k - 1], j + 1],
-        [...shape[k], j + 1],
-        [...shape[k], j],
-      ]) {
-        positions.push(Math.cos((TAU * i) / sides) * r, h, Math.sin((TAU * i) / sides) * r);
-        colors.push(shade, shade, shade);
-      }
-      idx.push(base, base + 2, base + 1, base, base + 3, base + 2);
-    }
-  const g = new T.BufferGeometry();
-  g.setAttribute('position', new T.Float32BufferAttribute(positions, 3));
-  g.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
-  g.setIndex(idx);
-  const obj = new T.InstancedMesh(g, new T.MeshBasicMaterial({ vertexColors: true }), 28);
-  obj.setColorAt(0, new T.Color(0xffffff));
-  obj.name = 'FX celle';
-  obj.count = 0;
-  obj.visible = false;
-  obj.frustumCulled = false;
-  obj.instanceMatrix.setUsage(T.DynamicDrawUsage);
-  obj.raycast = () => {};
-  root.add(obj);
-  return obj;
-}
-
 export function createEffects(scene, ground, audio) {
   const root = new T.Group();
   root.name = 'Impulsi e superfici';
   scene.add(root);
-  const cells = pool(28),
-    traces = pool(12),
-    particles = pool(288),
+  const particles = pool(288),
     smoke = pool(96),
     marks = pool(88),
     flashes = pool(16);
-  const cellMesh = cellsModel(root);
   const surfaceMarks = batch(root, 'mark', 88, 30),
     chips = batch(root, 'chips', 288, 31);
   const fog = batch(root, 'smoke', 96, 32),
@@ -254,12 +193,8 @@ export function createEffects(scene, ground, audio) {
     n = V(),
     flight = V(),
     scratch = V();
-  const cellObject = new T.Object3D();
   const white = new T.Color(1.45, 1.39, 1.25);
-  let ads = 0,
-    prevFloor = 0,
-    gun = 0,
-    pending = null;
+  let prevFloor = 0;
   function axes(cam) {
     cam.getWorldPosition(eye);
     cam.getWorldDirection(forward);
@@ -281,51 +216,8 @@ export function createEffects(scene, ground, audio) {
     e.angle = R() * TAU;
     e.spin = rnd(-1.5, 1.5);
   }
-  function shoot(cam, weapon = 0, muzzle) {
-    axes(cam);
-    gun = weapon;
-    const span = Math.tan(((cam.fov || 62) * Math.PI) / 360) / Math.tan((54 * Math.PI) / 360);
-    const e = traces.acquire(0.052);
-    const offset = muzzle?.isVector3 && muzzle.z < -0.12;
-    const x = offset ? muzzle.x : (gun ? 0.1 : 0.084) * (1 - ads);
-    const y = offset ? muzzle.y : -(gun ? 0.099 : 0.111) + ads * 0.022;
-    const z = offset ? -muzzle.z : gun ? 0.674 : 0.899;
-    e.p
-      .copy(eye)
-      .addScaledVector(right, x * span)
-      .addScaledVector(up, y * span)
-      .addScaledVector(forward, z);
-    e.v.copy(eye).addScaledVector(forward, 77);
-    e.c.set(tint[gun]).multiplyScalar(1.63);
-    pending = e;
-    const cell = cells.acquire(rnd(2.2, 3.6));
-    cell.p
-      .copy(eye)
-      .addScaledVector(forward, 0.49)
-      .addScaledVector(right, (0.132 - ads * 0.061) * span)
-      .addScaledVector(up, -0.121 * span);
-    cell.v
-      .copy(right)
-      .multiplyScalar(rnd(1.26, 2.21))
-      .addScaledVector(up, rnd(1.19, 2.04))
-      .addScaledVector(forward, rnd(0.07, 0.9));
-    cell.spin = rnd(15, 28);
-    cell.angle = 0;
-    cell.bounces = 0;
-    cell.c.set(tint[gun]).lerp(white, 0.13);
-    cell.floor = groundAt(cell.p, prevFloor);
-    for (let i = 0; i < 3; i++) {
-      flight.copy(forward).multiplyScalar(rnd(0.42, 1.29)).addScaledVector(right, rnd(-0.15, 0.15));
-      flight.y += rnd(0.21, 0.49);
-      puff(e.p, flight, rnd(0.24, 0.53), rnd(0.088, 0.144), 0xc4c5c8, 0.13);
-    }
-  }
-  function hit(point, normal, material, isTarget = false) {
+  function hit(point, normal, material, isTarget = false, tint = 0xffc269) {
     if (!point) return;
-    if (pending) {
-      pending.v.copy(point);
-      pending = null;
-    }
     const type = isTarget ? 'metal' : material === 'Infetto' ? 'energia' : surface(material);
     const [dust, smokeColor, sparks, bits, scar] = profile[type];
     n.copy(normal || forward);
@@ -353,7 +245,7 @@ export function createEffects(scene, ground, audio) {
     }
     const flash = flashes.acquire(isTarget ? 0.119 : 0.076);
     flash.p.copy(point).addScaledVector(n, 0.033);
-    flash.c.set(tint[gun]).multiplyScalar(2.2);
+    flash.c.set(tint).multiplyScalar(2.2);
     flash.radius = (isTarget ? 0.34 : 0.206) * mult;
     for (let i = 0; i < bits + sparks; i++) {
       const hot = i < sparks;
@@ -373,7 +265,7 @@ export function createEffects(scene, ground, audio) {
       e.radius = (hot ? 0.0091 : rnd(0.009, 0.027)) * mult;
       e.scale = type === 'wood' ? 3.4 : 1.72;
       e.hot = hot;
-      e.c.set(hot ? tint[gun] : dust);
+      e.c.set(hot ? tint : dust);
       if (hot) e.c.lerp(white, R() * 0.74).multiplyScalar(2.1);
       else e.c.multiplyScalar(rnd(0.49, 1.14));
     }
@@ -410,51 +302,9 @@ export function createEffects(scene, ground, audio) {
     light.quad(center, r, axis, color, opacity);
   }
   function update(dt, s, cam) {
-    pending = null;
     axes(cam);
     prevFloor = Number.isFinite(s.groundY) ? s.groundY : eye.y - 1.68;
-    ads = s.ads || 0;
     dt = Math.min(0.095, Math.max(0, dt));
-    let count = 0;
-    for (const e of cells.items) {
-      if (!e.alive) continue;
-      if ((e.age += dt) > e.ttl) {
-        e.alive = false;
-        continue;
-      }
-      if (e.bounces < 3) {
-        e.v.y -= dt * 9.81;
-        e.p.addScaledVector(e.v, dt);
-        e.angle += e.spin * dt;
-        if (e.p.y < e.floor + 0.53) e.floor = groundAt(e.p, e.floor);
-        if (e.p.y < e.floor + 0.016 && e.v.y < 0) {
-          e.p.y = e.floor + 0.016;
-          if (e.bounces < 2) audio?.play('clink', { position: e.p, intensity: e.bounces ? 0.18 : 0.46 });
-          e.v.y *= -0.36;
-          e.v.x *= 0.65;
-          e.v.z *= 0.65;
-          e.spin *= -0.55;
-          e.bounces++;
-        }
-      }
-      cellObject.position.copy(e.p);
-      cellObject.rotation.set(
-        e.bounces >= 3 ? Math.PI * 0.5 : e.angle,
-        e.angle * 0.29,
-        e.bounces >= 3 ? 0 : e.angle * 0.84,
-      );
-      cellObject.scale.setScalar(Math.min(1, Math.max(0, (e.ttl - e.age) * 3.7)));
-      cellObject.updateMatrix();
-      cellMesh.setMatrixAt(count, cellObject.matrix);
-      cellMesh.setColorAt(count, e.c);
-      count++;
-    }
-    cellMesh.count = count;
-    cellMesh.visible = count > 0;
-    if (count) {
-      cellMesh.instanceMatrix.needsUpdate = true;
-      cellMesh.instanceColor.needsUpdate = true;
-    }
     for (const e of marks.items) {
       if (!e.alive) continue;
       if ((e.age += dt) > e.ttl) {
@@ -463,23 +313,6 @@ export function createEffects(scene, ground, audio) {
       }
       if (e.p.distanceToSquared(eye) < 104 * 104)
         surfaceMarks.quad(e.p, e.right, e.up, e.c, e.opacity * Math.min(1, (e.ttl - e.age) / 4));
-    }
-    for (const e of traces.items) {
-      if (!e.alive) continue;
-      const t = e.age / e.ttl;
-      if (t >= 1) {
-        e.alive = false;
-        continue;
-      }
-      flight.subVectors(e.v, e.p);
-      if (flight.dot(forward) > 0) {
-        p.copy(e.p).addScaledVector(flight, 0.5 + 0.5 * t);
-        u.copy(flight).multiplyScalar(0.5 * (1 - t));
-        const width = 0.013 + 0.00091 * flight.length();
-        streak(p, u, width, e.c, 0.79 * (1 - t));
-        streak(p, u, width * 0.24, white, 0.98 * (1 - t));
-      }
-      e.age += dt;
     }
     for (const e of flashes.items) {
       if (!e.alive) continue;
@@ -534,11 +367,8 @@ export function createEffects(scene, ground, audio) {
     }
   }
   function reset() {
-    for (const pool of [cells, traces, particles, smoke, marks, flashes])
-      for (const e of pool.items) e.alive = false;
+    for (const pool of [particles, smoke, marks, flashes]) for (const e of pool.items) e.alive = false;
     for (const o of root.children) o.visible = false;
-    pending = null;
-    ads = 0;
   }
-  return { root, update, shoot, hit, dispose, reset };
+  return { root, update, hit, dispose, reset };
 }

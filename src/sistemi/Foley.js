@@ -1,28 +1,91 @@
 // Timbri sintetizzati localmente. Gli inviluppi di meccanica, aria e risonanza
 // condividono panner, riverbero e compressore dell'audio principale.
-const { sin, exp, PI, max, min, random } = Math;
-const food = [
-  [142, 0.31, 0.56],
-  [762, 0.19, 0.14],
-  [559, 0.16, 0.53],
-  [97, 0.43, 0.78],
-  [60, 0.71, 0.8],
-  [540, 0.14, 0.91],
-  [176, 0.36, 0.64],
-  [209, 0.136, 0.25],
-  [419, 0.23, 0.21],
-  [115, 0.36, 0.74],
-  [245, 0.22, 0.26],
-  [323, 0.34, 0.32],
-  [628, 0.42, 0.42],
-  [128, 0.29, 0.56],
-  [184, 0.22, 0.41],
-  [281, 0.092, 0.11],
-  [472, 0.17, 0.75],
-  [948, 0.37, 0.26],
-  [119, 0.37, 0.29],
-  [321, 0.85, 0.14],
+const { sin, cos, exp, PI, max, min, random } = Math;
+import { LISTINO } from '../dispensa/Ricette.js';
+// Frequenza della cassa, secondi di decadimento, quota di fruscio, articolazione.
+const voci = [
+  [563, 0.16, 0.46, 2],
+  [419, 0.23, 0.21, 1],
+  [214, 0.29, 0.31, 2],
+  [114, 0.29, 0.61, 1],
+  [139, 0.31, 0.54, 2],
+  [692, 0.144, 0.35, 3],
+  [711, 0.105, 0.43, 4],
+  [258, 0.21, 0.56, 5],
+  [336, 0.125, 0.34, 2],
+  [387, 0.155, 0.66, 3],
+  [815, 0.112, 0.74, 6],
+  [479, 0.194, 0.24, 5],
+  [188, 0.205, 0.48, 2],
+  [296, 0.217, 0.33, 3],
+  [359, 0.168, 0.59, 1],
+  [174, 0.191, 0.26, 2],
+  [123, 0.25, 0.42, 1],
+  [318, 0.232, 0.15, 4],
+  [133, 0.279, 0.53, 3],
+  [209, 0.136, 0.25, 3],
+  [148, 0.156, 0.62, 2],
+  [701, 0.156, 0.78, 6],
+  [236, 0.19, 0.36, 3],
+  [110, 0.233, 0.54, 4],
+  [115, 0.36, 0.74, 4],
+  [98, 0.42, 0.65, 2],
+  [181, 0.266, 0.83, 6],
+  [271, 0.32, 0.68, 7],
+  [462, 0.395, 0.8, 5],
+  [146, 0.35, 0.37, 3],
+  [368, 0.55, 0.21, 2],
+  [83, 0.437, 0.43, 1],
+  [581, 0.26, 0.45, 2],
+  [737, 0.313, 0.42, 3],
+  [85, 0.54, 0.64, 2],
+  [251, 0.635, 0.25, 2],
+  [421, 0.371, 0.74, 4],
+  [97, 0.43, 0.78, 2],
+  [78, 0.59, 0.76, 3],
+  [232, 0.52, 0.36, 2],
+  [118, 0.463, 0.51, 4],
+  [109, 0.637, 0.31, 2],
+  [62, 0.74, 0.65, 5],
+  [281, 0.26, 0.19, 3],
+  [79, 0.75, 0.51, 6],
+  [129, 0.218, 0.85, 4],
+  [953, 0.43, 0.16, 3],
+  [114, 0.36, 0.57, 4],
+  [471, 0.195, 0.23, 3],
+  [540, 0.14, 0.91, 2],
+  [649, 0.31, 0.55, 7],
+  [307, 0.326, 0.31, 3],
+  [463, 0.412, 0.22, 5],
+  [142, 0.31, 0.56, 2],
+  [762, 0.19, 0.14, 3],
+  [559, 0.16, 0.53, 4],
+  [441, 0.226, 0.21, 1],
+  [226, 0.23, 0.45, 3],
+  [326, 0.36, 0.92, 2],
+  [353, 0.29, 0.36, 1],
+  [821, 0.31, 0.37, 4],
+  [129, 0.42, 0.44, 5],
+  [187, 0.49, 0.71, 3],
+  [71, 0.633, 0.35, 2],
+  [122, 0.24, 0.67, 1],
+  [175, 0.263, 0.78, 3],
+  [96, 0.43, 0.67, 1],
+  [191, 0.244, 0.33, 2],
+  [537, 0.65, 0.12, 2],
+  [446, 0.46, 0.26, 3],
+  [81, 0.57, 0.38, 2],
+  [333, 0.189, 0.67, 3],
+  [285, 0.28, 0.24, 2],
+  [208, 0.437, 0.39, 3],
+  [60, 0.98, 0.57, 5],
+  [102, 1.39, 0.17, 3],
+  [134, 0.965, 0.78, 4],
+  [414, 1.29, 0.09, 6],
+  [73, 1.17, 0.16, 4],
+  [92, 1.01, 0.42, 5],
 ];
+const food = Object.fromEntries(LISTINO.map((w) => [w.id, voci[w.number - 1]]));
 const palette = {
   ball: [2412, 0.056, 0.18],
   flick: [491, 0.122, 0.56],
@@ -72,7 +135,7 @@ const palette = {
   flap: [203, 0.22, 0.81],
 };
 export function synthEffect(ctx, key) {
-  const [freq, len, noise] = palette[key] || food[+key] || palette.tone;
+  const [freq, len, noise, colpi] = palette[key] || food[+key] || palette.tone;
   const rate = ctx.sampleRate;
   const buffer = ctx.createBuffer(1, Math.ceil(rate * len), rate),
     data = buffer.getChannelData(0);
@@ -89,6 +152,10 @@ export function synthEffect(ctx, key) {
     let tone = 0.58 + 1.61 * exp(-7 * u),
       envelope = exp(-3.1 * u),
       color = 0;
+    if (colpi) {
+      tone += 0.118 * sin(t * freq * 0.121) + 0.023 * colpi * cos(7 * u);
+      envelope *= 0.674 + 0.413 * max(0, Math.cos(2 * PI * u * colpi)) ** 3;
+    }
     if (steady) {
       tone = 1 + 0.043 * sin(37 * t) + 0.011 * sin(214 * t);
       envelope = 0.44 + 0.15 * sin(t * (key === 'helicopter' ? 76 : 152));
@@ -122,6 +189,21 @@ export class Foley {
     this.cache = new Map();
     this.lastHit = -1;
     this.hapticAt = 0;
+  }
+  prepara(id) {
+    if (typeof AudioBuffer !== 'function' || this.cache.has(id)) return;
+    const sampleRate = 24000;
+    this.cache.set(
+      id,
+      synthEffect(
+        {
+          sampleRate,
+          createBuffer: (numberOfChannels, length) =>
+            new AudioBuffer({ numberOfChannels, length, sampleRate }),
+        },
+        id,
+      ),
+    );
   }
   play(key, position, intensity = 0.7, rate = 1, reference = 5, delay = 0) {
     const { audio } = this.c;

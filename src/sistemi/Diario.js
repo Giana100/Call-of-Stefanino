@@ -1,4 +1,13 @@
-// Archivio permanente separato dall'Officina e dalla partita in corso.
+import { EQUIPMENT, PRODUCTS_BY_ID, STARTERS, GIORNO } from './Dispensa.js';
+// Le chiavi del vecchio diario persistono solo in questa tabella di migrazione.
+const alias = new Map([
+  ['fionda', 'ceci'],
+  ['viola', 'gorgonzola'],
+  ['chianti', 'lambrusco'],
+]);
+const prodotto = (key) => Object.hasOwn(PRODUCTS_BY_ID, key);
+const codice = (key) => alias.get(key) ?? key;
+const intero = (n) => (Number.isSafeInteger(n) && n >= 0 ? n : 0);
 const KEY = 'luco.diario.1';
 const empty = () => ({
   games: 0,
@@ -12,6 +21,10 @@ const empty = () => ({
   events: 0,
   dayKit: -1,
   equipment: [],
+  prodotti: {},
+  edizione: 0,
+  ultimaPartita: 0,
+  contatori: {},
   evolutions: [],
   achievements: [],
   places: [],
@@ -42,12 +55,97 @@ export class Diario {
       const raw = JSON.parse(this.store.getItem(KEY));
       for (const k in this.data) {
         const v = raw?.[k];
-        if (Array.isArray(this.data[k])) {
+        if (k === 'contatori') {
+          for (const [id, pair] of Object.entries(v ?? {})) {
+            if (!Array.isArray(pair) || !Number.isInteger(+id) || !EQUIPMENT[+id]) continue;
+            this.data.contatori[+id] = [intero(pair[0]), intero(pair[1])];
+          }
+        } else if (k === 'prodotti') {
+          for (const [key, stats] of Object.entries(v ?? {})) {
+            const p = codice(key);
+            if (prodotto(p))
+              this.data.prodotti[p] = {
+                usi: intero(stats?.usi),
+                eliminati: intero(stats?.eliminati),
+                variante: intero(stats?.variante) % 10,
+              };
+          }
+        } else if (Array.isArray(this.data[k])) {
           if (Array.isArray(v))
             this.data[k] = [...new Set(v.filter((x) => typeof x === 'string' && x.length < 98))];
         } else if (Number.isFinite(v) && v >= 0) this.data[k] = v;
       }
     } catch {}
+    const keys = this.data.equipment;
+    this.data.equipment = [...new Set(keys.map(codice).filter(prodotto))];
+    if (this.data.equipment.some((k, i) => k !== keys[i]) || keys.length !== this.data.equipment.length)
+      this.dirty = true;
+  }
+  importa(prima) {
+    const d = this.data;
+    for (const id of [...GIORNO, ...STARTERS, ...(prima?.found || [])]) {
+      const a = EQUIPMENT[id];
+      if (Number.isInteger(id) && a && !a.oneUse) this.add('equipment', a.key);
+    }
+    if (d.edizione < 13) {
+      const id = prima?.current;
+      if (d.dayKit === -1 && Number.isInteger(id) && prima.found.includes(id) && !EQUIPMENT[id]?.oneUse)
+        d.dayKit = id;
+      d.edizione = 13;
+      this.dirty = true;
+    }
+    if (
+      d.dayKit !== -1 &&
+      (!Number.isInteger(d.dayKit) ||
+        EQUIPMENT[d.dayKit]?.oneUse ||
+        !d.equipment.includes(EQUIPMENT[d.dayKit]?.key))
+    ) {
+      d.dayKit = -1;
+      this.dirty = true;
+    }
+    this.save();
+  }
+  scheda(id) {
+    const k = EQUIPMENT[id]?.key;
+    if (!k) return;
+    return (this.data.prodotti[k] ??= { usi: 0, eliminati: 0, variante: 0 });
+  }
+  conta(id, campo, n = 1) {
+    if ((campo !== 'usi' && campo !== 'eliminati') || !intero(n)) return;
+    const p = this.scheda(id);
+    if (!p) return;
+    p[campo] += n;
+    this.dirty = true;
+  }
+  ricevi(partita, conteggi) {
+    const d = this.data;
+    if (partita !== d.ultimaPartita) {
+      d.ultimaPartita = partita;
+      d.contatori = {};
+      this.dirty = true;
+      this.prossimo = 0;
+    }
+    for (const [id, n] of Object.entries(conteggi)) {
+      if (!Number.isInteger(+id) || !EQUIPMENT[+id]) continue;
+      const old = (d.contatori[id] ??= [0, 0]);
+      for (let i = 0; i < 2; i++)
+        if (n[i] > old[i]) {
+          this.conta(+id, i ? 'eliminati' : 'usi', n[i] - old[i]);
+          old[i] = n[i];
+        }
+    }
+    const ora = Date.now();
+    if (this.dirty && ora >= (this.prossimo || 0)) {
+      this.save();
+      this.prossimo = ora + 4900;
+    }
+  }
+  variante(id, n) {
+    const p = this.scheda(id);
+    if (!p || n !== intero(n) || n >= 10) return;
+    p.variante = n;
+    this.dirty = true;
+    this.save();
   }
   add(key, value) {
     const list = this.data[key];

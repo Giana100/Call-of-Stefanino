@@ -1,8 +1,17 @@
 import * as T from 'three';
-import { device } from './viewmodel.js';
+import { creaScultura } from './dispensa/Modello.js';
+import { VARIANTI, LISTINO, FAMIGLIE, PESO } from './dispensa/Ricette.js';
+import { EVENTI } from './dispensa/Sagre.js';
+const numero = (n) => String(n).padStart(2, '0');
+export const filtri = ['Tutte', ...FAMIGLIE, 'Disponibili'];
+export function schede(diary, filtro = 'Tutte', current, items) {
+  const lista = mealCards(diary, current, items);
+  return LISTINO.filter(
+    (w) => filtro === 'Tutte' || (filtro === 'Disponibili' ? lista[w.id].usable : w.family === filtro),
+  ).map((w) => lista[w.id]);
+}
 import { EQUIPMENT, STARTERS, FOOD, mealCards } from './sistemi/Dispensa.js';
 import { RARITIES } from './sistemi/bilanciamento.js';
-import { luci, rarita } from './catalogo.js';
 const $ = (id) => document.getElementById(id);
 export const pigmenti = ['#dddccb', '#adcca4', '#9acdf0', '#d6aff7', '#ff9e47'];
 export function trovaPosto(level, x, z) {
@@ -29,13 +38,13 @@ export class LootManager {
   constructor(engine, level, progress) {
     this.level = level;
     this.progress = progress;
-    this.items = luci.slice(2).map((spec) => {
+    this.items = EQUIPMENT.filter((a) => Number.isFinite(a.x) && Number.isFinite(a.z)).map((spec) => {
       const [x, z] = trovaPosto(level, spec.x, spec.z);
       return { x, z, y: level.alt(x, z) + 0.12, spec };
     });
     const group = (this.group = new T.Group());
     engine.scene.add(group);
-    group.name = 'Depositi di luce';
+    group.name = 'Casse DISPENSA™';
     const box = new T.BoxGeometry(),
       steel = new T.MeshStandardMaterial({ roughness: 0.47, metalness: 0.26 }),
       glow = new T.MeshBasicMaterial();
@@ -102,30 +111,6 @@ export class LootManager {
     }
   }
 }
-const numero = (id) => String(id + 1).padStart(2, '0');
-const filtri = ['Dispensa', 'Officina', ...new Set(luci.map((l) => l.family)), 'Disponibili'];
-
-function scheda(progress, l) {
-  const found = progress.has(l.id),
-    worn = progress.data.current === l.id;
-  const secret = !found && l.rank === 4;
-  return {
-    id: l.id,
-    name: secret ? 'Classificato' : l.name,
-    found,
-    worn,
-    stato: !found ? 'Da scoprire' : worn ? 'In uso' : 'Disponibile',
-  };
-}
-
-export function schede(progress, filtro) {
-  return luci
-    .filter(
-      (l) => filtro === 'Tutte' || (filtro === 'Disponibili' ? progress.has(l.id) : l.family === filtro),
-    )
-    .map((l) => scheda(progress, l));
-}
-
 // Si vedono al più tre modelli in successione senza ricreare le mesh.
 // Le geometrie della vetrina sono indipendenti da quelle in prima persona.
 function libera(root) {
@@ -169,20 +154,33 @@ export function vetrina(progress, equip, getSession = () => null) {
   };
   const foodList = () =>
     mealCards(getSession()?.diary, current(), getSession()?.run ? getSession().loadout?.items : null);
-  const card = (id) => {
-    const spec = EQUIPMENT[id];
-    if (spec.food) return foodList()[spec.index];
-    const v = scheda(progress, spec);
-    v.worn = current() === id;
-    if (v.found) v.stato = v.worn ? 'In uso' : 'Disponibile';
-    return v;
+  const card = (id) => foodList()[id];
+  let scala = 1,
+    giro = 0,
+    anteprima;
+  const finitura = $('finitura');
+  for (const [i, [name]] of VARIANTI.entries()) finitura.add(new Option(name, i));
+  finitura.onchange = () => {
+    anteprima = +finitura.value;
+    if (card(selected).found) getSession()?.diary.variante(selected, anteprima);
+    show(selected, true);
   };
+  $('esaminaProd').onclick = () => {
+    giro = 3.6;
+    spin = false;
+    scala = 1;
+  };
+  const zoom = (d) => {
+    scala = T.MathUtils.clamp(scala * d, 0.66, 3.7);
+  };
+  $('piuProd').onclick = () => zoom(1.18);
+  $('menoProd').onclick = () => zoom(1 / 1.18);
   const canvas = $('campione'),
     scene = new T.Scene(),
     cam = new T.PerspectiveCamera(34, 1, 5, 8500);
   const renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true });
   renderer.toneMapping = T.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.27;
+  renderer.toneMappingExposure = 1.073;
   const dpr = Math.min(window.devicePixelRatio || 1, 1.65);
   renderer.setPixelRatio(dpr);
   scene.add(new T.HemisphereLight(0xe2f5ff, 0xb29985, 2.4));
@@ -214,6 +212,10 @@ export function vetrina(progress, equip, getSession = () => null) {
   $('objName').before(family);
   $('objName').after($('rarity'));
   $('objName').setAttribute('aria-live', 'polite');
+  canvas.onwheel = (e) => {
+    e.preventDefault();
+    zoom(Math.exp(-Math.sign(e.deltaY) * 0.115));
+  };
   canvas.tabIndex = 0;
   canvas.setAttribute('aria-label', 'Anteprima 3D. Trascina o usa le frecce per ruotare.');
   const noMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -239,40 +241,32 @@ export function vetrina(progress, equip, getSession = () => null) {
   // I pulsanti rimangono stabili per preservare il focus durante la scelta.
   const rows = EQUIPMENT.map((l) => {
     const b = document.createElement('button');
-    b.style.setProperty('--rarity', l.food ? RARITIES[l.rarity].color : pigmenti[l.rank]);
+    b.style.setProperty('--rarity', RARITIES[l.rarity].color);
     b.dataset.item = l.id;
     b.onclick = () => show(l.id);
+    b.style.order = l.number;
     list.append(b);
     return b;
   });
 
   function renderList(preferred) {
-    const pantry = filtro === 'Dispensa';
     const items = foodList();
-    const vintage = schede(progress, filtro === 'Officina' ? 'Tutte' : filtro).map((a) => card(a.id));
-    const visible = pantry
-      ? items
-      : filtro === 'Disponibili'
-        ? [...items.filter((a) => a.usable), ...vintage]
-        : vintage;
-    if (!visible.length) return;
+    const visible = schede(
+      getSession()?.diary,
+      filtro,
+      current(),
+      getSession()?.run ? getSession().loadout?.items : null,
+    );
     for (const button of nav.children) button.setAttribute('aria-pressed', button.textContent === filtro);
     $('collection').textContent =
-      'Dispensa   ' +
-      items.filter((a) => a.found).length +
-      ' / ' +
-      FOOD.length +
-      '   ·   Officina   ' +
-      progress.data.found.length +
-      ' / ' +
-      luci.length;
+      items.filter((a) => a.found).length + ' / ' + FOOD.length + '   ·   LUCO DI MUGELLO';
     for (const row of rows) row.hidden = true;
     for (const { id, name, found, worn, stato } of visible) {
       const row = rows[id];
       row.hidden = false;
       row.classList.toggle('found', found);
       row.classList.toggle('worn', worn);
-      row.setAttribute('aria-label', numero(EQUIPMENT[id].index ?? id) + ' ' + name + ' · ' + stato);
+      row.setAttribute('aria-label', numero(EQUIPMENT[id].number) + ' ' + name + ' · ' + stato);
       row.title = stato;
       const path = worn
         ? 'M12 2l3.1 6.4 6.9 1-5 5 1.2 7L12 18l-6.2 3.4 1.2-7-5-5 6.9-1Z'
@@ -281,7 +275,7 @@ export function vetrina(progress, equip, getSession = () => null) {
           : 'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3m-4 4v3';
       row.innerHTML =
         '<small>' +
-        numero(EQUIPMENT[id].index ?? id) +
+        numero(EQUIPMENT[id].number) +
         '</small><span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="' +
         path +
         '"/></svg>';
@@ -289,24 +283,38 @@ export function vetrina(progress, equip, getSession = () => null) {
     }
     show(visible.find((l) => l.id === preferred)?.id ?? visible.find((l) => l.worn)?.id ?? visible[0].id);
   }
-  function show(id) {
+  function show(id, preview = false) {
     selected = id;
     const spec = EQUIPMENT[id],
-      { compact, rank, capacity, place, power, cycle } = spec;
+      { capacity, power, cycle } = spec;
     const { found, worn, name, usable = found, stato } = card(id);
-    item = models.get(id) ?? device(anchor, compact, id);
-    models.delete(id);
-    models.set(id, item);
+    const info = getSession()?.diary.scheda(id) ?? { usi: 0, eliminati: 0, variante: 0 };
+    const style = preview ? anteprima : info.variante;
+    finitura.value = String(style);
+    $('usoProd').textContent = info.usi + ' usi  ·  ' + info.eliminati + ' zombie eliminati';
+    $('lottoProd').textContent = 'LOT ' + spec.batch + '   /   ' + PESO(spec.grams);
+    const { carbs, protein, fat, kcal } = spec.nutrition;
+    $('nutrizione').textContent =
+      spec.ingredients +
+      '.  Per 100 g   ·   ' +
+      kcal +
+      ' kcal   ·   Carboidrati ' +
+      carbs +
+      ' g   ·   Proteine ' +
+      protein +
+      ' g   ·   Grassi ' +
+      fat +
+      ' g';
+    const codice = id * 10 + style;
+    item = models.get(codice) ?? creaScultura(anchor, spec, 'studio', style);
+    models.delete(codice);
+    models.set(codice, item);
     if (models.size > 3) {
       const oldest = models.keys().next().value;
       libera(models.get(oldest).root);
       models.delete(oldest);
     }
     for (const model of models.values()) model.root.visible = model === item;
-    if (!spec.food) {
-      item.cell.position.set(-51, -85, -34);
-      item.aim.visible = false;
-    }
     rig.rotation.set(0, 0, 0);
     anchor.position.set(0, 0, 0);
     // Anche le sculture appena riprese dalla cache devono perdere la
@@ -318,10 +326,14 @@ export function vetrina(progress, equip, getSession = () => null) {
     });
     volume.getCenter(anchor.position).negate();
     volume.getSize(meta).multiplyScalar(0.5);
-    yaw = 1.25;
-    pitch = 0.17;
-    spin = true;
-    time = 0;
+    if (!preview) {
+      yaw = 1.034;
+      pitch = spec.throwable ? 0.54 : 0.282;
+      spin = true;
+      giro = 0;
+      scala = 1;
+      time = 0;
+    }
     for (const [k, b] of rows.entries()) b.setAttribute('aria-pressed', k === id);
     const row = rows[id],
       r = row.getBoundingClientRect(),
@@ -329,32 +341,23 @@ export function vetrina(progress, equip, getSession = () => null) {
     if (r.top < box.top) list.scrollTop += r.top - box.top;
     else if (r.bottom > box.bottom) list.scrollTop += r.bottom - box.bottom;
 
-    canvas.classList.toggle('sealed', !found && !spec.food);
     slot.disabled = !usable || worn;
     slot.classList.toggle('worn', worn);
     slot.textContent = !usable ? stato.toUpperCase() : worn ? 'IN USO' : 'EQUIPAGGIA';
-    family.textContent = numero(spec.index ?? id) + '   /   ' + spec.family;
+    family.textContent = numero(spec.number) + '   /   ' + spec.family;
     $('objName').textContent = name.toUpperCase();
-    if (spec.food) {
-      $('clue').textContent =
-        spec.description + (found ? '' : ' Cerca le cassette con la fascia luminosa.');
-      $('rarity').textContent =
-        RARITIES[spec.rarity].name + '   /   ' + (spec.oneUse ? 'Monouso' : 'Dispensa');
-      $('rarity').style.color = RARITIES[spec.rarity].color;
-    } else {
-      $('clue').textContent = (found ? 'Origine  /  ' : 'Indizio  /  ') + place;
-      $('rarity').textContent = rarita[rank] + (found ? '    /    ' + spec.pattern : '');
-      $('rarity').style.color = pigmenti[rank];
-    }
+    $('clue').textContent = spec.description;
+    $('rarity').textContent = RARITIES[spec.rarity].name + '   /   ' + (spec.oneUse ? 'Monouso' : stato);
+    $('rarity').style.color = RARITIES[spec.rarity].color;
     $('gauges').replaceChildren();
     for (const [label, n, v] of spec.oneUse
       ? [
           ['Cariche', 1, 1],
-          ['Durata · s', 8.4, 8.4],
+          ['Durata · s', EVENTI[spec.key]?.[0] ?? 8.4, 8.7],
         ]
       : [
           ['Intensità', power, 248],
-          ['Capacità', capacity, 61],
+          ['Capacità', capacity, 100],
           ['Ritmo', +(1 / cycle).toFixed(1), 20],
         ]) {
       const row = document.createElement('div');
@@ -370,6 +373,7 @@ export function vetrina(progress, equip, getSession = () => null) {
   function rotate(dx, dy) {
     if (spin) yaw += 0.35 * Math.sin(time * 0.58);
     spin = false;
+    giro = 0;
     yaw += dx;
     pitch = T.MathUtils.clamp(pitch + dy, -1.24, 1.24);
   }
@@ -397,7 +401,7 @@ export function vetrina(progress, equip, getSession = () => null) {
   canvas.ondblclick = () => show(selected);
   return {
     open() {
-      filtro = EQUIPMENT[current()].food ? 'Dispensa' : 'Officina';
+      filtro = 'Tutte';
       $('arsenal').scrollTop = 0;
       renderList(current());
     },
@@ -411,13 +415,23 @@ export function vetrina(progress, equip, getSession = () => null) {
         cam.updateProjectionMatrix();
       }
       if (!noMotion) time += dt;
-      const narrow = EQUIPMENT[selected].compact;
-      const base = EQUIPMENT[selected].food
-        ? meta.length() * 1.71
-        : Math.max(narrow ? 585 : 745, (narrow ? 865 : 1210) / cam.aspect);
       const idle = spin && !drag ? Math.sin(time * 0.58) : 0;
-      rig.rotation.set(pitch, yaw + 0.35 * idle, -0.085 + 0.025 * idle, 'XYZ');
-      cam.position.z = distanzaVetrina(cam, rig.quaternion, meta, base);
+      giro = Math.max(0, giro - dt);
+      const u = giro ? 1 - giro / 3.6 : 0,
+        v = Math.sin(u * Math.PI),
+        a = u * u * (3 - 2 * u);
+      rig.rotation.set(
+        pitch + 0.4 * v,
+        yaw + 0.26 * idle + 2 * Math.PI * a,
+        -0.085 + 0.025 * idle + 0.27 * v,
+        'XYZ',
+      );
+      const base = meta.length() * 1.66;
+      cam.position.z = distanzaVetrina(cam, rig.quaternion, meta, base) / scala / (1 + 0.28 * v);
+      item.movimento.x = time;
+      item.movimento.y = 0.019 * Math.sin(time * 1.35);
+      item.movimento.z = v;
+      item.movimento.w = v * 0.34;
       renderer.render(scene, cam);
     },
   };

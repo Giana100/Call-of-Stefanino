@@ -4,7 +4,7 @@ import posti from './posti.json' with { type: 'json' };
 import { LOOT, RARITIES, stream, weighted } from './bilanciamento.js';
 import { gesto } from '../moto/Repertorio.js';
 import { creaScultura } from '../officina.js';
-import { FOOD, EQUIPMENT } from './Dispensa.js';
+import { FOOD, EQUIPMENT, MYTHS } from './Dispensa.js';
 import { Batch, group, Model, V, lit, distance2, matte } from './Scena.js';
 
 const { abs, cos, sin, floor, min, max } = Math;
@@ -61,7 +61,10 @@ export function drawRarity(rng, bonus = 1, minimum = 0) {
   return weighted(RARITIES, (t) => (t.id < minimum ? 0 : t.weight * (t.id >= 2 ? bonus : 1)), rng).id;
 }
 export function drawFood(rank, rng, exclude) {
-  if (rank === 5 && rng() < LOOT.mythicMortadellaChance) return FOOD[4];
+  if (rank === 5 && rng() < LOOT.mythicChance) {
+    const rare = MYTHS.filter((v) => !exclude?.has(v.id));
+    if (rare.length) return rare[Math.min(rare.length - 1, Math.floor(rng() * rare.length))];
+  }
   const pool = FOOD.filter((v) => !v.oneUse && v.rarity <= rank && !exclude?.has(v.id));
   return (
     weighted(
@@ -238,7 +241,7 @@ export class LootDistributionManager {
   droppedModel(tool, yaw) {
     if (this.c.engine.simulation) return new T.Group();
     const pivot = new T.Group(),
-      item = creaScultura(pivot, tool);
+      item = creaScultura(pivot, tool, 'terra');
     item.root.rotation.set(0, 0.91 - yaw, tool.compact ? 0 : -1.42);
     item.root.updateMatrixWorld(true);
     const bounds = new T.Box3();

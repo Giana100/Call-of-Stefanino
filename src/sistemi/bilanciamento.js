@@ -64,7 +64,7 @@ export const LOOT = {
   perCell: 3,
   renderDistance: 66,
   reach: 2.25,
-  mythicMortadellaChance: 0.16,
+  mythicChance: 0.16,
   rareZoneBoost: 1.28,
   rollingLimit: 60,
 };

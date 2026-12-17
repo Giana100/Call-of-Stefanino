@@ -15,10 +15,10 @@ function move(hand, amount, x, y, z) {
 // La traiettoria della mano fuori presa deve lasciare visibile il meccanismo.
 const presentazione = {
   pizza: [52, 23, -452, 0.657, 0.071, -0.083],
-  viola: [82, 97, -508, 0.14, 0.23, 0.172],
+  gorgonzola: [82, 97, -508, 0.14, 0.23, 0.172],
   pala: [124, -38, -592, 0.05, 0.67, -0.196],
   pecorino: [43, 34, -487, 0.443, 0.156, 0.039],
-  chianti: [74, 49, -599, 0.051, 0.114, -0.229],
+  lambrusco: [74, 49, -599, 0.051, 0.114, -0.229],
   cantucci: [79, 12, -495, 0.211, 0.451, 0.069],
   schiaccio: [47, 47, -477, 0.59, 0.244, 0.088],
   uvetta: [117, 27, -512, 0.067, 0.48, 0.047],
@@ -30,7 +30,7 @@ const presentazione = {
   grissini: [121, -21, -615, 0.15, 0.407, -0.09],
   fagioli: [97, 14, -507, 0.18, 0.54, -0.083],
   salame: [72, -7, -524, 0.313, 0.77, -0.107],
-  fionda: [67, -62, -566, 0.14, 0.47, 0.081],
+  ceci: [67, -62, -566, 0.14, 0.47, 0.081],
   zuppa: [83, -12, -581, 0.41, 0.277, -0.074],
   filone: [143, 22, -491, 0.207, 0.568, -0.063],
   mortadella: [167, 7, -607, 0.029, 0.611, 0.064],
@@ -68,8 +68,8 @@ export class Manualita {
     const preview = ricetta(s),
       event = preview?.kind,
       t = preview ? saturate(preview.t / preview.duration) : 0;
-    const reload = s.reload < 0 ? 0 : s.reload,
-      m = s.motionWeapon === s.weapon ? s.motionAge : 5;
+    const reload = s.reload > 0 ? s.reload : 0,
+      m = s.motionWeapon === s.weapon ? (s.motionAge ?? 5) : 5;
     const inspect = s.inspect > 0 ? 1 - s.inspect : 0;
     const check = arc(inspect, 0.012, 0.238, 0.742, 0.984) * (1 - lean) * (1 - (s.ads || 0));
     const rare = !!s.rare && check > 0;
@@ -78,7 +78,7 @@ export class Manualita {
       run = s.sprint || 0,
       phase = s.phase || 0,
       wind = 1 - (s.stamina ?? 1),
-      now = s.time;
+      now = s.time || 0;
     const safety = (1 - 0.93 * (s.ads || 0)) * (1 - lean);
     if (this.tool !== tool.id) {
       this.tool = tool.id;
@@ -221,7 +221,20 @@ export class Manualita {
       P.y += check * (11 + side * 18);
       params.lRot += check * 0.185 * sign;
     }
-    if (check) mira(P, A, presentazione[item], check * 0.887);
+    if (check)
+      mira(
+        P,
+        A,
+        presentazione[item] ?? [
+          tool.throwable ? 38 : 119,
+          tool.throwable ? 45 : 10,
+          tool.throwable ? -464 : tool.compact ? -512 : -637,
+          tool.throwable ? 0.38 : 0.127,
+          tool.throwable ? 0.19 : 0.663,
+          -0.092,
+        ],
+        check * 0.887,
+      );
     if (carica[item] && reload > 0) mira(P, A, carica[item], arc(reload, 0, 0.211, 0.771, 1));
     const tap = (a, b) => pulse(inspect, a, a + 0.086) + 0.83 * pulse(inspect, b, b + 0.097);
     const maintenance = reload ? sin(reload * PI) : 0;
@@ -306,7 +319,7 @@ export class Manualita {
         cue('crumb', 0.67, 0.81, 1, 0.602);
         break;
       }
-      case 'viola': {
+      case 'gorgonzola': {
         const wave = sin(69 * inspect),
           shake = arc(inspect, 0.177, 0.268, 0.59, 0.714);
         P.x -= 36 * shake * wave;
@@ -390,7 +403,7 @@ export class Manualita {
         cue('tap', 0.54, 0.82, 0, 0.544);
         break;
       }
-      case 'chianti': {
+      case 'lambrusco': {
         const roll = sin(2 * PI * inspect) * check;
         fx.liquid.visible = cell.visible;
         fx.liquid.rotation.z = -A.z + 0.101 * this.flex;
@@ -466,7 +479,7 @@ export class Manualita {
         cue('tap', 0.81, 0.58, 2, 1.333);
         break;
       }
-      case 'fionda': {
+      case 'ceci': {
         const stretch = check * (0.37 + 0.13 * sin(33 * inspect)) * (rare ? 1.9 : 1),
           d = 116 * stretch;
         slide.scale.z += d / 99;

@@ -10,8 +10,10 @@ import { createWorld } from './world.js';
 import { createAvatar } from './avatar.js';
 import { createLevel } from './level.js';
 import { GameModeManager, durata } from './modalita.js';
+import { mirino } from './dispensa/Mirino.js';
+import { stampo } from './dispensa/Modello.js';
 import { vetrina } from './arsenale.js';
-import { luci, ProgressionManager } from './catalogo.js';
+import { ProgressionManager } from './catalogo.js';
 import { Studio } from './moto/Studio.js';
 import { Regia } from './moto/Regia.js';
 import { makePlayer } from './player.js';
@@ -118,11 +120,11 @@ function panel(name = '') {
         const c = manager.session,
           tool = EQUIPMENT[id];
         if (manager.night || !tool) return;
-        if (tool.food) {
-          if (!foodUnlocked(c.diary, id) || (tool.oneUse && (!c.run || !c.loadout.items.includes(id))))
-            return;
-        } else if (!progress.equip(id)) return;
-        if (!tool.oneUse) c.diary.carry(id);
+        if (!foodUnlocked(c.diary, id) || (tool.oneUse && !c.loadout?.items.includes(id))) return;
+        if (!tool.oneUse) {
+          c.diary.carry(id);
+          if (progress.has(id)) progress.equip(id);
+        }
         if (c.run) player.equip(id, true);
         countOwned();
       },
@@ -238,7 +240,7 @@ function closePanel() {
 }
 function countOwned() {
   const n = FOOD.filter((a) => foodUnlocked(manager?.session.diary, a.id)).length;
-  text('owned', String(n + progress.data.found.length).padStart(2, '0') + ' / ' + EQUIPMENT.length);
+  text('owned', String(n).padStart(2, '0') + ' / ' + EQUIPMENT.length);
   text('handle', profile.name);
 }
 function edit(on = true, daEsc = false) {
@@ -366,12 +368,18 @@ $('testWave').onclick = () =>
     weather: $('weather').value,
     modifier: $('modifier').value,
     incident: $('incident').value,
-    kit: +$('sampleWeapon').value,
+    kit: $('sampleWeapon').value === '' ? undefined : Number($('sampleWeapon').value),
   });
 for (const w of FOOD) $('sampleWeapon').add(new Option(w.name, w.id));
 $('benchmark').onclick = () => {
   $('monitor').checked = true;
-  start(true, { wave: 25, modifier: 'none', stress: true, seed: 88, kit: +$('sampleWeapon').value });
+  start(true, {
+    wave: 25,
+    modifier: 'none',
+    stress: true,
+    seed: 88,
+    kit: $('sampleWeapon').value === '' ? undefined : Number($('sampleWeapon').value),
+  });
 };
 $('continue').onclick = play;
 document.querySelectorAll('.settings').forEach((b) => (b.onclick = () => panel('settings')));
@@ -494,7 +502,9 @@ function action(code, down) {
       const l = manager.loot.near;
       if (progress.discover(l.id)) {
         progress.equip(l.id);
-        player.equip(l.id);
+        const c = manager.session;
+        c.loadout.pickup(l, player, c.run);
+        c.diary.carry(l.id);
         manager.items.push(l.name);
         display('SCOPERTA    /    ' + l.name + '     ·     ' + pretty(binds.inspect) + '   Ispeziona', 3);
         audio.play('interact');
@@ -670,6 +680,17 @@ game.addEventListener(
     if (mode === 'play' && regia.live) {
       regia.fov = Math.max(18, Math.min(87, regia.fov + 0.038 * e.deltaY));
       e.preventDefault();
+    } else if (mode === 'play' && player?.s.ads > 0.1 && EQUIPMENT[player.s.weapon].zoom) {
+      const s = player.s;
+      s.zoomTarget = Math.min(
+        EQUIPMENT[s.weapon].zoom,
+        Math.max(
+          1.5,
+          s.zoomTarget *
+            Math.exp(-Math.max(-0.3, Math.min(0.3, e.deltaY * (e.deltaMode ? 0.041 : 0.0024)))),
+        ),
+      );
+      e.preventDefault();
     }
   },
   { passive: false },
@@ -699,8 +720,9 @@ function hud(dt, s) {
   );
   const tool = EQUIPMENT[s.weapon],
     guard = tool.key === 'parmigiano';
+  mirino(tool, s, regia.live || (manager.session.coop?.me && manager.session.coop.me.life !== 'up'));
   cross.style.opacity =
-    s.climbing || s.action || s.guarding ? 0 : (1 - (tool.food ? 0.17 : 1) * s.ads) * (1 - s.sprint);
+    s.climbing || s.action || s.guarding ? 0 : (1 - (tool.zoom ? 1 : 0.17) * s.ads) * (1 - s.sprint);
   $('loadmeter').style.transform =
     'scaleX(' +
     (s.reload >= 0 ? s.reload : s.drawPower || (guard ? s.shield / 180 : s.ammo / s.maxAmmo)) +
@@ -708,8 +730,8 @@ function hud(dt, s) {
   $('endurance').style.transform = 'scaleX(' + s.stamina + ')';
   if ((lastHud -= dt) > 0) return;
   lastHud = 0.036;
-  const fixed = tool.food && !tool.renewable && !tool.oneUse;
-  text('gearName', (tool.food ? '' : String(s.weapon + 1).padStart(2, '0') + '   /   ') + tool.name);
+  const fixed = !tool.renewable && !tool.oneUse;
+  text('gearName', tool.name);
   text('ammo', guard ? String(Math.ceil(s.shield)) : fixed ? '∞' : String(s.ammo).padStart(2, '0'));
   $('total').parentElement.classList.toggle('fixedAmmo', (fixed && !guard) || tool.oneUse);
   text('total', guard ? '180' : String(s.maxAmmo));
@@ -892,11 +914,10 @@ function tick(t) {
     net?.adjust(dt);
     const shot = player.update(dt, held, opt);
     net?.input(dt, held);
-    vm.update(dt, s,engine.scene.userData.atmosfera);
+    vm.update(dt, s, engine.scene.userData.atmosfera);
     if (shot) {
-      if (!EQUIPMENT[s.weapon].food) fx.shoot(engine.cam, s.weapon, vm.muzzle);
       if (!net) manager.session.fire(shot, vm);
-      else if (EQUIPMENT[s.weapon].food) {
+      else {
         net.flights.muzzle = manager.session.tip
           .copy(vm.muzzle)
           .applyQuaternion(engine.cam.quaternion)
@@ -937,9 +958,9 @@ async function init() {
   level = createLevel(engine);
   engine.geoBlocked = level.geoBlocked;
   await avvio.fase(6);
-  player = makePlayer(level, audio, luci);
+  player = makePlayer(level, audio, EQUIPMENT);
   player.equip(progress.data.current, true);
-  vm = createViewmodel();
+  vm = createViewmodel((id) => manager?.session?.diary.scheda(id)?.variante ?? 0);
   fx = createEffects(engine.scene, level.alt, audio);
   configure();
   resize();
@@ -955,6 +976,14 @@ async function init() {
   const z = manager.game.zombies;
   z.rig.prime(profile);
   session.operatore.start(profile);
+  for (const w of EQUIPMENT) {
+    for (let i = 0; i < 3; i++) stampo(w, i);
+    session.foley.prepara(w.id);
+    if ((w.id + 1) % 10 === 0) {
+      avvio.update(6, 0.48 + (0.515 * (w.id + 1)) / EQUIPMENT.length);
+      await new Promise((r) => setTimeout(r, 0));
+    }
+  }
   await avvio.fase(7);
   await preparaProgrammi(avvio, manager, vm, player);
   await avvio.fase(8);
@@ -983,8 +1012,8 @@ async function init() {
   };
   session.contact = (h, w) => {
     const ok = h.target !== undefined;
-    if (!w.food || ok) fx.hit(h.point, h.normal, h.material, ok);
-    if (!w.food || ok)
+    if (ok) fx.hit(h.point, h.normal, h.material, ok, w.color);
+    if (ok)
       audio.play(ok ? 'target' : 'hit', {
         position: h.point,
         material: h.material,
@@ -999,7 +1028,10 @@ async function init() {
     }
   };
   $('journalBtn').onclick = () => pause('journal');
-  window.addEventListener('pagehide', () => session.run?.flush());
+  window.addEventListener('pagehide', () => {
+    session.run?.flush();
+    session.diary.save();
+  });
   countOwned();
   await avvio.sync();
   online = new Cooperativa({

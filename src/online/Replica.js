@@ -157,6 +157,7 @@ export class Replica {
       this.fx = this.fz = 0;
       this.nextMove = v.move;
     }
+    if (m.you.portate) this.c.diary?.ricevi?.(this.host.room.seed, u.portate);
     if (m.you.mag) Object.assign(s.mag, u.mag);
     if (v.weapon === s.weapon && m.you.ammo !== undefined && s.reload < 0) s.ammo = u.ammo;
     if (s.weapon !== v.weapon && !s.swap && this.net.now() > this.keepWeapon) {
@@ -347,6 +348,11 @@ export class Replica {
       if (!v) continue;
       const died = v.dead && !a.dead;
       Object.assign(a, v);
+      const stato = this.flights.stati.get(a.serialNo) || 0;
+      a.baked = stato & 1;
+      a.frozen = (stato >> 1) & 1;
+      a.honey = (stato >> 2) & 1;
+      a.float = (stato >> 3) & 1;
       if (this.last.boss?.serial === a.serialNo) a.scale = this.last.boss.scale;
       a.hp = v.hpUnit * a.maxHp;
       for (let i = 0; i < 6; i++) a.body.removed[i] = (v.removed >> i) & 1;

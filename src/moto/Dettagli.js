@@ -84,12 +84,12 @@ export class Dettagli {
         k === 'fagioli' ? 0x98412c : k === 'uvetta' ? 0x633148 : k === 'parmigiano' ? 0xffdc8e : 0xe6af63,
       );
     }
-    if (['filone', 'viola', 'caffe', 'zuppa', 'lampredotto', 'mortadella', 'chianti'].includes(k)) {
+    if (['filone', 'gorgonzola', 'caffe', 'zuppa', 'lampredotto', 'mortadella', 'lambrusco'].includes(k)) {
       this.mist = bits(
         group,
         k === 'filone' ? 'Farina' : 'Vapore',
         27,
-        k === 'viola' ? 0xb576eb : k === 'chianti' ? 0x8c1f37 : 0xfff6da,
+        k === 'gorgonzola' ? 0xb576eb : k === 'lambrusco' ? 0x8c1f37 : 0xfff6da,
         true,
       );
     }
@@ -110,7 +110,7 @@ export class Dettagli {
         );
       }
     }
-    if (k === 'chianti') {
+    if (k === 'lambrusco') {
       this.liquid = shape(group, new T.CylinderGeometry(25, 24, 7, 20), 0x78132a, 0.094, 0.071);
       this.liquid.position.set(0, 16, -77);
     }
@@ -157,8 +157,8 @@ export class Dettagli {
     const m = this.mist;
     if (!m || amount < 0.024) return;
     const flour = this.k === 'filone',
-      paint = this.k === 'viola',
-      wine = this.k === 'chianti';
+      paint = this.k === 'gorgonzola',
+      wine = this.k === 'lambrusco';
     m.visible = true;
     for (let i = 0; i < m.count; i++) {
       const u = wrap(i * 0.1762 + t),

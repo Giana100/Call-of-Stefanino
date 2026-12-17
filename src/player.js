@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { luci } from './catalogo.js';
+import { EQUIPMENT } from './sistemi/Dispensa.js';
 import { guida, interrompi } from './moto/Chiusino.js';
 import { gesto } from './moto/Repertorio.js';
 import { passo } from './moto/Appoggi.js';
@@ -27,8 +27,8 @@ export const defaults = {
   dash: 'KeyE',
   journal: 'KeyB',
 };
-export const tools = luci.slice(0, 2);
-export function makePlayer(level, audio, catalog = tools, systems = {}) {
+export const tools = EQUIPMENT.slice(0, 2);
+export function makePlayer(level, audio, catalog = EQUIPMENT, systems = {}) {
   const cam = level.cam,
     position = cam.position,
     dir = new T.Vector3(),
@@ -59,8 +59,8 @@ export function makePlayer(level, audio, catalog = tools, systems = {}) {
     prone: 0,
     posture: 0,
     weapon: 0,
-    ammo: 28,
-    maxAmmo: 28,
+    ammo: catalog[0].capacity,
+    maxAmmo: catalog[0].capacity,
     swap: 0,
     flash: 0,
     reload: -1,
@@ -90,6 +90,11 @@ export function makePlayer(level, audio, catalog = tools, systems = {}) {
     releasedPower: 0,
     motionAge: 6,
     motionWeapon: -1,
+    serie: 0,
+    zoomTarget: 1,
+    zoom: 1,
+    magnification: 1,
+    raffica: 0,
     landForce: 0,
     momentum: 0,
     airJumps: 0,
@@ -159,7 +164,7 @@ export function makePlayer(level, audio, catalog = tools, systems = {}) {
   }
   moveTo(s.x, s.z, s.yaw, s.pitch);
   function look(x, y, settings) {
-    const k = 0.00172 * settings.sensitivity * (1 - 0.39 * s.ads);
+    const k = (0.00172 * settings.sensitivity * (1 - 0.39 * s.ads)) / Math.max(1, s.magnification * 0.76);
     s.yaw += x * k;
     if (s.climbing && s.rungs?.ladder) {
       const center = -s.rungs.ladder.angle,
@@ -178,7 +183,7 @@ export function makePlayer(level, audio, catalog = tools, systems = {}) {
     }
     if (s.reload >= 0 || swapTime >= 0 || s.mag[s.weapon] === catalog[s.weapon].capacity || lunge) return;
     s.reload = 0;
-    s.drawPower = 0;
+    s.serie = s.raffica = s.drawPower = 0;
     s.empty = s.mag[s.weapon] === 0;
     audio.play('reload', { weapon: s.weapon, empty: s.empty });
   }
@@ -204,17 +209,18 @@ export function makePlayer(level, audio, catalog = tools, systems = {}) {
     if (key === 'reload') reload();
     if (key === 'one' || key === 'two') {
       const w = key === 'one' ? 0 : 1;
-      equip(systems.loadout?.items[w] ?? w);
+      const id = systems.loadout ? systems.loadout.items[w] : w;
+      if (id !== undefined) equip(id);
     }
     if (key === 'inspect' && s.reload < 0 && !s.inspect && !s.action) {
-      s.rare = !!catalog[s.weapon].food && Math.random() < 0.03;
+      s.rare = Math.random() < 0.03;
       s.inspect = 1;
     }
     if (key === 'discard') systems.loot?.drop(s);
   }
   function equip(w, fast = false) {
     if (!catalog[w] || (!fast && s.climbing)) return;
-    s.drawPower = 0;
+    s.raffica = s.serie = s.drawPower = 0;
     s.maintenance = 0;
     if (fast) {
       gesto(s, 'vesti', 0.69);
@@ -222,6 +228,8 @@ export function makePlayer(level, audio, catalog = tools, systems = {}) {
       swapTime = -1;
       s.swap = 0;
       s.weapon = next = w;
+      s.zoomTarget = catalog[w].zoom || 1;
+      s.zoom = s.zoomTarget;
       s.ammo = s.mag[w];
       s.maxAmmo = catalog[w].capacity;
       s.motionAge = 6;
@@ -256,14 +264,7 @@ export function makePlayer(level, audio, catalog = tools, systems = {}) {
     s.inspect = Math.max(
       0,
       s.inspect -
-        dt *
-          (key.aim || key.fire || s.reload >= 0 || swapTime >= 0
-            ? 7
-            : s.rare
-              ? 1 / 3.27
-              : catalog[s.weapon].food
-                ? 1 / 2.35
-                : 0.52),
+        dt * (key.aim || key.fire || s.reload >= 0 || swapTime >= 0 ? 7 : s.rare ? 1 / 3.27 : 1 / 2.35),
     );
     const f = Number(!!key.forward) - Number(!!key.back),
       r = Number(!!key.right) - Number(!!key.left);
@@ -455,7 +456,13 @@ export function makePlayer(level, audio, catalog = tools, systems = {}) {
     const lid = s.action?.kind === 'lid';
     const guided = lid && guida(s, dt, key, systems);
     if (!lid && s.action && (s.action.t += dt) >= s.action.duration) s.action = null;
-    if (catalog[s.weapon].oneUse && systems.loadout?.consumed && s.motionAge > 1.21)
+    if (
+      catalog[s.weapon].oneUse &&
+      systems.loadout &&
+      !systems.loadout.items.includes(s.weapon) &&
+      s.ammo === 0 &&
+      s.motionAge > 1.21
+    )
       equip(systems.loadout.items[0]);
     nextFire = nextFire > 0 ? Math.max(-0.05, nextFire - dt) : 0;
     lastDry -= dt;
@@ -467,13 +474,15 @@ export function makePlayer(level, audio, catalog = tools, systems = {}) {
     else for (let i = 0; i < pieces; i++) locomotion(dt / pieces, key, opt);
     if (swapTime >= 0) {
       swapTime += dt;
-      s.swap = Math.sin(Math.min(1, swapTime / 0.48) * Math.PI);
-      if (swapTime >= 0.24 && s.weapon !== next) {
+      const change = catalog[next].key === 'compact' ? 0.31 : 0.48;
+      s.swap = Math.sin(Math.min(1, swapTime / change) * Math.PI);
+      if (swapTime >= change * 0.5 && s.weapon !== next) {
         s.weapon = next;
+        s.zoom = s.zoomTarget = catalog[next].zoom || 1;
         gesto(s, 'estrae', 0.46);
         s.motionAge = 6;
       }
-      if (swapTime >= 0.48) {
+      if (swapTime >= change) {
         swapTime = -1;
         s.swap = 0;
         audio.play('ready', { weapon: s.weapon });
@@ -542,17 +551,27 @@ export function makePlayer(level, audio, catalog = tools, systems = {}) {
     s.guarding = !!(aim && tool.key === 'parmigiano' && s.shield);
     if (systems.run) systems.run.shieldUp = s.guarding;
     if (aim && s.ads < 0.04) audio.play('ads', { weapon: s.weapon });
-    s.ads = damp(s.ads, aim ? 1 : 0, aim ? (s.weapon ? 23 : 17) : 20, dt);
-    cam.fov = opt.fov + 5.7 * s.sprint - (s.weapon ? 0.215 : 0.305) * opt.fov * s.ads;
+    s.ads = damp(s.ads, aim ? 1 : 0, aim ? (tool.zoom ? (tool.key === 'grissini' ? 23 : 13) : 18) : 20, dt);
+    s.zoom = damp(s.zoom, tool.zoom ? clamp(s.zoomTarget, 1.5, tool.zoom) : 1, 14, dt);
+    const z = T.MathUtils.smootherstep(s.ads, 0.07, 1);
+    s.magnification = tool.zoom ? Math.exp(Math.log(s.zoom) * z) : 1;
+    cam.fov = tool.zoom
+      ? (360 / Math.PI) *
+        Math.atan(Math.tan(((opt.fov + 5.7 * s.sprint) * Math.PI) / 360) / s.magnification)
+      : opt.fov + 5.7 * s.sprint - (tool.compact ? 0.215 : 0.305) * opt.fov * s.ads;
     cam.updateProjectionMatrix();
     systems.traversal?.pose(s, cam);
     let shot = null;
-    const charged = tool.key === 'fionda';
+    if (!available || s.motionAge > 0.27) {
+      s.serie = 0;
+      s.raffica = 0;
+    }
+    const charged = tool.key === 'ceci';
     const ready = available && s.sprint < 0.2 && nextFire <= 0;
     if (charged && ready && key.fire && s.ammo) s.drawPower = Math.min(1, s.drawPower + dt / 0.91);
     const trigger = charged
       ? (!key.fire && (fireQueue > 0 || s.drawPower > 0)) || (!s.ammo && key.fire)
-      : (key.fire && (!tool.oneUse || !triggerHeld)) || fireQueue > 0;
+      : s.raffica > 0 || (key.fire && (!tool.oneUse || !triggerHeld)) || fireQueue > 0;
     // Un oggetto monouso richiede una nuova pressione dopo il cambio d'arma.
     triggerHeld = !!key.fire;
     if (trigger && ready) {
@@ -567,7 +586,14 @@ export function makePlayer(level, audio, catalog = tools, systems = {}) {
         }
         reload();
       } else {
-        nextFire += tool.cycle / (systems.run?.cadence || 1);
+        s.serie++;
+        let step = tool.cycle;
+        if (tool.key === 'tortello') {
+          if (!s.raffica) s.raffica = Math.min(3, s.ammo);
+          if (--s.raffica) step = 0.073;
+        }
+        if (tool.key === 'mulino') step *= 1.84 - Math.min(0.94, s.serie * 0.062);
+        nextFire += step / (systems.run?.cadence || 1);
         if (tool.oneUse || (tool.renewable !== false && !systems.run?.timers.energy))
           s.ammo = --s.mag[s.weapon];
         s.motionAge = 0;
@@ -576,8 +602,9 @@ export function makePlayer(level, audio, catalog = tools, systems = {}) {
         s.kick = s.flash = 1;
         if (s.gesture?.kind !== 'annulla') s.gesture = null;
         const spread =
+          (tool.key === 'pinoli' ? 0.32 : tool.zoom ? 0.72 : tool.key === 'penne' ? 0.52 : 1) *
           (0.011 + 0.021 * s.speed + 0.025 * Math.abs(s.air)) *
-          (1 - 0.975 * s.ads) *
+          (1 - (tool.zoom ? 0.999 : 0.975) * s.ads) *
           (1 - 0.42 * s.prone - 0.19 * s.crouch);
         const angle = ++shotNo * 2.39996,
           r = Math.sqrt(Math.random()) * spread;
@@ -586,8 +613,8 @@ export function makePlayer(level, audio, catalog = tools, systems = {}) {
           .applyQuaternion(cam.quaternion);
         shot = new T.Ray(position.clone(), d);
         recoil += tool.force * (1 - 0.35 * s.ads);
-        side += Math.sin(shotNo * 2.73) * 0.008;
-        if (!tool.food) audio.play('shot', { weapon: s.weapon });
+        side +=
+          Math.sin(shotNo * 2.73) * (tool.key === 'penne' || tool.key === 'grissini' ? 0.0018 : 0.008);
       }
     }
     fireQueue = Math.max(0, fireQueue - dt);
@@ -601,7 +628,7 @@ export function makePlayer(level, audio, catalog = tools, systems = {}) {
     press,
     update,
     cancel() {
-      fireQueue = driftX = driftY = queued = s.drawPower = 0;
+      s.raffica = fireQueue = driftX = driftY = queued = s.drawPower = 0;
       requestDash = false;
     },
   };

@@ -1,4 +1,5 @@
 import { Vector3 } from 'three';
+import { EVENTI } from '../dispensa/Sagre.js';
 import { EQUIPMENT } from '../sistemi/Dispensa.js';
 const { min, max } = Math;
 const vector = (v) => (v ? new Vector3(...v) : null);
@@ -11,6 +12,9 @@ export class Traiettorie {
     this.shots = [];
     this.zones = [];
     this.map = new Map();
+    this.feste = [];
+    this.attese = [];
+    this.stati = new Map();
     this.sequence = 0;
     this.catastrophe = 0;
     this.personal = 0;
@@ -28,6 +32,7 @@ export class Traiettorie {
         v = {
           id,
           key: tool.key,
+          tool,
           live: true,
           pos: new Vector3(),
           dir: new Vector3(),
@@ -43,7 +48,30 @@ export class Traiettorie {
     }
     for (const q of this.map.values()) if (q.seen !== m.n) q.expire = min(q.expire, m.at);
     if (fields) {
-      const [areas, gas, show] = fields;
+      const [areas, gas, show, [manifestazioni, cadute, stati] = [[], [], []]] = fields;
+      this.stati.clear();
+      for (let i = 0; i < stati.length; i += 2) this.stati.set(stati[i], stati[i + 1]);
+      this.feste = manifestazioni.map(([id, item, x, y, z, dx, dz, until, seed]) => {
+        const w = EQUIPMENT[item];
+        return {
+          id,
+          w,
+          key: w.key,
+          pos: new Vector3(x, y, z),
+          dir: new Vector3(dx, 0, dz).normalize(),
+          life: EVENTI[w.key][0],
+          until,
+          seed,
+        };
+      });
+      this.attese = cadute.map(([id, x, y, z, life, until]) => ({
+        id,
+        pos: new Vector3(x, y, z),
+        life,
+        until,
+        w: EQUIPMENT.find((a) => a.key === 'sagra'),
+      }));
+
       this.zones = areas.map(([id, kind, x, y, z, r, life, until]) => ({
         id,
         kind,
@@ -97,10 +125,11 @@ export class Traiettorie {
   event(k, d) {
     const c = this.c,
       own = d.id === this.rep.net.me;
-    if (['siren', 'mortadella', 'blast', 'bounce'].includes(k)) {
+    if (['siren', 'mito', 'zoccolo', 'mortadella', 'blast', 'bounce'].includes(k)) {
       const data = { ...d, pos: vector(d.pos) };
       // Posizione e traiettoria dell'aereo arrivano nello scatto successivo.
-      if (k === 'siren') c.gui?.event(k, data);
+      if (k === 'mito') data.tool = EQUIPMENT.find((w) => w.key === d.key);
+      if (k === 'siren' || k === 'mito') c.gui?.event(k, data);
       c.foley.emit(k, data);
       c.fx.shock(k, data);
       return;
@@ -140,6 +169,11 @@ export class Traiettorie {
       v.pos.set(at(2), at(3), at(4)).addScaledVector(v.velocity, dt);
       v.age = at(8) + dt;
       this.shots.push(v);
+    }
+    for (const m of this.feste) m.left = max(0, min(m.life, m.until - now));
+    for (const a of this.attese) {
+      a.left = max(0, min(a.life, a.until - now));
+      a.live = a.left > 0;
     }
     for (const z of this.zones) {
       z.left = min(z.life, max(0, z.until - now));

@@ -27,7 +27,7 @@ export class Espositore {
       return product;
     }
     const pivot = group(this.root, 'Tagliere');
-    const model = creaScultura(pivot, EQUIPMENT[id]);
+    const model = creaScultura(pivot, EQUIPMENT[id], 'terra');
     model.root.rotation.y = Math.PI * 0.5;
     model.root.updateWorldMatrix(true, true);
     const bounds = new T.Box3();

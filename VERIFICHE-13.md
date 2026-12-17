@@ -116,3 +116,12 @@ I volti in primo piano comprendono palpebre, iridi, sopracciglia e capelli. Per 
 Il controllo degli ingressi ha eliminato 327 campanelli duplicati del modello originale e ridotto da 784 a 102 i pulsanti supplementari. L’insieme decorativo di 13C scende così a 25.006 istanze. Al banco le confezioni condividono un atlante di etichette.
 
 Sul Mac M3 Pro sono passati 225 test, la build di produzione, il file autonomo, quattro browser in cooperativa con rientro dopo 30,8 secondi, il controllo della cache e il banco delle 45 texture su Chrome, Firefox e WebKit. Rimane l’avviso sul filtraggio PCF di Firefox. In nove scene a 1080p su Chrome il tracciato ha contato 311 programmi WebGL collegati durante la preparazione e nessun nuovo collegamento durante il percorso.
+## 13E · 0.6.0 · DISPENSA™
+
+Checkpoint giocabile della fase 11. La partita e il catalogo passano a 80 prodotti alimentari originali su 11 famiglie. I salvataggi precedenti mantengono i ritrovamenti tramite gli ID e la conversione delle tre vecchie chiavi del diario. Il protocollo 19 richiede di ricaricare il client dopo il cambio di versione. Restano attivi i servizi e le interazioni con Luco.
+
+Le 240 geometrie del catalogo derivano dai profili dello stabilimento in `src/dispensa`. La costruzione avviene prima della partita. Il totale, sommando tutti gli articoli, è di 1.711.921 triangoli per l'ispezione, 344.822 per i compagni e 93.800 per il loot. Le tre raccolte occupano circa 37,9 MiB in array tipizzati. La GPU riceve gli articoli visibili e conserva fino a cinque kit in prima persona. Le dieci confezioni cambiano le finiture a parità di caratteristiche. Per esportare le forme statiche con i colori di base eseguire `node scripts/officina/esporta.mjs`. Il materiale procedurale e le etichette complete sono nella versione WebGL.
+
+Sul Mac M3 Pro sono passati 231 test, il controllo di produzione, l'avvio da HTML autonomo e la partita a quattro browser con stanze separate, oggetto conteso, rientro dopo 30,8 secondi, boss, classifica e rivincita. Verificate in Chrome tutte le schede 3D e gli 80 cambi di modello, inclusa una prova del Vinsanto a 6×. Verificati con il validatore glTF anche gli 80 GLB.
+
+Restano da rifinire i gesti individuali, l'allineamento delle ottiche, il suono e gli effetti visivi in partita, in particolare le evocazioni. Il collaudo finale a otto con l'ondata 20 e la comparazione con la versione 12 sono fasi successive.

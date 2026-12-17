@@ -2,7 +2,7 @@
 import * as T from 'three';
 import { dito, pollice } from './render/dita.js';
 import { tessileFPS, sporco, contatti } from './render/tessuto.js';
-import { EQUIPMENT as luci } from './sistemi/Dispensa.js';
+import { EQUIPMENT } from './sistemi/Dispensa.js';
 import { solveArm, AnimationController } from './sistemi/AnimationController.js';
 import { creaScultura } from './officina.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -26,10 +26,6 @@ function mesh(p, g, m) {
 function mat(m = 0.18, r = 0.57) {
   return new T.MeshStandardMaterial({ vertexColors: true, metalness: m, roughness: r });
 }
-function led(c) {
-  return new T.MeshBasicMaterial({ color: c, toneMapped: false });
-}
-
 // Raggruppa le parti rigide. Per ogni vertice mantiene gli indici delle ossa
 // e la tinta di base, così le modifiche al profilo non ricreano le geometrie.
 function batch() {
@@ -412,48 +408,20 @@ function arm(scene, rig, side, tracce) {
   return { pose, customize, wrist, elbow, hand, part, apertura };
 }
 
-// Il contrassegno al centro resta un elemento dell'interfaccia di gioco.
-export function device(rig, small, id = +small) {
-  const scultura = creaScultura(rig, luci[id]);
-  if (luci[id].food) return scultura;
-  const ret = batch();
-  ret.cyl(0xffefe0, 0, 0, 0, 1.1, 0.5, 'z', 12);
-  for (const d of [-1, 1]) ret.box(0xf8cf86, d * 9, 0, 0, 4, 0.85, 0.5);
-  ret.box(0xf8cf86, 0, -9, 0, 0.85, 4, 0.5);
-  const aim = ret.finish(scultura.root, led(0xce4828));
-  aim.visible = false;
-  return { ...scultura, aim };
+export function device(rig, small, id = +small, variant = 0) {
+  return creaScultura(rig, EQUIPMENT[id], 'fps', variant);
 }
-function burst() {
-  const size = 64,
-    rgba = new Uint8Array(size * size * 4);
-  for (let j = 0; j < size; j++)
-    for (let i = 0; i < size; i++) {
-      const x = (i + 0.5) / 32 - 1,
-        y = (j + 0.5) / 32 - 1;
-      const r = Math.hypot(x, y),
-        f = Math.atan2(y, x);
-      let a =
-        Math.max(0, 1 - r) ** 2 * (0.75 + Math.pow(Math.abs(Math.sin(f * 4)), 15)) +
-        0.75 * Math.exp(-r * r * 36);
-      rgba.set([255, 255, 255, Math.min(255, 255 * a)], 4 * (j * size + i));
-    }
-  const tex = new T.DataTexture(rgba, size, size);
-  tex.needsUpdate = true;
-  tex.magFilter = T.LinearFilter;
-  return new T.Sprite(
-    new T.SpriteMaterial({
-      map: tex,
-      transparent: true,
-      blending: T.AdditiveBlending,
-      depthWrite: false,
-      depthTest: false,
-      toneMapped: false,
-    }),
-  );
+function smonta(kit) {
+  const risorse = new Set();
+  kit.root.removeFromParent();
+  kit.root.traverse((o) => {
+    if (o.geometry) risorse.add(o.geometry);
+    if (o.material) risorse.add(o.material);
+    if (o.isInstancedMesh) risorse.add(o);
+  });
+  for (const a of risorse) a.dispose();
 }
-
-export function createViewmodel() {
+export function createViewmodel(variante = () => 0) {
   const camera = new T.PerspectiveCamera(54, 16 / 9, 8, 2300);
   const scene = new T.Scene(),
     rig = group(scene),
@@ -465,12 +433,10 @@ export function createViewmodel() {
   sun.position.set(-0.66, 0.85, 0.32);
   const rim = new T.DirectionalLight(0xabc8ed, 2.05);
   rim.position.set(0.51, 0.33, -0.88);
-  const flare = burst(),
-    pulse = new T.PointLight(0xffb035, 0, 550, 1.7);
-  flare.renderOrder = 25;
-  scene.add(hemi, sun, rim, pulse, flare);
+  scene.add(hemi, sun, rim);
   const animation = new AnimationController();
-  const kits = [device(rig, false), device(rig, true)];
+  const kits = [],
+    presenti = new Set();
   const usura = sporco(),
     contatto = contatti(usura.tracce);
   const left = arm(scene, rig, -1, usura.tracce),
@@ -494,8 +460,7 @@ export function createViewmodel() {
     camera.updateProjectionMatrix();
   }
   let swayX = 0,
-    swayY = 0,
-    prevFlash = 0;
+    swayY = 0;
   const darkSun = new T.Color(0xffa35b),
     daySun = new T.Color(0xfff1d8);
   let evening = 0;
@@ -518,17 +483,33 @@ export function createViewmodel() {
       lookX = 0,
       lookY = 0,
       kick = 0,
-      flash = 0,
       reload = -1,
       empty = false,
       swap = 0,
       weapon = 0,
       wall = 0,
     } = state;
-    const active = +luci[weapon].compact;
-    const kit = (kits[weapon] ??= device(rig, !!active, weapon));
-    for (const k of kits) if (k) k.root.visible = k === kit;
-    const { root, grip, cell, slide, end } = kit;
+    const active = +EQUIPMENT[weapon].compact;
+    const stile = variante(weapon);
+    let kit = kits[weapon];
+    if (!kit || kit.variante !== stile) {
+      if (kit) {
+        smonta(kit);
+        presenti.delete(weapon);
+      }
+      kit = kits[weapon] = device(rig, !!active, weapon, stile);
+    }
+    if (!kit.root.visible || !presenti.has(weapon)) {
+      presenti.delete(weapon);
+      presenti.add(weapon);
+      if (presenti.size > 5) {
+        const id = presenti.values().next().value;
+        smonta(kits[id]);
+        presenti.delete(id);
+        kits[id] = null;
+      }
+      for (const id of presenti) kits[id].root.visible = id === weapon;
+    }
     const fade = 1 - Math.exp(-dt * 15),
       den = Math.max(dt, 0.004);
     swayX = mix(swayX, clamp(lookX / den, -4, 4), fade);
@@ -541,15 +522,7 @@ export function createViewmodel() {
     const ease = (a, b) => smooth(a, b, reload);
     // Posa con curve d'ingresso e di uscita distinte per mano e dispositivo.
     const busy = ease(0.0, 0.22) - ease(empty ? 0.81 : 0.72, 1);
-    const reach = ease(0.036, 0.245) - ease(empty ? 0.86 : 0.78, 0.99);
-    const take = ease(0.26, 0.345) - ease(0.61, 0.706);
-    const away = ease(0.31, 0.46) - ease(0.49, 0.652);
     const emptyTrip = empty ? ease(0.75, 0.79) - ease(0.8, 0.875) : 0;
-    const palm =
-      ease(0.045, 0.109) -
-      ease(0.185, 0.248) +
-      ease(empty ? 0.835 : 0.719, empty ? 0.887 : 0.803) -
-      ease(0.915, 0.985);
     const aim = ads * (1 - busy) * (1 - swap) * (1 - vault) * (1 - wall);
     const hip = 1 - aim,
       s = sprint * hip * (1 - busy);
@@ -630,8 +603,8 @@ export function createViewmodel() {
     rig.position.x += check * 28;
     rig.rotation.set(
       pitch + 0.09 * check,
-      yaw + check * (luci[weapon].food ? 0.33 : 0.63 + weapon * 0.013),
-      bank + check * ((luci[weapon].food ? -0.27 : -0.52) + 0.18 * Math.cos(time * 3 + weapon)),
+      yaw + check * 0.33,
+      bank + check * (-0.27 + 0.18 * Math.cos(time * 3 + weapon)),
       'YXZ',
     );
     const down =
@@ -643,57 +616,15 @@ export function createViewmodel() {
     rig.position.y -= 47 * down;
     rig.rotation.z -= 0.328 * down;
     rig.rotation.y -= 0.08 * down;
-    if (animation.pose(dt, state, rig, kit, luci[weapon], left, right, muzzle, camera.aspect)) {
-      flare.visible = false;
-      pulse.intensity = 0;
-      prevFlash = 0;
-      if (kit.aim) kit.aim.visible = false;
-      contatto.update(kit, rig, left, right);
-      return;
+    animation.pose(dt, state, rig, kit, EQUIPMENT[weapon], left, right, muzzle, camera.aspect);
+    if (EQUIPMENT[weapon].zoom) {
+      rig.position.y -= 155 * smooth(0.32, 0.81, ads);
+      rig.position.x += 81 * smooth(0.14, 0.73, ads);
     }
-    slide.position.z = 6 * kick + 8 * emptyTrip + 1.5 * busy;
-    kit.aim.visible = aim > 0.27;
-    cell.position.set(
-      -51 - 57 * take - 41 * away,
-      -85 - 22 * take - 213 * away,
-      -34 + 138 * away + 18 * take,
-    );
-    cell.rotation.set(0.55 * away, 0.22 * take, -0.4 * away);
-    // La mano libera accompagna la cella nel suo arco. Le dita si chiudono
-    // prima del distacco e si riaprono solo dopo la restituzione.
-    const curve = Math.sin(PI * reach);
-    const reset = empty ? ease(0.715, 0.756) - ease(0.812, 0.856) : 0;
-    left.pose(
-      mix(-10, cell.position.x, reach) - 45 * curve - 15 * reset,
-      mix(-154, cell.position.y - 5, reach) - 31 * curve + 29 * reset,
-      mix(grip, cell.position.z, reach) - 15 * curve + 48 * reset,
-      palm + 0.44 * reset,
-      reach,
-      0,
-      s,
-      time,
-    );
-    right.pose(0, -153, 17, 0, 0, kick, s, time);
-    muzzle.set(0, -83, end).applyQuaternion(rig.quaternion).add(rig.position);
-    flare.visible = flash > 0.006;
-    if (flare.visible) {
-      if (flash > prevFlash) flare.material.rotation = Math.random() * PI;
-      flare.position.copy(muzzle);
-      flare.material.color.copy(kit.color);
-      flare.material.opacity = flash * (0.88 - 0.48 * aim);
-      flare.scale.setScalar((active ? 130 : 192) * (0.68 + 0.32 * flash));
-    }
-    pulse.color.copy(kit.color);
-    pulse.intensity = flash * 19500;
-    pulse.position.copy(muzzle);
-    pulse.position.y += 48;
-    pulse.position.z += 40;
-    muzzle.multiplyScalar(0.001);
-    prevFlash = flash;
     contatto.update(kit, rig, left, right);
   }
   customize();
-  update(0, {});
+  update(0, { time: 0, weapon: 0, shots: 0, motionAge: 5, motionWeapon: -1, reload: -1 });
   return {
     scene,
     camera,

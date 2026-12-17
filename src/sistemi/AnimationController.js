@@ -22,16 +22,85 @@ export function solveArm(origin, hand, pole, upper, lower, out) {
     .addScaledVector(bend.normalize(), Math.sqrt(max(0, upper * upper - along * along)));
 }
 // Contatti della mano destra e della sinistra, assetto e inviluppo del singolo gesto.
+
+const presa = (y, z, v, u, p = 0.09, a = 0.145, b = -0.115, t = 0.31, x = 0, l = -12) => [
+  [x, y, z],
+  [l, v, u],
+  p,
+  a,
+  b,
+  t,
+];
 export const GRIPS = {
+  pistacchio: presa(-132, -12, -151, -22, 0.176, 0.22, -0.158, 0.245, 2, -29),
+  spicchi: presa(-148, -8, -139, -22, 0.146, 0.225, -0.112, 0.326, 1, -26),
+  cannolo: presa(-135, -9, -113, -90, 0.14, 0.22, -0.16, 0.431, 5, -31),
+  doppi: presa(-135, -9, -133, -9, 0.105, 0.03, -0.04, 0.462, 127, -126),
+  pinoli: presa(-145, 18, -105, -121, 0.128, 0.214, -0.11, 0.24, 2, -32),
+  pastina: presa(-145, 18, -119, -229, 0.086, 0.121, -0.1, 0.173),
+  spuma: presa(-139, 28, -102, -132, 0.104, 0.187, -0.124, 0.21, 0, -37),
+  compact: presa(-130, 10, -112, -112, 0.111, 0.19, -0.126, 0.184, 3, -29),
+  fagiolino: presa(-150, 10, -89, -187, 0.11, 0.14, -0.15, 0.176, 1, -28),
+  riso: presa(-157, 10, -122, -177, 0.093, 0.168, -0.125, 0.173, 3, -29),
+  popcorn: presa(-172, -1, -113, -164, 0.079, 0.16, -0.115, 0.234, 1, -42),
+  rigatoni: presa(-156, 22, -126, -229, 0.086, 0.139, -0.116, 0.23),
+  fusillo: presa(-147, 22, -125, -241, 0.077, 0.136, -0.104, 0.21),
+  penne: presa(-156, 22, -129, -224, 0.091, 0.154, -0.117, 0.196),
+  tortello: presa(-155, 22, -144, -235, 0.06, 0.13, -0.122, 0.307),
+  salsiccia: presa(-159, 22, -144, -226, 0.064, 0.166, -0.122, 0.32),
+  cavatappi: presa(-139, 4, -124, -179, 0.072, 0.18, -0.125, 0.336),
+  integrale: presa(-162, 22, -153, -230, 0.054, 0.151, -0.119, 0.371),
+  mulino: presa(-178, 22, -152, -218, 0.054, 0.14, -0.105, 0.238),
+  pepe: presa(-156, 0, -109, -242, 0.055, 0.181, -0.119, 0.23, 0, -32),
+  lasagna: presa(-188, 22, -171, -231, 0.053, 0.13, -0.112, 0.269),
+  sfilatini: presa(-164, 22, -123, -218, 0.072, 0.176, -0.119, 0.58),
+  crostino: presa(-149, 11, -87, -133, 0.13, 0.202, -0.198, 0.39, 0, -35),
+  briciole: presa(-167, 22, -140, -236, 0.082, 0.145, -0.154, 0.423),
+  reggiano: presa(-168, 9, -119, -174, 0.09, 0.158, -0.163, 0.49, 1, -45),
+  olio: presa(-169, 22, -145, -227, 0.124, 0.152, -0.148, 0.54),
+  vinsanto: presa(-175, 22, -159, -273, 0.036, 0.108, -0.077, 0.52),
+  finocchiona: presa(-156, 22, -138, -218, 0.047, 0.116, -0.08, 0.482),
+  occhio: presa(-158, 22, -143, -231, 0.056, 0.125, -0.072, 0.454),
+  magnum: presa(-168, 22, -151, -258, 0.037, 0.125, -0.073, 0.675),
+  balsamico: presa(-182, 22, -166, -232, 0.036, 0.137, -0.085, 0.736),
+  prato: presa(-153, 22, -132, -243, 0.043, 0.114, -0.071, 0.61),
+  baguette: presa(-194, 22, -168, -266, 0.043, 0.132, -0.111, 0.81),
+  guidato: presa(-176, 22, -162, -212, 0.046, 0.121, -0.118, 0.684),
+  mortadellina: presa(-194, 22, -168, -266, 0.027, 0.131, -0.103, 0.639),
+  raviolo: presa(-179, 22, -165, -233, 0.039, 0.153, -0.135, 0.697),
+  panettone: presa(-197, 22, -168, -244, 0.023, 0.117, -0.088, 0.923),
+  polpette: presa(-169, 22, -151, -237, 0.059, 0.122, -0.132, 0.386),
+  cacciucco: presa(-161, 4, -94, -144, 0.083, 0.223, -0.151, 0.78, 0, -97),
+  nduja: presa(-171, 22, -149, -214, 0.078, 0.154, -0.112, 0.178),
+  gelato: presa(-138, -9, -116, -29, 0.137, 0.211, -0.218, 0.411, 13, -38),
+  prosecco: presa(-145, -13, -81, -212, 0.09, 0.215, -0.139, 0.372, 2, -28),
+  miele: presa(-146, 0, -133, -202, 0.104, 0.165, -0.143, 0.439),
+  mozzarella: presa(-106, -25, -109, -74, 0.31, 0.21, -0.174, 0.61, 46, -49),
+  uovo: presa(-98, -12, -169, -114, 0.25, 0.25, -0.207, 0.53, 34, -127),
+  farina: presa(-95, -25, -100, -67, 0.15, 0.2, -0.133, 0.71, 66, -64),
+  burrata: presa(-106, -23, -110, -87, 0.231, 0.202, -0.169, 0.63, 51, -57),
+  gazzosa: presa(-115, -23, -85, -65, 0.21, 0.154, -0.196, 0.61, 32, -43),
+  anguria: presa(-115, -31, -107, -105, 0.181, 0.26, -0.183, 0.84, 82, -88),
+  rafferma: presa(-139, 34, -76, -147, 0.171, 0.254, -0.34, 0.36, 8, -19),
+  osso: presa(-139, 34, -84, -143, 0.22, 0.28, -0.387, 0.61, 3, -29),
+  mattarello: presa(-139, 34, -46, -314, 0.179, 0.25, -0.38, 0.434, 4, -54),
+  padella: presa(-139, 34, -178, -133, 0.251, 0.31, -0.36, 0.622, 3, -151),
+  cinque: presa(-139, 34, -56, -143, 0.126, 0.258, -0.339, 0.681, 0, -61),
+  porro: presa(-139, 34, -79, -145, 0.179, 0.283, -0.346, 0.39, 5, -14),
+  cucchiaio: presa(-139, 34, -69, -139, 0.203, 0.24, -0.381, 0.435, 4, -15),
+  mucca: presa(115, -63, -110, -122, 0.086, 0.2, -0.127, 0.982, 52, -101),
+  forno: presa(-171, 22, -145, -219, 0.042, 0.127, -0.135, 0.971),
+  sagra: presa(-163, 22, -142, -211, 0.049, 0.125, -0.093, 0.961),
+  cinta: presa(-166, 22, -151, -216, 0.087, 0.173, -0.114, 0.916),
   pane: [[53, -106, -22], [-68, -109, -79], 0.24, 0.13, -0.17, 0.65],
   schiaccio: [[46, -109, -16], [-64, -111, -76], 0.52, 0.22, -0.26, 0.44],
   pizza: [[59, -111, -17], [-72, -115, -88], 0.55, 0.18, -0.19, 0.56],
   filone: [[3, -151, 17], [-18, -168, -215], 0.08, 0.13, -0.13, 0.63],
   mortadella: [[5, -168, 26], [-22, -189, -218], 0.07, 0.11, -0.12, 0.98],
-  viola: [[12, -118, 0], [-187, -222, -136], 0.18, 0.62, -0.21, 0.19],
+  gorgonzola: [[12, -118, 0], [-187, -222, -136], 0.18, 0.62, -0.21, 0.19],
   pala: [[0, -161, 54], [-8, -50, -170], 0.13, 0.22, -0.41, 0.67],
   uvetta: [[3, -157, 17], [-19, -138, -236], 0.07, 0.16, -0.13, 0.19],
-  fionda: [[11, -18, 74], [-5, -155, -10], 0.13, 0.15, -0.11, 0.47],
+  ceci: [[11, -18, 74], [-5, -155, -10], 0.13, 0.15, -0.11, 0.47],
   cantucci: [[2, -150, 16], [-29, -138, -188], 0.1, 0.13, -0.1, 0.45],
   pecorino: [[77, -107, -32], [-77, -102, -55], 0.47, 0.3, -0.25, 0.72],
   grissini: [[0, -149, 17], [-15, -121, -194], 0.054, 0.14, -0.08, 0.41],
@@ -40,7 +109,7 @@ export const GRIPS = {
   salame: [[14, -139, 36], [-173, -216, -183], 0.34, 0.24, -0.41, 0.285],
   fagioli: [[3, -153, 17], [-21, -145, -184], 0.094, 0.14, -0.12, 0.154],
   caffe: [[5, -124, 33], [-54, -172, -105], 0.154, 0.212, -0.123, 0.16],
-  chianti: [[76, -129, -75], [-72, -154, -100], 0.27, 0.38, -0.27, 0.72],
+  lambrusco: [[76, -129, -75], [-72, -154, -100], 0.27, 0.38, -0.27, 0.72],
   parmigiano: [[56, -105, -3], [-58, -105, -3], 0.41, 0.55, -0.25, 0.42],
   lampredotto: [[71, -111, -49], [-81, -113, -73], 0.25, 0.28, -0.12, 0.9],
 };
@@ -98,7 +167,7 @@ export class AnimationController {
     const charge = s.drawPower || 0;
     const life = s.motionAge ?? 5;
     const check = sin((s.inspect || 0) * PI) ** 2;
-    const reload = s.maintenance > 0 ? 1 - s.maintenance : s.reload < 0 ? 0 : s.reload;
+    const reload = s.maintenance > 0 ? 1 - s.maintenance : !(s.reload > 0) ? 0 : s.reload;
     const raise = wave(reload, 0.035, 0.97);
     const q = s.ads || 0;
     const grab = s.action,
@@ -118,28 +187,8 @@ export class AnimationController {
       const [rr, ll, pitch, yaw, bank, sec] = GRIPS[k],
         f = clamp(life / sec, 0, 1),
         beat = sin(f * PI);
-      const hands =
-        tool.melee ||
-        [
-          'pane',
-          'pizza',
-          'schiaccio',
-          'prosciutto',
-          'pecorino',
-          'chianti',
-          'lampredotto',
-          'fionda',
-          'viola',
-        ].includes(k);
-      const toss = [
-        'pane',
-        'pizza',
-        'schiaccio',
-        'pecorino',
-        'chianti',
-        'lampredotto',
-        'prosciutto',
-      ].includes(k);
+      const toss = tool.throwable || k === 'lampredotto';
+      const hands = tool.melee || toss || k === 'ceci' || k === 'gelato' || k === 'mucca';
       right = [...rr];
       left = [...ll];
       for (const mesh of kit.pieces) reset(mesh);
@@ -149,15 +198,29 @@ export class AnimationController {
       const swing = wave(f, 0.05, 0.93),
         curve = wave(f, 0, 0.41),
         release = wave(f, 0.19, 0.88);
-      const zoom = tool.index === 18 ? 0.62 : 1;
+      const zoom =
+        tool.category === 6 || (tool.category === 10 && !hands) || k === 'mucca'
+          ? 0.48
+          : tool.category === 3
+            ? 0.7
+            : 1;
       const hold = k === 'mortadella' || k === 'grissini' || k === 'zuppa' || k === 'prosciutto';
-      const centered = k === 'fionda' ? 0.09 : 0;
+      const centered = k === 'ceci' ? 0.09 : 0;
       rig.position.x += (hands ? 6 : 14) - check * 67 - aim * (centered * 100);
       rig.position.y += (hands ? 13 : 2) - aim * (hands ? 91 : 53) - raise * 27 + check * 17;
       rig.position.z += (hold ? -72 : 0) - check * (hold ? 143 : 68) - (1 - zoom) * 190;
       rig.rotation.x += (pitch - 0.091) * (1 - aim) - aim * 0.021;
       rig.rotation.y += (yaw - 0.151) * (1 - aim) + check * (0.13 - 0.013 * tool.index);
       rig.rotation.z += (bank + 0.095) * (1 - aim) + check * 0.23;
+      if (k === 'doppi') rig.position.x -= 134 * (1 - aim);
+      if (k === 'mucca' || (tool.category === 10 && !hands)) rig.position.y -= 85;
+      if (kit.movimento)
+        kit.movimento.set(
+          this.time,
+          clamp(this.inertia.x * 0.025, -0.072, 0.072),
+          beat + charge,
+          Math.max(raise, check * 0.3),
+        );
       const active = s.motionWeapon === s.weapon;
       const arc = active ? release : 0;
       if (toss) {
@@ -175,7 +238,7 @@ export class AnimationController {
         left[0] -= thrown * 84;
         right[0] += 51 * thrown;
         if (k === 'pizza' || k === 'schiaccio') cell.rotation.y = thrown * (k === 'pizza' ? 3.2 : 5);
-        if (k === 'chianti') slide.visible = thrown < 0.88;
+        if (k === 'lampredotto') slide.visible = thrown < 0.88;
         if (k === 'pecorino') {
           rig.position.y -= 94 * arc;
           cell.rotation.x += arc * 2.4;
@@ -185,8 +248,8 @@ export class AnimationController {
           slide.position.y += sin(this.time * 4.5) * 6 + beat * 45;
         }
       }
-      if (k === 'pala' || k === 'salame') {
-        const heavy = k === 'pala',
+      if (tool.melee && k !== 'parmigiano') {
+        const heavy = tool.grams > 1800 || k === 'pala',
           side = heavy || s.shots % 2 ? 1 : -1;
         rig.rotation.y += side * (-0.8 * curve + 1.12 * arc);
         rig.rotation.x += (heavy ? 0.47 : 0.39) * curve - (heavy ? 0.84 : 0.5) * arc;
@@ -236,10 +299,10 @@ export class AnimationController {
             raisins.instanceMatrix.needsUpdate = true;
           }
         }
-      } else if (k === 'fionda') {
+      } else if (k === 'ceci') {
         const d = charge * 156 - 21 * beat;
-        cell.position.z += d;
-        slide.scale.z = 1 + d / 95;
+        cell.position.y -= 9 * charge;
+        slide.scale.z = 1 + d / 156;
         slide.position.z += d / 2;
         right[2] += d;
         right[0] += 17 * charge;
@@ -247,7 +310,7 @@ export class AnimationController {
         rig.position.z -= charge * 69;
         rig.position.y += charge * 32;
         rig.rotation.y += charge * 0.078;
-      } else if (k === 'viola') {
+      } else if (k === 'gorgonzola') {
         slide.position.y -= 5 * beat;
         rig.rotation.z += 0.34 * raise;
         left[1] -= 99 * (1 - raise);
@@ -296,11 +359,16 @@ export class AnimationController {
           left[1] += raise * 122;
           left[0] -= 106 * raise;
         } else if (k === 'fagioli') {
-          slide.rotation.z = s.time * (1 + beat * 0.9);
+          slide.rotation.z = this.time * (1 + beat * 0.9);
           cell.position.y += 63 * raise;
           cell.rotation.y += raise * 2;
           left[1] += 184 * raise;
           left[2] += 127 * raise;
+        } else if (k === 'doppi') {
+          slide.position.z += arc * 31;
+          slide.rotation.x += arc * 0.095;
+          left[2] += 31 * arc;
+          right[2] += 26 * arc;
         } else if (k === 'caffe') {
           slide.rotation.x = -1.12 * tube - 0.11 * beat;
           slide.position.z += 49 * tube;
@@ -308,6 +376,17 @@ export class AnimationController {
           cell.rotation.y += 3.68 * raise;
           left[1] += 120 * tube;
           rig.rotation.x += 0.11 * beat;
+        } else {
+          slide.position.z += arc * (tool.force * 170 + 7);
+          if (k === 'mulino' || k === 'spicchi' || k === 'pepe')
+            slide.rotation.z = ((s.shots || 0) * PI) / 3 + arc * 1.2;
+          if (k === 'forno') slide.position.y -= 43 * arc;
+          if (k === 'mucca') slide.rotation.z += Math.sin(25 * life) * beat * 0.57;
+          left[0] -= 83 * retreat;
+          left[1] -= 65 * tube;
+          left[2] += 55 * tube;
+          cell.position.y -= 52 * retreat;
+          rig.rotation.z += 0.31 * raise;
         }
       } else if (toss && raise) {
         cell.position.y -= 132 * raise;
@@ -384,7 +463,7 @@ export class AnimationController {
       L.pose(...left, open, lean, s.kick || 0, s.sprint || 0, this.time, lRot);
       R.pose(...right, rOpen, lean, s.kick || 0, s.sprint || 0, this.time, rRot);
       muzzle
-        .set(0, k === 'caffe' ? -31 : k === 'viola' ? 6 : -78, kit.end)
+        .set(0, k === 'caffe' ? -31 : k === 'gorgonzola' ? 6 : -78, kit.end)
         .applyQuaternion(rig.quaternion)
         .add(rig.position)
         .multiplyScalar(0.001);

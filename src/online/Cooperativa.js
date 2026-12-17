@@ -152,9 +152,9 @@ export class Cooperativa {
     };
     this.preset = 0;
     const description = [
-      'Balestra di grissini · Super Jump, Dash e mobilità',
+      'Grissino di Precisione · Super Jump, Dash e mobilità',
       'Forma di parmigiano · Soccorso e protezione',
-      'Fionda · Raccolta e spirito di squadra',
+      'Cecchino · Raccolta e spirito di squadra',
     ];
     for (const [id, name] of preset.entries()) {
       const button = document.createElement('button');

@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { PerspectiveCamera } from 'three';
 import { createAudio } from '../src/audio.js';
 import { DynamicAudioManager } from '../src/suono.js';
-import { luci } from '../src/catalogo.js';
+import { EQUIPMENT } from '../src/sistemi/Dispensa.js';
+import { Foley } from '../src/sistemi/Foley.js';
 import { BOSSES } from '../src/incubo.js';
 
 // Esegue il sintetizzatore reale senza altoparlanti. Il contesto registra
@@ -88,7 +89,7 @@ function energia(buffer) {
   return power;
 }
 
-test('Suono · 15 timbri riutilizzabili, cinque temi e voci distinte, temporale e pause', async (t) => {
+test('Suono · 80 timbri riutilizzabili, cinque temi e voci distinte, temporale e pause', async (t) => {
   const originale = globalThis.AudioContext;
   globalThis.AudioContext = Contesto;
   t.after(() => {
@@ -111,13 +112,14 @@ test('Suono · 15 timbri riutilizzabili, cinque temi e voci distinte, temporale 
   mix.reset();
   assert.equal(mix.notes.size, 0);
   const timbri = new Set();
-  for (const { id } of luci) {
-    const first = audio.play('shot', { weapon: id });
+  const foley = new Foley({ audio });
+  for (const { id } of EQUIPMENT) {
+    const first = foley.play(id);
     energia(first.buffer);
     timbri.add(first.buffer);
-    assert.equal(audio.play('shot', { weapon: id }).buffer, first.buffer);
+    assert.equal(foley.play(id).buffer, first.buffer);
   }
-  assert.equal(timbri.size, 15);
+  assert.equal(timbri.size, 80);
   const themes = new Set();
   for (const boss of BOSSES) {
     const info = { ...boss, x: 9, y: -3, z: -7, boss: true };

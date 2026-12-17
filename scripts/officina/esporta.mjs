@@ -4,14 +4,10 @@ import fs from 'node:fs';
 import { resolve } from 'node:path';
 import { validateBytes } from 'gltf-validator';
 import * as T from 'three';
-import { luci } from '../../src/catalogo.js';
+import { M } from '../../src/dispensa/Impasto.js';
 import { FOOD } from '../../src/sistemi/Dispensa.js';
 import { creaScultura } from '../../src/officina.js';
-const dispensa = process.argv.includes('--dispensa');
-const out = resolve(
-  process.argv.slice(2).find((p) => !p.startsWith('--')) ||
-    (dispensa ? 'dist/Dispensa/GLB' : 'dist/Officina'),
-);
+const out = resolve(process.argv.slice(2).find((p) => !p.startsWith('--')) || 'dist/Dispensa/GLB');
 fs.mkdirSync(out, { recursive: true });
 const word = (n) => {
   const b = Buffer.alloc(4);
@@ -22,9 +18,9 @@ const chunk = (b, kind) => {
   const padding = Buffer.alloc((4 - (b.length % 4)) % 4, kind === 'JSON' ? 32 : 0);
   return Buffer.concat([word(b.length + padding.length), Buffer.from(kind), b, padding]);
 };
-for (const spec of dispensa ? FOOD : luci) {
+for (const spec of FOOD) {
   const { root } = creaScultura(new T.Group(), spec);
-  const name = String((spec.index ?? spec.id) + 1).padStart(2, '0') + '_' + spec.name.replaceAll(' ', '_');
+  const name = String(spec.number).padStart(2, '0') + '_' + spec.name.replaceAll(' ', '_');
   const verts = [],
     normal = [],
     color = [],
@@ -33,11 +29,11 @@ for (const spec of dispensa ? FOOD : luci) {
   root.updateMatrixWorld(true);
   for (const m of root.children) {
     if (!m.isMesh || !m.visible) continue;
-    const { position: p, normal: n, color: c, finitura: f } = m.geometry.attributes;
-    for (let i = 0; i < p.count; i++) {
-      const metal = Math.round(f.getX(i) * 255),
-        rough = Math.round(f.getY(i) * 255),
-        style = Math.round(f.getZ(i) * 255);
+    const { position: p, normal: n, ricetta: c } = m.geometry.attributes;
+    for (const i of m.geometry.index.array) {
+      const style = Math.round(c.getW(i) * 255);
+      const metal = [1, 2].includes(style) ? 192 : 3;
+      const rough = [1, 2, 7, 8, 24].includes(style) ? 59 : [4, 10, 12, 13, 22].includes(style) ? 208 : 137;
       const id = [metal, rough, style].join('-');
       if (!groups.has(id)) groups.set(id, { idx: [], metal, rough, style });
       const xyz = new T.Vector3()
@@ -45,11 +41,13 @@ for (const spec of dispensa ? FOOD : luci) {
         .applyMatrix4(m.matrixWorld)
         .multiplyScalar(0.001)
         .toArray();
-      const norm = [n.getX(i), n.getY(i), n.getZ(i)];
-      const wear = 0.126 * f.getW(i);
-      const rgb = [c.getX(i), c.getY(i), c.getZ(i)].map((v, k) =>
-        Math.round(Math.min(1, v * (1 - wear) + [0.32, 0.29, 0.24][k] * wear) * 255),
-      );
+      const dir = new T.Vector3().fromBufferAttribute(n, i);
+      if (dir.lengthSq() === 0) dir.y = 1;
+      const norm = dir.normalize().toArray();
+      const rgb = new T.Color(c.getX(i), c.getY(i), c.getZ(i))
+        .convertSRGBToLinear()
+        .toArray()
+        .map((v) => Math.round(v * 255));
       const hash = [...xyz, ...norm, ...rgb].join('|');
       if (!used.has(hash)) {
         used.set(hash, verts.length / 3);
@@ -91,28 +89,15 @@ for (const spec of dispensa ? FOOD : luci) {
     COLOR_0: attr(new Uint8Array(color), 'VEC4', 5121, size, { normalized: true }),
   };
   for (const { metal, rough, idx, style } of groups.values()) {
-    const glass = style === 6;
+    const glass = style === M.vetro;
     const pbrMetallicRoughness = {
       metallicFactor: metal / 255,
       roughnessFactor: rough / 255,
-      baseColorFactor: [1, 1, 1, glass ? 0.17 : 1],
+      baseColorFactor: [1, 1, 1, glass ? 0.89 : 1],
     };
     const material =
       materials.push({
-        name:
-          [
-            'Smalto',
-            'Metallo',
-            'Gomma',
-            'Legno',
-            'Tela',
-            'Stampa',
-            'Vetro',
-            'Crosta',
-            'Impasto',
-            'Farcitura',
-            'Lucido',
-          ][style] || 'Dispensa',
+        name: Object.keys(M).find((k) => M[k] === style) || 'Dispensa',
         pbrMetallicRoughness,
         ...(glass ? { alphaMode: 'BLEND' } : {}),
       }) - 1;
@@ -123,7 +108,7 @@ for (const spec of dispensa ? FOOD : luci) {
     primitives.push({ attributes, indices, material });
   }
   const doc = {
-    asset: { version: '2.0', generator: dispensa ? 'Dispensa / Mugello Warfare' : 'Officina / Luco' },
+    asset: { version: '2.0', generator: 'DISPENSA™ / Luco' },
     scenes: [{ nodes: [0] }],
     scene: 0,
     nodes: [{ mesh: 0, name }],

@@ -1,0 +1,443 @@
+// Coordinate locali in millimetri. +Z verso l'operatore, +Y in alto.
+// Lo stesso profilo viene campionato separatamente per primo piano, compagno e bottino.
+const { PI, min, max, sin, cos, sqrt, round, hypot, abs } = Math;
+export const TAU = 2 * PI;
+export const M = {
+  smalto: 0,
+  inox: 1,
+  ottone: 2,
+  gomma: 3,
+  crosta: 4,
+  carne: 5,
+  formaggio: 6,
+  vetro: 7,
+  liquido: 8,
+  legno: 9,
+  carta: 10,
+  crema: 11,
+  foglia: 12,
+  tessuto: 13,
+  luce: 14,
+  etichetta: 15,
+  rosso: 16,
+  avorio: 17,
+  frutta: 18,
+  ceramica: 19,
+  pasta: 20,
+  pelle: 21,
+  mollica: 22,
+  salume: 23,
+  porcellana: 24,
+};
+export const CREMA = 0xefdfba,
+  ROSSO = 0x9d2524,
+  ACCIAIO = 0xb9b8af,
+  ORO = 0xd29a4b,
+  SCURO = 0x44342b,
+  LEGNO = 0x9d582f;
+const coseno = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0];
+function matrice(m, [x, y, z], [a = 0, b = 0, c = 0]) {
+  const i = cos(a),
+    j = sin(a),
+    k = cos(b),
+    l = sin(b),
+    u = cos(c),
+    v = sin(c);
+  const n = [
+    k * u,
+    -k * v,
+    l,
+    x,
+    j * l * u + i * v,
+    i * u - j * l * v,
+    -j * k,
+    y,
+    j * v - i * l * u,
+    i * l * v + j * u,
+    i * k,
+    z,
+  ];
+  return n.map((_, t) => {
+    const row = t & ~3,
+      col = t % 4;
+    return (
+      m[row] * n[col] + m[row + 1] * n[col + 4] + m[row + 2] * n[col + 8] + (col === 3 ? m[row + 3] : 0)
+    );
+  });
+}
+class Insieme {
+  constructor() {
+    this.p = [];
+    this.col = [];
+    this.uv = [];
+    this.idx = [];
+  }
+  finisci() {
+    const { p, col, idx, uv } = this;
+    if (!p.length) return null;
+    const b = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity],
+      N = new Float32Array(p.length);
+    for (let i = 0; i < p.length; i++) {
+      const a = i % 3;
+      b[a] = min(b[a], p[i]);
+      b[a + 3] = max(b[a + 3], p[i]);
+    }
+    const pivot = [0, 1, 2].map((i) => (b[i] + b[i + 3]) * 0.5);
+    for (let k = 0; k < idx.length; k += 3) {
+      const a = 3 * idx[k],
+        d = 3 * idx[k + 1],
+        e = 3 * idx[k + 2];
+      const ax = p[d] - p[a],
+        ay = p[d + 1] - p[a + 1],
+        az = p[d + 2] - p[a + 2];
+      const bx = p[e] - p[a],
+        by = p[e + 1] - p[a + 1],
+        bz = p[e + 2] - p[a + 2];
+      const x = ay * bz - az * by,
+        y = az * bx - ax * bz,
+        z = ax * by - ay * bx;
+      const f = 1 / sqrt(max(0.00000001, x * x + y * y + z * z));
+      for (let j = k; j < k + 3; j++) {
+        const t = 3 * idx[j];
+        N[t] += x * f;
+        N[t + 1] += y * f;
+        N[t + 2] += z * f;
+      }
+    }
+    const n = new Int8Array(p.length),
+      pos = new Float32Array(p.length);
+    for (let j = 0; j < N.length; j += 3) {
+      const k = 127 / sqrt(max(0.00000001, N[j] ** 2 + N[j + 1] ** 2 + N[j + 2] ** 2));
+      for (let i = 0; i < 3; i++) {
+        n[j + i] = round(N[j + i] * k);
+        pos[j + i] = p[j + i] - pivot[i];
+      }
+    }
+    return {
+      pivot,
+      pos,
+      n,
+      col: new Uint8Array(col),
+      uv: new Uint16Array(uv),
+      idx: p.length > 65535 * 3 ? new Uint32Array(idx) : new Uint16Array(idx),
+    };
+  }
+}
+export class Impasto {
+  constructor(w, level) {
+    this.w = w;
+    this.lod = level;
+    this.hi = level === 0;
+    this.mid = level <= 1;
+    this.seed = 2372 + w.number * 13;
+    this.m = coseno;
+    this.part = 0;
+    this.parts = Array.from({ length: 4 }, () => new Insieme());
+    this.end = -345;
+    this.grip = -184;
+    this.labelCount = 0;
+  }
+  rnd() {
+    this.seed = (Math.imul(this.seed, 1664525) + 1013904223) >>> 0;
+    return this.seed / 4294967296;
+  }
+  n(n, floor = 4) {
+    return max(floor, round(n * [1, 0.49, 0.259][this.lod]));
+  }
+  locale(p, rot, fn) {
+    const m = this.m;
+    this.m = matrice(m, p, rot);
+    fn(this);
+    this.m = m;
+  }
+  gruppo(i, fn) {
+    const p = this.part;
+    this.part = i;
+    fn(this);
+    this.part = p;
+  }
+  v(x, y, z, c, s, u = 0, v = 0) {
+    const { p, col, uv } = this.parts[this.part],
+      m = this.m;
+    const j = p.length / 3;
+    p.push(
+      x * m[0] + y * m[1] + z * m[2] + m[3],
+      x * m[4] + y * m[5] + z * m[6] + m[7],
+      x * m[8] + y * m[9] + z * m[10] + m[11],
+    );
+    col.push((c >> 16) & 255, (c >> 8) & 255, c & 255, s);
+    uv.push(round(u * 65535), round(v * 65535));
+    return j;
+  }
+  fasce(a, b, n, loop = true) {
+    const idx = this.parts[this.part].idx;
+    for (let i = 0; i < n; i++) {
+      const j = loop ? (i + 1) % n : i + 1;
+      if (a.length === 1) idx.push(a[0], b[j], b[i]);
+      else if (b.length === 1) idx.push(a[i], a[j], b[0]);
+      else idx.push(a[i], a[j], b[j], a[i], b[j], b[i]);
+    }
+  }
+  // Dal profilo assiale a un solido di rotazione. I raggi possono essere
+  // ellittici o dipendere dall'angolo per rappresentare torsioni e nervature.
+  giro([x, y, z], P, col, s = 0, axis = 'z', sides = 32, shape) {
+    const n = this.n(sides, 5);
+    let last;
+    for (let j = 0; j < P.length; j++) {
+      const [d, r, l = r, cc = col, ss = s] = P[j],
+        row = [];
+      for (let i = 0; i < (r || l ? n : 1); i++) {
+        const a = (i * TAU) / n,
+          t = shape ? shape(a, d, j, r) : 1;
+        const u = r * cos(a) * t,
+          v = l * sin(a) * t;
+        row.push(
+          axis === 'y'
+            ? this.v(x + u, y + d, z - v, cc, ss)
+            : axis === 'x'
+              ? this.v(x + d, y + v, z - u, cc, ss)
+              : this.v(x + u, y + v, z + d, cc, ss),
+        );
+      }
+      if (last) this.fasce(last, row, n);
+      last = row;
+    }
+  }
+  cilindro(p, r, h, c, s = 0, axis = 'z', n = 28, b = 0) {
+    const d = h / 2,
+      l = min(b, r * 0.41, d * 0.89);
+    const P =
+      this.hi && l > 0
+        ? [
+            [-d, 0],
+            [-d, r - l],
+            [-d + l * 0.28, r - l * 0.29],
+            [-d + l, r],
+            [d - l, r],
+            [d - l * 0.28, r - l * 0.29],
+            [d, r - l],
+            [d, 0],
+          ]
+        : [
+            [-d, 0],
+            [-d, r],
+            [-d + min(0.3, d * 0.13), r],
+            [d - min(0.3, d * 0.13), r],
+            [d, r],
+            [d, 0],
+          ];
+    if (!this.hi && n < 21) {
+      P.splice(2, 2);
+    }
+    this.giro(p, P, c, s, axis, n);
+  }
+  oliva(p, [a, b, d], c, s = 0, n = 20, forma) {
+    const m = this.n(round(n * 0.55), 3),
+      P = [[-d, 0]];
+    for (let j = 1; j < m; j++) {
+      const t = (j * PI) / m;
+      P.push([-d * cos(t), a * sin(t), b * sin(t)]);
+    }
+    P.push([d, 0]);
+    this.giro(p, P, c, s, 'z', n, forma);
+  }
+  anello(p, r, t, c, s = 0, axis = 'z', n = 30, m = 8) {
+    const P = [],
+      k = this.n(m, 3);
+    for (let j = 0; j <= k; j++) {
+      const a = (TAU * j) / k;
+      P.push([t * sin(a), r + t * cos(a)]);
+    }
+    this.giro(p, P, c, s, axis, n);
+  }
+  tubo(p, ro, ri, l, c, s = 0, axis = 'z', n = 32) {
+    const h = l * 0.5,
+      e = min(0.96, l * 0.1, (ro - ri) * 0.35);
+    this.giro(
+      p,
+      this.hi
+        ? [
+            [-h, ri + e],
+            [-h, ro - e],
+            [-h + e, ro],
+            [h - e, ro],
+            [h, ro - e],
+            [h, ri + e],
+            [h - e, ri],
+            [-h + e, ri],
+            [-h, ri + e],
+          ]
+        : [
+            [-h, ri],
+            [-h, ro],
+            [h, ro],
+            [h, ri],
+            [-h, ri],
+          ],
+      c,
+      s,
+      axis,
+      n,
+    );
+  }
+  // Scatola a raccordi continui. Gli otto spigoli hanno vertici di tangenza.
+  scatola([x, y, z], [l, h, d], c, s = 0, b = 2) {
+    const r = min(l * 0.44, h * 0.44, d * 0.44, max(b, 0.08)),
+      n = this.hi ? (r > 4 ? 4 : 2) : this.mid ? 1 : 0;
+    const e = n ? min(r, d * 0.16) : 0.03,
+      px = l * 0.5,
+      py = h * 0.5,
+      pz = d * 0.5;
+    const prof = n
+      ? [
+          [-pz, 0.04],
+          [-pz + 0.27 * e, 0.72],
+          [-pz + e, 1],
+          [pz - e, 1],
+          [pz - 0.27 * e, 0.72],
+          [pz, 0.04],
+        ]
+      : [
+          [-pz, 0],
+          [pz, 0],
+        ];
+    let last, first;
+    for (const [k, q] of prof) {
+      const row = [];
+      for (let j = 0; j < 4; j++) {
+        const ox = (j === 0 || j === 3 ? 1 : -1) * (px - (n ? r : 0)),
+          oy = (j < 2 ? 1 : -1) * (py - (n ? r : 0));
+        for (let t = 0; t <= n; t++) {
+          const a = PI * 0.5 * (j + t / (n || 1));
+          row.push(this.v(x + ox + r * q * cos(a), y + oy + r * q * sin(a), z + k, c, s));
+        }
+      }
+      first ??= row;
+      if (last) this.fasce(last, row, row.length);
+      last = row;
+    }
+    this.fasce([this.v(x, y, z - pz, c, s)], first, first.length);
+    this.fasce(last, [this.v(x, y, z + pz, c, s)], last.length);
+  }
+
+  // Un riferimento trasportato lungo la curva evita capovolgimenti sulle eliche.
+  corda(path, r, c, s = 0, sides = 9) {
+    const n = this.n(sides, 3);
+    let a = 0,
+      b = 1,
+      d = 0,
+      last;
+    for (let j = 0; j < path.length; j++) {
+      const [x, y, z, R = r] = path[j],
+        u = path[max(j - 1, 0)],
+        v = path[min(path.length - 1, j + 1)];
+      let dx = v[0] - u[0],
+        dy = v[1] - u[1],
+        dz = v[2] - u[2];
+      const m = hypot(dx, dy, dz) || 1;
+      dx /= m;
+      dy /= m;
+      dz /= m;
+      const dot = a * dx + b * dy + d * dz;
+      a -= dot * dx;
+      b -= dot * dy;
+      d -= dot * dz;
+      if (a * a + b * b + d * d < 0.00001) {
+        a = -dy;
+        b = dx;
+        d = 0;
+        if (!a && !b) a = 1;
+      }
+      const k = hypot(a, b, d);
+      a /= k;
+      b /= k;
+      d /= k;
+      const rx = dy * d - dz * b,
+        ry = dz * a - dx * d,
+        rz = dx * b - dy * a;
+      const row = [];
+      for (let i = 0; i < n; i++) {
+        const t = (TAU * i) / n,
+          h = R * cos(t),
+          w = R * sin(t);
+        row.push(this.v(x + h * a + w * rx, y + h * b + w * ry, z + h * d + w * rz, c, s));
+      }
+      this.fasce(last || [this.v(x, y, z, c, s)], row, n);
+      last = row;
+      if (j === path.length - 1) this.fasce(last, [this.v(x, y, z, c, s)], n);
+    }
+  }
+  arco(f, r, c, s = 0, n = 24, sides = 9) {
+    const k = this.n(n, 3);
+    this.corda(
+      Array.from({ length: k + 1 }, (_, i) => f(i / k)),
+      r,
+      c,
+      s,
+      sides,
+    );
+  }
+  stampa(p, w, h, rot = [], retro = false, rad = 0, fascia = false) {
+    const n = rad ? this.n(24, 6) : 1;
+    this.labelCount++;
+    if (rad < 0) {
+      const r = -rad;
+      this.locale(p, rot, () => {
+        const rows = [[], []];
+        for (let j = 0; j < 2; j++)
+          for (let i = 0; i <= n; i++) {
+            const t = i / n,
+              y = (t - 0.5) * h;
+            rows[j].push(
+              this.v(
+                (0.5 - j) * w,
+                r * sin(y / r),
+                r * (cos(y / r) - 1),
+                CREMA,
+                15,
+                0.003 + (1 - j) * 0.494 + (retro ? 0.5 : 0),
+                0.003 + (fascia ? 0.79 : 0) + t * (fascia ? 0.207 : 0.783),
+              ),
+            );
+          }
+        this.fasce(rows[0], rows[1], n, false);
+      });
+      return;
+    }
+    this.locale(p, rot, () => {
+      const rows = [[], []];
+      for (let j = 0; j <= 1; j++) {
+        for (let i = 0; i <= n; i++) {
+          const t = i / n,
+            x = (t - 0.5) * w;
+          const y = h * (j - 0.5);
+          rows[j].push(
+            this.v(
+              rad ? sin(x / rad) * rad : x,
+              y,
+              rad ? (cos(x / rad) - 1) * rad : 0,
+              CREMA,
+              15,
+              0.003 + t * 0.494 + (retro ? 0.5 : 0),
+              0.003 + (fascia ? 0.79 : 0) + j * (fascia ? 0.207 : 0.783),
+            ),
+          );
+        }
+      }
+      this.fasce(rows[0], rows[1], n, false);
+    });
+  }
+  // Fronte e retro stampati sul cartoncino, con occhiello passante.
+  cartellino(p, rot = [0, 0, -0.1], size = 64) {
+    this.locale(p, rot, () => {
+      this.scatola([0, 0, 0], [size + 1, size * 0.802, 2], CREMA, 17, 0.55);
+      this.stampa([0, -0.6, 1.19], size, size * 0.76);
+      if (this.mid) this.stampa([0, -0.6, -1.19], size, size * 0.76, [0, PI, 0], true);
+      if (this.hi) this.anello([0, size * 0.342, 1.22], 1.9, 0.91, ORO, M.ottone, 'z', 12, 5);
+    });
+  }
+  finisci() {
+    if (!this.labelCount) throw Error('Prodotto privo di etichetta ' + this.w.key);
+    return { end: this.end, grip: this.grip, parts: this.parts.map((b) => b.finisci()) };
+  }
+}

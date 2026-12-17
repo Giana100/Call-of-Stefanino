@@ -41,7 +41,10 @@ export class Lanci {
     this.frame = g.n;
     const flying = [],
       zones = [],
-      gas = [];
+      gas = [],
+      manifestazioni = [],
+      cadute = [],
+      stati = [];
     let ult;
     for (const a of g.people) {
       const c = a.c.combat;
@@ -58,8 +61,35 @@ export class Lanci {
           }
           zones.push([z.pos, z.packet]);
         }
+      for (const v of c.feste) {
+        if (!v.packet)
+          v.packet = [
+            ++this.seq,
+            v.w.id,
+            ...vec(v.pos),
+            cm(v.dir.x),
+            cm(v.dir.z),
+            cm(g.elapsed + v.left),
+            v.seed,
+          ];
+        manifestazioni.push(v.packet);
+      }
+      for (const v of c.attese)
+        if (v.live && v.w.key === 'sagra') {
+          if (!v.netId) {
+            v.netId = ++this.seq;
+            v.packet = [v.netId, ...vec(v.pos), cm(v.life), cm(g.elapsed + v.left)];
+          }
+          cadute.push(v.packet);
+        }
       if (c.catastrophe && a.deli && (!ult || ult[0] < a.deli[0])) ult = a.deli;
     }
+    for (const a of g.z.actors) {
+      const bits = (a.baked ? 1 : 0) | (a.frozen ? 2 : 0) | (a.honey ? 4 : 0) | (a.float ? 8 : 0);
+      if (bits && !a.dead) stati.push(a.serialNo, bits);
+    }
+    this.portate =
+      manifestazioni.length || cadute.length || stati.length ? [manifestazioni, cadute, stati] : null;
     for (const v of g.z.ai.patches) {
       if (!v.packet) v.packet = [++this.seq, ...vec(v), v.r, v.layer, cm(g.elapsed + v.duration)];
       gas.push([v, v.packet]);
@@ -76,6 +106,7 @@ export class Lanci {
       pairs.filter(([pos]) => full || visible(observer, pos, d)).map((x) => x[1]);
     const moving = select(this.flying, 118);
     const fields = [select(this.zones, 68), select(this.gas, 61), this.ult || null];
+    if (this.portate) fields.push(this.portate);
     const sig = JSON.stringify(fields),
       changed = full || sig !== p.state.area;
     p.state.area = sig;

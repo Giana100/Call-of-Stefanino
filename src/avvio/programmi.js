@@ -100,7 +100,7 @@ export async function preparaProgrammi(avvio, manager, vm, player) {
   try {
     const clock = performance.now();
     const hdr = e.hdr;
-    for (const id of STARTERS) vm.update(0, { ...player.s, weapon: id });
+    for (const id of [17, 1, ...STARTERS]) vm.update(0, { ...player.s, weapon: id });
     vm.update(0, player.s);
     coda(vm.scene, vm.camera);
     step(0.1);

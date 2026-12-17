@@ -15,7 +15,7 @@ import { LadderSystem } from './LadderSystem.js';
 import { PlayerTraversalSystem } from './PlayerTraversalSystem.js';
 import { InteractionManager } from './InteractionManager.js';
 import { Diario } from './Diario.js';
-import { Loadout, EQUIPMENT, STARTERS } from './Dispensa.js';
+import { Loadout, EQUIPMENT, STARTERS, PRODUCTS_BY_ID } from './Dispensa.js';
 import { randomSeed, stream } from './bilanciamento.js';
 import { RoguelikeProgression } from './RoguelikeProgression.js';
 import { ShopManager } from './ShopManager.js';
@@ -33,6 +33,7 @@ export class Sessione {
     this.root.visible = false;
     this.emit = this.emit.bind(this);
     this.diary = new Diario(undefined, this.emit);
+    this.diary.importa(manager.progress?.data);
     this.combat = new CombatSystem(this);
     this.fx = new EffettiDispensa(this);
     this.xp = new Esperienza(this);
@@ -129,9 +130,7 @@ export class Sessione {
     return this.combat.fire(ray, this.player.s, this.tip);
   }
   inventory() {
-    return this.run.night
-      ? this.loadout.items
-      : [...this.loadout.items, ...this.manager.progress.data.found];
+    return this.loadout.items;
   }
   emit(k, d = {}) {
     const r = this.run;
@@ -181,7 +180,11 @@ export class Sessione {
       case 'orb':
         this.xp.drop(d);
         return;
+      case 'fireFood':
+        r.diary?.conta(d.tool.id, 'usi');
+        break;
       case 'impact':
+        if (d.killed && d.weapon) r.diary?.conta(PRODUCTS_BY_ID[d.weapon]?.id, 'eliminati');
         r.leech(d.amount);
         if (d.critical || d.detached || (d.boss && d.killed)) {
           this.stop = Math.max(this.stop, d.boss && d.killed ? 0.065 : 0.022);
@@ -196,7 +199,7 @@ export class Sessione {
         });
         break;
       case 'mortadella':
-        this.stop = 0.079;
+        this.stop = 0;
         break;
       case 'pickup': {
         const tool = EQUIPMENT[d.id];
