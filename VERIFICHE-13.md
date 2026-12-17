@@ -209,3 +209,18 @@ Il test senza connessione della 0.9.0 ha evidenziato un errore in WebKit 27.2 al
 Con la rete disattivata, la 0.9.1 ha completato l’avvio, il movimento e l’apertura e chiusura di F10 in WebKit 27.2, Chromium 159 e Firefox 162. Nessuna richiesta HTTP o WebSocket. Per ripetere il controllo salva la [pagina del gioco](https://callofstefanino.online/download), disattiva la rete e aprila dal disco. Dalla modalità Esplorazione muoviti con W e premi F10 due volte.
 
 I due test in `test/gzip13.test.js` verificano la lettura concorrente di viste con offset senza `Blob.stream()` e il rifiuto degli archivi troncati o corrotti. In totale sono passati 289 test. La pagina autonoma aggiornata pesa 61.682.113 byte. Le risorse rimangono 52 blocchi per 42.482.006 byte.
+
+## 13L · 0.9.2 · Prima vista degli alberi di piazza
+
+In una prova a freddo con i profili più leggeri, la prima rotazione al Valeri aveva individuato due programmi tardivi per le foglie e il legno del settore 541. I settori generati in gioco mantengono i materiali originali degli alberi. Le piante della griglia permanente usano varianti diverse per il passaggio fra livelli di dettaglio. Il caricamento ora prepara anche un solo campione per materiale dei settori, compreso il colore per istanza dei cespugli. I campioni vengono liberati prima della partita senza attivare settori aggiuntivi.
+
+| Profilo | Prima, picco in ms | Dopo, picco in ms | Programmi collegati durante il movimento |
+| --- | ---: | ---: | ---: |
+| PC DEL COMUNE | 89,1 | 5,5 | 2 → 0 |
+| Basso | 116,2 | 8,0 | 2 → 0 |
+| Medio | 170,7 | 14,0 | 2 → 0 |
+| Alto | 13,8 | 12,6 | 0 → 0 |
+
+Confronto mirato su Apple M3 Pro con tracciamento dei materiali, visuale a 1080p, scala interna del profilo e frequenza libera. Le prove durano 3,6 s dopo un assestamento di 2,3 s. Il picco riguarda questo movimento specifico. Un test unitario verifica che la preparazione riusi le geometrie originali e lasci vuota la collezione dei settori attivi. `npm run test:video` ripete la rotazione a freddo su Medio e controlla che non avvengano nuovi collegamenti o richieste.
+
+La verifica su questa versione comprende 290 test automatici, la build di produzione, le 31 viste HDR e l’HTML autonomo. Il collaudo a quattro browser ha completato soccorso, rientro dopo 30,8 secondi, boss condiviso, classifica e rivincita. Nella scena combinata a due browser con altri sei client di rete, il giocatore in mira ha osservato le fette e almeno 101 avversari insieme per 189 fotogrammi. Lo stress test separato con voce sintetica e carico fino a 200 infetti si è chiuso senza errori di rete.

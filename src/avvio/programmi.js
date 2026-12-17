@@ -22,6 +22,7 @@ export async function preparaProgrammi(avvio, manager, vm, player) {
   // dalla camera della lobby. Usiamo la geometria e le ossa già in memoria.
   const source = caster[0],
     team = new Group();
+  const bosco = e.sectors.campioniBosco();
   const ally = new SkinnedMesh(source.geometry, source.material.clone());
   ally.bind(source.skeleton, source.bindMatrix);
   luceSquadra(ally.material, source.material.onBeforeCompile);
@@ -116,7 +117,8 @@ export async function preparaProgrammi(avvio, manager, vm, player) {
     coda(vm.scene, vm.camera);
     ritratto(e, ally, true);
     sagoma(ally, 0xffffff);
-    team.add(ally, ombra());
+    // compile attraversa il gruppo nascosto senza inviare i buffer alla GPU.
+    team.add(ally, ombra(), ...bosco);
     creaScultura(team, EQUIPMENT[STARTERS[0]], 'squadra');
     scene.add(team);
     step(0.1);
@@ -186,6 +188,7 @@ export async function preparaProgrammi(avvio, manager, vm, player) {
     r.debug.onShaderError = hook;
     r.setRenderTarget(null);
     team.removeFromParent();
+    for (const o of bosco) o.dispose();
     samples.removeFromParent();
     for (const o of samples.children) if (o.isInstancedMesh) o.dispose();
     tri.dispose();

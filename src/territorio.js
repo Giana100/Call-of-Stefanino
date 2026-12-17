@@ -218,5 +218,21 @@ export function territorio(model, container, alt, dirty, catalog) {
     }
     for (const [key, v] of active) if (!keep.has(key)) retire(key, v);
   }
-  return { update, prime: async () => stamps.length, active };
+  // I settori usano i materiali originali, mentre le istanze permanenti
+  // ricevono le varianti per i passaggi di LOD. A distanze ridotte il
+  // primo settore con alberi può diventare visibile solo dopo l'ingresso.
+  function campioniBosco() {
+    const samples = new Map();
+    for (const t of [...trees, ...canopy]) {
+      if (samples.has(t.material)) continue;
+      const mesh = new T.InstancedMesh(t.geometry, t.material, 1);
+      mesh.receiveShadow = t.receiveShadow;
+      samples.set(t.material, mesh);
+    }
+    const bush = new T.InstancedMesh(geo[0], leaves, 1);
+    bush.setColorAt(0, new T.Color(1, 1, 1));
+    bush.receiveShadow = true;
+    return [...samples.values(), bush];
+  }
+  return { update, prime: async () => stamps.length, active, campioniBosco };
 }

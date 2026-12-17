@@ -5,6 +5,31 @@ import { PROFILI } from '../src/video/Profili.js';
 
 await laboratorio((origin) =>
   browser(origin, async ({ open }) => {
+    // Al primo sguardo verso il settore 541 non deve partire neppure un collegamento
+    // sincrono per i materiali delle piante. Il profilo va caricato a freddo.
+    const first = await open('', 1920, 1080, { opt: { preset: 'medium', dynamic: false, goal: 0 } });
+    await first.wait('!!window.L');
+    assert.equal(await first.ev('L.opt.preset'), 'medium');
+    await first.ev(`(()=>{
+      const gl=L.engine.renderer.getContext(),link=gl.linkProgram;
+      window.lateLinks=0;
+      gl.linkProgram=function(...args){ window.lateLinks++;return link.apply(this,args) }
+    })()`);
+    await first.hit('#play');
+    await first.wait('L.mode==="play"');
+    await first.ev('L.play();L.c.player.moveTo(68.35661,-137.95406,-.786,.04);void 0');
+    await first.ev(`new Promise(ok=>{
+      let f=0;
+      function vista(){
+        L.s.yaw=-.786+.73*Math.sin(Math.PI*2*f/90);
+        if(++f>90)ok(true);else requestAnimationFrame(vista)
+      }
+      requestAnimationFrame(vista);
+    })`);
+    assert.equal(await first.ev('window.lateLinks'), 0);
+    assert.equal(await first.ev('L.assets.late'), 0);
+    await first.close();
+    console.log('Valeri · profilo Medio senza nuovi programmi o richieste durante la rotazione.');
     const p = await open('', 1440, 900);
     await p.wait('!!window.L');
     const select = async (k, v) =>

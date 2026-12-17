@@ -139,3 +139,41 @@ test('Niente facciate in cantina. Il portello aperto è visibile dal basso e le 
   doors.inizio(c, { layer: -1, climbing: true });
   assert(map.visible);
 });
+
+test('Gli alberi a distanza ridotta si preparano senza istanziare un intero settore', async () => {
+  const { territorio } = await import('../src/territorio.js');
+  const model = new T.Group(),
+    container = new T.Group(),
+    geometry = new T.BoxGeometry(0.3, 4, 0.3);
+  const mats = [];
+  for (const ruolo of ['fronde', 'tronco']) {
+    const mat = new T.MeshStandardMaterial();
+    mats.push(mat);
+    for (let n = 0; n < 2; n++) {
+      const o = new T.InstancedMesh(geometry, mat, 2);
+      o.userData.ruolo = ruolo;
+      model.add(o);
+    }
+  }
+  const sectors = territorio(
+    model,
+    container,
+    () => 0,
+    () => {},
+    {},
+  );
+  // La griglia successivamente sostituisce i materiali per sfumare il passaggio di LOD.
+  for (const o of model.children) o.material = o.material.clone();
+  const campioni = sectors.campioniBosco();
+  assert.equal(sectors.active.size, 0);
+  assert.equal(container.children.length, 0);
+  assert.equal(campioni.length, 3);
+  for (const m of mats) {
+    const o = campioni.find((q) => q.material === m);
+    assert(o?.isInstancedMesh);
+    assert.equal(o.geometry, geometry);
+    assert.equal(o.count, 1);
+  }
+  assert(campioni.find((o) => o.material.name === 'Macchia')?.instanceColor);
+  for (const o of campioni) o.dispose();
+});
