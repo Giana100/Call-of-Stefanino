@@ -1,0 +1,415 @@
+#animationStudio {
+  --navy: #10171c;
+  --line: #344047;
+  --soft: #a6b5ba;
+  --accent: #ffc16b;
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-columns: clamp(254px, 22vw, 384px) 1fr;
+  grid-template-rows: 74px minmax(0, 1fr) auto;
+  z-index: 1300;
+  background: var(--navy);
+  color: #eff2eb;
+  font:
+    600 15px/1.2 barlow,
+    sans-serif;
+  letter-spacing: normal;
+  isolation: isolate;
+  pointer-events: auto;
+}
+#animationStudio :is(button, input, select) {
+  font: 500 12px var(--mono);
+  color: #edf2ec;
+  background: #1a242b;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  min-height: 34px;
+  box-shadow: none;
+  text-transform: none;
+  letter-spacing: normal;
+  padding: 5px 11px;
+  accent-color: var(--accent);
+}
+#animationStudio :is(button, select) {
+  cursor: pointer;
+}
+#animationStudio :is(button, select, input):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+#animationStudio :is(button:hover, button[aria-pressed='true']) {
+  background: #37434a;
+  color: var(--accent);
+}
+#animationStudio :is(small, label) {
+  color: var(--soft);
+}
+#animationStudio label {
+  font: 500 11px var(--mono);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+#animationStudio input[type='checkbox'] {
+  width: 15px;
+  height: 15px;
+  min-height: 0;
+  margin: 0;
+}
+#animationStudio .asHead {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 0 22px;
+  grid-column: 1/-1;
+  background: #10161b;
+  border-bottom: 1px solid var(--line);
+}
+#animationStudio .asHead svg {
+  width: 41px;
+  height: 44px;
+  stroke: var(--accent);
+  fill: none;
+  stroke-width: 2;
+}
+#animationStudio .asHead small {
+  display: block;
+  color: var(--accent);
+  font: 500 10px var(--mono);
+  letter-spacing: 0.18em;
+}
+#animationStudio .asHead b {
+  font: 800 26px/0.95 var(--head);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+#animationStudio .asHead button {
+  white-space: nowrap;
+}
+#animationStudio #asClose {
+  color: var(--accent);
+}
+.asStats {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: right;
+  font: 500 11px var(--mono);
+  min-width: 0;
+  padding: 0 14px;
+  font-variant-numeric: tabular-nums;
+}
+.asStats output {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+#asPerf {
+  color: #98dfcf;
+}
+#asSource {
+  color: var(--soft);
+}
+#animationStudio .asSide {
+  min-height: 0;
+  grid-row: 2/4;
+  padding: 18px 15px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  background: #141d23;
+  border-right: 1px solid var(--line);
+}
+#animationStudio .asSide label {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+}
+#animationStudio .asSide select {
+  width: 100%;
+  font:
+    600 16px barlow,
+    sans-serif;
+}
+#animationStudio .asSearch {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+#asQuery {
+  flex: 1;
+  width: 0;
+}
+#asCount {
+  color: var(--accent);
+  font: 500 12px var(--mono);
+}
+#asLibrary {
+  overflow: auto;
+  flex: 1;
+  min-height: 0;
+  color: var(--soft);
+  font: 500 11px var(--mono);
+  padding-bottom: 18px;
+  scrollbar-width: thin;
+  scrollbar-color: #516066 #121c22;
+}
+#animationStudio #asLibrary button {
+  width: 100%;
+  text-align: left;
+  display: grid;
+  grid-template-columns: 24px 1fr auto;
+  gap: 6px;
+  padding: 10px 7px;
+  align-items: center;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid #263138;
+  border-radius: 0;
+}
+#animationStudio #asLibrary button span {
+  font:
+    600 15px/1.04 barlow,
+    sans-serif;
+  overflow-wrap: anywhere;
+}
+#animationStudio #asLibrary button small {
+  font-size: 10px;
+}
+#animationStudio #asLibrary button:hover {
+  background: #233238;
+}
+#animationStudio #asLibrary button[aria-selected='true'] {
+  background: var(--accent);
+  color: #182125;
+  border-radius: 3px;
+}
+#animationStudio #asLibrary button[aria-selected='true'] small {
+  color: #643f20;
+}
+.asViewport {
+  position: relative;
+  background: #29323b;
+  min-height: 0;
+  min-width: 0;
+}
+#asScreen {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+  cursor: grab;
+  touch-action: none;
+}
+#asScreen:active {
+  cursor: grabbing;
+}
+.asPlate {
+  position: absolute;
+  top: 18px;
+  left: 0;
+  right: 0;
+  display: flex;
+  pointer-events: none;
+  font: 600 clamp(16px, 1.5vw, 25px)/1.1 var(--head);
+}
+.asPlate div {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  width: 50%;
+  padding: 0 22px;
+}
+.asPlate b {
+  display: inline-grid;
+  place-items: center;
+  background: var(--accent);
+  color: #1d292f;
+  font: 600 17px var(--head);
+  padding: 6px 10px;
+  border-radius: 2px;
+}
+#asSecond b {
+  background: #95ddcf;
+}
+#animationStudio.dual .asViewport:after {
+  position: absolute;
+  content: '';
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  border-left: 1px solid #9facb348;
+  pointer-events: none;
+}
+.asToolbar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 13px;
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+}
+#animationStudio .asToolbar button {
+  background: #101a20df;
+  border-color: #53646c;
+}
+#animationStudio .asToolbar button[aria-pressed='true'] {
+  border-color: var(--accent);
+}
+#animationStudio .asActions {
+  padding: 11px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  border-top: 1px solid var(--line);
+  background: #131c23;
+  min-width: 0;
+}
+#animationStudio .asControls,
+.asTransport,
+#asChoice {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+#animationStudio .asControls {
+  flex-wrap: wrap;
+  gap: 9px 17px;
+}
+#animationStudio .asControls select {
+  font-size: 11px;
+  min-height: 28px;
+  height: 28px;
+}
+#animationStudio .asFace {
+  margin-left: auto;
+}
+#asChoice select {
+  width: min(24vw, 362px);
+}
+#asChoice button {
+  white-space: nowrap;
+}
+#asOriginB {
+  color: #95ddcf;
+  font-size: 11px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+#animationStudio .asTransport {
+  gap: 8px;
+}
+#animationStudio #asTime {
+  min-width: 0;
+  flex: 1;
+  border: 0;
+  cursor: pointer;
+  padding: 0;
+  margin: 0 7px;
+  min-height: 18px;
+  height: 5px;
+}
+#animationStudio #asPlay {
+  background: var(--accent);
+  color: #152128;
+  font-size: 16px;
+  min-width: 42px;
+  height: 38px;
+}
+#asFrame {
+  color: var(--accent);
+  font: 500 12px var(--mono);
+  font-variant-numeric: tabular-nums;
+  min-width: 117px;
+  text-align: center;
+}
+#animationStudio .asTransport label {
+  padding: 0 5px;
+  color: #c3cdd3;
+}
+@media (max-width: 1110px) {
+  #animationStudio {
+    grid-template-columns: 248px 1fr;
+    grid-template-rows: 62px minmax(0, 1fr) auto;
+  }
+  #animationStudio .asFace {
+    margin: 0;
+  }
+  #animationStudio .asHead {
+    gap: 6px;
+    padding: 0 10px;
+  }
+  #animationStudio .asHead b {
+    font-size: 20px;
+  }
+  #animationStudio .asSide {
+    padding: 10px 8px 0;
+    gap: 8px;
+  }
+  #animationStudio .asActions {
+    padding: 8px;
+    gap: 8px;
+  }
+  #animationStudio .asControls {
+    gap: 7px;
+  }
+  #animationStudio .asControls label {
+    font-size: 10px;
+    gap: 4px;
+  }
+  #animationStudio .asToolbar button {
+    font-size: 11px;
+    padding: 4px 7px;
+  }
+  #asFrame {
+    min-width: 84px;
+    font-size: 10px;
+  }
+}
+@media (max-width: 795px) {
+  #animationStudio {
+    grid-template-columns: 184px minmax(0, 1fr);
+  }
+  #animationStudio .asHead div:first-of-type,
+  #animationStudio .asHead svg,
+  #animationStudio .asControls .asFade,
+  #animationStudio #asInventory {
+    display: none;
+  }
+  #animationStudio .asActions {
+    grid-column: 1/-1;
+  }
+  #animationStudio .asSide {
+    grid-row: 2;
+  }
+  #animationStudio .asToolbar {
+    flex-wrap: wrap;
+    gap: 3px;
+    bottom: 4px;
+  }
+  #animationStudio .asToolbar button {
+    min-height: 28px;
+    font-size: 10px;
+  }
+  #animationStudio #asLibrary button {
+    display: block;
+  }
+  #animationStudio #asLibrary button small {
+    display: none;
+  }
+  #animationStudio #asLibrary button span {
+    font-size: 12px;
+  }
+  #animationStudio .asSide select {
+    font-size: 13px;
+  }
+  .asPlate div {
+    padding: 0 8px;
+  }
+}

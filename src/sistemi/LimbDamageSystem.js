@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { colpo } from '../moto/RegoleOrda.js';
 
 // Local coordinates follow the same articulated joints that drive the instanced geometry.
 // Indices 2 and 4 are the actor's right, facing the player's left.
@@ -199,6 +200,7 @@ export class LimbDamageSystem {
       detached = true;
       this.z.rig.detach(a, k, b.direction);
     }
+    if (amount || options.push) colpo(a, amount, k, options, detached);
     if (a.hp <= 0) {
       a.dead = true;
       a.death = 0;

@@ -3,6 +3,8 @@ import { TrafficManager } from './TrafficManager.js';
 import { Parcheggio } from './Parcheggio.js';
 import { Condotte } from './Condotte.js';
 import { Luoghi } from './Luoghi.js';
+import { gesto } from '../moto/Repertorio.js';
+import { Operatore } from '../moto/Operatore.js';
 import { Botteghe } from './Botteghe.js';
 import { RadarSystem } from './RadarSystem.js';
 import { PercorsiOrda } from './PercorsiOrda.js';
@@ -37,6 +39,7 @@ export class Sessione {
     this.under = new UndergroundSystem(this);
     this.ladders = new LadderSystem(this, this.under);
     this.traversal = new PlayerTraversalSystem(this);
+    this.operatore = new Operatore(this);
     this.interactions = new InteractionManager(this);
     this.loot = new LootDistributionManager(this);
     this.paths = new PercorsiOrda(this);
@@ -155,10 +158,13 @@ export class Sessione {
         const taken = r.hurt(d.amount, d.name);
         if (!taken) return;
         d.taken = taken;
+        this.operatore.impulse(taken);
+        gesto(s, 'urto', 0.41);
         this.manager.pain = 1;
         break;
       }
       case 'fall':
+        this.operatore.impulse(d.amount || 13);
         this.manager.pain = 1;
         break;
       case 'orb':
@@ -183,6 +189,7 @@ export class Sessione {
         break;
       case 'pickup': {
         const tool = EQUIPMENT[d.id];
+        gesto(s, 'raccogli', 0.63, d.id);
         this.manager.items.push(tool.name);
         break;
       }

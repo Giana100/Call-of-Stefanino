@@ -1,5 +1,8 @@
 import * as T from 'three';
 import { luci } from './catalogo.js';
+import { guida, interrompi } from './moto/Chiusino.js';
+import { gesto } from './moto/Repertorio.js';
+import { passo } from './moto/Appoggi.js';
 import { RUN } from './sistemi/bilanciamento.js';
 const { clamp, damp } = T.MathUtils;
 export const defaults = {
@@ -20,6 +23,7 @@ export const defaults = {
   map: 'KeyM',
   cycle: 'KeyQ',
   inspect: 'KeyI',
+  discard: 'KeyG',
   dash: 'KeyE',
   journal: 'KeyB',
 };
@@ -71,6 +75,9 @@ export function makePlayer(level, audio, catalog = tools, systems = {}) {
     bob: 1,
     stamina: 1,
     inspect: 0,
+    rare: false,
+    maintenance: 0,
+    clack: (name, volume, pitch) => systems.foley?.play(name, null, volume, pitch),
     layer: 0,
     climbing: false,
     grips: null,
@@ -121,7 +128,9 @@ export function makePlayer(level, audio, catalog = tools, systems = {}) {
     s.layer = 0;
     s.onGround = true;
     s.climbing = s.guarding = false;
-    s.action = s.grips = s.roof = null;
+    s.autoDescend = false;
+    s.traverse = s.rungs = s.action = s.grips = s.roof = null;
+    s.teleport = (s.teleport || 0) + 1;
     s.landForce =
       s.mantle =
       s.momentum =
@@ -151,12 +160,21 @@ export function makePlayer(level, audio, catalog = tools, systems = {}) {
   function look(x, y, settings) {
     const k = 0.00172 * settings.sensitivity * (1 - 0.39 * s.ads);
     s.yaw += x * k;
+    if (s.climbing && s.rungs?.ladder) {
+      const center = -s.rungs.ladder.angle,
+        delta = s.yaw - center;
+      s.yaw = center + clamp(Math.atan2(Math.sin(delta), Math.cos(delta)), -1.24, 1.24);
+    }
     s.pitch = clamp(s.pitch - y * k, -1.47, 1.43);
     driftX += x * k;
     driftY += y * k;
   }
   function reload() {
-    if (s.climbing || s.action || catalog[s.weapon].renewable === false) return;
+    if (s.climbing || s.action) return;
+    if (catalog[s.weapon].renewable === false) {
+      if (s.ammo > 0 && !s.maintenance && swapTime < 0 && !lunge) s.maintenance = 1;
+      return;
+    }
     if (s.reload >= 0 || swapTime >= 0 || s.mag[s.weapon] === catalog[s.weapon].capacity || lunge) return;
     s.reload = 0;
     s.drawPower = 0;
@@ -168,6 +186,7 @@ export function makePlayer(level, audio, catalog = tools, systems = {}) {
       if (key === 'jump') systems.traversal?.detach(s, true);
       return;
     }
+    if (key === 'jump' && s.action?.kind === 'lid') interrompi(s.action);
     if (key === 'jump') queued = 0.16;
     if (key === 'dash') requestDash = true;
     if (key === 'crouch' && s.sprint > 0.65 && grounded && !lunge && !s.slideTime && s.stamina > 0.1) {
@@ -186,12 +205,18 @@ export function makePlayer(level, audio, catalog = tools, systems = {}) {
       const w = key === 'one' ? 0 : 1;
       equip(systems.loadout?.items[w] ?? w);
     }
-    if (key === 'inspect' && s.reload < 0) s.inspect = 1;
+    if (key === 'inspect' && s.reload < 0 && !s.inspect && !s.action) {
+      s.rare = !!catalog[s.weapon].food && Math.random() < 0.03;
+      s.inspect = 1;
+    }
+    if (key === 'discard') systems.loot?.drop(s);
   }
   function equip(w, fast = false) {
     if (!catalog[w] || (!fast && s.climbing)) return;
     s.drawPower = 0;
+    s.maintenance = 0;
     if (fast) {
+      gesto(s, 'vesti', 0.69);
       s.reload = -1;
       swapTime = -1;
       s.swap = 0;
@@ -229,7 +254,15 @@ export function makePlayer(level, audio, catalog = tools, systems = {}) {
     }
     s.inspect = Math.max(
       0,
-      s.inspect - dt * (key.aim || key.fire || s.reload >= 0 || swapTime >= 0 ? 7 : 0.52),
+      s.inspect -
+        dt *
+          (key.aim || key.fire || s.reload >= 0 || swapTime >= 0
+            ? 7
+            : s.rare
+              ? 1 / 3.27
+              : catalog[s.weapon].food
+                ? 1 / 2.35
+                : 0.52),
     );
     const f = Number(!!key.forward) - Number(!!key.back),
       r = Number(!!key.right) - Number(!!key.left);
@@ -319,17 +352,19 @@ export function makePlayer(level, audio, catalog = tools, systems = {}) {
       pz = s.z;
     if (lunge) {
       const e = lunge;
+      s.traverse = e;
       e.t = Math.min(1, e.t + dt / (e.duration || 0.53));
       const k = e.t * e.t * (3 - 2 * e.t);
       s.vault = Math.sin(e.t * Math.PI);
-      if (e.window) s.eye = 1.68 - 0.55 * s.vault;
+      if (e.entry) s.eye = 1.68 - s.vault * (e.window ? 0.72 : 0.34) - 0.16 * Math.sin(e.t * 2 * Math.PI);
+      else if (e.window) s.eye = 1.68 - 0.55 * s.vault;
       s.x = e.x0 + (e.x - e.x0) * k;
       s.z = e.z0 + (e.z - e.z0) * k;
       s.vertical = 0;
       s.groundY = level.alt(s.x, s.z);
       s.feet = e.h0 + ((e.y ?? level.alt(e.x, e.z)) - e.h0) * k + s.vault * (e.arc || 1.18);
       if (e.t === 1) {
-        lunge = null;
+        lunge = s.traverse = null;
         s.land = 0.63;
         s.airJumps = 0;
         s.glideTime = 0;
@@ -384,7 +419,8 @@ export function makePlayer(level, audio, catalog = tools, systems = {}) {
     s.air = damp(s.air, clamp(s.vertical / 5, -1, 1), 14, dt);
     s.forward = damp(s.forward, (f / norm) * moving, 17, dt);
     s.strafe = damp(s.strafe, (r / norm) * moving, 17, dt);
-    s.phase += dt * s.speed * (9.14 + s.sprint * 4.86 + s.crouch * 2);
+    if (grounded && !lunge && ms > 0.115 && s.slide < 0.45)
+      s.phase += (dt * (ms * Math.PI * 2)) / passo(ms, Math.max(s.crouch, s.prone), s.sprint);
     const step = Math.floor(s.phase / Math.PI);
     if (step !== oldStep && moving > 0.16)
       audio.play('step', {
@@ -398,8 +434,23 @@ export function makePlayer(level, audio, catalog = tools, systems = {}) {
   }
   function update(dt, key, opt) {
     s.time += dt;
+    if (s.gesture && (s.gesture.t += dt) >= s.gesture.duration) s.gesture = null;
+    const cancel = key.fire || key.aim || key.sprint || s.climbing || s.action;
+    if (cancel && (s.maintenance > 0 || s.inspect > 0.02)) {
+      s.maintenance = 0;
+      s.inspect = 0;
+      gesto(s, 'annulla', 0.34);
+    }
+    if (s.maintenance > 0) s.maintenance = Math.max(0, s.maintenance - dt / 1.85);
+    if (s.sprint > 0.7) s.running = true;
+    if (s.running && s.sprint < 0.12) {
+      s.running = false;
+      if (!s.gesture) gesto(s, 'assetto', 0.59);
+    }
     s.motionAge += dt;
-    if (s.action && (s.action.t += dt) >= s.action.duration) s.action = null;
+    const lid = s.action?.kind === 'lid';
+    const guided = lid && guida(s, dt, key, systems);
+    if (!lid && s.action && (s.action.t += dt) >= s.action.duration) s.action = null;
     if (catalog[s.weapon].oneUse && systems.loadout?.consumed && s.motionAge > 1.21)
       equip(systems.loadout.items[0]);
     nextFire = nextFire > 0 ? Math.max(-0.05, nextFire - dt) : 0;
@@ -408,12 +459,14 @@ export function makePlayer(level, audio, catalog = tools, systems = {}) {
     s.lookY = clamp(driftY, -0.13, 0.13);
     driftX = driftY = 0;
     const pieces = Math.ceil(dt / 0.0084);
-    for (let i = 0; i < pieces; i++) locomotion(dt / pieces, key, opt);
+    if (guided) smoothed = s.feet;
+    else for (let i = 0; i < pieces; i++) locomotion(dt / pieces, key, opt);
     if (swapTime >= 0) {
       swapTime += dt;
       s.swap = Math.sin(Math.min(1, swapTime / 0.48) * Math.PI);
       if (swapTime >= 0.24 && s.weapon !== next) {
         s.weapon = next;
+        gesto(s, 'estrae', 0.46);
         s.motionAge = 6;
       }
       if (swapTime >= 0.48) {
@@ -449,7 +502,7 @@ export function makePlayer(level, audio, catalog = tools, systems = {}) {
         0.092 * s.land * opt.shake,
       s.z,
     );
-    const filmCue = s.action?.kind === 'lid' ? Math.sin((Math.PI * s.action.t) / s.action.duration) : 0;
+    const filmCue = s.action?.kind === 'lid' ? s.action.lean : 0;
     const movie = systems.combat?.catastrophe || 0;
     const lookUp =
       movie && s.layer >= 0 && !s.climbing
@@ -458,11 +511,11 @@ export function makePlayer(level, audio, catalog = tools, systems = {}) {
     s.showtime = lookUp;
     cam.rotation.set(
       s.pitch +
-        Math.min(0, -0.82 - s.pitch) * filmCue +
+        ((s.action?.pitch ?? s.pitch) - s.pitch) * filmCue +
         Math.max(0, 0.99 - s.pitch) * lookUp +
         recoil * opt.shake -
         0.032 * s.land * opt.shake -
-        0.082 * s.vault -
+        (s.traverse?.entry ? 0.237 : 0.082) * s.vault -
         0.048 * s.mantle,
       -s.yaw + side * opt.shake,
       (-s.strafe * 0.024 + 0.009 * pulse * Math.sin(s.phase)) * opt.bob +
@@ -470,7 +523,7 @@ export function makePlayer(level, audio, catalog = tools, systems = {}) {
         0.095 * s.slide * opt.bob,
       'YXZ',
     );
-    position.y -= filmCue * 0.42;
+    position.y -= (s.action?.dip || 0) * (s.action?.releasing ? filmCue : 1);
     cam.getWorldDirection(dir);
     if ((wallTimer -= dt) <= 0) {
       wallTimer = 0.052;
@@ -504,6 +557,7 @@ export function makePlayer(level, audio, catalog = tools, systems = {}) {
         if (lastDry <= 0) {
           audio.play('dry');
           lastDry = 0.36;
+          gesto(s, 'vuoto', 0.67);
         }
         reload();
       } else {
@@ -514,6 +568,7 @@ export function makePlayer(level, audio, catalog = tools, systems = {}) {
         s.motionWeapon = s.weapon;
         s.shots++;
         s.kick = s.flash = 1;
+        if (s.gesture?.kind !== 'annulla') s.gesture = null;
         const spread =
           (0.011 + 0.021 * s.speed + 0.025 * Math.abs(s.air)) *
           (1 - 0.975 * s.ads) *

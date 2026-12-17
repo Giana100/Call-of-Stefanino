@@ -470,7 +470,7 @@ function arm(scene, rig, side) {
     hand.recolor(p);
     part.recolor({ ...p, cloth: p.outfit == 1 ? p.skin : p.cloth });
   }
-  return { pose, customize };
+  return { pose, customize, wrist, elbow, hand, part };
 }
 
 // Il contrassegno al centro resta un elemento dell'interfaccia di gioco.
@@ -688,10 +688,19 @@ export function createViewmodel() {
     rig.position.x += check * 28;
     rig.rotation.set(
       pitch + 0.09 * check,
-      yaw + check * (0.63 + weapon * 0.013),
-      bank + check * (-0.52 + 0.18 * Math.cos(time * 3 + weapon)),
+      yaw + check * (luci[weapon].food ? 0.33 : 0.63 + weapon * 0.013),
+      bank + check * ((luci[weapon].food ? -0.27 : -0.52) + 0.18 * Math.cos(time * 3 + weapon)),
       'YXZ',
     );
+    const down =
+      T.MathUtils.smoothstep(-(state.pitch || 0), 0.82, 1.47) *
+      (1 - aim) *
+      (1 - busy) *
+      (state.action || state.climbing ? 0 : 1);
+    rig.position.x += 112 * down;
+    rig.position.y -= 47 * down;
+    rig.rotation.z -= 0.328 * down;
+    rig.rotation.y -= 0.08 * down;
     if (animation.pose(dt, state, rig, kit, luci[weapon], left, right, muzzle, camera.aspect)) {
       flare.visible = false;
       pulse.intensity = 0;
@@ -741,5 +750,5 @@ export function createViewmodel() {
   }
   customize();
   update(0, {});
-  return { scene, camera, update, customize, resize, muzzle };
+  return { scene, camera, update, customize, resize, muzzle, rig, kits, arms: [right, left], animation };
 }

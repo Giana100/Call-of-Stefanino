@@ -9,6 +9,8 @@ import { createLevel } from './level.js';
 import { GameModeManager, durata } from './modalita.js';
 import { vetrina } from './arsenale.js';
 import { luci, ProgressionManager } from './catalogo.js';
+import { Studio } from './moto/Studio.js';
+import { Regia } from './moto/Regia.js';
 import { makePlayer } from './player.js';
 import { createViewmodel } from './viewmodel.js';
 import { createAudio } from './audio.js';
@@ -39,6 +41,9 @@ let manager,
   monitor = false,
   music = false;
 let geo,
+  regia,
+  studio,
+  restoreStudio,
   engine,
   level,
   player,
@@ -74,6 +79,7 @@ function resize() {
   avatar.resize();
   engine?.resize();
   geo?.resize();
+  studio?.resize();
   vm?.resize(innerWidth / innerHeight);
 }
 addEventListener('resize', resize);
@@ -120,6 +126,7 @@ function panel(name = '') {
   }
 }
 function resetInput() {
+  if (regia) regia.keys = {};
   keys = {};
   arrow = {};
   holdAim = false;
@@ -248,6 +255,7 @@ function edit(on = true, daEsc = false) {
   last = 0;
 }
 function resetSession() {
+  regia?.end();
   if (player?.s.indoor) level.changeRoom(player);
   manager.clear();
   fx.reset();
@@ -284,6 +292,7 @@ function start(night, test = null, skip = false) {
   audio.unlock();
   audio.volume(opt.master, opt.ambience, opt.fx);
   player = manager.session.player = makePlayer(level, audio, EQUIPMENT, manager.session);
+  manager.session.operatore.start(profile);
   engine.resize(opt.quality === 0 ? 0.84 : 1);
   engine.setRange(1);
   if (night && !test && !skip) {
@@ -358,6 +367,32 @@ function map() {
   manager.session.atlas.open();
 }
 $('mapBtn').onclick = map;
+function animationStudio() {
+  if (!manager || editing || mode === 'studio') return;
+  const prev = mode,
+    screen = view,
+    focus = document.activeElement;
+  if (mode === 'play') pause();
+  restoreStudio = () => {
+    studio.hide();
+    mode = prev;
+    if (prev === 'play') {
+      mode = 'pause';
+      pause();
+    } else {
+      panel(screen);
+      focus?.focus({ preventScroll: true });
+    }
+    last = 0;
+  };
+  studio ??= new Studio(profile, () => restoreStudio());
+  studio.a.subject.spec = null;
+  studio.setPerson();
+  mode = 'studio';
+  studio.open();
+  last = 0;
+}
+$('motionBtn').onclick = $('motionDev').onclick = animationStudio;
 function survey() {
   if (!engine || !started || mode === 'geo') return;
   if (mode === 'play') pause();
@@ -429,7 +464,10 @@ function action(code, down) {
       player.equip(ids[(ids.indexOf(player.s.weapon) + 1) % ids.length]);
       return;
     }
-    if (k === 'interact' && manager.session.interactions?.activate(player.s)) return;
+    if (k === 'interact' && manager.session.interactions?.activate(player.s)) {
+      keys[k] = true;
+      return;
+    }
     if (k === 'interact' && manager.loot.near) {
       const l = manager.loot.near;
       if (progress.discover(l.id)) {
@@ -456,6 +494,10 @@ function action(code, down) {
   keys[k] = down;
 }
 document.addEventListener('keydown', (e) => {
+  if (mode === 'studio') {
+    studio.key(e);
+    return;
+  }
   if (mode === 'geo') return;
   if (['shop', 'cards', 'journal'].includes(view)) {
     if (!e.metaKey && !e.altKey) {
@@ -488,9 +530,26 @@ document.addEventListener('keydown', (e) => {
     else pause('dev');
     return;
   }
-  if ((mode === 'play' || view === 'pause') && e.code === 'F8' && !e.repeat) {
+  if (mode === 'play' && ['F6', 'F7'].includes(e.code)) {
     e.preventDefault();
-    survey();
+    if (!e.repeat) {
+      if (e.code === 'F6') regia.toggleHud();
+      else {
+        resetInput();
+        regia.mode(e.shiftKey ? (regia.live ? 0 : 2) : (regia.enabled + 1) % 3, player.s);
+      }
+    }
+    return;
+  }
+  if (
+    (mode === 'play' || (mode === 'menu' && !view) || view === 'dev' || view === 'pause') &&
+    e.code === 'F8' &&
+    !e.repeat &&
+    !editing
+  ) {
+    e.preventDefault();
+    if (e.shiftKey && started) survey();
+    else animationStudio();
     return;
   }
   if (!e.repeat && view === 'settings' && editor.captureKey(e.code)) {
@@ -514,6 +573,11 @@ document.addEventListener('keydown', (e) => {
     if (view === 'mapBox' && e.code === binds.map && !e.repeat) play();
     return;
   }
+  if (regia.free) {
+    regia.keys[e.code] = true;
+    if (!e.metaKey) e.preventDefault();
+    return;
+  }
   if (e.metaKey || e.altKey || e.code === 'F5') return;
   e.preventDefault();
   if (!e.repeat) {
@@ -523,6 +587,10 @@ document.addEventListener('keydown', (e) => {
   }
 });
 document.addEventListener('keyup', (e) => {
+  if (mode === 'play' && regia.free) {
+    regia.keys[e.code] = false;
+    return;
+  }
   if (e.code === 'Escape') {
     mouse.fineEsc();
     const v = escRelease;
@@ -550,7 +618,7 @@ document.addEventListener('mousedown', (e) => {
   }
   if (mode !== 'play' || e.target !== game) return;
   e.preventDefault();
-  if (mouse.clic()) return;
+  if (mouse.clic() || regia.free) return;
   action('Mouse' + e.button, true);
 });
 document.addEventListener('mouseup', (e) => {
@@ -560,9 +628,22 @@ document.addEventListener('mousemove', (e) => {
   if (mode === 'play' && !mouse.attesa && (mouse.catturato || e.target === game)) {
     const dx = e.movementX,
       dy = e.movementY;
-    if (Math.abs(dx) + Math.abs(dy) < 1250) player.look(dx, dy, opt);
+    if (Math.abs(dx) + Math.abs(dy) < 1250) {
+      if (regia.free) regia.look(dx, dy, opt.sensitivity);
+      else player.look(dx, dy, opt);
+    }
   }
 });
+game.addEventListener(
+  'wheel',
+  (e) => {
+    if (mode === 'play' && regia.live) {
+      regia.fov = Math.max(18, Math.min(87, regia.fov + 0.038 * e.deltaY));
+      e.preventDefault();
+    }
+  },
+  { passive: false },
+);
 addEventListener('blur', () => {
   escRelease = null;
   if (mode === 'play') pause();
@@ -680,6 +761,7 @@ function track(ms) {
   const fps = (nframes * 1000) / windowMs,
     avg = (allFrames * 1e3) / (allMs || 1);
   const ratio = engine.ratio;
+  manager.game.zombies.rig.adjust(opt.dynamic ? fps : 60, opt.quality);
   manager.session.low =
     opt.quality === 0 || (opt.dynamic && (fps < 47 || (manager.session.low && fps < 57)));
   if (opt.dynamic) {
@@ -734,6 +816,11 @@ function tick(t) {
   const ms = last ? t - last : 0;
   last = t;
   const dt = Math.min(0.06, Math.max(0.001, (ms || 16.67) * 0.001));
+  if (mode === 'studio') {
+    studio.frame(dt);
+    requestAnimationFrame(tick);
+    return;
+  }
   if (view === 'arsenal') showroom.frame(dt);
   if (mode === 'menu' && !view) {
     if (manager && !started) manager.background(dt, hover && !editing, avatar);
@@ -772,7 +859,9 @@ function tick(t) {
     fx.update(dt, s, engine.cam);
     audio.update(dt, s, engine.cam);
     manager.step(dt, s);
-    engine.draw(dt, s, vm);
+    manager.session.operatore.tick(dt, s, vm);
+    if (regia.live) regia.draw(dt, s, vm);
+    else engine.draw(dt, s, vm);
     hud(dt, s);
     track(ms);
     if (manager.hp <= 0) gameOver();
@@ -803,6 +892,7 @@ async function init() {
   engine.draw(0.016, player.s, vm);
   manager = new GameModeManager(engine, level, audio, progress, profile, opt, display);
   const session = manager.session;
+  regia = new Regia(session);
   session.atlas = new Atlante(session);
   session.gui = new Interfaccia(session, { pause, play, binds, pretty, toMenu });
   session.onHit = (d) => {

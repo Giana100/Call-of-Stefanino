@@ -732,3 +732,23 @@ kbd {
     gap: 10px;
   }
 }
+
+body.riprese[data-mode='play'] :is(#hud, #perf, #mouseInfo, #directorFeed) {
+  visibility: hidden;
+}
+#directorNotice {
+  position: fixed;
+  left: 50%;
+  bottom: 8%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  z-index: 11;
+  background: #151a1cdd;
+  color: #ffefcf;
+  padding: 10px 20px;
+  max-width: 98vw;
+  font:
+    500 clamp(10px, 1vw, 15px) ibm-plex-mono,
+    monospace;
+  pointer-events: none;
+}

@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { pinza, configPasso, cornice, calata, project } from '../moto/Passaggi.js';
 import { V, distance2 } from './Scena.js';
 const { sin, cos, hypot, abs, max, min } = Math;
 // Il piano corrente segue i triangoli delle falde, le pedane e la rete dei condotti.
@@ -10,6 +11,9 @@ export class PlayerTraversalSystem {
     this.roofs = c.engine.roofs;
     this.under = c.under;
     this.point = V();
+    this.side = V(1, 0, 0);
+    this.plants = pinza();
+    this.hands = { left: V(), right: V() };
     this.gradient = { x: 0, z: 0 };
     this.ray = new T.Ray(V(), V(0, 1, 0));
   }
@@ -123,16 +127,26 @@ export class PlayerTraversalSystem {
   }
   vault(s, x, z) {
     const item = this.c.interactions?.vault(s, x, z);
-    if (item || item === false) return item;
+    if (item || item === false) return configPasso(s, item, x, z);
     if (s.indoor || s.layer !== 0 || !s.onGround) return;
     const p = this.c.level.vault(s.x, s.z, x, z);
-    if (p && !this.blocked(s, p.x, p.z)) return p;
+    if (p && !this.blocked(s, p.x, p.z)) return configPasso(s, p, x, z);
   }
   pose(s, cam) {
     if (s.climbing) this.ladders.pose(s, cam);
+    else if (s.traverse?.entry) {
+      s.rungs = cornice(this.plants, s.traverse);
+      s.grips = calata(this.hands, s.rungs, cam);
+    } else s.grips = s.rungs = null;
     const a = s.action;
     if (!a?.world) return;
     cam.updateMatrixWorld();
+    if (a.kind === 'lid') {
+      project(a.left, this.point.copy(a.world).addScaledVector(this.side, -a.span), cam, 126, 547);
+      project(a.right, this.point.copy(a.world).addScaledVector(this.side, a.span), cam, 126, 547);
+      a.target = a.left;
+      return;
+    }
     const z = Math.tan((27 * Math.PI) / 180) / Math.tan((cam.fov * Math.PI) / 360);
     const p = this.point.copy(a.world).applyMatrix4(cam.matrixWorldInverse).multiplyScalar(1000);
     p.x *= z;

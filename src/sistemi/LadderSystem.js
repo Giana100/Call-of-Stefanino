@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { pinza, puntiScala, calata } from '../moto/Passaggi.js';
 import access from './accessi.json' with { type: 'json' };
 import { Batch, V, group, Model, distance2, matte, lit } from './Scena.js';
 const { PI, ceil, sin, cos, min, max, abs, atan2, hypot, round } = Math;
@@ -105,6 +106,7 @@ export class LadderSystem {
     this.bridge = new Batch(this.root, bridge(), 20);
     this.bridges = [];
     this.hands = grip();
+    this.plants = pinza();
     for (const [x, z, n, m, type, id] of access.scale) {
       const len = hypot(n, m),
         nx = n / len,
@@ -195,8 +197,9 @@ export class LadderSystem {
   }
   cancel(s) {
     this.reset();
-    s.grips = null;
+    s.grips = s.rungs = null;
     s.climbing = false;
+    s.autoDescend = false;
     s.mantle = 0;
   }
   nearest(s, maxDist = 1.92) {
@@ -218,6 +221,8 @@ export class LadderSystem {
     const goingUp = s.layer === a.lo.layer;
     if (a.portal && !a.portal.open && goingUp) this.c.under.open(s, a.portal, false);
     this.active = a;
+    this.move = 0;
+    this.fast = false;
     this.used = a;
     this.mode = 'enter';
     this.up = goingUp;
@@ -225,11 +230,11 @@ export class LadderSystem {
     this.past = -1;
     this.from = { x: s.x, z: s.z, y: s.feet, angle: s.yaw, pitch: s.pitch };
     this.height = goingUp ? 0 : a.height - 1.19;
-    this.holdX = a.x + a.n * 0.51;
-    this.holdZ = a.z + a.m * 0.51;
+    this.holdX = a.x + a.n * 0.476;
+    this.holdZ = a.z + a.m * 0.476;
     s.climbing = true;
     s.onGround = false;
-    s.grips = null;
+    s.grips = s.rungs = null;
     s.hidden = false;
     s.posture = s.sprint = s.ads = s.slide = s.vx = s.vz = s.vertical = 0;
     s.reload = -1;
@@ -249,7 +254,8 @@ export class LadderSystem {
       return 'ground';
     }
     const c = this.c;
-    const f = +!!k.forward - +!!k.back;
+    if (!k.interact || k.forward) s.autoDescend = false;
+    const f = +!!k.forward - +!!(k.back || s.autoDescend);
     const side = +!!k.right - +!!k.left;
     if (this.mode === 'detach') {
       if (a.portal && s.feet > a.lo.y + 1.4) {
@@ -280,7 +286,9 @@ export class LadderSystem {
         s.layer = a.lo.layer;
       }
     } else if (this.mode === 'hold') {
-      const speed = (f < 0 && k.sprint ? 5.8 : 2.15) * (1 + 0.18 * c.run.lv.climb);
+      this.move = f;
+      this.fast = !!k.sprint;
+      const speed = (k.sprint ? (f < 0 ? 4.91 : 2.79) : 1.84) * (1 + 0.17 * c.run.lv.climb);
       this.height = clamp(this.height + f * dt * speed, 0, a.height - 1.09);
       s.feet = a.base + this.height;
       const beat = round(this.height / a.gap);
@@ -339,33 +347,23 @@ export class LadderSystem {
   }
   pose(s, cam) {
     const a = this.active;
-    if (!a || this.mode === 'exit' || (this.mode === 'enter' && this.u < 0.53)) {
-      s.grips = null;
+    if (!a) {
+      s.grips = s.rungs = null;
       return;
     }
-    cam.updateMatrixWorld();
-    const q = (s.grips = this.hands);
-    // Ancoraggio in metri nel mondo. La scena delle mani ha campo verticale 54° e unità millimetriche.
-    const zoom = Math.tan((27 * PI) / 180) / Math.tan((cam.fov * PI) / 360);
-    const phase = (this.height + 1.49) / a.gap - 0.5;
-    for (const side of [-1, 1]) {
-      const stagger = side > 0 ? 1 : 0;
-      const step = Math.floor((phase - stagger) / 2) * 2 + stagger;
-      const u = smoothstep(phase - step, 0.55, 1.66);
-      const top = clamp(step + 0.5 + 2 * u, 0.5, a.count - 0.5);
-      const open = sin(PI * u),
-        v = side < 0 ? q.left : q.right;
-      v.set(
-        a.x + a.m * side * 0.228 + a.n * open * 0.096,
-        a.base + top * a.gap,
-        a.z - a.n * side * 0.228 + a.m * open * 0.096,
-      ).applyMatrix4(cam.matrixWorldInverse);
-      v.multiplyScalar(1000);
-      v.x *= zoom;
-      v.y *= zoom;
-      if (side < 0) q.openL = open;
-      else q.openR = open;
-    }
+    const yaw = Math.PI - s.yaw;
+    const r = (s.rungs = puntiScala(
+      this.plants,
+      a,
+      this.mode,
+      this.height,
+      this.u,
+      this.up,
+      this.move,
+      this.fast,
+      yaw,
+    ));
+    s.grips = r.on > 0.001 ? calata(this.hands, r, cam) : null;
   }
   draw(s) {
     const cam = this.c.engine.cam;

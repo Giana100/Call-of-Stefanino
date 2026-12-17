@@ -575,7 +575,7 @@ export async function createWorld(canvas, progress) {
     updateDetails();
     sectorUpdate(cam);
     if (bins.cull(cam, quality, rangeFactor, scene.fog?.density)) shadowDirty = true;
-    if ((t += dt) - old > 0.1 && quality > 0) {
+    if ((t += dt) - old > (quality > 0 ? 0.081 : 0.211)) {
       old = t;
       shadowDirty = true;
     }
@@ -663,6 +663,15 @@ export async function createWorld(canvas, progress) {
     model,
     roofs,
     draw,
+    esterna(dt, s, camera) {
+      const save = cam;
+      cam = camera;
+      try {
+        draw(dt, s, null);
+      } finally {
+        cam = save;
+      }
+    },
     alt,
     blocked,
     hit,

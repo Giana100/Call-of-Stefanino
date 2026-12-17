@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { Manualita } from '../moto/Manualita.js';
 const { sin, cos, min, max, PI, exp } = Math;
 const { clamp, lerp } = T.MathUtils;
 const axis = new T.Vector3(),
@@ -54,6 +55,7 @@ const reset = (m) => {
 };
 export class AnimationController {
   constructor() {
+    this.manualita = new Manualita();
     this.time = 0;
     this.swayX = 0;
     this.swayY = 0;
@@ -87,7 +89,7 @@ export class AnimationController {
     rig.position.z += clamp(fore * 4, -22, 22);
     rig.position.y -= (s.showtime || 0) * 139;
     rig.rotation.x -= (s.showtime || 0) * 0.28;
-    this.travel = lerp(this.travel, s.grips || s.climbing ? 1 : 0, 1 - exp(-dt * 23));
+    this.travel = lerp(this.travel, s.grips?.weight ?? (s.grips || s.climbing ? 1 : 0), 1 - exp(-dt * 29));
   }
   pose(dt, s, rig, kit, tool, L, R, muzzle, aspect) {
     this.prepare(dt, s, rig);
@@ -96,15 +98,15 @@ export class AnimationController {
     const charge = s.drawPower || 0;
     const life = s.motionAge ?? 5;
     const check = sin((s.inspect || 0) * PI) ** 2;
-    const reload = s.reload < 0 ? 0 : s.reload;
+    const reload = s.maintenance > 0 ? 1 - s.maintenance : s.reload < 0 ? 0 : s.reload;
     const raise = wave(reload, 0.035, 0.97);
     const q = s.ads || 0;
     const grab = s.action,
-      act = grab ? clamp(grab.t / grab.duration, 0, 1) : 0;
-    const over = sin(act * PI);
+      act = grab ? (grab.phase ?? clamp(grab.t / grab.duration, 0, 1)) : 0;
+    const over = grab?.kind === 'lid' ? grab.lean : sin(act * PI);
     const ladder = s.grips;
     const mantle = s.mantle || 0;
-    const lean = max(over, s.vault || 0, mantle, this.travel);
+    const lean = max(over, s.vault || 0, mantle, this.travel, ladder?.weight || 0, s.autoDescend ? 1 : 0);
     const aim = q * (1 - raise) * (1 - lean);
     let left = [-10, -154, kit.grip],
       right = [0, -153, 17];
@@ -316,6 +318,16 @@ export class AnimationController {
         slide.rotation.y = 0.2 * sin(this.time * 4.3);
         slide.position.y += 2.5 * sin(this.time * 4);
       }
+      const state = this.manualita.applica(
+        dt,
+        s,
+        rig,
+        kit,
+        tool,
+        { left, right, open, rOpen, lRot, rRot },
+        lean,
+      );
+      ({ open, rOpen, lRot, rRot } = state);
       rig.position.x *= clamp(aspect / 1.05, 0.6, 1);
     }
     if (lean > 0.002) {
@@ -326,7 +338,8 @@ export class AnimationController {
         const snap = (target, out) => {
           if (!target) return;
           this.pivot.copy(target).sub(rig.position).applyQuaternion(this.inverse);
-          for (let j = 0; j < 3; j++) out[j] = lerp(out[j], this.pivot.getComponent(j), this.travel);
+          for (let j = 0; j < 3; j++)
+            out[j] = lerp(out[j], this.pivot.getComponent(j), ladder.weight ?? this.travel);
         };
         snap(ladder.left, left);
         snap(ladder.right, right);
@@ -344,13 +357,24 @@ export class AnimationController {
         right[1] = lerp(right[1], -131 + 118 * max(mantle, s.vault || 0), lean);
         open = wave(act, 0, 0.47) + wave(act, 0.64, 1) + max(mantle, s.vault || 0);
         rOpen = max(mantle, s.vault || 0);
-        if (grab?.target) {
+        if (grab?.kind === 'lid' && grab.target) {
+          this.inverse.copy(rig.quaternion).invert();
+          for (const [hand, target] of [
+            [left, grab.left],
+            [right, grab.right],
+          ]) {
+            this.pivot.copy(target).sub(rig.position).applyQuaternion(this.inverse);
+            for (let j = 0; j < 3; j++) hand[j] = lerp(hand[j], this.pivot.getComponent(j), grab.grasp);
+          }
+          open = rOpen = clamp(1 - grab.grasp + 0.32 * wave(act, 0.491, 0.743), 0.02, 1);
+          kit.root.position.y -= 247 * lean;
+        } else if (grab?.target) {
           this.inverse.copy(rig.quaternion).invert();
           this.pivot.copy(grab.target).sub(rig.position).applyQuaternion(this.inverse);
           for (let j = 0; j < 3; j++) left[j] = lerp(left[j], this.pivot.getComponent(j), over);
         }
         lRot = lean * 1.05;
-        rRot = -lean * 0.52;
+        rRot = -lean * (grab?.kind === 'lid' ? 1.073 : 0.52);
       }
     } else {
       kit.root.position.set(0, 0, 0);

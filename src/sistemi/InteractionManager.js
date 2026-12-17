@@ -215,6 +215,15 @@ export class InteractionManager {
         z: Z,
         y: o.window ? this.c.traversal.floor(s, X, Z) : o.y + o.h,
         window: !!o.window,
+        contact: o.window
+          ? Math.hypot(o.x - s.x, o.z - s.z)
+          : (() => {
+              for (let d = 0.093; d < amount; d += 0.032)
+                if (inside(o, s.x + d * x, s.z + d * z, 0)) return d;
+              return amount;
+            })(),
+        handY: o.window ? o.y + 0.025 : o.y + o.h,
+        balcony: o.kind === 'balcony',
         arc: o.window ? 1.05 : 0.88,
         duration: 0.58,
       };
@@ -337,7 +346,7 @@ export class InteractionManager {
           ? s.ads > 0.54
             ? 'Chiudi il tombino'
             : 'Scendi · Mira + ' + this.c.gui.pretty(this.c.gui.binds.interact) + ' per chiudere'
-          : 'Solleva il tombino'
+          : 'Solleva il tombino  ·  Tieni premuto per scendere'
         : 'Risali · ' + p.name;
       choose({ portal: p }, top ? { x: p.x, y: p.top, z: p.z } : p, title, 2.47, 0.06, top ? 0.17 : 1.28);
     }
@@ -367,11 +376,6 @@ export class InteractionManager {
     else if (item.portal) {
       const p = item.portal;
       if (!s.layer && (!p.open || s.ads > 0.54)) {
-        if (!p.open && distance2(s, p) < 0.83 ** 2) {
-          s.x = p.x;
-          s.z = p.z + 1.15;
-          s.feet = this.c.level.alt(s.x, s.z);
-        }
         under.open(s, p);
       } else ladders.attach(s, p.ladder);
     } else if (item.ladder) ladders.attach(s, item.ladder);

@@ -67,7 +67,9 @@ export class CombatSystem {
       contact,
       distance = stop;
     for (let i = 0; i < passes; i++) {
-      const hit = c.run.night && z.limbs.hit(ray, stop, power, { skip: used, food: tool.food, ...options });
+      const hit =
+        c.run.night &&
+        z.limbs.hit(ray, stop, power, { skip: used, food: tool.food, weapon: tool.key, ...options });
       if (!hit) break;
       first ??= hit;
       contact = hit;
@@ -114,7 +116,7 @@ export class CombatSystem {
             : ray.direction.y > 0.19
               ? 0
               : 1;
-      z.limbs.apply(a, power, k, { food: tool.food, dir: v, ...options });
+      z.limbs.apply(a, power, k, { food: tool.food, weapon: tool.key, dir: v, ...options });
       hits++;
     }
     if (wall) this.impact(wall, tool, ray.direction);
@@ -143,6 +145,7 @@ export class CombatSystem {
       c.game.zombies.limbs.apply(a, power * (1 - (0.49 * d) / r), 1, {
         area: true,
         food: !!tool?.food,
+        weapon: tool?.key,
         push,
         dir: delta,
         confuse,
@@ -318,6 +321,7 @@ export class CombatSystem {
       (direct
         ? limbs.hit(this.ray, wall?.distance ?? dist, v.power, {
             food: true,
+            weapon: k,
             skip: v.skip,
             padding: roll ? 0.21 : k === 'prosciutto' ? 0.15 : 0.04,
             push: roll ? 13 : 3,
@@ -384,7 +388,13 @@ export class CombatSystem {
               a.cool = 8;
               a.cast = 0;
               a.special = 9;
-            } else z.limbs.apply(a, a.maxHp * 4 + 9, 1, { area: true, ultimate: true, push: 13 });
+            } else
+              z.limbs.apply(a, a.maxHp * 4 + 9, 1, {
+                area: true,
+                ultimate: true,
+                weapon: 'mortadella',
+                push: 13,
+              });
           }
         this.emit('mortadella', { pos: { x: s.x, y: s.feet, z: s.z } });
       }

@@ -259,7 +259,8 @@ export function createLevel(engine) {
         const r = d + 1.55,
           X = x + dx * r,
           Z = z + dz * r;
-        if (!blocked(X, Z) && !coll(...local(X, Z), pads, 0.3)) return { x: X, z: Z };
+        if (!blocked(X, Z) && !coll(...local(X, Z), pads, 0.3))
+          return { x: X, z: Z, contact: d + 0.09, handY: engine.alt(x, z) + 0.79 };
       }
     }
     // I muretti bassi del paese sono superabili solo se l'arco e la zona di arrivo sono liberi.
@@ -281,7 +282,13 @@ export function createLevel(engine) {
         if (engine.hit(check, dst + 0.14)) return;
       }
     }
-    return { x: X, z: Z };
+    const contact = low.distance + 0.058;
+    const crown = engine.hit(
+      new T.Ray(V(x + dx * contact, base + 1.08, z + dz * contact), V(0, -1, 0)),
+      0.91,
+    );
+    const handY = crown?.point?.y ?? base + 0.753;
+    return { x: X, z: Z, contact, handY, fence: low.material === 'Ferro' };
   }
   function hit(ray, max = 190) {
     const wall = inside ? null : engine.hit(ray, max);

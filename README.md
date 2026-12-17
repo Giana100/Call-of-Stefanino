@@ -4,6 +4,14 @@ FPS originale per browser desktop ambientato a Luco di Mugello. Si parte davanti
 
 [Gioca nel browser](https://callofstefanino.online/) · [Scarica l’HTML offline](https://callofstefanino.online/download)
 
+## Luco 11 · checkpoint 0.4.0-alpha.1
+
+**F8** apre lo studio dal menu o durante una partita. Scegli il personaggio e il movimento, confronta due clip, verifica ossa e contatti oppure scarica l’inventario. Con le frecce passi da un fotogramma al successivo. Trascina per ruotare e usa la rotella per lo zoom.
+
+Nel gioco il corpo del personaggio segue la divisa e i movimenti della visuale. Prova le scalette, l’apertura di un tombino tenendo premuto F e le ispezioni con I. Le azioni della Dispensa, gli infetti e i boss usano nuovi gesti, contatti e reazioni. La mappa e i salvataggi restano compatibili. Per le fonti della banca di movimento vedi i [crediti](assets/crediti.txt) e le [tracce di conversione](assets/moto/tracce.json).
+
+Il checkpoint è intermedio. Le successive revisioni riguardano interazioni, abitanti, negozi, traffico, paesaggio, potenziamenti e misure di prestazione.
+
 ## Mugello Warfare · 0.3
 
 [Novità, bilanciamento e limiti della versione](MUGELLO-WARFARE.md) · [Prestazioni misurate e verifiche](VERIFICHE-10.md)
@@ -28,7 +36,10 @@ Da **Personaggio** personalizza l’operatore, trascina il personaggio per ruota
 | 1–5 o clic sulle carte, R | Scegli un potere o cambia la mano spendendo Stefanini |
 | F, M, Esc | Interazione o raccolta, mappa, pausa |
 | Q, I | Scorri gli oggetti acquisiti, ispeziona il modello |
-| F8, F9 | Rilievo geografico, sessione di prova della sopravvivenza |
+| G | Posa l’oggetto della Dispensa se ne hai un altro da equipaggiare |
+| F6 | Nascondi o mostra l’interfaccia |
+| F7 | Telecamera libera, inseguimento, ritorno alla prima persona |
+| F8, Maiusc + F8, F9 | Studio animazioni, rilievo geografico, prove di sopravvivenza |
 
 Quando il blocco del puntatore non è disponibile, le frecce consentono una rotazione continua. In Impostazioni si possono rimappare tasti e pulsanti, attivare la mira a interruttore, regolare visuale, suoni, oscillazione e qualità video. Le preferenze e l’operatore si salvano in locale per origine. L’HTML offline non richiede un server. Il browser deve supportare WebGL 2 e DecompressionStream.
 
@@ -40,7 +51,7 @@ Le modifiche riguardano 428 volumi e le loro pertinenze in 213 settori, conteggi
 
 Sono stati eliminati 34 tratti di recinzione stimati, aperti cinque varchi e aggiornati i relativi ostacoli nella mappa di movimento. La suite di test controlla i cinque passaggi, il marciapiede davanti al villino e la continuità del terreno.
 
-Le fonti fotografiche comunali, l’ortofoto e i dati regionali integrano i riscontri stradali precedenti. Le quote e le finiture restano in parte stimate. La verifica casa per casa su Street View è ancora parziale. I livelli di verifica in F8 sono invariati. I riferimenti sono nei [crediti](assets/crediti.txt).
+Le fonti fotografiche comunali, l’ortofoto e i dati regionali integrano i riscontri stradali precedenti. Le quote e le finiture restano in parte stimate. La verifica casa per casa su Street View è ancora parziale. I livelli di verifica in Maiusc + F8 sono invariati. I riferimenti sono nei [crediti](assets/crediti.txt).
 
 ## Officina e territorio · revisione 08
 
@@ -74,7 +85,7 @@ In via Raffaello Farnocchia la strettoia segue due tratti cartografici e la segn
 
 ## Verifica geografica
 
-Parti dal Valeri e premi **F8**, oppure apri la verifica dal menu di pausa. La simulazione si ferma. Il ritorno ripristina anche l’eventuale interno. Usa **WASD** per muoverti, **Q/E** per la quota, trascina per guardarti intorno e usa la rotella per lo zoom. **V** alterna volo e vista ortografica. **G** mostra la griglia, **F** il reticolo dei triangoli, **C** le collisioni e **M** misura fra due punti. Con **H** riduci i comandi. Puoi cercare un settore come V15, un ID o le coordinate WGS84 di un punto, ad esempio **44.000130, 11.396039**. Per queste coordinate il gioco centra il punto in vista aerea e mostra il settore U18 e la quota del suolo simulato. Puoi salvare viste in questo browser ed esportare immagini.
+Parti dal Valeri e premi **Maiusc + F8**, oppure apri la verifica dal menu di pausa. La simulazione si ferma. Il ritorno ripristina anche l’eventuale interno. Usa **WASD** per muoverti, **Q/E** per la quota, trascina per guardarti intorno e usa la rotella per lo zoom. **V** alterna volo e vista ortografica. **G** mostra la griglia, **F** il reticolo dei triangoli, **C** le collisioni e **M** misura fra due punti. Con **H** riduci i comandi. Puoi cercare un settore come V15, un ID o le coordinate WGS84 di un punto, ad esempio **44.000130, 11.396039**. Per queste coordinate il gioco centra il punto in vista aerea e mostra il settore U18 e la quota del suolo simulato. Puoi salvare viste in questo browser ed esportare immagini.
 
 Ogni unità è un metro. L’area di 3,60 km² è divisa in 1.440 settori da 50 × 50 m. L’origine locale in EPSG 3003 è E 1.692.132,60553 m, N 4.874.694,63562 m, quota 304 m. X cresce verso est, Z verso sud e Y verso l’alto. Il registro distingue il riscontro visivo mirato su un fronte dal controllo parziale e dalle zone ancora da verificare. Un riscontro mirato riguarda solo il soggetto visibile dalla postazione.
 

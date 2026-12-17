@@ -910,13 +910,13 @@ export function faceModel(head, p, mat, rng, portrait = true) {
           path.map(([x, y, z]) => [x, y, z + o]),
           26,
         );
-  } else {
+  } else if (!p.civile) {
     const unit = group(head, 7.69, -1.53, 0.21);
     egg(unit, rubber, 0, 0, 0, 1.14, 1.65, 1.41);
     egg(unit, iron, 0.61, 0, 0, 0.83, 1.01, 0.94);
     box(unit, mat.accent, 1.41, 0.06, 0.12, 0.097, 0.61, 0.25);
   }
-  if (p.accessory !== 1) {
+  if (!p.civile && p.accessory !== 1) {
     line(
       head,
       iron,

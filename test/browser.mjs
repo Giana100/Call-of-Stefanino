@@ -141,6 +141,22 @@ async function verify() {
   await wait('document.readyState==="complete" && document.querySelector("#play:enabled")!==null', 55000);
   assert.equal(await evaluate('document.querySelectorAll("#sampleWeapon option").length-1'), 20);
   await delay(350);
+  await press('F8', 'F8', 119);
+  await wait(active('#asScreen'));
+  assert.ok((await evaluate('document.querySelector("#asActor").options.length')) >= 20);
+  await evaluate(
+    'document.querySelector("#asType").value="Orda";document.querySelector("#asType").dispatchEvent(new Event("change"));true',
+  );
+  await wait('document.querySelector("#asCount").textContent==="217"');
+  await click('#asCompare');
+  await click('#asHit');
+  await click('#asIK');
+  await delay(287);
+  assert.equal(await evaluate('document.querySelector("#asActor").value'), 'paesano');
+  await click('#asCompare');
+  await click('#asClose');
+  await wait(active('#hub'));
+  console.log('Studio F8, orda, confronto e ritorno alla partita verificati.');
   await click('#play');
   await wait(active('#hud'));
   await delay(660);

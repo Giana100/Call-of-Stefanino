@@ -82,7 +82,8 @@ export class RagdollPool {
     body.style = a.style;
     body.skin = a.skin;
     body.nodes.length = body.holds.length = 0;
-    body.lifetime = detached ? 1.65 : 1.12;
+    body.lifetime = detached ? 1.65 : (a.lifeAfter ?? 1.12);
+    body.lead = detached ? 0 : a.boss ? 0.482 : 0.048;
     const from = detached ? 3 + 2 * (k - 2) : 0;
     const f = a.fallStyle;
     const push = (detached ? 3.8 : 1.15) + 0.25 * f,
@@ -136,7 +137,12 @@ export class RagdollPool {
         if (r.owner?.ragdoll === r) r.owner.ragdoll = null;
         continue;
       }
-      if (r.age > (this.gravity < 0.8 ? 1.47 : 0.98)) continue;
+      if (r.age < r.lead) continue;
+      if (r.age > r.lead + (this.gravity < 0.8 ? 1.47 : 0.98)) {
+        const sink = 1.58 * (max(0, r.age - r.lifetime + 0.25) - max(0, r.age - dt - r.lifetime + 0.25));
+        if (sink) for (const b of r.bones) if (b.active) b.out.elements[13] -= sink;
+        continue;
+      }
       for (let i = 0; i < steps; i++) {
         for (const n of r.nodes) {
           n.old.copy(n.p);

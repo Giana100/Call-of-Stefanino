@@ -1,3 +1,4 @@
+import { abbassa } from '../moto/Chiusino.js';
 import { Rete, PIPE_EDGE } from './Rete.js';
 import { Sottopasso } from './Sottopasso.js';
 import { V, distance2 } from './Scena.js';
@@ -34,11 +35,8 @@ export class UndergroundSystem extends Rete {
   }
   open(s, p, manual = true) {
     if (s.climbing || s.action) return false;
+    if (manual) return abbassa(s, p, this.c);
     p.open = !p.open;
-    if (manual) {
-      s.action = { kind: 'lid', t: 0, duration: 0.91, world: V(p.x, p.top + 0.07, p.z + 0.598), portal: p };
-      this.c.run.discover('Pozzo · ' + p.name);
-    }
     this.c.foley.play('creak', p, 0.88, 0.69);
     this.c.foley.play('stepiron', p, 0.71, 0.69, 5, 0.62);
     this.c.game.zombies.director.signal(p, 22, 'botola', 2);
@@ -57,12 +55,8 @@ export class UndergroundSystem extends Rete {
     this.clock += dt;
     for (const p of this.portals) {
       const act = s.action;
-      if (act?.portal === p && act.t < 0.24) continue;
+      if (act?.portal === p && !act.releasing) continue;
       p.angle = Math.max(0, Math.min(1, p.angle + dt * (p.open ? 2.17 : -2.47)));
-      if (act?.portal === p) {
-        act.world.y = p.top + 0.08 + 1.31 * Math.sin(p.angle * 1.64);
-        act.world.z = p.z - 0.711 + 1.31 * Math.cos(p.angle * 1.64);
-      }
     }
     s.wading = false;
     if (s.layer >= 0 || s.climbing) return;

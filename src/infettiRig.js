@@ -1,7 +1,8 @@
 import * as T from 'three';
-import { recordJoint } from './sistemi/LimbDamageSystem.js';
+import { segmenti, articolazioni } from './moto/Segmenti.js';
+import { Branco } from './moto/Branco.js';
+import { Posa, smooth } from './moto/Archivio.js';
 import { RagdollPool } from './sistemi/RagdollPool.js';
-import { poseFor } from './sistemi/Passi.js';
 import { abiti, headwear, tags } from './sistemi/Varianti.js';
 import { WAVE_CONFIG } from './sistemi/bilanciamento.js';
 import { faceModel, avatarDefaults } from './avatar.js';
@@ -115,6 +116,9 @@ function body(near) {
     upper = draft(),
     fore = draft(),
     calf = draft(),
+    shoe = draft(),
+    jaw = draft(),
+    digits = draft(),
     head = draft(),
     hair = draft();
   jacket.tube(
@@ -234,7 +238,7 @@ function body(near) {
     12,
     0.065,
   );
-  calf.tube(
+  shoe.tube(
     [
       [-47, 6.4, 12.6, 4.6],
       [-45, 6.79, 13.4, 4.51],
@@ -246,7 +250,7 @@ function body(near) {
     12,
   );
   if (near) {
-    calf.tube(
+    shoe.tube(
       [
         [-47.45, 6.97, 13.1, 4.74],
         [-45.1, 7.12, 13.59, 4.53],
@@ -254,7 +258,7 @@ function body(near) {
       0x414441,
     );
     for (let i = 0; i < 4; i++)
-      calf.box(0, -39 + i * 1.28, 12 - i * 1.8, 6.13, 0.99, 0.84, 0x968e7e, i % 2 ? 0.06 : -0.06);
+      shoe.box(0, -39 + i * 1.28, 12 - i * 1.8, 6.13, 0.99, 0.84, 0x968e7e, i % 2 ? 0.06 : -0.06);
   }
   upper.tube(
     near
@@ -317,7 +321,7 @@ function body(near) {
     for (let i = 0; i < 4; i++) {
       const x = (i - 1.5) * 1.94,
         fn = i === 3 ? 1.9 : 0;
-      fore.tube(
+      digits.tube(
         [
           [-41 + fn, 0.54, 0.64, 3.6, x * 1.38],
           [-39 + fn, 0.92, 0.86, 3.4, x * 1.31],
@@ -341,8 +345,7 @@ function body(near) {
   head.tube(
     near
       ? [
-          [-12.4, 2.53, 3.77, 3.55, 0, 0x927c6b],
-          [-11.07, 5.1, 6.98, 1.54],
+          [-10.1, 4.8, 5.1, 0.34],
           [-7.4, 6.5, 8.9, 0.52],
           [-4.7, 6.55, 9.53, 0.1],
           [-2.25, 7.7, 9.88, -0.25],
@@ -418,7 +421,24 @@ function body(near) {
     eyes.oval(3.22 * s, 0.16, 9.94, near ? 1.42 : 2.1, 0.755, 1.08, 0xfffdfa, 8, 4);
     iris.oval(3.18 * s, 0.1, 10.97, 0.48, 0.72, 0.21, 0xffffef, 6, 4);
   }
-  return { jacket, pants, upper, fore, calf, head, hair, eyes, iris };
+  if (near) {
+    jaw.tube(
+      [
+        [-12.4, 2.53, 3.77, 3.55, 0, 0x927c6b],
+        [-11.07, 5.1, 6.98, 1.54],
+        [-8.39, 6.38, 9.19, 0.56],
+        [-7.32, 5.39, 7.66, 0.72],
+      ],
+      0xe6e1cf,
+      14,
+    );
+    jaw.oval(0, -7.74, 9.11, 3.66, 0.84, 0.919, 0x3e201e);
+    for (let j = -2; j <= 2; j++) jaw.box(0.81 * j, -7.99, 9.952, 0.698, 0.732, 0.386, 0xdfcda7, 0.11 * j);
+    for (const b of [jaw, digits])
+      for (let i = 1; i < b.v.length; i += 3) b.v[i] += b === jaw ? 6.27 : 33.119;
+  }
+  for (let i = 1; i < shoe.v.length; i += 3) shoe.v[i] += 39.35;
+  return { jacket, pants, upper, fore, calf, head, hair, eyes, iris, shoe, ...(near && { jaw, digits }) };
 }
 
 // Distinctive silhouettes are visible before HUD text appears.
@@ -667,6 +687,11 @@ export class CharacterVariantSystem {
     this.ink = new T.Color(0xc465ff);
     this.tint = new T.Color();
     this.maxDetail = WAVE_CONFIG.maxDetail;
+    this.frames = segmenti();
+    this.lodScale = 1;
+    this.mirror = new Posa();
+    this.echo = segmenti();
+    this.ground = (x, z, y) => this.alt?.(this.active, x, z) ?? y;
     this.root = new T.Group();
     this.root.name = 'Luco · Dopo il tramonto';
     this.root.visible = false;
@@ -779,7 +804,7 @@ export class CharacterVariantSystem {
       depthWrite: false,
       emissive: 0x263048,
     });
-    for (const key of ['jacket', 'head', 'fore', 'foreL', 'upper', 'calf', 'pants', 'hair']) {
+    for (const key of ['jacket', 'head', 'fore', 'foreL', 'upper', 'calf', 'pants', 'hair', 'shoe']) {
       this.add('ombra' + key, this.meshes['far' + key].geometry, spectral, false);
     }
     const tex = shadowTexture();
@@ -843,6 +868,10 @@ export class CharacterVariantSystem {
     mesh.setColorAt(mesh.count, this.shade);
     mesh.count++;
   }
+  adjust(fps, quality) {
+    const target = quality === 0 ? 0.71 : fps < 39 ? 0.62 : fps < 51 ? 0.79 : fps < 56 ? 0.91 : 1;
+    this.lodScale += (target - this.lodScale) * (fps < 50 ? 0.52 : 0.21);
+  }
   sample(a, t) {
     this.sampling = true;
     try {
@@ -870,7 +899,11 @@ export class CharacterVariantSystem {
     if (!this.built) this.build();
     this.root.visible = true;
     for (const mesh of this.root.children) mesh.count = 0;
-    const cam = this.engine.cam;
+    const cam = this.engine.regia || this.engine.cam;
+    if (p && this.engine.regia) {
+      const c = this.engine.regia;
+      p = { x: c.position.x, z: c.position.z, yaw: -c.rotation.y, pitch: c.rotation.x };
+    }
     const list = this.visible;
     const dx = p ? sin(p.yaw) : 0,
       dz = p ? -cos(p.yaw) : 0;
@@ -888,7 +921,7 @@ export class CharacterVariantSystem {
     list.length = 0;
     for (const a of actors) {
       const distance = cam ? Math.hypot(a.x - cam.position.x, a.z - cam.position.z) : a.playerDistance;
-      if (distance > 75 && p) continue;
+      if (distance > 163 && p) continue;
       const projected = p ? (a.x - p.x) * dx + (a.z - p.z) * dz : 0;
       if (
         p &&
@@ -904,9 +937,13 @@ export class CharacterVariantSystem {
     // Even when the whole crowd closes in, bound the detailed geometry.
     // A small hysteresis avoids toggling when two actors trade positions.
     list.sort((a, b) => a.priority - b.priority);
-    let budget = this.maxDetail;
+    let budget = Math.max(3, Math.ceil(this.maxDetail * this.lodScale));
+    this.counts = [0, 0, 0, 0, 0];
     for (const a of list) {
-      a.detail = !p || (a.boss ? a.renderDistance < 29 : a.priority < 11 && budget > 0);
+      const d = a.renderDistance / this.lodScale;
+      a.lod = !p || d <= 10 ? 0 : d <= 25 ? 1 : d <= 50 ? 2 : d <= 100 ? 3 : 4;
+      this.counts[a.lod]++;
+      a.detail = !p || (a.boss ? d < 29 : a.priority < 11 * this.lodScale && budget > 0);
       if (a.detail && !a.boss) budget--;
       this.actor(a, t, a.detail);
     }
@@ -919,6 +956,7 @@ export class CharacterVariantSystem {
           b.bones[1].out,
           arm ? skins[b.skin] : palette[b.style][1],
         );
+        if (!arm) this.put('farshoe', this.matrix(10, b.bones[1].out, 0, -39.35, 0), palette[b.style][1]);
       }
     for (const mesh of this.root.children) {
       mesh.visible = mesh.count > 0;
@@ -940,8 +978,23 @@ export class CharacterVariantSystem {
       mist = a.id === 'nebbia';
     const key = near ? '' : 'far',
       phaseKey = a.translucent ? 'ombra' : key;
-    const pose = poseFor(a);
-    const rag = a.dead && a.ragdoll?.active ? a.ragdoll.bones : null;
+    const driver = (a.motion ??= new Branco());
+    const lod = a.lod ?? 0;
+    const finalFrame = a.dead && a.ragdoll?.active;
+    const high = lod < 2 || a.boss || a.swing || a.dead || a.edge || a.flinch > 0.38;
+    this.active = a;
+    if (!a.studioPose && (high || driver.next <= t || driver.stamp < 0)) {
+      driver.sample(a, t, lod, this.ground);
+      if (!high) {
+        const hz = lod === 2 ? 30 : lod === 3 ? 15 : 7.5;
+        const phase = (a.serialNo * 0.618034) % 1;
+        driver.next = (Math.floor(t * hz + phase) + 1.00001 - phase) / hz;
+      } else driver.next = t;
+    }
+    const p = a.studioPose || driver.p;
+    const m = articolazioni(this.frames, p, a, t);
+    const torso = m[1],
+      face = m[0];
     const uniform = self ? this.palette : colors[a.id] || palette[a.style];
     let [cloth, leg, hair] = uniform;
     if (a.ink > 0) cloth = this.tint.copy(cloth).lerp(this.ink, 0.86);
@@ -951,85 +1004,9 @@ export class CharacterVariantSystem {
     const paleFactor = a.ghost > 0 && !self ? 0.38 : 1;
     const bright = power * paleFactor * (a.boss ? 1.31 : 1.04);
     const eye = this.light.set(a.color).multiplyScalar(1.56 + max(0, blink) + a.cast * 1.08);
-    const dead = min(1, a.death * 1.65),
-      collapse = dead * dead * (3 - 2 * dead);
-    const s = 0.01 * a.scale * (1 - 0.27 * max(0, a.death - 0.71));
-    const walk = pose.phase,
-      swing = sin(a.swing * PI),
-      motion = a.aim * (1 - collapse),
-      lean = sin(walk);
-    const twitch = max(0, sin(a.age * 2.9 + a.seed)) ** 12 * sin(25 * a.age);
-    const tilt = sin(2 * a.seed + t * 1.4) * 0.071;
-    const low = a.pose === 1 ? 0.049 : 0;
-    const height =
-      (90.5 -
-        low * 100 +
-        pose.lift -
-        3.2 * motion +
-        0.9 * sin(a.seed + t * 2.9) -
-        a.cast * 6 -
-        3 * a.flinch +
-        (mist ? 3.3 + sin(t * 4.08) * 4.38 : 0)) *
-        (1 - collapse) +
-      collapse * 12.8;
-    const y = a.y + min(0, 0.38 - a.death * 0.6) - max(0, a.death - 0.88) * 1.52;
-    const rot = collapse * [1.56, -1.48, 1.09, 1.44, -1.56][a.fallStyle] + pose.lean;
-    const hurt = a.body.blink;
-    const gone = a.body.removed;
-    const feetY = height * (1 - pose.prone) + pose.prone * (a.sleep ? 16 : 19 + sin(walk) * 2);
-    const show = (k, m) => {
-      if (rag && rag[k].active) m.copy(rag[k].out);
-      if (!a.dead) recordJoint(a, k, m);
-      return m;
-    };
-    const hips = this.matrix(
-      0,
-      null,
-      a.x,
-      y + (feetY - 15 * (1 - a.birth) * (1 - pose.prone)) * s,
-      a.z,
-      rot,
-      a.yaw,
-      pose.roll + collapse * (a.fallStyle === 2 ? 1.2 : a.fallStyle === 3 ? -0.6 : 0),
-      s * a.size,
-      s,
-      s,
-    );
-    const torso = this.matrix(
-      1,
-      hips,
-      0,
-      0,
-      0,
-      pose.pitch + low + 0.033 * sin(walk * 2) - 0.15 * a.flinch + 0.12 * a.cast - 0.33 * pose.prone,
-      pose.turn - 0.145 * lean * motion + (paper ? 0.28 * sin(t * 2.41) : 0),
-      tilt + 0.056 * lean * motion + (apron ? 0.077 * cos(walk) : 0),
-    );
-    if (rag) torso.copy(rag[1].out);
-    else {
-      show(1, torso);
-      show(2, torso);
-    }
-    const face = this.matrix(
-      2,
-      torso,
-      0,
-      65.6,
-      4,
-      -0.21 -
-        0.7 * pose.prone -
-        0.28 * hurt[0] +
-        0.21 * twitch -
-        0.24 * a.flinch +
-        0.098 * blink +
-        0.18 * a.cast,
-      0.14 * sin(t * 0.68 + a.seed) + 0.23 * twitch,
-      tilt + 0.115 * sin(a.seed) + 0.14 * twitch + (bell ? 0.31 * sin(t * 4) * a.cast : 0),
-      1 / a.size,
-      1,
-      1,
-    );
-    show(0, face);
+    const collapse = smooth(a.death / 0.543);
+    const hurt = a.body.blink,
+      gone = a.body.removed;
     this.put(phaseKey + 'jacket', torso, cloth, bright + hurt[1] * 1.9);
     if (a.type && !a.boss && (!a.translucent || a.ink))
       this.put('abito' + tags[a.type], headwear.has(a.type) ? face : torso, white, bright);
@@ -1051,114 +1028,89 @@ export class CharacterVariantSystem {
       if (paper || (a.style === 1 && !a.boss && !a.type)) this.put('cap', face, leg, bright);
       if (paper || (a.style === 6 && !a.boss && !a.type)) this.put('glasses', face, white, bright);
     }
-    const eyes = self ? this.matrix(3, face, 0, 0, 0.25) : face;
+    const eyes = this.matrix(3, face, 0, 0, self ? 0.25 : 0, 0, 0, 0, 1, max(0.052, driver.lid), 1);
     this.put(key + 'eyes', eyes, eye, (1 - collapse) * (a.type === 3 ? 0.84 : 1));
-    if (near) this.put('iris', eyes, pale, (1 - collapse) * 2);
-    Object.assign(a.body, { x: a.x, y: a.y, z: a.z, time: t });
-    const selection = a.pose;
+    if (near) {
+      if (!self && !a.translucent)
+        this.put('jaw', this.matrix(8, face, 0, -6.27, -0.11, 0.293 * driver.jaw), flesh, bright);
+      this.put('iris', this.matrix(8, eyes, 0.578 * driver.eye, 0.16 * blink, 0), pale, (1 - collapse) * 2);
+    }
+    if (a.decoy > 0 && !a.dead && !this.sampling) {
+      // Il gemello è sfalsato e riflesso sulle coppie anatomiche, non sulla scala della mesh.
+      const echo = this.mirror.copia(p),
+        r = echo.v;
+      for (let i = 0; i < 18; i++) {
+        if (i >= 4 && i % 2 === 0) {
+          const tmp = r[i];
+          r[i] = r[i + 1];
+          r[i + 1] = tmp;
+        }
+        r[i].x *= -1;
+      }
+      echo.interpola(
+        (driver.ghost ??= new Posa()).leggi('xs_Zombie_FW', a.film.clock + 0.32, true),
+        0.518,
+        1022,
+      );
+      articolazioni(this.echo, echo, a, t, true);
+    }
     for (const side of [-1, 1]) {
-      const phase = walk + (side === 1 ? PI : 0);
       const right = side < 0,
         arm = right ? 2 : 3,
         legID = arm + 2;
-      const length =
-        (a.climbing ? 1 : motion) *
-        (selection === 4 && side === 1 ? 0.54 : 1) *
-        (right ? 1 - pose.drag : 1);
-      const stride =
-        -pose.step * sin(phase) * length -
-        0.146 +
-        0.036 * sin(a.seed) -
-        0.44 * pose.climb +
-        pose.prone * 0.29 -
-        0.47 * a.above;
-      const knee =
-        0.265 +
-        (0.33 + 0.31 * cos(phase)) * length +
-        0.13 * swing +
-        low * 2 +
-        0.45 * pose.climb -
-        0.29 * pose.prone +
-        0.63 * a.above;
-      const thigh = this.matrix(
-        4,
-        hips,
-        9.41 * side,
-        -0.54,
-        0,
-        stride,
-        side * 0.063,
-        side * (0.049 + 0.021 * cos(walk)),
-      );
-      show(right ? 7 : 9, thigh);
-      if (!gone[legID]) this.put(phaseKey + 'pants', thigh, leg, bright + hurt[legID] * 1.75);
-      const shin = this.matrix(5, thigh, 0, -42, 0, knee, 0, -side * 0.051);
-      show(right ? 8 : 10, shin);
-      if (!gone[legID]) this.put(phaseKey + 'calf', shin, leg, bright + hurt[legID] * 1.75);
-      const forward = (selection === 2 || self ? 0.49 : 0.13) + (apron ? 0.14 : 0);
-      const lift = a.cast * (bell ? 1.77 : paper ? 0.8 : 1.09) + (a.pose === 3 && side === 1 ? 0.62 : 0);
-      const hand = right ? pose.right : pose.left;
-      const angle =
-        -0.52 -
-        forward +
-        pose.reach * sin(phase - 0.49) * length -
-        0.18 * sin(a.seed + side * 6.8) -
-        lift -
-        hand -
-        pose.prone * 0.84 -
-        pose.climb * (1.48 + sin(phase) * 0.44) +
-        hurt[arm] * 0.58 -
-        a.chant;
-      const shoulder = this.matrix(
-        6,
-        torso,
-        side * 20.26,
-        44.41,
-        1.12,
-        angle,
-        -side * 0.109,
-        side * (0.145 + 0.188 * cos(phase) + 0.51 * a.cast + 0.12 * swing),
-      );
-      show(right ? 3 : 5, shoulder);
-      if (!gone[arm]) this.put(phaseKey + 'upper', shoulder, cloth, bright + hurt[arm] * 1.75);
-      const elbow = this.matrix(
-        7,
-        shoulder,
-        0,
-        -29,
-        0,
-        -0.4 + 0.26 * sin(phase + 1.14) - 0.17 * blink + 0.18 * swing,
-        side * 0.133,
-        -side * (0.09 + 0.12 * twitch),
-      );
-      show(right ? 4 : 6, elbow);
-      if (!gone[arm])
+      const k = right ? 3 : 5,
+        thigh = m[k + 4],
+        shin = m[k + 5],
+        shoulder = m[k],
+        elbow = m[k + 1];
+      if (!gone[legID]) {
+        this.put(phaseKey + 'pants', thigh, leg, bright + hurt[legID] * 1.75);
+        this.put(phaseKey + 'calf', shin, leg, bright + hurt[legID] * 1.75);
+        this.put(
+          phaseKey + 'shoe',
+          finalFrame ? this.matrix(10, shin, 0, -39.35, 0) : m[right ? 11 : 12],
+          leg,
+          bright + hurt[legID] * 1.75,
+        );
+      }
+      if (!gone[arm]) {
+        this.put(phaseKey + 'upper', shoulder, cloth, bright + hurt[arm] * 1.75);
         this.put(
           phaseKey + (right ? 'foreL' : 'fore'),
           elbow,
           self ? this.hand : flesh,
           bright + hurt[arm] * 1.75,
         );
+        if (near && !a.translucent)
+          this.put(
+            'digits',
+            this.matrix(8, elbow, 0, -33.119, 0.391, -0.81 * driver.curl, side * 0.177 * driver.curl),
+            self ? this.hand : flesh,
+            bright,
+          );
+      }
       if (!this.sampling && a.decoy > 0 && !a.dead) {
         const clone = this.matrices[11],
           dx = side * 1.68 * cos(a.yaw),
           dz = -side * 1.68 * sin(a.yaw);
-        for (const [name, m] of [
-          ['pants', thigh],
-          ['calf', shin],
-          ['upper', shoulder],
-          [right ? 'foreL' : 'fore', elbow],
-          ['head', face],
-          ['jacket', torso],
+        for (const [name, j] of [
+          ['pants', k + 4],
+          ['calf', k + 5],
+          ['shoe', right ? 11 : 12],
+          ['upper', k],
+          [right ? 'foreL' : 'fore', k + 1],
+          ['head', 0],
+          ['jacket', 1],
         ]) {
-          clone.copy(m);
+          if ((j < 2 && right) || (j >= 7 && gone[legID]) || (j >= 3 && j < 7 && gone[arm])) continue;
+          clone.copy(this.echo[j]);
           clone.elements[12] += dx;
           clone.elements[14] += dz;
           this.put('ombra' + name, clone, eye, 0.84);
         }
       }
       if (a.boss)
-        for (let j = 0; j < a.stage; j++) {
+        for (let j = 0; j < Math.min(5, Math.max(a.stage, 1 + a.film.stage)); j++) {
           const spark = this.matrix(
             8,
             torso,
@@ -1180,7 +1132,7 @@ export class CharacterVariantSystem {
         9,
         null,
         a.x,
-        a.y + 0.025,
+        a.y + 0.025 - a.above,
         a.z,
         0,
         a.yaw,
@@ -1189,7 +1141,7 @@ export class CharacterVariantSystem {
         1,
         a.scale * 1.29,
       );
-      this.put('shadow', shadow, shadeGround);
+      if (!a.climbing) this.put('shadow', shadow, shadeGround);
     }
     if (a.pulse > 0) {
       const r = (1 - a.pulse) * 4.12 + 0.31;

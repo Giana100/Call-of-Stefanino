@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { inizio, ritmo, urto } from './moto/RegoleOrda.js';
 import { WAVE_CONFIG } from './sistemi/bilanciamento.js';
 import { ZombieAIController, chooseType } from './sistemi/ZombieAIController.js';
 import { LimbDamageSystem } from './sistemi/LimbDamageSystem.js';
@@ -112,6 +113,7 @@ export class ZombieManager {
     this.field = new FlowField(level);
     this.rig = new CharacterVariantSystem(engine, limit + 10);
     this.actors = [];
+    this.rig.alt = (a, x, z) => this.paths?.floor(x, z, a) ?? level.alt(x, z);
     this.ai = new ZombieAIController(this);
     this.limbs = new LimbDamageSystem(this);
     this.director = new HordeDirector();
@@ -231,6 +233,7 @@ export class ZombieManager {
     actor.y = pos.y ?? this.paths?.floor(actor.x, actor.z, actor) ?? actor.y;
     actor.translucent = false;
     actor.serialNo = ++this.physicalId;
+    inizio(actor);
     this.actors.push(actor);
     return actor;
   }
@@ -248,7 +251,7 @@ export class ZombieManager {
       const a = this.actors[i];
       if (a.dead) {
         a.death += dt;
-        if (a.death > 1.12) {
+        if (a.death > a.lifeAfter) {
           this.actors.splice(i, 1);
           this.pool.push(a);
         }
@@ -331,6 +334,8 @@ export class ZombieManager {
     }
     if (!a.sleep && this.shout <= 0 && d < 8 && a.age > 1) {
       this.shout = 2.25 + this.rng() * 4.35;
+      a.film.voice = a.age;
+      a.film.beats++;
       this.emit('groan', eventData(a));
     }
     // Recover a lost pursuer only after it leaves the player's field or
@@ -459,6 +464,7 @@ export class ZombieManager {
       v = a.z + a.vz * delta;
     const canX = !this.blocked(a, u, a.z),
       canZ = !this.blocked(a, a.x, v);
+    if ((!canX || !canZ) && dist > 1.24) urto(a, canX ? 0 : -a.vx, canZ ? 0 : -a.vz, true);
     if (canX) a.x = u;
     else a.vx = 0;
     if (canZ && !this.blocked(a, a.x, v)) a.z = v;
@@ -513,6 +519,10 @@ export class ZombieManager {
           const step = Math.min(0.139, gap - d),
             dx = d ? (x / d) * step : step,
             dz = d ? (z / d) * step : 0;
+          if (!pass && step > 0.041 && hypot(a.vx - b.vx, a.vz - b.vz) > 1.26) {
+            urto(a, x, z, false);
+            urto(b, -x, -z, false);
+          }
           const share = a.boss ? 0.18 : b.boss ? 0.82 : 0.5;
           this.nudge(a, share * dx, share * dz);
           this.nudge(b, (share - 1) * dx, (share - 1) * dz);
@@ -534,6 +544,7 @@ export class ZombieManager {
     for (const a of this.actors) if (!a.dead) this.move(a, p, dt);
     this.director.index(this.actors);
     this.separate(p);
+    for (const a of this.actors) ritmo(a, dt);
     this.rig.draw(this.actors, p, this.time);
   }
   hit(ray, reach, damage, options) {
@@ -620,6 +631,7 @@ export class Incubo {
       a.scale = pose.scale || 1;
       a.birth = 1;
       a.age += dt;
+      a.apparition = true;
       a.aim = 0.75;
       a.walk += dt * 4.82;
     }

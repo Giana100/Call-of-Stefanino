@@ -158,3 +158,35 @@ https://creativecommons.org/licenses/by/4.0/
 Regione Toscana, ortofoto, DBT e modello digitale di superficie.
 Stima del verde, dei percorsi e delle pendenze delle falde.
 https://www502.regione.toscana.it/geoscopio/servizi/wms/OFC_RT.htm
+
+Luco 11 • Animazione e motion capture
+
+The 100STYLE Dataset - Ian Mason
+https://www.ianxmason.com/100style/
+Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+68 segmenti Xsens. Selezione, ritaglio, assi locali, retargeting,
+campionamento, compressione, adattamento e miscelazione in gioco.
+I modelli di riferimento del dataset non sono inclusi.
+
+Carnegie Mellon University, Graphics Lab Motion Capture Database
+The data used in this project was obtained from mocap.cs.cmu.edu.
+The database was created with funding from NSF EIA-0196217.
+https://mocap.cs.cmu.edu/
+48 segmenti da ASF/AMC. Stessa conversione in pose del gioco.
+Uso in un prodotto consentito. I dati non sono rivendibili separatamente.
+
+Ulteriori azioni adattate alle proporzioni del rig, compresse e miscelate.
+Tutte e tre le raccolte seguenti sono in CC0 1.0 Universal.
+https://creativecommons.org/publicdomain/zero/1.0/
+• KayKit Character Animations 1.1, Kay Lousberg. 106 azioni Rig Medium.
+https://kaylousberg.itch.io/kaykit-character-animations
+• Animated Zombie, Quaternius. Cinque azioni.
+https://quaternius.com/packs/animatedzombie.html
+• Animated Characters 3, Kenney. Nove azioni da Retro 1.2.
+https://opengameart.org/content/animated-characters-3
+
+53 azioni originali in Blender, animazioni procedurali, retargeting,
+scheletri di destinazione e sistemi interattivi di Call of Stefanino.
+L'inventario dei gesti è scaricabile da Studio animazioni (F8).
+La provenienza per segmento è in assets/moto/tracce.json nel progetto.

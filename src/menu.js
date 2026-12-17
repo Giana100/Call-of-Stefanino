@@ -34,7 +34,7 @@ export const opt = {
 };
 export const binds = { ...defaults, ...saved.binds };
 // I comandi personalizzati dei profili precedenti hanno la precedenza.
-for (const name of ['cycle', 'inspect', 'dash', 'journal']) {
+for (const name of ['cycle', 'inspect', 'dash', 'journal', 'discard']) {
   if (!saved.binds?.[name] && Object.entries(binds).some(([k, v]) => k !== name && v === binds[name]))
     binds[name] = Array.from('VBNJKLHGUYPOZXTEASDFRWCMQI', (c) => 'Key' + c).find(
       (v) => !Object.values(binds).includes(v),
@@ -85,6 +85,7 @@ const labels = {
   reload: 'Ricarica',
   cycle: 'Prossimo dispositivo',
   inspect: 'Ispeziona',
+  discard: 'Posa oggetto',
   dash: 'Scatto · carta Dash',
   journal: 'Zaino e diario',
   one: luci[0].name,
@@ -302,7 +303,7 @@ export function menu(avatar, onchange) {
   }
   function captureKey(code) {
     if (!capture) return false;
-    if (!['Escape', 'F8', 'F9'].includes(code)) {
+    if (!['Escape', 'F6', 'F7', 'F8', 'F9'].includes(code)) {
       const collision = Object.keys(binds).find((k) => binds[k] === code);
       if (collision) binds[collision] = binds[capture];
       binds[capture] = code;

@@ -2,7 +2,9 @@ import * as T from 'three';
 import { Espositore } from './Espositore.js';
 import posti from './posti.json' with { type: 'json' };
 import { LOOT, RARITIES, stream, weighted } from './bilanciamento.js';
-import { FOOD } from './Dispensa.js';
+import { gesto } from '../moto/Repertorio.js';
+import { creaScultura } from '../officina.js';
+import { FOOD, EQUIPMENT } from './Dispensa.js';
 import { Batch, group, Model, V, lit, distance2, matte } from './Scena.js';
 
 const { abs, cos, sin, floor, min, max } = Math;
@@ -125,6 +127,8 @@ export class LootDistributionManager {
   }
   reset() {
     this.tray.reset();
+    for (const a of this.dropped || []) this.forget(a);
+    this.dropped = [];
     this.near = null;
     this.inView = [];
     this.items = [];
@@ -220,9 +224,146 @@ export class LootDistributionManager {
     this.next = 0;
     return this.make(dest, rank);
   }
+  forget(a) {
+    const materials = new Set();
+    a.pivot.removeFromParent();
+    a.pivot.traverse((o) => {
+      if (o.isMesh) {
+        o.geometry.dispose();
+        materials.add(o.material);
+      }
+    });
+    for (const m of materials) m.dispose();
+  }
+  drop(s) {
+    const id = s.weapon,
+      tool = EQUIPMENT[id],
+      c = this.c;
+    if (
+      !tool?.food ||
+      !s.onGround ||
+      s.climbing ||
+      s.action ||
+      s.traverse ||
+      s.indoor ||
+      s.swap > 0.01 ||
+      s.slide > 0.05 ||
+      s.reload >= 0
+    )
+      return false;
+    const next = c.loadout.items.find((k) => k !== id);
+    if (next === undefined || !c.loadout.items.includes(id)) return false;
+    let x, z;
+    for (let d = 1.03; d >= 0.51; d -= 0.08) {
+      const X = s.x + sin(s.yaw) * d,
+        Z = s.z - cos(s.yaw) * d;
+      if (!c.traversal.blocked(s, X, Z)) {
+        x = X;
+        z = Z;
+        break;
+      }
+    }
+    if (x === undefined) return false;
+    const ground =
+      s.layer < 0
+        ? c.under.floor(x, z)
+        : s.layer === 1
+          ? c.engine.roofs.roof(x, z)
+          : c.traversal.ground(x, z);
+    if (!Number.isFinite(ground) || abs(ground - s.feet) > 0.49) return false;
+    const world = V(x, ground + 0.16, z);
+    gesto(s, 'lascia', 0.67);
+    c.interactions.animate(
+      s,
+      'place',
+      world,
+      () => {
+        if (!c.loadout.items.includes(id) || !c.loadout.items.includes(next)) return;
+        c.loadout.items = c.loadout.items.filter((k) => k !== id);
+        const pivot = new T.Group(),
+          item = creaScultura(pivot, tool);
+        item.root.rotation.set(0, 0.91 - s.yaw, tool.compact ? 0 : -1.42);
+        item.root.updateMatrixWorld(true);
+        const bounds = new T.Box3();
+        item.root.traverseVisible((o) => {
+          if (!o.isMesh) return;
+          bounds.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld));
+          o.receiveShadow = o.castShadow = true;
+        });
+        const center = bounds.getCenter(V());
+        item.root.position.set(-center.x, -bounds.min.y, -center.z);
+        pivot.scale.setScalar(0.001);
+        this.root.add(pivot);
+        const a = {
+          id,
+          x,
+          z,
+          y: ground + 0.009,
+          layer: s.layer,
+          open: true,
+          rank: c.loadout.levels.get(id) ?? tool.rarity,
+          name: tool.name,
+          pivot,
+          age: 0,
+          home: world.clone(),
+          origin: V(s.x + 0.21 * sin(s.yaw), s.feet + s.eye * 0.55, s.z - 0.21 * cos(s.yaw)),
+          charge: s.mag[id],
+        };
+        pivot.position.copy(a.origin);
+        this.dropped.push(a);
+        c.player.equip(next, true);
+        c.emit('subtitle', { line: 'Hai posato ' + tool.name });
+      },
+      0.816,
+    );
+    return true;
+  }
+  drops(dt, s) {
+    let best = this.near ? distance2(s, this.near) : LOOT.reach ** 2;
+    for (const a of this.dropped) {
+      const prev = a.age;
+      a.age += dt;
+      const u = min(1, a.age / 0.287);
+      const dest = this.p.set(a.x, a.y, a.z);
+      a.pivot.position.lerpVectors(a.origin, dest, u);
+      a.pivot.position.y += 0.075 * sin(Math.PI * u);
+      a.pivot.rotation.z = (1 - u) * -0.64;
+      if (prev < 0.287 && u === 1) this.c.foley.play('tap', a, 0.62, 0.62);
+      const d = distance2(s, a);
+      a.pivot.visible = s.layer === a.layer && d < 40 * 40;
+      if (u === 1 && a.pivot.visible && d < best && abs(s.feet - a.y) < 1.14) {
+        best = d;
+        this.near = a;
+      }
+    }
+  }
   take(a, s) {
     const c = this.c;
     if (a.taken) return;
+    if (a.pivot) {
+      c.interactions.animate(
+        s,
+        'pickup',
+        a.home,
+        () => {
+          const i = this.dropped.indexOf(a);
+          if (i < 0) return;
+          this.dropped.splice(i, 1);
+          this.forget(a);
+          if (!c.loadout.items.includes(a.id)) {
+            c.loadout.items.push(a.id);
+            s.mag[a.id] = a.charge;
+          } else s.mag[a.id] = max(s.mag[a.id], a.charge);
+          c.player.equip(a.id, true);
+          gesto(s, 'raccogli', 0.63, a.id);
+          this.near = null;
+          c.interactions.delay = 0;
+          c.foley.play('paper', a, 0.4, 1.17);
+        },
+        0.629,
+      );
+      return;
+    }
     const v = V(a.x, a.y + (a.open ? 0.487 : 0.363), a.z);
     c.interactions.animate(
       s,
@@ -340,6 +481,7 @@ export class LootDistributionManager {
         }
     }
     this.tray.display(show, this.time);
+    this.drops(dt, s);
     this.boxes.flush();
     this.lids.flush();
     this.strips.flush();
