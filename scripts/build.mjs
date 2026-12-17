@@ -41,7 +41,11 @@ const css =
   txt('src/geodebug.css') +
   txt('src/survival.css') +
   txt('src/moto/studio.css') +
-  txt('src/online/cooperativa.css');
+  txt('src/online/cooperativa.css') +
+  txt('src/online/sala.css') +
+  txt('src/online/squadra.css') +
+  txt('src/online/radio.css') +
+  txt('src/online/voce.css');
 const code =
   '/*\n' +
   txt('assets/crediti.txt') +

@@ -171,7 +171,7 @@ function play(daEsc = false) {
       manager.night
         ? pretty(binds.interact) +
             '  Interagisci    /    ' +
-            pretty(binds.journal) +
+            (manager.session.coop ? 'J' : pretty(binds.journal)) +
             '  Zaino e diario    /    ' +
             pretty(binds.cycle) +
             '  Dotazione'
@@ -197,7 +197,7 @@ function pause(page = 'pause') {
   mode = 'pause';
   resetInput();
   $('geoBtn').hidden = $('motionBtn').hidden = $('edit').hidden = !!manager.session.coop;
-  if (['shop', 'journal', 'cards'].includes(page)) {
+  if (['shop', 'journal', 'cards', 'team'].includes(page)) {
     audio.unlock();
     manager.sound.stopNotes();
     manager.sound.stopSpeech();
@@ -606,6 +606,7 @@ document.addEventListener('keydown', (e) => {
   }
 });
 document.addEventListener('keyup', (e) => {
+  if (online?.radio.up(e)) return;
   if (mode === 'play' && regia.free) {
     regia.keys[e.code] = false;
     return;
@@ -631,6 +632,10 @@ document.addEventListener('contextmenu', (e) => {
   if (mode === 'play' || view === 'settings') e.preventDefault();
 });
 document.addEventListener('mousedown', (e) => {
+  if (online?.radio.mouse(e, true)) {
+    if (e.target === game || e.button === 1) e.preventDefault();
+    return;
+  }
   if (view === 'settings' && editor.captureKey('Mouse' + e.button)) {
     e.preventDefault();
     return;
@@ -641,9 +646,11 @@ document.addEventListener('mousedown', (e) => {
   action('Mouse' + e.button, true);
 });
 document.addEventListener('mouseup', (e) => {
+  if (online?.radio.mouse(e, false)) return;
   if (mode === 'play') action('Mouse' + e.button, false);
 });
 document.addEventListener('mousemove', (e) => {
+  if (online?.radio.writing || online?.radio.wheel.move(e)) return;
   if (mode === 'play' && !mouse.attesa && (mouse.catturato || e.target === game)) {
     const dx = e.movementX,
       dy = e.movementY;
@@ -883,13 +890,21 @@ function tick(t) {
       else if (EQUIPMENT[s.weapon].food)
         manager.session.foley.emit('fireFood', { tool: EQUIPMENT[s.weapon] });
     }
-    if (net) online.aid.view(dt, s);
+    if (net) {
+      online.aid.view(dt, s);
+      online.allies.regia.view(input);
+    }
     fx.update(dt, s, engine.cam);
     audio.update(dt, s, engine.cam);
     manager.step(dt, s);
     manager.session.operatore.tick(dt, s, vm);
     if (regia.live) regia.draw(dt, s, vm);
-    else engine.draw(dt, s, net?.me && (net.me.life !== 'up' || net.me.carry) ? null : vm);
+    else
+      engine.draw(
+        dt,
+        s,
+        net?.me && (net.me.life !== 'up' || net.me.carry || online.allies.regia.on) ? null : vm,
+      );
     hud(dt, s);
     track(ms);
     if (net) online.hud?.(dt, s);

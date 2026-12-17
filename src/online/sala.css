@@ -1,0 +1,421 @@
+#lineup {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background: linear-gradient(
+    180deg,
+    #091214ed 0%,
+    #09121493 11%,
+    transparent 27%,
+    transparent 66%,
+    #091315b3 81%,
+    #070f12f7 100%
+  );
+  padding: clamp(13px, 3.1vh, 40px) clamp(16px, 3.4vw, 86px);
+}
+.callHeader,
+.callBase nav,
+.callInvite,
+.callQuality,
+.callOverview,
+#occupied {
+  display: flex;
+  align-items: center;
+  gap: clamp(5px, 0.57vw, 14px);
+}
+#squad #lineup button,
+#roomSettings button {
+  background: #132022e0;
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #bebfbc61;
+  color: var(--milk);
+  font: 700 clamp(15px, 1.14vw, 22px) var(--head);
+  padding: 0 clamp(9px, 1.12vw, 22px);
+  height: clamp(38px, 5.3vh, 59px);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+#squad #lineup button svg {
+  width: 1.14em;
+  height: 1.14em;
+}
+#squad #lineup button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+#squad #lineup button:enabled:hover,
+#squad #lineup button.yes:enabled,
+#roomSettings button:hover,
+#roomSettings #roomDone {
+  background: linear-gradient(113deg, #ffbf5e, #ed9033);
+  color: #171816;
+  border-color: #ffbf68;
+}
+#squad #lineup button.yes:enabled:hover,
+#roomSettings #roomDone:hover {
+  background: #ffd68f;
+}
+#squad #lineup #readyRoom[aria-pressed='true'] {
+  color: #b5ffc1;
+  background: #173729eb;
+  border-color: #83c9a7;
+}
+.roomIdentity,
+.callState {
+  display: flex;
+  flex-direction: column;
+}
+.roomIdentity {
+  padding: 0 1.55vw 0 clamp(9px, 1vw, 20px);
+  border-left: 3px solid var(--amber);
+}
+#squad .roomIdentity small,
+#squad .callHeader small {
+  font: 600 clamp(10px, 0.79vw, 14px)/1.2 var(--mono);
+  letter-spacing: 0.09em;
+}
+#squad #lineup #codeRoom {
+  font: 800 clamp(30px, 3.2vw, 52px)/1.02 var(--head);
+  margin: 0;
+  letter-spacing: 0.1em;
+}
+#squad #lineup .callInvite button {
+  height: clamp(34px, 4.36vh, 46px);
+  font-size: clamp(13px, 0.94vw, 18px);
+  text-transform: none;
+}
+.callState {
+  text-align: right;
+  margin-left: auto;
+  gap: 4px;
+}
+#presence {
+  font: 700 clamp(17px, 1.5vw, 29px)/1 var(--head);
+  letter-spacing: 0.025em;
+  text-transform: uppercase;
+}
+#squad #capacity {
+  color: #cdd1cd;
+}
+.callQuality {
+  margin-left: 1vw;
+  padding-left: 1vw;
+  gap: 7px;
+  border-left: 1px solid #fff4;
+  flex-direction: column;
+  color: #a2dfac;
+}
+#squad .callQuality small {
+  color: inherit;
+  letter-spacing: 0;
+  font: 600 10px/1 var(--mono);
+}
+.callQuality svg {
+  width: 21px;
+  height: 19px;
+  stroke-width: 3.9;
+}
+.callOverview {
+  font: 600 clamp(11px, 0.81vw, 14px) var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 8px 0 1.4vh;
+  margin-bottom: 1.5vh;
+  border-bottom: 1px solid #e2e1d852;
+}
+.callOverview i {
+  padding: 0 1vw;
+  color: var(--amber);
+}
+#roomDiff {
+  color: var(--amber);
+}
+#occupied {
+  margin-left: auto;
+  gap: 4px;
+}
+#occupied b {
+  display: inline-grid;
+  place-items: center;
+  border-bottom: 2px solid #f4f0ea55;
+  width: clamp(24px, 2.6vw, 42px);
+  background: #172425db;
+  color: #ccc;
+  font-size: 11px;
+  height: clamp(20px, 2.7vh, 34px);
+}
+#occupied b[data-state='ready'],
+#occupied b[data-state='here'] {
+  color: var(--member);
+  border-color: var(--member);
+}
+#occupied b[data-state='ready'] {
+  color: #0e1819;
+  background: var(--member);
+  font-size: 16px;
+}
+#occupied b[data-state='lost'] {
+  color: #ff8567;
+  border-bottom-style: dashed;
+}
+#occupied b[data-state='closed'] {
+  opacity: 0.37;
+}
+#readyCount {
+  margin-left: 1vw;
+  white-space: nowrap;
+}
+#squad #lineup #readyRoom {
+  margin-left: auto;
+  min-width: clamp(89px, 12vw, 210px);
+}
+#squad #lineup #startRoom {
+  min-width: clamp(114px, 13vw, 258px);
+}
+#squad #lineup button.yes {
+  font-size: clamp(17px, 1.4vw, 26px);
+}
+#brief {
+  bottom: 7vh;
+}
+#squad #brief h2 {
+  margin: 0.075em 0 0;
+}
+#brief[data-stage='count'] h2 {
+  font-variant-numeric: tabular-nums;
+}
+#squad #brief small {
+  font-size: clamp(12px, 1.04vw, 18px);
+  letter-spacing: 0.18em;
+}
+#squad #brief p {
+  font: 600 clamp(14px, 1.18vw, 20px) barlow;
+  letter-spacing: 0.04em;
+  padding-top: 5px;
+}
+#squad #skipRoom {
+  position: fixed;
+  right: 3vw;
+  top: 5vh;
+  font-size: 14px;
+}
+.ally.formation {
+  background: linear-gradient(100deg, #0a1417e6, #09161bd6);
+  padding: 5px 9px;
+  display: grid;
+  align-items: center;
+  justify-items: center;
+  border-top: 2px solid var(--ally);
+  text-shadow: none;
+  gap: 2px;
+}
+.ally.formation::after {
+  position: absolute;
+  bottom: -6px;
+  content: '';
+  border: 3px solid transparent;
+  border-top-color: var(--ally);
+}
+.formation strong {
+  font: 800 clamp(17px, 1.38vw, 26px)/1.06 var(--head);
+  max-width: 16vw;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.formation b,
+.formation small {
+  font: 600 clamp(10px, 0.72vw, 13px)/1.1 var(--mono);
+  letter-spacing: 0;
+  color: #dbdfdb;
+}
+.formation b {
+  font-size: 10px;
+  color: var(--member, #b4bcc0);
+  text-transform: uppercase;
+}
+.formation.isReady small {
+  color: #a9e7a7;
+}
+.formation.absent {
+  opacity: 0.68;
+}
+.formation.dense {
+  width: 10.36vw;
+  padding: 4px 2px;
+}
+.formation.dense strong {
+  max-width: 9.8vw;
+  font-size: clamp(14px, 1.34vw, 22px);
+}
+.formation.dense small {
+  font-size: clamp(8px, 0.75vw, 13px);
+}
+#roomSettings {
+  position: absolute;
+  inset: 0;
+  z-index: 76;
+  background: #04090d94;
+  display: flex;
+  justify-content: flex-end;
+  align-items: stretch;
+  font: 600 16px barlow;
+}
+#roomSettings > div {
+  width: min(469px, 100%);
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(150deg, #1b2528fa, #0b161aff);
+  padding: clamp(16px, 3vh, 38px);
+  border-left: 2px solid var(--amber);
+}
+#roomSettings header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+#roomSettings h3 {
+  font: 800 clamp(27px, 3.8vh, 43px)/1.2 var(--head);
+  text-transform: uppercase;
+  margin: 4px 0 0;
+}
+#roomSettings small,
+#roomOwner {
+  font: 600 11px/1.47 var(--mono);
+  color: var(--amber);
+  letter-spacing: 0.06em;
+}
+#roomOwner {
+  margin: 17px 0 10px;
+}
+.ruleBody {
+  overflow-y: auto;
+  padding-right: 4px;
+  margin: 1.7vh 0;
+  scrollbar-width: thin;
+}
+#roomOptions label,
+#roomList > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #eee2;
+  padding: 8px 4px;
+  gap: 10px;
+}
+#roomOptions input {
+  accent-color: var(--amber);
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  cursor: pointer;
+}
+#roomOptions select {
+  border: 1px solid #fff5;
+  background: #10191f;
+  padding: 5px 9px;
+  min-width: 120px;
+}
+#roomList strong {
+  color: var(--member);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+#roomList span {
+  font: 500 11px var(--mono);
+  margin-left: auto;
+  white-space: nowrap;
+}
+#roomList button {
+  height: 28px;
+  color: #ffaf94;
+  font-size: 14px;
+}
+#roomDone {
+  margin-top: auto;
+  flex-shrink: 0;
+}
+#squad #lineup kbd {
+  font: 600 11px var(--mono);
+  border: 1px solid currentColor;
+  padding: 1px 5px;
+}
+@media (max-width: 900px) {
+  #squad #lineup nav button {
+    font-size: 14px;
+    padding: 0 8px;
+    gap: 4px;
+  }
+  #squad #lineup :is(#styleRoom, #rulesRoom) svg,
+  .callInvite button span {
+    display: none;
+  }
+  .formation.dense small {
+    font-size: 8px;
+    white-space: normal;
+  }
+  #squad #lineup nav button[data-leave] span {
+    display: none;
+  }
+}
+@media (max-width: 640px) {
+  #lineup {
+    padding: 11px 8px;
+  }
+  .callQuality,
+  .callOverview > div:first-child,
+  .formation.dense b,
+  .formation.dense small {
+    display: none;
+  }
+  .callBase nav {
+    flex-wrap: wrap;
+  }
+  #squad #lineup nav button {
+    font-size: 13px;
+    height: 32px;
+    padding: 0 6px;
+  }
+  #squad #lineup button.yes {
+    min-width: 0 !important;
+  }
+  #squad #lineup .callInvite button {
+    width: 30px;
+    padding: 4px;
+  }
+  #squad #lineup #codeRoom {
+    font-size: 24px;
+  }
+  .callHeader {
+    gap: 3px;
+  }
+  .callState #presence {
+    font-size: 14px;
+  }
+}
+
+#roomSettings header {
+  position: static;
+  inset: auto;
+  z-index: auto;
+  pointer-events: auto;
+}
+#squad #lineup nav button {
+  flex: 0 0 auto;
+}
+#squad #lineup nav button.yes {
+  flex-shrink: 1;
+}
+.callBase nav {
+  justify-content: flex-start;
+  border: 0;
+}

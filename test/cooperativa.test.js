@@ -338,3 +338,16 @@ test('Risultato comune, premi effettivi, rivincita, niente stato ereditato', () 
   assert.equal(room.game.actors.size, 3);
   assert(room.game.people.every((q) => q.stats.revives === 0 && q.life === 'up' && q.c.run.hp === 100));
 });
+
+test('Fuoco amico · la regola è fissata dal caposquadra prima della partita', () => {
+  for (const friendly of [false, true]) {
+    const { g, send, step } = squadra(2, 153, { friendly });
+    const [a, b] = g.people;
+    step(3);
+    send(0, { yaw: Math.PI * 0.5, pitch: -0.25, press: mask.fire }, mask.fire);
+    step(1);
+    assert.equal(a.shot, 1);
+    assert.equal(b.c.run.hp < 100, friendly);
+    assert.equal(a.c.run.hp, 100);
+  }
+});

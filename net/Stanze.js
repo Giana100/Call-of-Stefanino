@@ -61,6 +61,8 @@ export class Stanza {
       emote: p.emote,
       profileLevel: p.profileLevel,
       mic: !!p.mic,
+      listen: !!p.listen,
+      opus: !!p.opus,
       expires: p.peer ? 0 : p.until,
     })).sort((a, b) => a.slot - b.slot);
     return {
@@ -144,7 +146,8 @@ export class Stanza {
     if (resume) player.device = peer.device;
     peer.player = player;
     player.until = 0;
-    player.mic = false;
+    player.mic = player.listen = player.opus = false;
+    player.muted = new Set();
     player.loaded = this.phase === 'lobby';
     player.lastCmd = 0;
     this.emptyAt = 0;
@@ -174,14 +177,15 @@ export class Stanza {
       if (reason === 'kick') old.close(4013, 'kicked');
       else if (reason === 'leave') send(old, 'left');
     }
-    p.mic = p.ready = p.loaded = false;
-    p.emote = null;
+    p.mic = p.listen = p.ready = p.loaded = false;
+    p.muted?.clear();
+    this.stopEmote(p);
     this.votes.delete(p.id);
     if (temp) p.until = now + this.hub.hold;
     else this.players.delete(p.id);
     this.game?.exit(p, temp);
-    if (this.leader === p.id) this.leader = this.online[0]?.id || 0;
-    if (!this.online.length) this.emptyAt = now;
+    if (this.leader === p.id) this.leader = this.online.find((q) => !q.peer.fake)?.id || 0;
+    if (!this.online.some((q) => !q.peer.fake)) this.emptyAt = now;
     if (this.phase === 'countdown') this.lobby();
     this.event(temp ? 'lost' : 'left', { id: p.id, name: p.profile.name });
     this.sync();
@@ -217,6 +221,7 @@ export class Stanza {
     for (const p of this.players.values()) {
       p.loaded = false;
       p.emote = null;
+      p.invite = null;
     }
   }
   loaded(p) {
@@ -250,8 +255,9 @@ export class Stanza {
         this.changed = true;
       }
     }
-    if (!this.online.length) {
-      if (!this.players.size || now - this.emptyAt > this.hub.abandoned) this.hub.expire(this);
+    if (!this.online.some((q) => !q.peer.fake)) {
+      if (![...this.players.values()].some((q) => !q.peer?.fake) || now - this.emptyAt > this.hub.abandoned)
+        this.hub.expire(this);
       return;
     }
     if (this.phase === 'countdown') {
@@ -285,35 +291,77 @@ export class Stanza {
     if (this.changed || now - this.lastSync > (this.phase === 'play' ? 4500 : 2000)) this.sync();
   }
 
+  stopEmote(p) {
+    const e = p.emote;
+    p.invite = null;
+    p.emote = null;
+    if (!e) return;
+    this.changed = true;
+    if (!e.group) return;
+    const remaining = e.group.filter((id) => id !== p.id),
+      continuePhoto = e.code === 22 && e.group[0] !== p.id && remaining.length > 1;
+    for (const id of remaining) {
+      const q = this.players.get(id);
+      if (q?.emote?.group !== e.group) continue;
+      if (continuePhoto) {
+        q.emote.group = remaining;
+        if (q.id === remaining[0] && q.invite) q.invite.accepted = remaining;
+      } else {
+        q.emote = null;
+        q.invite = null;
+      }
+    }
+  }
   emote(p, m) {
     const now = this.hub.now(),
       code = m.index;
-    if ((this.phase !== 'play' && this.phase !== 'lobby') || p.actor?.life === 'dead') return;
+    if (
+      !['play', 'lobby'].includes(this.phase) ||
+      (this.game && (!p.actor?.active || p.actor.helping || p.actor.carry || p.actor.s.climbing))
+    )
+      return;
     if (now - p.sinceEmote < 650 || !option(code, EMOTE.length)) return;
     p.sinceEmote = now;
+    this.stopEmote(p);
     if (code < DUE) {
       p.emote = { code, at: now + 95, until: now + (code === 10 || code === 6 ? 7180 : 3130) };
     } else {
       const others = this.online.filter(
         (q) =>
           q !== p &&
+          (!this.game || q.actor?.active) &&
           (code === 22 || q.id === m.to) &&
           (!this.game || this.game.close(p, q, code === 22 ? 6 : 2.05)),
       );
       if (!others.length) return errore(p.peer, 'range');
-      p.invite = { code, until: now + 8400, accepted: [p.id], targets: others.map((o) => o.id) };
-      for (const q of others) send(q.peer, 'invite', { id: p.id, index: code });
+      p.invite = {
+        code,
+        serial: now,
+        until: now + 8400,
+        accepted: [p.id],
+        targets: others.map((o) => o.id),
+      };
+      for (const q of others) send(q.peer, 'invite', { id: p.id, index: code, serial: now });
     }
     this.changed = true;
   }
-  accept(p, id) {
+  accept(p, id, serial) {
     const now = this.hub.now(),
       host = this.players.get(id),
       i = host?.invite;
-    if (!host?.peer || !i || !i.targets.includes(p.id) || i.accepted.includes(p.id) || now > i.until)
+    if (
+      !host?.peer ||
+      !i ||
+      serial !== i.serial ||
+      !i.targets.includes(p.id) ||
+      i.accepted.includes(p.id) ||
+      now > i.until
+    )
       return;
+    if (this.game && (!p.actor?.active || !host.actor?.active || this.phase !== 'play')) return;
     if (this.game && !this.game.close(host, p, i.code === 22 ? 6 : 2.05)) return errore(p.peer, 'range');
-    if (i.at && i.at < now - 950) return;
+    if (i.at && i.at < now) return;
+    this.stopEmote(p);
     i.at ??= now + (i.code === 22 ? 2400 : 350);
     i.accepted.push(p.id);
     for (const id of i.accepted) {
@@ -384,6 +432,21 @@ export class Stanza {
         this.event('chat', { id: p.id, slot: p.slot, name: p.profile.name, line });
         break;
       }
+      case 'listen': {
+        if (
+          !bool(m.value) ||
+          !bool(m.opus) ||
+          !Array.isArray(m.muted) ||
+          m.muted.length > POSTI ||
+          !m.muted.every(Number.isSafeInteger)
+        )
+          return;
+        p.listen = m.value;
+        p.opus = m.opus;
+        p.muted = new Set(m.muted.filter((id) => this.players.has(id) && id !== p.id));
+        this.changed = true;
+        break;
+      }
       case 'mic':
         if (!bool(m.value)) return;
         p.mic = m.value;
@@ -393,8 +456,23 @@ export class Stanza {
         this.emote(p, m);
         break;
       case 'accept':
-        this.accept(p, m.id);
+        this.accept(p, m.id, m.serial);
         break;
+      case 'decline': {
+        const host = this.players.get(m.id),
+          i = host?.invite;
+        if (
+          i &&
+          m.serial === i.serial &&
+          i.until >= now &&
+          i.targets.includes(p.id) &&
+          !i.accepted.includes(p.id)
+        ) {
+          i.targets = i.targets.filter((n) => n !== p.id);
+          send(host.peer, 'declined', { id: p.id });
+        }
+        break;
+      }
       case 'mark':
         if (this.phase !== 'play' || !option(m.kind, PING.length) || now - p.sincePing < 568) return;
         p.sincePing = now;

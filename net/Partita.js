@@ -1,4 +1,5 @@
 import { classifica, dati } from './Resoconto.js';
+import { Ray, Vector3 } from 'three';
 import { Soccorso } from './Soccorso.js';
 import { Esperienza } from './Esperienza.js';
 import { Scambi } from './Scambi.js';
@@ -132,9 +133,25 @@ export class Partita {
   }
   mark(p, kind) {
     const a = p.actor;
-    if (!a) return;
-    const { x, z, feet } = a.s;
-    this.room.event('mark', { kind, id: p.id, x, y: feet, z });
+    if (!a || !p.loaded || a.life === 'dead') return;
+    const s = a.s,
+      spot = new Vector3(s.x, s.feet + 0.42, s.z);
+    if (a.life === 'down' && [0, 1, 7].includes(kind)) kind = 7;
+    if (kind === 4 && this.state.boss?.serialNo) {
+      const b = this.state.boss;
+      spot.set(b.x, b.y + 1.65, b.z);
+    } else if ([0, 2, 3, 4, 5, 6].includes(kind)) {
+      const cam = a.c.engine.cam,
+        ray = new Ray(cam.position.clone(), cam.getWorldDirection(new Vector3()));
+      const hit = a.c.raycast(ray, 86);
+      if (hit?.point) spot.copy(hit.point);
+      else {
+        ray.at(18, spot);
+        spot.y = s.layer ? s.feet + 0.36 : a.c.level.alt(spot.x, spot.z) + 0.3;
+      }
+    }
+    if (!Number.isFinite(spot.x + spot.y + spot.z)) return;
+    this.room.event('mark', { id: p.id, kind, x: spot.x, y: spot.y, z: spot.z });
   }
   skipRest() {
     if (this.state.phase === 'rest') this.state.timer = 0.001;

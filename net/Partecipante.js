@@ -1,3 +1,4 @@
+import { Fuoco } from './Fuoco.js';
 import { Group, PerspectiveCamera, Vector3 } from 'three';
 import { makePlayer } from '../src/player.js';
 import { PlayerTraversalSystem } from '../src/sistemi/PlayerTraversalSystem.js';
@@ -62,6 +63,7 @@ export class Partecipante {
     c.traversal = new PlayerTraversalSystem(c);
     c.raycast = (r, d) => world.hit(c, r, d);
     c.floor = (pos) => c.traversal.surface(pos);
+    if (sim.room.settings.friendly) c.friendly = new Fuoco(this);
     c.combat = new CombatSystem(c);
     this.player = c.player = makePlayer(c.level, c.audio, EQUIPMENT, c);
     this.s = c.player.s;
@@ -174,7 +176,10 @@ export class Partecipante {
             if ((this.carry || this.helping) && key !== 'discard' && key !== 'interact') continue;
             if (key === 'interact') sim.use(this);
             else if (key === 'discard') sim.drop(this);
-            else if (key === 'cycle') {
+            else if (key === 'one' || key === 'two') {
+              const id = c.loadout.items[key === 'one' ? 0 : 1];
+              if (id !== undefined) player.equip(id);
+            } else if (key === 'cycle') {
               const ids = c.loadout.items;
               player.equip(ids[(ids.indexOf(s.weapon) + 1) % ids.length]);
             } else player.press(key);
@@ -196,10 +201,24 @@ export class Partecipante {
       for (const k of TASTI) if (!['forward', 'back', 'left', 'right'].includes(k)) keys[k] = false;
     }
     if (p.emote) {
-      if (keys.fire || keys.jump || keys.sprint || keys.forward || keys.back || keys.interact) {
-        p.emote = null;
+      if (
+        !alive ||
+        this.carry ||
+        this.helping ||
+        s.climbing ||
+        keys.fire ||
+        keys.ads ||
+        keys.jump ||
+        keys.sprint ||
+        keys.left ||
+        keys.right ||
+        keys.forward ||
+        keys.back ||
+        keys.interact
+      ) {
+        sim.room.stopEmote(p);
         sim.room.changed = true;
-      } else this.stats.emotes += dt;
+      } else if (sim.room.hub.now() >= p.emote.at) this.stats.emotes += dt;
     }
     const x = s.x,
       z = s.z;

@@ -39,6 +39,7 @@ export function giocatore(a) {
     health: n(r.hp),
     max: r.maxHp,
     shield: r.shield,
+    armor: !!r.timers.armor,
     life: a.life,
     grace: n(r.timers.grace),
     bleed: n(a.bleed),

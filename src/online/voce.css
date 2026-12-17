@@ -1,0 +1,208 @@
+#voice {
+  position: fixed;
+  inset: 0;
+  z-index: 138;
+  display: grid;
+  place-items: center;
+  background: #06100f94;
+  backdrop-filter: blur(5px);
+  color: #f7f3e9;
+  font: 500 clamp(14px, 1.2vw, 20px) var(--head);
+}
+#voice[hidden],
+#voiceLive[hidden] {
+  display: none;
+}
+.voiceCard {
+  width: min(93vw, 670px);
+  padding: clamp(14px, 2vw, 27px);
+  max-height: 94vh;
+  overflow-y: auto;
+  border: 1px solid #7e908669;
+  border-top: 3px solid #ffaf4e;
+  background: linear-gradient(153deg, #192728fa, #091416fa);
+  box-shadow: 0 16px 76px #030808a8;
+}
+#voice header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 22px;
+}
+#voice header strong {
+  display: block;
+  text-transform: uppercase;
+  font: 800 clamp(26px, 2.8vw, 39px)/1.2 var(--head);
+}
+#voice small {
+  color: #ffb458;
+  font: 700 11px var(--mono);
+  letter-spacing: 0.12em;
+}
+#voice button,
+#voice select {
+  font: 700 16px var(--head);
+  color: #fff7ec;
+  background: #203436;
+  border: 1px solid #a5b1aa68;
+  padding: 8px 12px;
+  cursor: pointer;
+}
+#voice button:hover,
+#voice button:focus-visible,
+#voice #micEnable {
+  background: #ffb55c;
+  color: #161816;
+}
+#voice button[aria-pressed='true'],
+#voice #micEnable.enabled {
+  background: #50241c;
+  color: #ffd1bd;
+  border-color: #ff846f;
+}
+.voiceControls {
+  display: grid;
+  grid-template-columns: auto 1fr 1fr;
+  gap: 10px;
+  align-items: end;
+}
+.voiceControls label {
+  color: #dae0df;
+  font: 600 12px var(--mono);
+}
+.voiceControls select {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+}
+#micEnable {
+  min-height: 39px;
+}
+.voiceMeter {
+  margin-top: 15px;
+  height: 4px;
+  background: #ffffff1f;
+}
+.voiceMeter i {
+  background: #7fe7a3;
+  display: block;
+  height: 100%;
+  transform-origin: left;
+  transform: scaleX(0);
+}
+#voiceState {
+  margin: 8px 0 14px;
+  color: #ffddac;
+  font: 600 14px/1.4 var(--head);
+}
+#voiceMix > div {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1fr 1.15fr 1fr auto;
+  border-top: 1px solid #fff2;
+  gap: 9px;
+  padding: 6px 0;
+}
+#voiceMix strong {
+  font: 700 17px var(--head);
+  color: var(--member);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding-left: 9px;
+  border-left: 3px solid;
+}
+#voiceMix span {
+  font: 500 11px var(--mono);
+  color: #c7ccc9;
+}
+#voiceMix .speaking span,
+#squad #voiceRoom.hasMic {
+  color: #98f1b6;
+}
+#voiceMix input {
+  width: 100%;
+  min-width: 60px;
+  accent-color: #ffc06a;
+}
+#voiceMix button {
+  width: 92px;
+  font-size: 14px;
+  padding: 5px;
+}
+#voice footer {
+  color: #bbcdc5;
+  line-height: 1.38;
+  border-top: 1px solid #fff3;
+  padding-top: 13px;
+  font-size: 14px;
+}
+#voiceLive {
+  position: fixed;
+  z-index: 22;
+  bottom: 2%;
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
+  background: #0b171ae6;
+  padding: 5px 11px;
+  color: #e3e9e1;
+  font: 600 11px var(--mono);
+  text-transform: uppercase;
+}
+#voiceLive::before {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+#voiceLive.speaking {
+  color: #94ffb9;
+}
+body:has(#lineup:not([hidden])) #voiceLive {
+  bottom: 21%;
+}
+@media (max-width: 875px) {
+  #squad #lineup .callBase nav button {
+    font-size: 13px;
+    padding-inline: 7px;
+  }
+  #lineup .callBase nav {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 555px) {
+  .voiceControls {
+    grid-template-columns: 1fr 1fr;
+  }
+  #micEnable {
+    grid-column: span 2;
+  }
+  #voiceMix > div {
+    grid-template-columns: 1fr 1fr auto;
+  }
+  #voiceMix span {
+    display: none;
+  }
+}
+
+#voice header {
+  position: static;
+  inset: auto;
+  z-index: auto;
+  pointer-events: auto;
+}
+#voice footer {
+  position: static;
+  inset: auto;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  font: 500 14px/1.35 var(--head);
+}
+.gesto #cue {
+  opacity: 0;
+}

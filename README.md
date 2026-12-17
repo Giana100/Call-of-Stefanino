@@ -11,6 +11,9 @@ Nel [gioco online](https://callofstefanino.online/) scegli **Zombie · Multiplay
 - **T** apre o rinvia la scelta delle carte individuali. L’esperienza è comune. La simulazione continua anche con i menu aperti.
 - **F** chiama aiuto da terra. Tienilo premuto per tre secondi accanto a un compagno abbattuto. **G** lo carica in spalla o lo posa a terra.
 - Dopo 30 secondi a terra, **←** e **→** cambiano il compagno da osservare. Si rientra alla prossima ondata. La penalità iniziale è il 20% del saldo.
+- **TAB** mostra la squadra e permette di trasferire crediti, offrire oggetti, votare, regolare la voce e gestire la stanza. **J** apre il diario.
+- Il **tasto centrale** segnala un punto. Tienilo premuto per scegliere un messaggio. **Invio** apre la chat della stanza. **B** apre i gesti, **Q** cambia pagina e **F** cambia il compagno. **Y** accetta un invito o uno scambio, **N** lo rifiuta.
+- Il microfono è spento all’ingresso. In lobby usa **Voce** oppure in partita **TAB → Audio → Attiva microfono**. Tieni premuto **V** per parlare oppure scegli il rilevamento vocale. L’ascolto di squadra è predefinito e può essere disattivato o limitato alla prossimità. Il server inoltra audio mono tramite WSS ai soli ascoltatori della stanza senza salvarlo. La disconnessione arresta il microfono.
 - In caso di perdita della connessione il posto è riservato per 120 secondi. Riapri dallo stesso profilo del browser con **Rientra in partita**. Uscire dalla stanza rinuncia al posto per quella partita.
 - Le stanze sono in memoria su un processo Node. Al riavvio del server o dopo un nuovo deploy occorre ricrearle. La versione scaricabile conserva le modalità individuali.
 

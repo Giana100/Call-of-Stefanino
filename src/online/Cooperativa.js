@@ -1,3 +1,7 @@
+import { Voce } from './Voce.js';
+import { Canale } from './Canale.js';
+import { Squadra } from './Squadra.js';
+import { Sala, atrio } from './Sala.js';
 import { fine } from './Pagella.js';
 import { Assistenza } from './Assistenza.js';
 import { EQUIPMENT } from '../sistemi/Dispensa.js';
@@ -17,7 +21,11 @@ export class Cooperativa {
     this.net = new Collegamento((m) => this.receive(m));
     this.allies = new Compagni(this);
     this.uiBindings();
+    this.lobby = new Sala(this);
     this.aid = new Assistenza(this);
+    this.hudTeam = new Squadra(this);
+    this.radio = new Canale(this);
+    this.voice = new Voce(this);
     const code = /^\/join\/([a-z0-9]{6})\/?$/i.exec(location.pathname)?.[1]?.toUpperCase();
     if (this.net.auto() && (!code || this.net.prev.code === code)) {
       this.open();
@@ -62,17 +70,9 @@ export class Cooperativa {
          <button data-leave>Menu principale</button>
        </section>
        <section id="lineup" hidden>
-         <div class="strip">
-           <strong id="codeRoom"></strong>
-           <button id="copyCode">Copia codice</button><button id="copyLink">Copia link</button><button id="shareRoom">Condividi</button>
-           <span id="presence"></span>
-         </div>
-         <div class="strip below"><button data-leave>Esci</button>
-          <button id="readyRoom" class="yes">Pronto</button>
-          <button id="startRoom" class="yes">Avvia partita</button>
-         </div>
+         ${atrio}
        </section>
-       <section id="brief" hidden><small id="survivors"></small><h2 id="countdown"></h2><button id="skipRoom">Vota per saltare</button></section>
+       <section id="brief" hidden><small id="survivors"></small><h2 id="countdown"></h2><p id="cinemaLine"></p><button id="skipRoom">Vota per saltare</button></section>
        <section id="fallen" hidden><div class="fallSheet">
           <small id="endTime"></small><h2>Luco è caduta</h2><p id="endLine"></p>
           <div class="resultsScroll" id="endStats"></div><section id="endTitles"></section>
@@ -209,6 +209,7 @@ export class Cooperativa {
     }
   }
   alert(t) {
+    this.waitingGesture = t === 'In attesa del compagno' || t === 'Invito alla foto inviato alla squadra';
     put('connect', t);
     $('connect').hidden = false;
     clearTimeout(this.hide);
@@ -221,6 +222,8 @@ export class Cooperativa {
   }
   clear() {
     this.aid.clear();
+    this.hudTeam.clear();
+    this.allies.regia.clear();
     this.replica = null;
     this.c.coop = null;
     this.ui.squad();
@@ -231,6 +234,10 @@ export class Cooperativa {
       this.ui.wardrobe(false);
     }
     this.aid.clear();
+    this.voice.clear();
+    this.radio.clear();
+    this.hudTeam.clear();
+    this.lobby.close();
     this.net.leave();
     this.room = null;
     this.allies.clear();
@@ -244,6 +251,7 @@ export class Cooperativa {
   receive(m) {
     switch (m.t) {
       case 'network':
+        if (m.status === 'retry') this.voice.stop();
         $('linkStatus').hidden = m.status === 'online';
         put(
           'linkStatus',
@@ -273,15 +281,13 @@ export class Cooperativa {
         if (this.playing) this.c.gui.event(m.k, m.d);
         break;
       case 'offer':
-        this.offer = m;
-        this.offerUntil = this.net.now() + 12000;
-        this.alert(
-          'Offerta di ' +
-            this.name(m.from) +
-            ' · ' +
-            EQUIPMENT[m.item]?.name +
-            '   [Y] Accetta   [N] Rifiuta',
-        );
+        this.radio.invite(m, EQUIPMENT[m.item]?.name);
+        break;
+      case 'invite':
+        this.radio.invite(m);
+        break;
+      case 'declined':
+        this.alert(this.name(m.id) + ' ha rifiutato l’invito');
         break;
       case 'invoice':
         this.quote = m.quote;
@@ -350,6 +356,7 @@ export class Cooperativa {
         break;
       }
       case 'seat':
+        this.radio.seat(m);
         this.replica?.reset();
         this.joinSaved = false;
         this.update(m.room, true);
@@ -360,6 +367,8 @@ export class Cooperativa {
       case 'event':
         if (m.id <= (this.lastEvent || 0)) return;
         this.lastEvent = m.id;
+        if (m.kind === 'chat') this.radio.line(m.d);
+        if (m.kind === 'mark' && this.playing) this.radio.mark(m.d);
         if (m.kind === 'bought' && m.d.shared)
           this.alert(
             this.name(m.d.id) +
@@ -377,6 +386,7 @@ export class Cooperativa {
               ? 'Sagra riuscita · Ricompensa di squadra'
               : 'Sagra finita · Tempo scaduto',
           );
+        if (this.playing) this.hudTeam.event(m.kind, m.d);
         this.replica?.event(m.kind, m.d);
         break;
       case 'snap':
@@ -391,6 +401,11 @@ export class Cooperativa {
   update(r, seat = false) {
     const before = this.room;
     this.room = r;
+    this.voice.sync(r, seat);
+    if (this.self?.emote?.group && this.waitingGesture) {
+      this.waitingGesture = false;
+      $('connect').hidden = true;
+    }
     if (this.changing) {
       if (['lobby', 'over'].includes(r.phase)) return;
       this.changing = false;
@@ -399,26 +414,10 @@ export class Cooperativa {
     this.allies.sync(r);
     const p = this.self;
     if (!p) return;
+    this.lobby.update(r);
     if (r.phase === 'lobby') {
       if (this.replica) this.clear();
       this.screen('lineup');
-      put('codeRoom', r.code);
-      put(
-        'presence',
-        r.players.length +
-          ' / ' +
-          r.settings.max +
-          '   ·   ' +
-          (r.settings.max - r.players.length) +
-          ' liberi   ·   ' +
-          status[r.phase] +
-          '   ·   ' +
-          this.net.stats.ping +
-          ' ms',
-      );
-      put('readyRoom', p.ready ? '✓ Pronto · Annulla' : 'Pronto');
-      $('startRoom').hidden = !this.leader;
-      $('startRoom').disabled = r.players.some((q) => !q.online || !q.ready);
       return;
     }
     if (!this.replica || this.replica.round !== r.round) {
@@ -430,12 +429,16 @@ export class Cooperativa {
       this.send('loaded', { round: r.round });
     } else if (seat && !p.loaded) this.send('loaded', { round: r.round });
     if (r.phase === 'play') {
+      this.hudTeam.sync(r);
       if (before?.phase !== 'play' || this.page) {
         this.screen('');
         this.ui.play();
       }
     } else if (r.phase === 'over') {
       if (this.page !== 'fallen') {
+        this.hudTeam.clear();
+        this.aid.clear();
+        this.allies.regia.clear();
         this.ui.end();
         this.screen('fallen');
       }
@@ -443,33 +446,15 @@ export class Cooperativa {
     } else this.screen('brief');
   }
   frame(dt) {
-    const { room: r, net, c, ui } = this;
-    const now = net.now();
-    const m = c.manager;
-    const intro = r?.phase === 'intro';
-    const progress = intro ? MathUtilsClamp(1 - (r.until - now) / 5700) : 0;
-    m.camera(75, -126 - 2.2 * progress, 1.46 + progress * 0.47, 326, 0, 42 - progress * 5);
-    m.scene(dt, 'menu', null, { night: 0.295 + 0.39 * progress });
-    if (r) this.allies.draw(dt, now, true);
-    if (this.page === 'brief') {
-      put(
-        'countdown',
-        intro
-          ? 'Luco di Mugello'
-          : r.until
-            ? Math.max(0, Math.ceil((r.until - now) / 1000))
-            : 'Preparazione…',
-      );
-      put(
-        'survivors',
-        intro ? 'ORE 19.43   /   ' + r.players.length + ' SOPRAVVISSUTI' : 'APPUNTAMENTO AL VALERI',
-      );
-      $('skipRoom').hidden = !intro;
-    }
-    c.engine.draw(dt, { lookX: 0, lookY: 0 });
+    this.voice.frame();
+    this.radio.frame();
+    this.lobby.camera(dt, this.net.now());
   }
   hud(dt, s) {
+    this.voice.frame();
+    this.radio.frame();
     this.aid.hud(dt);
+    this.hudTeam.hud();
     const r = this.c.run;
     const challenge = this.replica.last?.market?.challenge;
     $('sagra').hidden = !challenge;
@@ -508,6 +493,15 @@ export class Cooperativa {
     return false;
   }
   key(e) {
+    if (this.voice.key(e)) return true;
+    if (this.lobby.expanded) {
+      if (e.code === 'Escape') {
+        this.lobby.close();
+        e.preventDefault();
+      }
+      return true;
+    }
+    if (this.radio.key(e) || this.hudTeam.key(e)) return true;
     if (this.changing && e.code === 'Escape') {
       this.done();
       return true;
@@ -523,20 +517,6 @@ export class Cooperativa {
       e.preventDefault();
       return true;
     }
-    if (
-      this.playing &&
-      !e.repeat &&
-      this.offer &&
-      this.offerUntil > this.net.now() &&
-      ['KeyY', 'KeyN'].includes(e.code)
-    ) {
-      this.act(e.code === 'KeyY' ? 'acceptItem' : 'reject', {
-        to: this.offer.from,
-        serial: this.offer.serial,
-      });
-      this.offer = null;
-      return true;
-    }
     if (this.page) {
       if (e.code === 'Escape' && !e.repeat && !this.room) this.ui.toMenu();
       return true;
@@ -548,4 +528,3 @@ export class Cooperativa {
     return false;
   }
 }
-const MathUtilsClamp = (t) => Math.min(1, Math.max(0, t));

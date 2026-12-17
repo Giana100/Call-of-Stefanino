@@ -58,7 +58,9 @@ export class CombatSystem {
     this.emit('crumbs', { pos: wall.point, key: tool.key, color: tool.color, normal: wall.normal, n: 7 });
   }
   direct(ray, reach, tool, power, options = {}, muzzle = ray.origin, passes = 1) {
-    const wall = this.wall(ray, reach);
+    let wall = this.wall(ray, reach);
+    const friend = this.ctx.friendly?.direct(ray, wall?.distance ?? reach);
+    if (friend) wall = friend;
     const stop = wall?.distance ?? reach;
     const c = this.ctx,
       z = c.game.zombies;
@@ -83,7 +85,10 @@ export class CombatSystem {
         n: hit.critical ? 14 : 6,
       });
     }
-    if (wall && (!contact || used.size < passes)) this.impact(wall, tool, ray.direction);
+    if (wall && (!contact || used.size < passes)) {
+      if (friend) c.friendly.damage(friend, power);
+      else this.impact(wall, tool, ray.direction);
+    }
     if (c.run.timers.pop && (first || wall))
       this.blast((first || wall).point.clone().addScaledVector(ray.direction, -0.04), 2.1, 29, tool, {
         push: 3,
@@ -96,6 +101,7 @@ export class CombatSystem {
     const z = this.ctx.game.zombies,
       c = this.ctx;
     const wall = this.wall(ray, reach);
+    c.friendly?.area(ray.origin, reach, power, ray.direction, spread);
     let hits = 0;
     for (const a of z.actors) {
       if (a.dead || !c.run.night) continue;
@@ -153,6 +159,7 @@ export class CombatSystem {
         slow,
       });
     }
+    if (tool) c.friendly?.area(pos, r, power);
     c.interactions?.shock(pos, r, power);
     this.emit('blast', { pos, color: tool?.color ?? 0xe5ffff, key: tool?.key || 'onda', r });
   }
@@ -313,7 +320,9 @@ export class CombatSystem {
       v.dir.normalize();
     }
     this.ray.set(v.pos, v.dir);
-    const wall = this.wall(this.ray, dist + 0.028);
+    let wall = this.wall(this.ray, dist + 0.028);
+    const friend = c.friendly?.direct(this.ray, wall?.distance ?? dist);
+    if (friend) wall = friend;
     const direct = ['schiaccio', 'grissini', 'prosciutto', 'pecorino'].includes(k);
     const limbs = c.game.zombies.limbs;
     const infected =
@@ -344,7 +353,8 @@ export class CombatSystem {
     }
     if (wall) {
       v.pos.copy(wall.point).addScaledVector(wall.normal, 0.065);
-      this.impact(wall, v.tool, v.dir);
+      if (friend) c.friendly.damage(friend, v.power);
+      else this.impact(wall, v.tool, v.dir);
       if (k === 'prosciutto' && !v.back) {
         v.back = true;
         v.skip.clear();

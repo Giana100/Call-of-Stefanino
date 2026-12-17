@@ -1,5 +1,5 @@
 // Dati condivisi. Il browser invia intenzioni, mai coordinate del giocatore o premi.
-export const PROTOCOLLO = 13;
+export const PROTOCOLLO = 14;
 export const POSTI = 8;
 export const HZ = 30,
   SNAP = 15;

@@ -1,0 +1,362 @@
+#board {
+  position: absolute;
+  inset: 0;
+  z-index: 65;
+  padding: 4vh 5vw;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(126deg, #07121aaf, #0b161a82);
+}
+#board > div {
+  width: min(1160px, 90vw);
+  max-height: 94vh;
+  display: flex;
+  flex-direction: column;
+  background: #0d181cf2;
+  border-top: 3px solid var(--amber);
+  padding: clamp(13px, 2vh, 32px) 2vw;
+  box-shadow: 0 12px 45px #0006;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+#board h2 {
+  font: 800 clamp(25px, 4.3vh, 54px)/0.96 var(--head);
+  text-transform: uppercase;
+  margin: 3px 0 0;
+}
+.boardTitle,
+.boardFooter,
+.trades > div > div:not(#buildDetails),
+.trades label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.boardTitle,
+.boardFooter {
+  flex-wrap: wrap;
+}
+.boardTitle > div,
+.boardFooter > span {
+  margin-right: auto;
+}
+.boardTitle small,
+.boardFooter span {
+  font: 600 12px var(--mono);
+  letter-spacing: 0.06em;
+  color: var(--amber);
+}
+#board button {
+  font: 700 clamp(14px, 1.2vw, 21px) var(--head);
+  background: #1e3036;
+  border: 1px solid #fff4;
+  padding: 8px 12px;
+  text-transform: uppercase;
+}
+#board #closeBoard,
+#board button:enabled:hover {
+  background: #ffb356;
+  color: #171716;
+}
+#board #closeBoard:hover {
+  background: #ffd597;
+}
+#board button:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+#board kbd {
+  font: 600 12px var(--mono);
+  border: 1px solid;
+  padding: 1px 4px;
+  margin-left: 4px;
+}
+#scoreRows {
+  margin: 2vh 0;
+  min-height: 122px;
+  max-height: 48vh;
+}
+#scoreRows tr {
+  cursor: pointer;
+}
+#scoreRows tr.highlight,
+#scoreRows tbody tr:hover {
+  background: #38494d;
+}
+#scoreRows th small {
+  display: block;
+  font: 500 clamp(10px, 0.8vw, 14px) barlow;
+  color: #dbdad2;
+  max-width: min(24vw, 300px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.trades {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3vw;
+  font-size: clamp(13px, 1.01vw, 18px);
+}
+.trades > div:first-child {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+}
+.trades > div:last-child {
+  display: grid;
+  align-items: center;
+  grid-template-columns: auto minmax(96px, 1fr);
+  gap: 6px 12px;
+}
+#board .trades input:not([type='checkbox']),
+#board .trades select {
+  border: 1px solid #eee4;
+  background: #0b1216;
+  flex: 1;
+  width: 100%;
+  padding: 8px;
+}
+#board .trades input[type='checkbox'] {
+  margin: 0;
+  width: 17px;
+  height: 17px;
+  accent-color: #ffb356;
+}
+#buildDetails {
+  white-space: pre-line;
+  max-height: 14vh;
+  overflow: auto;
+  line-height: 1.42;
+}
+#buildDetails::first-line {
+  font: 700 18px var(--head);
+  color: #ffcb77;
+}
+.boardFooter {
+  margin-top: 2vh;
+  padding-top: 1.6vh;
+  border-top: 1px solid #fff3;
+}
+#teammates,
+#feedOnline,
+#voteNow {
+  position: absolute;
+  letter-spacing: 0;
+}
+#teammates {
+  top: calc(2.8vh + 49px);
+  left: 2.3%;
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(4, auto);
+  gap: 3px 5px;
+}
+.memberBox {
+  width: clamp(132px, 13vw, 223px);
+  display: flex;
+  align-items: center;
+  background: linear-gradient(90deg, #0c151cdf, #0c161dab);
+  padding: 3px 7px 3px 3px;
+  gap: 6px;
+  border-left: 2px solid var(--member);
+}
+.memberBox canvas {
+  height: clamp(27px, 3.44vh, 42px);
+  width: auto;
+  background: linear-gradient(155deg, #ffffff47, #ffffff04);
+  flex-shrink: 0;
+}
+.memberBox > div {
+  flex: 1;
+  min-width: 0;
+}
+.memberBox > div > div:first-child {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 3px;
+}
+.memberBox strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--member);
+  font: 700 clamp(13px, 1.03vw, 19px)/1.13 var(--head);
+}
+.memberBox span {
+  color: #fff;
+  white-space: nowrap;
+  font: 600 clamp(9px, 0.72vw, 13px)/1 var(--mono);
+}
+.memberBox > div > div:not(:first-child) {
+  background: #ffffff25;
+  margin-top: 2px;
+}
+.memberBox :is(i, b) {
+  display: block;
+  height: 3px;
+  background: var(--member);
+  transform-origin: 0 0;
+  transition: transform 0.15s;
+}
+.memberBox b {
+  height: 2px;
+  background: #80d8ff;
+}
+.memberBox:is(.lost, .absent) {
+  opacity: 0.65;
+  filter: saturate(0.4);
+}
+.memberBox.down {
+  background: #781e10bb;
+}
+.memberBox.down span {
+  color: #ffd9a5;
+}
+.memberBox.speaking canvas {
+  outline: 1.5px solid #92ffc6;
+}
+#feedOnline {
+  right: 2.4vw;
+  top: 5%;
+  max-width: min(30vw, 425px);
+  text-align: right;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+}
+#feedOnline div {
+  font: 600 clamp(12px, 0.95vw, 18px) barlow;
+  padding: 4px 9px;
+  background: linear-gradient(90deg, #0d171947, #0b1518bf);
+  border-right: 2px solid var(--member);
+  overflow-wrap: anywhere;
+}
+#feedOnline b {
+  color: var(--member);
+}
+#voteNow {
+  left: 50%;
+  top: 16%;
+  transform: translateX(-50%);
+  padding: 7px 13px;
+  background: #0d191bd9;
+  color: #ffe2a7;
+}
+.ally:not(.formation) {
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  filter: drop-shadow(0 1px 2px #071519);
+}
+.ally:not(.formation) strong {
+  font: 700 clamp(15px, 1.1vw, 22px) var(--head);
+}
+.ally:not(.formation) small {
+  color: #fff;
+  font: 600 11px var(--mono);
+}
+.ally:not(.formation) i {
+  width: 56px;
+  height: 3px;
+  background: linear-gradient(90deg, var(--ally) var(--hp), #152126ac var(--hp));
+}
+.ally.fainted {
+  color: #ffdc9d;
+}
+#hud.coopView :is(#infected, #count) {
+  left: 2.3%;
+  top: 2.7vh;
+  margin: 0;
+}
+#hud.coopView #count {
+  font-size: 23px;
+}
+#hud.coopView #infected {
+  font-size: 11px;
+  margin-top: 26px;
+}
+#hud.coopView #bodyhp {
+  display: none;
+}
+#hud.coopView #scopeMap {
+  left: auto;
+  right: 2.7vw;
+  top: 29%;
+  width: clamp(100px, 12vw, 184px);
+}
+#hud.coopView #roll {
+  top: auto;
+  bottom: 30%;
+  left: 3.3vw;
+}
+#hud.coopView #notices {
+  top: 54%;
+}
+#hud.coopView #cue:not(.danger) {
+  max-width: 44vw;
+  left: 52%;
+}
+#hud.coopView #cue:not(.danger) strong {
+  font-size: clamp(29px, 4.7vw, 70px);
+}
+#hud.coopView #cue:not(.danger) span {
+  font-size: clamp(14px, 1.3vw, 20px);
+}
+@media (max-width: 910px), (max-height: 580px) {
+  #board {
+    padding: 2vh;
+  }
+  #scoreRows .matchData :is(th, td) {
+    padding: 3px 7px;
+  }
+  #teammates {
+    gap: 2px;
+  }
+  .memberBox {
+    width: 124px;
+    gap: 4px;
+  }
+  .memberBox canvas {
+    height: 24px;
+  }
+  #hud.coopView #cue:not(.danger) {
+    max-width: 37vw;
+  }
+  .trades {
+    gap: 14px;
+    grid-template-columns: 2fr 3fr;
+  }
+  #board .trades input:not([type='checkbox']),
+  #board .trades select,
+  #board button {
+    padding: 5px 7px;
+  }
+  .boardTitle small,
+  .boardFooter span {
+    font-size: 10px;
+  }
+}
+@media (max-width: 710px) {
+  .memberBox {
+    width: 15.8vw;
+  }
+  .memberBox canvas {
+    display: none;
+  }
+  .trades {
+    display: flex;
+    flex-direction: column;
+  }
+  .memberBox strong {
+    font-size: 12px;
+  }
+  .memberBox span {
+    font-size: 8px;
+  }
+  #board > div {
+    display: block;
+  }
+}

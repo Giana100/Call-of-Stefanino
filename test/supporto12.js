@@ -3,7 +3,7 @@ import { Partita } from '../net/Partita.js';
 import { PROTOCOLLO, mask } from '../src/online/Protocollo.js';
 import { spazio } from '../net/Spazio.js';
 import * as T from 'three';
-export function squadra(N = 2, seed = 37531) {
+export function squadra(N = 2, seed = 37531, settings = {}) {
   let time = 150000,
     tick = 0;
   const hub = new Stanze({ game: (r) => new Partita(r), now: () => time });
@@ -39,6 +39,7 @@ export function squadra(N = 2, seed = 37531) {
   }
   function make(n = 2) {
     for (let i = 0; i < n; i++) connect().write('ready', { value: true });
+    list[0].write('settings', { value: settings });
     list[0].write('start');
     for (const p of list) p.write('loaded', { round: room.round });
     room.seed = seed;

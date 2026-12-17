@@ -1,4 +1,6 @@
-import { Group, Vector3, MathUtils } from 'three';
+import { Gesto, RegiaGesto, inCorso, fila, avvicina } from './Gesti.js';
+import { ritratto, ombra, sagoma } from './Ritratto.js';
+import { Group, Ray, Vector3, MathUtils } from 'three';
 import { Model } from '../sistemi/Scena.js';
 import { Corpo } from '../moto/Corpo.js';
 import { Locomozione } from '../moto/Locomozione.js';
@@ -40,10 +42,36 @@ class Sopravvissuto {
     this.profile = JSON.stringify(p.profile);
     this.body = new Corpo(p.profile, 0.075 + p.slot * 0.117);
     this.root = this.body.mesh;
+    // Luce di riempimento e controluce caldo nella scena al tramonto.
+    const mat = this.root.material,
+      base = mat.onBeforeCompile,
+      fill = (this.fill = { value: 0 });
+    mat.customProgramCacheKey = () => 'luco_ritratto_squadra';
+    mat.onBeforeCompile = (shader) => {
+      base(shader);
+      shader.uniforms.luceSala = fill;
+      shader.fragmentShader =
+        'uniform float luceSala;\n' +
+        shader.fragmentShader.replace(
+          '#include <opaque_fragment>',
+          `
+          float mainLight=max(0.,dot(normal,normalize(vec3(-.53,.62,.72))));
+          float edgeLight=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),2.2);
+          outgoingLight+=luceSala*(diffuseColor.rgb*(.26+.65*mainLight)*vec3(1.13,.97,.84)+vec3(.29,.16,.076)*edgeLight);
+          #include <opaque_fragment>`,
+        );
+    };
+    this.portrait = ritratto(host.c.engine, this.root);
+    this.shadow = ombra();
+    this.outline = sagoma(this.root, colori[p.slot]);
+    this.cast = new Ray();
+    this.nextSight = 0;
+    host.c.engine.scene.add(this.shadow);
     this.pivot = new Group();
     this.root.add(this.pivot);
     this.host.c.engine.scene.add(this.root);
     this.motion = new Locomozione();
+    this.gesto = new Gesto(this.root);
     this.arrival = host.net.now();
     this.shot = 0;
     this.kick = 0;
@@ -67,16 +95,22 @@ class Sopravvissuto {
   }
   dispose() {
     clearKit(this);
+    this.shadow.removeFromParent();
+    this.shadow.material.dispose();
+    this.outline.material.dispose();
     this.body.dispose();
     if (this.bread) {
       this.bread.removeFromParent();
       this.bread.geometry.dispose();
     }
+    this.gesto.dispose();
     this.mirage?.dispose();
     this.tag.remove();
   }
   show(value) {
     this.root.visible = value;
+    this.shadow.visible = false;
+    this.outline.visible = false;
     if (this.bread) this.bread.visible = false;
     if (this.mirage) this.mirage.mesh.visible = false;
     this.tag.hidden = !value;
@@ -155,17 +189,20 @@ class Sopravvissuto {
     const s = this.state,
       c = this.host.c;
     if (lobby) {
-      const dx = ((p.slot % 4) - 1.5) * 1.54 + (p.slot >= 4 ? 0.72 : 0),
-        dz = p.slot >= 4 ? -1.55 : 0;
+      const { x, z, dx } = fila(this.host.room.players, p);
       const slide = 1 - MathUtils.smoothstep(time - this.arrival, 0, 890);
-      s.x = 69.4 + 0.819 * dx + 0.574 * dz;
-      s.z = -135.44 - 0.574 * dx + 0.819 * dz - slide;
+      const shift = slide * (dx > 0 ? 0.52 : -0.52);
+      const tx = x + 0.8253 * shift - 0.56464 * slide * 1.3;
+      const tz = z - 0.56464 * shift - 0.8253 * slide * 1.3;
+      const blend = this.lastLobby ? 1 - Math.exp(-dt * 7) : 1;
+      s.x = this.lastLobby ? s.x + (tx - s.x) * blend : tx;
+      s.z = this.lastLobby ? s.z + (tz - s.z) * blend : tz;
       s.y = c.level.alt(s.x, s.z);
-      s.vx = 0;
-      s.vz = slide * 1.87;
-      s.phase += slide * dt * 9;
-      s.yaw = PI - 0.6 + dx * 0.07;
-      s.pitch = 0.06 * sin(time * 0.001 + this.id);
+      s.vx = slide * 0.88;
+      s.vz = slide * 1.34;
+      s.phase += slide * dt * 10;
+      s.yaw = PI - 0.6 + dx * 0.104 + 0.011 * sin(time * 0.00085 + p.slot * 1.71);
+      s.pitch = 0.012 + 0.056 * sin(time * 0.001 + this.id * 1.76);
       Object.assign(s, {
         crouch: 0,
         prone: 0,
@@ -175,8 +212,22 @@ class Sopravvissuto {
         ads: 0,
         layer: 0,
         sprint: 0,
+        life: 'up',
+        help: 0,
+        carry: 0,
+        carriedBy: 0,
+        action: '',
+        posture: 0,
+        weapon: null,
       });
     } else Object.assign(s, v);
+    this.fill.value = lobby ? 0.91 : 0.18;
+    this.lastLobby = lobby;
+    const e =
+      lobby || (s.life === 'up' && !s.bread && !s.climb && !s.air && !s.help && !s.carry)
+        ? inCorso(p, time)
+        : null;
+    if (e) avvicina(this.host, s, p, lobby, time, e);
     s.feet = s.y;
     s.climbing = s.climb;
     s.onGround = !s.air;
@@ -188,8 +239,19 @@ class Sopravvissuto {
       b.rotation.set(0.19 * s.pitch, PI - s.yaw, 0.17 * sin(s.phase), 'YXZ');
     }
     this.body.place(s.x, s.feet, s.z, PI - s.yaw);
+    if (lobby || (!s.air && !s.climb && !s.carriedBy)) {
+      const g = this.shadow;
+      g.visible = true;
+      g.position.set(s.x, s.y + 0.039, s.z);
+      g.rotation.set(-PI / 2, 0, s.yaw, 'YXZ');
+      if (!s.layer) {
+        const dx = c.level.alt(s.x + 0.27, s.z) - c.level.alt(s.x - 0.27, s.z);
+        const dz = c.level.alt(s.x, s.z + 0.27) - c.level.alt(s.x, s.z - 0.27);
+        g.rotation.set(-PI / 2 - Math.atan(dz / 0.54), Math.atan(-dx / 0.54), s.yaw, 'XYZ');
+      }
+    }
     const k = this.motion.tick(dt, s, { alt: s.layer ? () => s.y : c.level.alt });
-    const armed = !lobby && s.life === 'up' && !s.climb && !s.help && !s.carry && !s.action;
+    const armed = !e && !lobby && s.life === 'up' && !s.climb && !s.help && !s.carry && !s.action;
     if (!lobby && (s.help || s.carry || (s.action && !s.climb))) {
       const t = s.help ? s.progress : s.doing;
       for (let i = 0; i < 2; i++) {
@@ -215,26 +277,102 @@ class Sopravvissuto {
     }
     this.pivot.visible = armed;
     if (armed) this.arms(k, s, dt);
-    this.body.pose(k, dt, time / 1000, {
-      simple: lobby ? 0 : 1,
-      reach: armed ? 0.91 : 0,
-      fingers: armed ? [0.9, 0.76] : null,
-    });
+    this.gesto.hide();
+    if (e) this.gesto.render(this.body, dt, time, this.id, k, e);
+    else
+      this.body.pose(k, dt, time / 1000, {
+        simple: lobby ? 0 : 1,
+        reach: armed ? 0.91 : 0,
+        fingers: armed ? [0.9, 0.76] : null,
+      });
     const cam = c.engine.cam;
     point.set(s.x, s.y + (lobby ? 2.06 : s.eye + 0.43), s.z);
     const dist = cam.position.distanceTo(point);
+    if (!lobby && dist < 120 && this.host.hudTeam?.silhouette) {
+      if (time >= this.nextSight) {
+        this.nextSight = time + 140;
+        this.cast.origin.copy(cam.position);
+        this.cast.direction.set(s.x, s.feet + s.eye * 0.67, s.z).sub(cam.position);
+        const span = this.cast.direction.length();
+        this.cast.direction.normalize();
+        this.behind = span > 1 && !!c.raycast(this.cast, span - 0.2);
+      }
+      this.outline.visible = !!this.behind;
+    }
     point.project(cam);
     const tag = this.tag;
+    if (!lobby && (this.id === this.host.net.me || this.host.allies.regia.on)) {
+      tag.hidden = true;
+      return;
+    }
+    tag.classList.toggle('formation', lobby);
+    if (lobby && this.host.page !== 'lineup') {
+      tag.hidden = true;
+      return;
+    }
     tag.hidden = point.z > 1 || point.z < -1 || abs(point.x) > 1 || abs(point.y) > 1;
     if (tag.hidden) return;
     const top = (p.id === this.host.room.leader ? '★ ' : '') + p.profile.name;
-    const line = !p.online
-      ? 'Assente'
-      : lobby
-        ? (p.ready ? '✓ Pronto  ' : '') + (p.ping ?? '–') + ' ms'
-        : (s.life === 'down' ? '✚ ' + Math.ceil(s.bleed) + ' s  ·  ' : '') + Math.round(dist) + ' m';
-    const text = top + '\n' + line;
-    if (tag.textContent !== text) tag.textContent = text;
+    if (lobby) {
+      const dense = this.host.room.players.length > 4;
+      tag.classList.toggle('dense', dense);
+      tag.classList.toggle('isReady', p.ready);
+      tag.classList.toggle('absent', !p.online);
+      const line = p.online
+        ? p.speaking
+          ? '◖ In voce'
+          : (p.ready ? 'Pronto' : 'Online') + ' · ' + (p.ping ?? '–') + ' ms'
+        : 'Offline';
+      const sub = p.profileLevel ? 'Lv ' + p.profileLevel : '';
+      const key = top + line + sub;
+      if (this.key !== key) {
+        this.key = key;
+        tag.replaceChildren();
+        const name = document.createElement('strong'),
+          meta = document.createElement('small'),
+          badge = document.createElement('b');
+        badge.textContent = sub;
+        name.textContent = top;
+        meta.textContent = line;
+        tag.append(badge, name, meta);
+      }
+    } else {
+      if (this.key !== 'live') {
+        this.key = 'live';
+        tag.replaceChildren();
+        this.nameEl = document.createElement('strong');
+        this.hereEl = document.createElement('small');
+        this.hpEl = document.createElement('i');
+        tag.append(this.nameEl, this.hereEl, this.hpEl);
+      }
+      const delta = s.feet - (this.host.replica.me?.y || 0);
+      const line =
+        (s.life === 'down'
+          ? '✚ ' + Math.ceil(s.bleed) + ' s  ·  '
+          : s.help
+            ? 'Soccorso  ·  '
+            : s.carry
+              ? 'Trasporto  ·  '
+              : '') +
+        Math.round(dist) +
+        ' m' +
+        (abs(delta) > 2.3 ? (delta > 0 ? '  ▲' : '  ▼') : '');
+      const name = (p.speaking ? '◖ ' : '') + top;
+      if (this.nameEl.textContent !== name) this.nameEl.textContent = name;
+      if (this.hereEl.textContent !== line) this.hereEl.textContent = line;
+      this.hpEl.hidden = s.health === s.max && s.life === 'up';
+      this.hpEl.style.setProperty(
+        '--hp',
+        Math.round(100 * (s.life === 'down' ? s.bleed / (s.limit || 30) : s.health / s.max)) + '%',
+      );
+      tag.classList.toggle('fainted', s.life === 'down');
+      tag.hidden = dist > 154 || this.host.hudTeam?.opened || this.host.ui.mode !== 'play';
+    }
+    if (!lobby && !tag.hidden) {
+      this.anchorX = (point.x + 1) * innerWidth * 0.5;
+      this.anchorY = (1 - point.y) * innerHeight * 0.5;
+      return;
+    }
     tag.style.left = (point.x + 1) * 50 + '%';
     tag.style.top = (1 - point.y) * 50 + '%';
   }
@@ -243,10 +381,12 @@ export class Compagni {
   constructor(host) {
     this.host = host;
     this.list = new Map();
+    this.regia = new RegiaGesto(host);
   }
   clear() {
     for (const a of this.list.values()) a.dispose();
     this.list.clear();
+    this.regia.clear();
   }
   sync(room) {
     for (const [id, a] of this.list)
@@ -257,6 +397,38 @@ export class Compagni {
     for (const p of room.players)
       if (!this.list.has(p.id)) this.list.set(p.id, new Sopravvissuto(this.host, p));
   }
+  labels() {
+    const area = this.host.hudTeam.reserved,
+      sorted = [];
+    for (const b of this.list.values()) {
+      if (b.tag.hidden) continue;
+      const width = min(132, 12 + b.nameEl.textContent.length * 8);
+      let x = max(width / 2 + 6, min(innerWidth - width / 2 - 6, b.anchorX)),
+        y = max(39, b.anchorY);
+      if (area && x - width * 0.5 < area.right + 4 && y - 40 < area.bottom) y = area.bottom + 43;
+      if (Math.abs(x - innerWidth / 2) < 98 && y - 41 < innerHeight * 0.06) y = innerHeight * 0.06 + 46;
+      let ok = false;
+      for (let i = 0; i <= 4; i++) {
+        if (!sorted.some((t) => abs(t.x - x) < (t.width + width) / 2 + 6 && abs(t.y - y) < 39)) {
+          ok = true;
+          break;
+        }
+        y += 39;
+      }
+      if (
+        !ok ||
+        y > innerHeight - 20 ||
+        y - b.anchorY > innerHeight * 0.28 ||
+        (abs(x - innerWidth / 2) < 64 && abs(y - 17 - innerHeight / 2) < 30)
+      ) {
+        b.tag.hidden = true;
+        continue;
+      }
+      sorted.push({ x, y, width });
+      b.tag.style.left = x + 'px';
+      b.tag.style.top = y + 'px';
+    }
+  }
   draw(dt, time, lobby = false) {
     const { room, net, replica } = this.host;
     for (const p of room.players) {
@@ -266,7 +438,7 @@ export class Compagni {
         lobby ||
         !!(
           v &&
-          v.id !== net.me &&
+          (v.id !== net.me || this.regia.on) &&
           v.id !== this.host.aid.follow &&
           v.id !== replica.me?.carriedBy &&
           v.carriedBy !== net.me &&
@@ -275,12 +447,13 @@ export class Compagni {
           p.online
         );
       a.show(visible);
-      if (visible) a.tick(dt, time, v, p, lobby);
+      if (visible) a.tick(dt, p.emote && !lobby ? net.now() : time, v, p, lobby);
       const spell = replica?.last?.spell;
       if (!lobby && v && spell?.kind === 'mirage' && spell.ids.includes(p.id)) {
         const boss = replica.horde.get(spell.serial)?.a;
         if (boss) a.illusion(dt, time, v, p, boss);
       }
     }
+    if (!lobby) this.labels();
   }
 }

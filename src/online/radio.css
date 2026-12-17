@@ -1,0 +1,253 @@
+#radioChat,
+#wheel,
+#proposal,
+.pinWorld {
+  position: absolute;
+  z-index: 50;
+}
+#radioChat {
+  left: 3vw;
+  bottom: 22vh;
+  width: min(420px, 51vw);
+  font: 600 15px/1.4 barlow;
+  overflow-wrap: anywhere;
+  text-shadow: 0 1px 4px black;
+  pointer-events: none;
+}
+#radioChat.inside {
+  bottom: 34vh;
+  left: 2.4vw;
+}
+#radioChat small,
+#lineForm {
+  display: none;
+}
+#radioChat.writing {
+  pointer-events: auto;
+  background: #0a151bef;
+  padding: 14px;
+  border-left: 2px solid var(--amber);
+}
+#radioChat.writing small {
+  display: block;
+  text-transform: uppercase;
+  font: 600 12px var(--mono);
+  color: #ffbc56;
+}
+#radioChat.writing #lineForm {
+  display: flex;
+  margin-top: 12px;
+}
+#lineForm input {
+  color: white;
+  min-width: 0;
+  border: none;
+  background: #ffffff0e;
+  padding: 9px;
+  flex: 1;
+}
+#lineForm button,
+#proposal button {
+  padding: 8px 13px;
+  background: #ffb346;
+  color: #141718;
+  font: 700 17px var(--head);
+  text-transform: uppercase;
+}
+#privateLines {
+  max-height: 16vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+}
+#radioChat.writing #privateLines {
+  margin-top: 9px;
+  max-height: 29vh;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+#privateLines div {
+  background: #091419a8;
+  padding: 2px 7px;
+}
+#radioChat:not(.writing) #privateLines div:not(:nth-last-child(-n + 3)) {
+  display: none;
+}
+#proposal {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  top: 17%;
+  max-width: 90vw;
+  width: max-content;
+  padding: 7px 9px;
+  background: #0b161ce8;
+  border-left: 3px solid var(--amber);
+  z-index: 73;
+}
+#proposal b {
+  color: #ffcb86;
+}
+#proposal button:last-child {
+  color: white;
+  background: #314048;
+}
+.pinWorld {
+  transform: translate(-50%, -100%);
+  pointer-events: none;
+  z-index: 21;
+  display: grid;
+  justify-items: center;
+  font: 600 12px var(--mono);
+  text-shadow: 1px 2px 4px black;
+}
+.pinWorld b {
+  background: #0d171cd6;
+  color: var(--member);
+  padding: 2px 7px;
+  margin-top: 6px;
+  font: 700 17px var(--head);
+}
+.pinWorld span {
+  background: #0d171ca3;
+  font-size: 10px;
+  padding: 3px 6px;
+}
+.pinWorld i {
+  border: 2px solid #fff;
+  box-shadow: 0 1px 10px #0008;
+  border-radius: 50%;
+  background: var(--member);
+  color: #141718;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  text-shadow: none;
+}
+#wheel {
+  inset: 0;
+  z-index: 71;
+  background: radial-gradient(ellipse at 50% 48%, #091114bf, #07101438);
+  display: grid;
+  place-items: center;
+  --disc: min(73vh, 78vw, 630px);
+  font-family: var(--head);
+}
+#disc {
+  position: relative;
+  height: var(--disc);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, #0d171edb 28%, #132126d6 29%, #101f25e8 70%);
+  outline: 2px solid #fff4;
+  bottom: 2%;
+}
+#sectors button {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 20%;
+  aspect-ratio: 1.44;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  font-size: clamp(12px, 2.1vh, 19px);
+  border-radius: 4px;
+  line-height: 1;
+  letter-spacing: 0.02em;
+}
+#sectors small {
+  font: 600 clamp(12px, 1.65vh, 17px) var(--mono);
+  color: var(--amber);
+}
+#sectors button.selected,
+#wheelTip .active {
+  background: #ffbc56;
+  color: #141918;
+  box-shadow: 0 0 21px #ffbb4452;
+}
+#sectors button.selected small {
+  color: #182022;
+}
+#disc .core {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 6px;
+  position: absolute;
+  inset: 24%;
+  border-radius: 50%;
+  background: #081219db;
+  border: 2px solid #ffb14877;
+  pointer-events: none;
+  text-align: center;
+}
+#disc .core strong {
+  font: 800 clamp(20px, 3.7vh, 35px)/1.1 var(--head);
+  text-transform: uppercase;
+  max-width: 90%;
+}
+#disc .core small,
+#disc .core span {
+  font: 600 clamp(10px, 1.38vh, 15px) var(--mono);
+  text-transform: uppercase;
+  color: var(--amber);
+}
+#pickAt {
+  position: absolute;
+  inset: 21.8%;
+  pointer-events: none;
+  display: flex;
+  justify-content: center;
+}
+#pickAt::before {
+  content: '';
+  border-bottom: 10px solid #ffbc56;
+  border-right: 7px solid transparent;
+  border-left: 7px solid transparent;
+  height: 0;
+}
+#wheelTip {
+  position: absolute;
+  bottom: 3%;
+  left: 0;
+  right: 0;
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  flex-wrap: wrap;
+  align-items: center;
+  text-shadow: 1px 2px 4px black;
+}
+#wheelTip button {
+  font: 700 16px var(--head);
+  text-transform: uppercase;
+  padding: 6px 14px;
+  background: #0b141be6;
+  border: 1px solid #eee4;
+}
+#wheelTip span {
+  font: 600 clamp(10px, 1.54vh, 14px) var(--mono);
+  margin: 0 1vw;
+}
+
+.gesto #hud :is(#sight, #tool, #direction),
+.selfie #hud > :not(#wounds),
+.selfie .pinWorld {
+  visibility: hidden;
+}
+.flashFoto::after {
+  position: fixed;
+  content: '';
+  inset: 0;
+  background: #fff;
+  opacity: 0.56;
+  pointer-events: none;
+  z-index: 30;
+}

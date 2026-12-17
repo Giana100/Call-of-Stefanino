@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { WebSocketServer, WebSocket } from 'ws';
+import { inoltraVoce } from './Fonia.js';
 import { Stanze } from './Stanze.js';
 import { HZ } from '../src/online/Protocollo.js';
 const int = (s, d, min, max) => (Number.isInteger(+s) && +s >= min && +s <= max ? +s : d);
@@ -175,7 +176,7 @@ export function rete(server, opts = {}) {
     wss.handleUpgrade(req, socket, head, (ws) => {
       const msg = bucket(121, 70),
         control = bucket(44, 13),
-        voice = bucket(48, 35);
+        voice = bucket(82, 56);
       const p = (ws.peer = {
         device: req.device,
         last: Date.now(),
@@ -208,7 +209,11 @@ export function rete(server, opts = {}) {
         const now = Date.now();
         stats.incoming += data.length;
         if (binary) {
-          if (voice() && p.player?.mic && p.player.peer === p) opts.audio?.(p.player, data);
+          if (!voice()) {
+            ws.close(4008, 'rate');
+            return;
+          }
+          if (p.player?.mic && p.player.peer === p) inoltraVoce(p.player, data);
           return;
         }
         if (!msg()) {

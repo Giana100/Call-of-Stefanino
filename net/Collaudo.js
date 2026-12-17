@@ -28,7 +28,22 @@ function vicino(a, o, slot, kind) {
 function artificial(room, p) {
   const peer = { device: 'lab-' + room.serial, ping: 79, queued: 0, send() {}, close() {}, fake: true };
   room.hub.message(peer, { t: 'hi', v: PROTOCOLLO });
-  room.admit(peer, { profile: { name: 'Comparsa ' + room.serial } });
+  const i = room.serial % 8;
+  room.admit(peer, {
+    level: 1 + i * 4,
+    profile: {
+      name: ['Gino', 'Martina', 'Renzo', 'Caterina', 'Giacomo', 'Dario', 'Mauro', 'Piero'][i],
+      outfit: i,
+      face: i % 3,
+      gear: i % 3,
+      hair: (i + 1) % 3,
+      accessory: (i + 1) % 3,
+      beard: i % 3,
+      cloth: ['#3d5747', '#425c67', '#745345', '#818571', '#637767', '#825837', '#696556', '#2c384b'][i],
+      vest: i % 2 ? '#312e22' : '#243837',
+      accent: i % 2 ? '#9db8aa' : '#de8a41',
+    },
+  });
   if (!peer.player) return;
   peer.player.ready = true;
   if (room.game) room.loaded(peer.player);
