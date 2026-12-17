@@ -153,7 +153,7 @@ export function contatti(tracce) {
     appoggio(sinistra, left, rig, -1);
     appoggio(destra, right, rig, 1);
   }
-  return { update, uniformi };
+  return { update, uniformi, vesti };
 }
 
 export function tessileFPS(m, pattern, tint, apertura, tracce, braccio) {

@@ -115,6 +115,7 @@ export async function preparaProgrammi(avvio, manager, vm, player) {
     for (const id of [17, 1, ...STARTERS]) vm.update(0, { ...player.s, weapon: id });
     vm.update(0, player.s);
     coda(vm.scene, vm.camera);
+    coda(vm.campioniArmi(), vm.camera, vm.scene);
     ritratto(e, ally, true);
     sagoma(ally, 0xffffff);
     // compile attraversa il gruppo nascosto senza inviare i buffer alla GPU.

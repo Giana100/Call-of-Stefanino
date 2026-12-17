@@ -2,7 +2,8 @@
 import * as T from 'three';
 import { dito, pollice } from './render/dita.js';
 import { tessileFPS, sporco, contatti } from './render/tessuto.js';
-import { EQUIPMENT } from './sistemi/Dispensa.js';
+import { EQUIPMENT, PRODUCTS_BY_ID } from './sistemi/Dispensa.js';
+import { Dettagli } from './moto/Dettagli.js';
 import { solveArm, AnimationController } from './sistemi/AnimationController.js';
 import { creaScultura } from './officina.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -455,6 +456,27 @@ export function createViewmodel(variante = () => 0) {
     contatto = contatti(usura.tracce);
   const left = arm(scene, rig, -1, usura.tracce),
     right = arm(scene, rig, 1, usura.tracce);
+  // Quando esce dalla cache l'ultimo kit che usa un materiale, Three
+  // libera anche il programma. Questi cinque campioni restano fuori dalla
+  // scena e mantengono i programmi per la vita della visuale in soggettiva.
+  let campioni;
+  function campioniArmi() {
+    if (campioni) return campioni;
+    const prepara = (spec) => {
+      // Per compile bastano le stesse proprietà del materiale. Il disegno
+      // dell'etichetta può restare minuscolo e non viene inviato alla GPU.
+      const kit = creaScultura(new T.Group(), spec, 'fps', 0, 48);
+      const fx = new Dettagli(kit, spec.key);
+      contatto.vesti(kit);
+      return { kit, fx };
+    };
+    const pizza = prepara(PRODUCTS_BY_ID.pizza);
+    const tortello = prepara(PRODUCTS_BY_ID.quattordici);
+    campioni = new T.Group();
+    campioni.visible = false;
+    campioni.add(tortello.kit.base, pizza.kit.cell, pizza.fx.slice, pizza.fx.crumb, tortello.fx.mist);
+    return campioni;
+  }
   function customize(profile = {}) {
     const p = {
       skin: '#c68a63',
@@ -646,6 +668,7 @@ export function createViewmodel(variante = () => 0) {
     muzzle,
     rig,
     kits,
+    campioniArmi,
     regola,
     arms: [right, left],
     animation,

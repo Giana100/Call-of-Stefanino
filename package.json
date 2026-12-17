@@ -34,7 +34,7 @@
   "private": true,
   "name": "call-of-stefanino",
   "type": "module",
-  "version": "0.9.2",
+  "version": "0.9.3",
   "devDependencies": {
     "@gpu-tex-enc/basis": "1.16.4",
     "gltf-validator": "^2.0.0-dev.3.10",

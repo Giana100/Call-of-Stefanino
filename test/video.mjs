@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { laboratorio } from './locale.mjs';
 import { browser } from './BrowserLocale.mjs';
 import { PROFILI } from '../src/video/Profili.js';
+import { LISTINO } from '../src/dispensa/Ricette.js';
 
 await laboratorio((origin) =>
   browser(origin, async ({ open }) => {
@@ -28,8 +29,27 @@ await laboratorio((origin) =>
     })`);
     assert.equal(await first.ev('window.lateLinks'), 0);
     assert.equal(await first.ev('L.assets.late'), 0);
+    // Due giri superano la capacità della cache e verificano anche il
+    // riutilizzo dei programmi dopo aver smontato ciascun kit iniziale.
+    const ordine = LISTINO.map((w) => w.id);
+    for (let giro = 0; giro < 2; giro++) {
+      const attivi = await first.ev(`(async()=>{
+        const visti=[];
+        for(const id of ${JSON.stringify(ordine)}){
+          L.c.player.equip(id,true);
+          await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+          if (L.vm.kits[id]?.root.visible && L.s.weapon===id) visti.push(id);
+        }
+        return visti;
+      })()`);
+      assert.deepEqual(attivi, ordine);
+      assert.equal(await first.ev('window.lateLinks'), 0);
+      assert.equal(await first.ev('L.assets.late'), 0);
+      assert(await first.ev('L.vm.kits.filter(Boolean).length<=5'));
+    }
     await first.close();
     console.log('Valeri · profilo Medio senza nuovi programmi o richieste durante la rotazione.');
+    console.log('DISPENSA · due giri di 85 articoli in soggettiva senza nuovi programmi o richieste.');
     const p = await open('', 1440, 900);
     await p.wait('!!window.L');
     const select = async (k, v) =>

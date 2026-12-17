@@ -224,3 +224,23 @@ In una prova a freddo con i profili più leggeri, la prima rotazione al Valeri a
 Confronto mirato su Apple M3 Pro con tracciamento dei materiali, visuale a 1080p, scala interna del profilo e frequenza libera. Le prove durano 3,6 s dopo un assestamento di 2,3 s. Il picco riguarda questo movimento specifico. Un test unitario verifica che la preparazione riusi le geometrie originali e lasci vuota la collezione dei settori attivi. `npm run test:video` ripete la rotazione a freddo su Medio e controlla che non avvengano nuovi collegamenti o richieste.
 
 La verifica su questa versione comprende 290 test automatici, la build di produzione, le 31 viste HDR e l’HTML autonomo. Il collaudo a quattro browser ha completato soccorso, rientro dopo 30,8 secondi, boss condiviso, classifica e rivincita. Nella scena combinata a due browser con altri sei client di rete, il giocatore in mira ha osservato le fette e almeno 101 avversari insieme per 189 fotogrammi. Lo stress test separato con voce sintetica e carico fino a 200 infetti si è chiuso senza errori di rete.
+
+## 13M · 0.9.3 · Cambio degli 85 articoli
+
+In soggettiva la cache conserva al massimo cinque modelli. Quando si cambiava arma, l’uscita dalla cache dell’ultimo modello che utilizzava un certo materiale poteva liberare il relativo programma WebGL. Dopo alcune selezioni il browser doveva collegarlo di nuovo. Il caricamento prepara ora anche cinque campioni fuori scena. Riutilizzano i dati geometrici già in memoria e tengono pronti i programmi anche quando cambia la qualità delle etichette.
+
+Confronto diretto su Apple M3 Pro, Chrome 159, Alto a 1080p e 60 Hz, server locale, profilo del browser nuovo per ogni prova.
+
+| Prova | Chiamate a `linkProgram` nella 0.9.2 | Nella 0.9.3 |
+| --- | ---: | ---: |
+| Due giri in soggettiva, 170 selezioni con tracciamento dei materiali | 8 | 0 |
+| Cinque giri in vetrina, 425 selezioni | 0 | 0 |
+| Cinque giri in soggettiva, 425 selezioni | 20 | 0 |
+
+I quattro casi si vedevano al passaggio sul Quattordicesimo Tortello, sul Lambrusco Elettrico, sulla Pizzetta incendiaria e sul Tornio del Poiana. Il massimo tra gli intervalli campionati dopo la selezione nella prima prova era 16,8 ms in entrambe le versioni. Il beneficio misurato riguarda il lavoro evitato dal browser. Il test non misura il costo interno del driver.
+
+Nella 0.9.3 i 308 programmi residenti nel renderer principale e le 55 richieste iniziali restano invariati dal primo ingresso in vetrina fino al ritorno al menu. Dopo la raccolta della memoria, lo heap JavaScript passa da 93,84 MiB alla fine del primo giro in soggettiva a 94,23 MiB alla fine del quinto. Le texture e i buffer stimati passano da 492,92 a 493,21 MiB e restano stabili negli ultimi tre giri.
+
+`npm test` ha completato 291 test. Il controllo del catalogo verifica le varianti di materiale di tutti gli 85 articoli e l’indipendenza dei campioni dalla cache. `npm run test:video` attraversa due volte l’intero catalogo nel profilo Medio e controlla il modello visibile, la capienza della cache, le richieste e i collegamenti WebGL.
+
+Nella prova di cooperativa locale sul tetto il mirino, le fette del Lanciamortadelle e almeno 101 avversari sono comparsi insieme per 190 fotogrammi con due browser e sei client di rete, per 150 fotogrammi con otto browser grafici sullo stesso Mac. Gli otto partecipanti automatizzati hanno ricevuto le cento eliminazioni. La prova prepara direttamente l’ondata 20 con temporale e boss Specchio. I browser secondari hanno un limite di 30 FPS. Il cambio di stanza, il rientro dopo 30,8 secondi e la rivincita sono stati verificati nella sessione distinta con quattro browser.

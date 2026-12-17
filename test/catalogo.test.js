@@ -54,9 +54,43 @@ test('Depositi · occlusione, interni e rimozione dopo la scoperta', () => {
   assert.equal(loot.draws[0].mesh.count, 0);
 });
 
+function firmaMateriale(mesh) {
+  const m = mesh.material;
+  return [
+    m.type,
+    m.customProgramCacheKey(),
+    m.side,
+    m.transparent,
+    m.vertexColors,
+    !!mesh.isInstancedMesh,
+    !!mesh.instanceColor,
+  ].join('/');
+}
+
+test('Le varianti per il caricamento restano separate dai kit e dalla scena anche cambiando qualità', () => {
+  const vm = createViewmodel();
+  const iniziali = vm.kits.slice();
+  const campioni = vm.campioniArmi();
+  assert.equal(campioni.parent, null);
+  assert.equal(campioni.visible, false);
+  assert.deepEqual(vm.kits, iniziali);
+  const firme = new Set(campioni.children.map(firmaMateriale));
+  assert.equal(firme.size, 5);
+  const smontati = [];
+  for (const mesh of campioni.children)
+    mesh.material.addEventListener('dispose', () => smontati.push(mesh.name));
+  for (const misura of [512, 2048, 4096, 1024]) {
+    vm.regola(misura);
+    assert.equal(vm.campioniArmi(), campioni);
+    assert.equal(vm.kits.filter(Boolean).length, 0);
+  }
+  assert.deepEqual(smontati, []);
+});
+
 test('85 modelli con geometria distinta, ispezione animata, carica e ripristino', () => {
   const vm = createViewmodel(),
     seen = new Set();
+  const pronti = new Set(vm.campioniArmi().children.map(firmaMateriale));
   const level = { cam: new T.PerspectiveCamera(), alt: () => 0, blocked: () => false, hit: () => null };
   const audio = { play() {} };
   const player = makePlayer(level, audio, EQUIPMENT);
@@ -77,6 +111,7 @@ test('85 modelli con geometria distinta, ispezione animata, carica e ripristino'
     const digest = createHash('sha256');
     root.traverse((o) => {
       if (!o.geometry) return;
+      assert(pronti.has(firmaMateriale(o)), l.name + ' · materiale non preparato ' + o.name);
       const p = o.geometry.attributes.position.array;
       assert.ok(p.every(Number.isFinite));
       digest.update(p);
