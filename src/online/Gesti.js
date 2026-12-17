@@ -1,3 +1,4 @@
+import { inquadratura } from './Foto.js';
 import { Vector3, Ray, Quaternion, Euler } from 'three';
 import { Posa, windowed, smooth, ossa, angle } from '../moto/Archivio.js';
 import { Model } from '../sistemi/Scena.js';
@@ -125,7 +126,8 @@ export function avvicina(h, s, p, lobby, time, e) {
   if (!other) return;
   if (e.code === 22) {
     const owner = p.id === first ? me : other;
-    const yaw = lobby ? PI - 0.6 : owner.yaw;
+    const regia = h.allies.regia;
+    const yaw = lobby ? PI - 0.6 : regia.on && regia.at === e.at ? yawTo(me, regia.camera) : owner.yaw;
     s.yaw = turn(s.yaw, yaw, mix);
     return;
   }
@@ -160,6 +162,27 @@ export class Gesto {
       this.item.geometry.dispose();
       this.item = null;
     }
+  }
+  idle(p, time, s, slot) {
+    const weight = 1 - min(1, hypot(s.vx, s.vz) / 0.55);
+    if (!weight) return;
+    // Scelta e fase dipendono dall'orologio della stanza. Chi arriva a metà
+    // attesa vede lo stesso gesto degli altri, compreso il cambio di appoggio.
+    const beat = time / 6800 + slot * 0.391;
+    const phase = beat - Math.floor(beat);
+    const clip = ['xs_Akimbo_ID', 'xs_Proud_ID', 'xs_Followed_ID', 'xs_Neutral_ID'][
+      (Math.floor(beat) + slot) % 4
+    ];
+    const neutral = this.pose.leggi('xs_Neutral_ID', beat * 1.63, true);
+    const accent = this.clip.leggi(clip, phase, true);
+    neutral.interpola(
+      accent,
+      blend(phase, 1, 0.166) * (clip === 'xs_Followed_ID' ? 0.56 : 0.94),
+      ossa.busto,
+    );
+    p.interpola(neutral, weight, ossa.busto);
+    p.ruota(q.setFromAxisAngle(bend.set(0, 1, 0), 0.16 * weight * sin(beat * 5)), ossa.capo, 2);
+    p.ricomponi();
   }
   render(body, dt, time, id, base, e) {
     const { code: k, group } = e,
@@ -358,6 +381,7 @@ export class Gesto {
         a.nod = -0.167 * lift;
         break;
       case 22:
+        clip('xs_Neutral_ID', phase, ossa.busto, true);
         if (owner) {
           right(-0.24, 0.72, 0.499);
           wrist(0, -1.69, 0.17);
@@ -365,9 +389,34 @@ export class Gesto {
           a.look = -0.28;
         } else {
           prop = null;
-          clip('ky_Waving', phase, ossa.busto);
-          a.fingers[0] = 0.02;
-          a.tilt = 0.19 * cos(id);
+          const style = id % 5;
+          if (style === 0) {
+            clip('xs_Akimbo_ID', phase, ossa.busto, true);
+            chest(0, -0.08, 0.05);
+          } else if (style === 1 || style === 4) {
+            const hand = style === 1 ? 0 : 1,
+              sign = hand ? 1 : -1;
+            arm(
+              hand,
+              sign * (0.34 + 0.077 * sin(t * 8 + id)),
+              0.745 + 0.034 * cos(id + t * 4),
+              0.173,
+              0.63,
+              0.11,
+            );
+            wrist(hand, -2.42, sign * 0.3, sign * 0.34);
+            a.fingers[hand] = style === 1 ? 0.06 : [0.04, 0.04, 0.96, 0.96, 0.68];
+          } else if (style === 2) {
+            right(-0.18, 0.46 + 0.013 * w, 0.35);
+            wrist(0, -PI / 2, -0.61, 1.25);
+            a.fingers[0] = [1, 1, 1, 1, 0.04];
+          } else {
+            arm(0, -0.41, 0.84, 0.11, 0.62, 0.14);
+            arm(1, 0.41, 0.84, 0.11, 0.62, 0.14);
+            a.fingers = [0.92, 0.93];
+            chest(0.03, 0.08, 0.046);
+          }
+          a.tilt = 0.09 * cos(id);
         }
         a.nod = -0.116;
         break;
@@ -418,8 +467,42 @@ export class RegiaGesto {
     this.focus = new Vector3();
     this.camera = new Vector3();
   }
+  forget() {
+    this.pending = null;
+    this.generation = (this.generation || 0) + 1;
+    if (this.url) URL.revokeObjectURL(this.url);
+    this.url = null;
+    document.getElementById('saveSelfie').hidden = true;
+  }
+  save() {
+    if (!this.url) return;
+    const a = document.createElement('a');
+    a.download = 'Luco-squadra.jpg';
+    a.href = this.url;
+    a.click();
+  }
+  afterDraw() {
+    if (!this.pending) return;
+    const e = this.pending;
+    this.pending = null;
+    if (!this.on || this.at !== e.at || this.host.self?.emote?.at !== e.at || this.host.showBoss.live)
+      return;
+    const gen = this.generation;
+    this.host.c.engine.renderer.domElement.toBlob(
+      (blob) => {
+        if (!blob || gen !== this.generation || this.shutter !== e.at || !this.host.room) return;
+        if (this.url) URL.revokeObjectURL(this.url);
+        this.url = URL.createObjectURL(blob);
+        document.getElementById('saveSelfie').hidden = false;
+        this.host.alert('Selfie pronto · TAB per salvarlo');
+      },
+      'image/jpeg',
+      0.93,
+    );
+  }
   clear() {
     this.on = false;
+    this.pending = null;
     this.next = 0;
     this.at = 0;
     document.body.classList.remove('gesto', 'selfie', 'flashFoto');
@@ -454,7 +537,9 @@ export class RegiaGesto {
     }
     const c = h.c,
       cam = c.engine.cam;
-    if (this.at !== e.at || now >= this.next) {
+    const photoKey = e.code === 22 ? e.group.join('-') + ':' + cam.aspect : '';
+    if (this.at !== e.at || this.photoKey !== photoKey || now >= this.next) {
+      this.photoKey = photoKey;
       this.next = now + 110;
       const owner = e.group ? r.members.get(e.group[0])?.last : me;
       const pair = e.group && e.code !== 22,
@@ -462,6 +547,10 @@ export class RegiaGesto {
       const group = (e.group || [me.id])
         .map((id) => r.members.get(id)?.last)
         .filter((v) => v && v.life === 'up');
+      if (!group.length) {
+        this.clear();
+        return;
+      }
       this.focus.set(0, 0, 0);
       for (const v of group) this.focus.add(aim.set(v.x, v.y, v.z));
       this.focus.multiplyScalar(1 / group.length);
@@ -475,19 +564,22 @@ export class RegiaGesto {
         for (const v of group)
           reach = max(reach, hypot(this.focus.x - v.x, this.focus.z - v.z) * 1.53 + 1.5);
       const ray = this.ray;
-      let best = 0;
+      const frame = photo && inquadratura(this.focus, group, heading, cam, (r, d) => c.raycast(r, d));
+      let best = frame ? this.camera.copy(frame).distanceTo(this.focus) : 0;
+      if (photo && frame) this.next = e.until;
       ray.origin.copy(this.focus);
-      for (const offset of [0, -0.77, 0.77, PI, -1.48, 1.48]) {
-        const az = heading + offset;
-        ray.direction.set(sin(az), photo ? 0.18 : low ? 0.32 : 0.091, -cos(az)).normalize();
-        const hit = c.raycast(ray, reach + 0.22);
-        const dist = hit ? hit.distance - 0.22 : reach;
-        if (dist > best + 0.08) {
-          ray.at(dist, this.camera);
-          best = dist;
+      if (!frame)
+        for (const offset of [0, -0.77, 0.77, PI, -1.48, 1.48]) {
+          const az = heading + offset;
+          ray.direction.set(sin(az), photo ? 0.18 : low ? 0.32 : 0.091, -cos(az)).normalize();
+          const hit = c.raycast(ray, reach + 0.22);
+          const dist = hit ? hit.distance - 0.22 : reach;
+          if (dist > best + 0.08) {
+            ray.at(dist, this.camera);
+            best = dist;
+          }
+          if (best >= reach - 0.03) break;
         }
-        if (best >= reach - 0.03) break;
-      }
       this.on = best > 1.01;
       this.at = e.at;
       document.body.classList.toggle('gesto', this.on);
@@ -500,8 +592,9 @@ export class RegiaGesto {
     c.operatore.body.mesh.visible = false;
     const flash = e.code === 22 && now - e.at >= 2240 && now - e.at < 2400;
     document.body.classList.toggle('flashFoto', flash);
-    if (flash && this.shutter !== e.at) {
+    if (e.code === 22 && now - e.at >= 2240 && this.shutter !== e.at) {
       this.shutter = e.at;
+      this.pending = e;
       c.foley.play('switch', null, 0.93, 1.6);
     }
   }

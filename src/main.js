@@ -917,6 +917,7 @@ function tick(t) {
           ? null
           : vm,
       );
+    if (net) online.allies.regia.afterDraw();
     hud(dt, s);
     track(ms);
     if (net) online.hud?.(dt, s);

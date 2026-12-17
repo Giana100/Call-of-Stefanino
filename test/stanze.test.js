@@ -113,6 +113,14 @@ test('Stanza · barriera di caricamento, countdown, migrazione e rientro senza r
   hub.leave(c);
   hub.leave(b);
   add(122000);
+  // Il primo posto è ancora recuperabile oltre la riserva individuale
+  // perché nel frattempo tutta la stanza è rimasta senza rete.
+  const d = connect();
+  d.write('resume', { code, token });
+  assert.equal(d.player.id, id);
+  assert.equal(room.phase, 'play');
+  hub.leave(d);
+  add(hub.abandoned + 1);
   assert.equal(connect().write('join', { code }).error, 'expired');
 });
 test('Rete · otto socket veri, due stanze isolate, versione e origine', async (t) => {

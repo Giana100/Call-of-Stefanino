@@ -11,7 +11,7 @@ import { HZ } from '../src/online/Protocollo.js';
 import { Mondo } from './Mondo.js';
 import { Partecipante } from './Partecipante.js';
 import { Orda, Scheletro } from './Orda.js';
-import { fotografia } from './Scatti.js';
+import { fotografia, sequenza } from './Scatti.js';
 import { send } from './Stanze.js';
 import { spazio } from './Spazio.js';
 const { max, min, round, hypot, abs } = Math;
@@ -332,7 +332,10 @@ export class Partita {
       this.room.changed = true;
     }
     if (!(this.n % 2) || this.room.phase === 'over') {
-      for (const a of this.people) if (a.p.peer) this.snapshot(a.p);
+      // Una sola lettura dello scheletro, dei contatti e dell'inventario
+      // per personaggio. Ogni destinatario conserva la propria base per i delta.
+      const batch = sequenza(this);
+      for (const a of this.people) if (a.p.peer) fotografia(this, a.p, false, batch);
       this.shots.flush();
     }
   }

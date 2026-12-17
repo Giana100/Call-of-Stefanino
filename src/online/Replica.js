@@ -218,8 +218,13 @@ export class Replica {
     this.reconcile(this.me, m);
     if (this.me) this.host.aid.reconcile(this.me);
     this.scene.packet(m);
+    let missing = false;
     for (const data of m.spawn) {
       if (this.horde.has(data[0])) continue;
+      if (data.length === 1) {
+        missing = true;
+        continue;
+      }
       const info = fromInfo(data),
         v = m.zombies.find((v) => v.serialNo === info.serialNo);
       if (!v) continue;
@@ -239,7 +244,12 @@ export class Replica {
       if (q) {
         v.at = at;
         q.push(v);
-      } else this.net.stats.errors++;
+      } else missing = true;
+    }
+    if (missing && (!this.repairAt || m.at >= this.repairAt)) {
+      this.net.stats.errors++;
+      this.repairAt = m.at + 1400;
+      this.net.send({ t: 'state' });
     }
   }
 

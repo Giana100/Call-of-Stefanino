@@ -233,7 +233,7 @@ class Sopravvissuto {
         weapon: null,
       });
     } else Object.assign(s, v);
-    this.fill.value = lobby ? 0.91 : 0.18;
+    this.fill.value = lobby ? 0.91 : this.host.allies.regia.on ? 0.74 : 0.18;
     this.lastLobby = lobby;
     const e =
       lobby || (s.life === 'up' && !s.bread && !s.climb && !s.air && !s.help && !s.carry)
@@ -264,6 +264,7 @@ class Sopravvissuto {
       }
     }
     const k = this.motion.tick(dt, s, { alt: s.layer ? () => s.y : c.level.alt });
+    if (lobby) this.gesto.idle(k, time, s, p.slot);
     const armed =
       !e &&
       !lobby &&
@@ -410,6 +411,7 @@ export class Compagni {
     for (const a of this.list.values()) a.dispose();
     this.list.clear();
     this.regia.clear();
+    this.regia.forget();
   }
   sync(room) {
     for (const [id, a] of this.list)

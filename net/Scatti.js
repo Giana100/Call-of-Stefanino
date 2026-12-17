@@ -1,4 +1,4 @@
-import { info, horde, pack } from '../src/online/Pacchetti.js';
+import { info, horde, pack, subset } from '../src/online/Pacchetti.js';
 import { angolo } from '../src/online/Protocollo.js';
 const { round } = Math;
 const n = (x) => round((x || 0) * 1000) / 1000;
@@ -115,14 +115,21 @@ export function persona(a) {
       : null,
   };
 }
-export function fotografia(sim, p, full = false) {
+export function sequenza(sim) {
+  return { players: sim.people.map(giocatore), zombies: horde(sim.z.actors) };
+}
+export function fotografia(sim, p, full = false, batch = null) {
   if (p.peer.queued > 196608 && !full) {
     p.state = null;
     return;
   }
   const s = sim.state,
     a = p.actor;
-  full ||= !p.state || sim.n % 120 === 0;
+  // Aggiornamento periodico sfalsato tra i posti. I dati di creazione
+  // degli infetti già ricevuti sono immutabili. Non si riusano mai alla
+  // prima connessione, al recupero esplicito o dopo un salto di coda.
+  const known = !full && p.state && sim.n % 120 === p.slot * 14 ? p.state.z : null;
+  full ||= !p.state || !!known;
   if (full) p.state = { z: new Set(), last: new Map() };
   const { z, last } = p.state;
   const spawn = [],
@@ -131,12 +138,13 @@ export function fotografia(sim, p, full = false) {
     visible = new Set();
   const observer =
     a.life === 'dead' ? sim.actors.get(a.observe)?.s || sim.people.find((q) => q.active)?.s || a.s : a.s;
-  for (const target of sim.z.actors) {
+  for (let i = 0; i < sim.z.actors.length; i++) {
+    const target = sim.z.actors[i];
     const id = target.serialNo,
       dist = (target.x - observer.x) ** 2 + (target.z - observer.z) ** 2;
     const fresh = !z.has(id);
     visible.add(id);
-    if (fresh) spawn.push(info(target));
+    if (fresh) spawn.push(known?.has(id) ? [id] : info(target));
     // Un solo divisore per distanza. Due filtri in cascata ridurrebbero a
     // un aggiornamento ogni otto secondi la cadenza oltre i 120 metri.
     const every =
@@ -149,7 +157,7 @@ export function fotografia(sim, p, full = false) {
             : dist < 120 ** 2
               ? 8
               : 15;
-    if (fresh || (sim.n / 2) % every === id % every) updates.push(target);
+    if (fresh || (sim.n / 2) % every === id % every) updates.push(batch ? i : target);
   }
   for (const k of z) if (!visible.has(k)) gone.push(k);
   p.state.z = visible;
@@ -177,7 +185,7 @@ export function fotografia(sim, p, full = false) {
     full,
     round: sim.room.round,
     ack: a.ack,
-    players: sim.people.map((q) => ({ id: q.id, ...delta(q.id, giocatore(q)) })),
+    players: (batch?.players || sim.people.map(giocatore)).map((q) => ({ id: q.id, ...delta(q.id, q) })),
     you,
     time: n(sim.elapsed),
     wave: s.wave,
@@ -217,5 +225,5 @@ export function fotografia(sim, p, full = false) {
     spawn,
     gone,
   };
-  p.peer.send(pack(data, horde(updates)));
+  p.peer.send(pack(data, batch ? subset(batch.zombies, updates) : horde(updates)));
 }

@@ -287,10 +287,31 @@
   top: 29%;
   width: clamp(100px, 12vw, 184px);
 }
+#hud.coopView #tide {
+  top: var(--team-bottom, 32vh);
+  left: 2.3vw;
+  max-width: 29vw;
+  font-size: clamp(10px, 1vw, 14px);
+  line-height: 1.2;
+  text-wrap: balance;
+}
 #hud.coopView #roll {
-  top: auto;
-  bottom: 30%;
-  left: 3.3vw;
+  top: 2.7vh;
+  left: calc(2.3vw + 146px);
+  font-size: clamp(15px, 1.5vw, 22px);
+}
+@media (max-height: 570px) {
+  #hud.coopView #perks {
+    font-size: 10px;
+    line-height: 1.24;
+    bottom: calc(5% + 117px);
+  }
+  #hud.coopView #ledger {
+    bottom: calc(5% + 58px);
+  }
+  #hud.coopView #purse {
+    bottom: calc(5% + 91px);
+  }
 }
 #hud.coopView #notices {
   top: 54%;

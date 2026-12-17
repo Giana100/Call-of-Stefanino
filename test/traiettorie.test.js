@@ -149,3 +149,37 @@ test('Orda · ogni bersaglio distante si aggiorna almeno una volta al secondo', 
   }
   for (const [id, n] of counts) assert.equal(n, id === initial.boss.serial ? 15 : 1);
 });
+
+test('Orda · richiamo leggero, recupero completo e risincronizzazione dopo coda piena', () => {
+  const { g, list, step, read } = crea(8);
+  prova(list[0].player, { op: 'load', wave: 10, count: 200 });
+  step(27);
+  const p = list[0];
+  const state = read(p),
+    size = p.buf.length;
+  assert.equal(state.spawn.length, 200);
+  assert(state.spawn.every((s) => s.length > 1));
+  g.n = 120;
+  g.snapshot(p.player);
+  const refresh = snapshot(p);
+  assert(refresh.full);
+  assert.deepEqual(refresh.zombies, state.zombies);
+  assert.deepEqual(refresh.players, state.players);
+  assert.deepEqual(
+    refresh.spawn,
+    state.spawn.map((a) => [a[0]]),
+  );
+  assert(p.buf.length < size * 0.45);
+  const other = list[1];
+  g.snapshot(other.player);
+  assert(!snapshot(other).full);
+  const late = read(other);
+  assert.deepEqual(late.spawn, state.spawn);
+  p.queued = 250000;
+  g.snapshot(p.player);
+  assert.equal(p.player.state, null);
+  p.queued = 0;
+  g.n += 2;
+  g.snapshot(p.player);
+  assert.deepEqual(snapshot(p).spawn, state.spawn);
+});

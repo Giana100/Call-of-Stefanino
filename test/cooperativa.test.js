@@ -23,7 +23,10 @@ test('Squadra · progressione da uno a otto, intensità e capienza', () => {
   }
   const { g, list, hub, step } = squadra(8);
   assert.equal(g.state.total, 36);
-  step(120);
+  step(120 - g.n);
+  // I richiami periodici sono sfalsati. Chiedi una fotografia completa
+  // allo stesso istante per confrontare fra loro gli otto punti di vista.
+  for (const p of list) g.snapshot(p.player, true);
   const states = list.map(snap);
   for (const m of states) {
     assert.equal(m.n, 120);

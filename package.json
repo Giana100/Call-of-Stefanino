@@ -12,6 +12,9 @@
     "pretest": "node scripts/fisica.mjs",
     "test": "node --test test/*.test.js",
     "test:browser": "node test/browser.mjs",
+    "test:online": "node scripts/build.mjs --fast --lab && node test/durata.mjs",
+    "test:durata": "node scripts/build.mjs --fast --lab && node test/durata.mjs 1820",
+    "test:capacita": "node scripts/build.mjs --fast --lab && node test/capacita.mjs",
     "dev": "npm run build && npm start",
     "start": "node server.mjs",
     "laboratorio": "node scripts/build.mjs --lab && LUCO_DEV=1 node server.mjs",
@@ -21,7 +24,7 @@
   "private": true,
   "name": "call-of-stefanino",
   "type": "module",
-  "version": "0.5.0-alpha.5",
+  "version": "0.5.0-alpha.6",
   "devDependencies": {
     "gltf-validator": "^2.0.0-dev.3.10",
     "prettier": "^3.10.3"

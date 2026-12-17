@@ -49,8 +49,8 @@ export class Passaggi {
     for (const list of this.used) list.length = 0;
     this.used.length = 0;
     for (const o of this.world.interactions.solids) {
-      if (o.layer !== 0 || !o.solid || o.disabled || o.ghost || o.force) continue;
-      const r = o.radius + (o.pad ?? 0.21) * 1.42;
+      if (o.layer !== 0 || !o.solid || o.disabled || o.ghost) continue;
+      const r = o.radius + (o.pad ?? 0.22) * 1.42;
       const x0 = floor((o.x - r) / 2),
         x1 = floor((o.x + r) / 2),
         z0 = floor((o.z - r) / 2),
@@ -65,7 +65,7 @@ export class Passaggi {
         }
     }
   }
-  blocked(x, z) {
+  blocked(x, z, actor = null) {
     if (this.fixed(x, z)) return true;
     const local = this.cells.get(bucket(floor(x * 0.5), floor(z * 0.5)));
     if (local)
@@ -73,8 +73,13 @@ export class Passaggi {
         const o = local[i],
           u = x - o.x,
           v = z - o.z,
-          pad = o.pad ?? 0.21;
-        if (abs(u * o.m - v * o.n) < o.hw + pad && abs(u * o.n + v * o.m) < o.hd + pad) return true;
+          pad = o.pad ?? (actor ? 0.22 : 0.21);
+        if (o.ghost || o.disabled || !o.solid) continue;
+        if (actor ? o.y + o.h < actor.y + 0.1 || o.y > actor.y + 1.72 : !!o.force) continue;
+        if (abs(u * o.m - v * o.n) < o.hw + pad && abs(u * o.n + v * o.m) < o.hd + pad) {
+          if (actor && o.force) o.force(actor);
+          if (!o.ghost) return true;
+        }
       }
     return false;
   }

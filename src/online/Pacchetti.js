@@ -95,9 +95,51 @@ export function horde(list) {
   }
   return buf.subarray(0, o);
 }
+// Due maschere trasmettono solo i valori cambiati, senza ripetere i nomi
+// dei campi otto volte per scatto. Il loro ordine fa parte del protocollo.
+const fields = (
+  'move x y z yaw pitch crouch prone stamina slideTime airJumps vx vz vertical sprint posture slide vault glideTime wading ' +
+  'tVault hold hand ladderPhase ladderU ladderH ladderDir ladderFast ladderUp air layer climb ads inspect phase dash ' +
+  'weapon reload fire bread health max shield armor life grace bleed limit help helper progress carry carriedBy money ready action doing ladder eye'
+).split(' ');
+const known = new Set(['id', ...fields]);
+function writeMember(row) {
+  // Mantieni l'intero oggetto se il server aggiunge un campo sperimentale.
+  for (const k in row) if (!known.has(k)) return row;
+  const out = [row.id, 0, 0];
+  for (let i = 0; i < fields.length; i++) {
+    const v = row[fields[i]];
+    if (v === undefined) continue;
+    out[1 + (i >>> 5)] |= 1 << (i & 31);
+    out.push(v);
+  }
+  return out;
+}
+function readMember(row) {
+  if (!Array.isArray(row)) return row;
+  let j = 3;
+  const result = { id: row[0] };
+  for (let i = 0; i < fields.length; i++)
+    if (row[1 + (i >>> 5)] & (1 << (i & 31))) result[fields[i]] = row[j++];
+  if (j !== row.length) throw Error('Delta giocatore troncato');
+  return result;
+}
+// La codifica dei corpi (28 byte) si fa una volta per tick. Ciascun
+// osservatore riceve i soli indici selezionati dal suo punto di vista.
+export function subset(bytes, indices) {
+  if (indices.length * SIZE === bytes.byteLength) return bytes;
+  const src = new Uint32Array(bytes.buffer, bytes.byteOffset, bytes.byteLength / 4),
+    dst = new Uint32Array(indices.length * (SIZE / 4));
+  let at = 0;
+  for (const index of indices) {
+    const start = index * (SIZE / 4);
+    for (let j = start; j < start + SIZE / 4; j++) dst[at++] = src[j];
+  }
+  return new Uint8Array(dst.buffer);
+}
 const stride = SIZE;
 export function pack(header, bits) {
-  const h = text.encode(JSON.stringify(header));
+  const h = text.encode(JSON.stringify({ ...header, players: header.players.map(writeMember) }));
   const out = new Uint8Array(5 + h.length + bits.length);
   out[0] = 83;
   new DataView(out.buffer).setUint32(1, h.length, true);
@@ -111,6 +153,7 @@ export function unpack(buffer) {
   if (size > buffer.byteLength - 5 || (buffer.byteLength - size - 5) % stride)
     throw Error('Scatto troncato');
   const m = JSON.parse(decode.decode(new Uint8Array(buffer, 5, size)));
+  m.players = m.players.map(readMember);
   const list = (m.zombies = []);
   let o = 5 + size;
   while (o < buffer.byteLength) {

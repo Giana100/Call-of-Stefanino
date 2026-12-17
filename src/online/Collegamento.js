@@ -1,12 +1,13 @@
 import { PROTOCOLLO, errori } from './Protocollo.js';
 import { unpack } from './Pacchetti.js';
 const storage = 'stefanino.sessione12';
-const key = 'stefanino.riapri';
+const key = 'stefanino.riapri',
+  tab = 'stefanino.scheda12';
 const ticks = () => Math.round(performance.timeOrigin + performance.now());
 const size = (m) => m.byteLength ?? new TextEncoder().encode(m).length;
-function previous() {
+function previous(session = false) {
   try {
-    const saved = JSON.parse(localStorage.getItem(storage));
+    const saved = JSON.parse(session ? sessionStorage.getItem(tab) : localStorage.getItem(storage));
     if (saved?.token && Date.now() - saved.at < 86400000) return saved;
   } catch {}
   return null;
@@ -14,7 +15,7 @@ function previous() {
 export class Collegamento {
   constructor(rx) {
     this.rx = rx;
-    this.prev = previous();
+    this.prev = previous(true) || previous();
     this.last = 0;
     this.seq = this.delay = this.attempts = 0;
     this.live = false;
@@ -34,6 +35,15 @@ export class Collegamento {
     this.offset = 0;
     this.sent = this.got = 0;
     this.since = ticks();
+    // Un passaggio da Wi-Fi a rete mobile può lasciare una socket apparentemente
+    // aperta. Riprendi subito un tentativo pendente al ritorno della connettività.
+    globalThis.addEventListener?.('online', () => {
+      if (!this.me || !this.prev || this.closing || performance.now() < this.blockedUntil) return;
+      if (!this.busy && !this.live) {
+        clearTimeout(this.retry);
+        this.resume();
+      } else if (this.live) this.echo();
+    });
   }
   auto() {
     try {
@@ -47,14 +57,20 @@ export class Collegamento {
     if (!prev) return;
     prev.at = Date.now();
     try {
-      localStorage.setItem(storage, JSON.stringify(prev));
+      sessionStorage.setItem(tab, JSON.stringify(prev));
       sessionStorage.setItem(key, prev.token);
     } catch {}
-  }
-  forget() {
     try {
-      if (previous()?.token === this.prev?.token) localStorage.removeItem(storage);
+      localStorage.setItem(storage, JSON.stringify(prev));
+    } catch {}
+  }
+  forget(hereOnly = false) {
+    try {
+      if (!hereOnly && previous()?.token === this.prev?.token) localStorage.removeItem(storage);
+    } catch {}
+    try {
       sessionStorage.removeItem(key);
+      sessionStorage.removeItem(tab);
     } catch {}
     this.prev = null;
   }
@@ -70,6 +86,7 @@ export class Collegamento {
       return;
     }
     if (this.live && this.socket?.readyState === 1) {
+      this.recovering = command.t === 'resume';
       this.send(command);
       return;
     }
@@ -78,6 +95,8 @@ export class Collegamento {
     this.closing = false;
     const url = new URL('/partita', location.origin);
     url.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+    clearTimeout(this.retry);
+    this.recovering = command.t === 'resume';
     const ws = (this.socket = new WebSocket(url));
     this.emit('network', { status: 'connecting' });
     ws.binaryType = 'arraybuffer';
@@ -108,7 +127,8 @@ export class Collegamento {
           this.live = true;
           this.dev = data.dev;
           this.busy = false;
-          this.sentEcho = 0;
+          this.lastPong = ticks();
+          clearTimeout(this.handshake);
           this.offset = data.now - ticks();
           this.best = Infinity;
           this.timer = setInterval(() => this.echo(), 1900);
@@ -121,13 +141,15 @@ export class Collegamento {
       if (this.delay) setTimeout(process, this.delay / 2);
       else process();
     };
-    ws.onerror = () => this.stats.linkErrors++;
-    ws.onclose = (e) => {
+    ws.onerror = () => {
+      if (this.socket === ws) this.stats.linkErrors++;
+    };
+    ws.onclose = this.disconnected = (e) => {
       if (this.socket !== ws) return;
       this.stop();
       if (this.closing) return;
       if ([4002, 4012, 4013, 4015].includes(e.code)) {
-        if (e.code !== 4012) this.forget();
+        this.forget(e.code === 4012);
         this.me = 0;
         return this.emit('terminal', { error: e.reason });
       }
@@ -142,8 +164,16 @@ export class Collegamento {
       } else this.emit('error', { error: 'connection' });
     };
     this.handshake = setTimeout(() => {
-      if (ws === this.socket && !this.live) ws.close();
+      if (ws === this.socket && !this.live) this.timeout();
     }, 13000);
+  }
+  timeout() {
+    const ws = this.socket;
+    if (!ws) return;
+    // Non attendere il timeout TCP per ripristinare il posto. Il callback
+    // scarta la chiusura tardiva appena la socket è stata sostituita.
+    this.disconnected({ code: 4001, reason: 'timeout' });
+    ws.close(4001, 'timeout');
   }
   resume() {
     if (this.prev) this.connect({ t: 'resume', code: this.prev.code, token: this.prev.token });
@@ -161,8 +191,7 @@ export class Collegamento {
       this.sent = this.got = 0;
     }
     if (this.me && this.prev && Date.now() - this.prev.at > 60000) this.save();
-    if (this.lastPong && ts - this.lastPong > 14000 && !document.hidden)
-      this.socket?.close(4001, 'timeout');
+    if (this.lastPong && ts - this.lastPong > 14000 && !document.hidden) this.timeout();
   }
   receive(data) {
     if (data.t === 'pong') {
@@ -180,6 +209,7 @@ export class Collegamento {
       return;
     }
     if (data.t === 'seat') {
+      this.recovering = false;
       this.prev = { code: data.room.code, token: data.token };
       this.me = data.id;
       this.seq = 0;
@@ -187,7 +217,17 @@ export class Collegamento {
       this.save();
       this.emit('network', { status: 'online' });
     }
-    if (data.t === 'error' && ['seat', 'expired', 'missing', 'kicked'].includes(data.error) && this.me) {
+    if (data.t === 'error' && this.me && this.recovering && data.error === 'rate') {
+      this.blockedUntil = performance.now() + 4750;
+      this.timeout();
+      return;
+    }
+    if (
+      data.t === 'error' &&
+      ['seat', 'expired', 'missing', 'kicked'].includes(data.error) &&
+      (this.me || this.recovering)
+    ) {
+      this.recovering = false;
       this.forget();
       this.me = 0;
       this.emit('terminal', { error: data.error });
@@ -219,6 +259,8 @@ export class Collegamento {
     clearTimeout(this.handshake);
     this.live = this.busy = false;
     this.socket = null;
+    this.disconnected = null;
+    this.recovering = false;
     this.lastPong = 0;
   }
   leave(explicit = true) {

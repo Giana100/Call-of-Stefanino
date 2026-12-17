@@ -9,7 +9,9 @@ const voices = Array.from({ length: 8 }, (_, id) =>
   Float32Array.from({ length: CAMPIONI }, (_, i) => 0.022 * Math.sin(((id + 4) * Math.PI * 2 * i) / 80)),
 );
 export class Compagno {
-  constructor(id, origin, code) {
+  constructor(id, origin, code, { audio = true, metric } = {}) {
+    this.audio = audio;
+    this.metric = metric;
     const url = new URL(origin);
     if (!['127.0.0.1', 'localhost'].includes(url.hostname) || url.protocol !== 'http:')
       throw Error('Il carico è previsto solo su localhost');
@@ -78,12 +80,15 @@ export class Compagno {
           ? unpack(data.buffer.slice(data.byteOffset, data.byteOffset + data.length))
           : JSON.parse(data);
         if (msg.t === 'hello') {
-          if (!msg.dev) return this.close();
+          if (!msg.dev) {
+            this.errors.push('Richiesto il laboratorio');
+            return this.close();
+          }
           this.send(
             this.token
               ? { t: 'resume', token: this.token, code: this.code }
               : {
-                  t: 'join',
+                  t: this.code ? 'join' : 'create',
                   code: this.code,
                   profile: { name: 'Viola Gianni Nina Aldo Rina Dani Bruno Ivo'.split(' ')[this.slot] },
                 },
@@ -92,15 +97,19 @@ export class Compagno {
           if (this.id && this.id !== msg.id) this.errors.push('posto cambiato');
           this.serial = 0;
           this.id = msg.id;
+          this.code = msg.room.code;
           this.token = msg.token;
           this.connected++;
           this.ready = true;
-          this.send({ t: 'listen', value: true, opus: false, muted: [] });
-          this.send({ t: 'mic', value: true });
+          if (this.audio) {
+            this.send({ t: 'listen', value: true, opus: false, muted: [] });
+            this.send({ t: 'mic', value: true });
+          }
           if (msg.room.phase === 'lobby') this.send({ t: 'ready', value: true });
           this.room(msg.room);
         } else if (msg.t === 'room') this.room(msg);
         else if (msg.t === 'error' || msg.t === 'terminal') this.errors.push(msg.error);
+        else if (msg.t === 'metrics') this.metric?.(msg);
         else if (msg.t === 'snap') {
           if (msg.n < this.last && msg.round === this.round) this.errors.push('ordine');
           this.frames++;
@@ -116,6 +125,7 @@ export class Compagno {
     });
   }
   room(r) {
+    this.info = r;
     this.round = r.round;
     if (r.phase !== 'lobby' && r.round !== this.lastLoaded) {
       this.lastLoaded = r.round;
@@ -144,7 +154,7 @@ export class Compagno {
       pitch: -0.026 + 0.097 * Math.sin(1.34 * t + k),
     });
     // Brevi conversazioni sovrapposte con tratti di tutti i canali aperti.
-    if (ms >= this.voiceSerial) {
+    if (this.audio && ms >= this.voiceSerial) {
       if (ms % 30000 < 6500 || (ms / 1000 + k * 2.5) % 21 < 4) this.send(comprimi(voices[k], this.serial));
       this.voiceSerial = ms + 39;
     }

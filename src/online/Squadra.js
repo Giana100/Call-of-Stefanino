@@ -34,7 +34,7 @@ export class Squadra {
          <label for="amount">Stefanini</label><div><input type="number" id="amount" min="1" max="100000" step="1" value="50"><button id="giveMoney">Invia</button></div>
          <label for="supply">Oggetto entro 4 m</label><div><select id="supply"></select><button id="offerTool">Offri</button></div>
        </div></div>
-       <div class="boardFooter"><span id="boardInfo"></span><button id="earlyWave" hidden>Vota prossima ondata</button><button id="leaveMatch">Esci dalla stanza</button></div>
+       <div class="boardFooter"><span id="boardInfo"></span><button id="saveSelfie" hidden>Salva selfie</button><button id="earlyWave" hidden>Vota prossima ondata</button><button id="leaveMatch">Esci dalla stanza</button></div>
     </div></section>`,
     );
     this.silhouette = true;
@@ -59,6 +59,7 @@ export class Squadra {
     $('inGameRules').onclick = () => host.lobby.open();
     $('earlyWave').onclick = () => host.send('vote');
     $('closeBoard').onclick = () => this.close();
+    $('saveSelfie').onclick = () => host.allies.regia.save();
     $('leaveMatch').onclick = () => host.ui.toMenu();
     this.slots = new Map();
     this.clear();
@@ -68,6 +69,9 @@ export class Squadra {
     $('feedOnline').replaceChildren();
     $('teammates').hidden = $('feedOnline').hidden = $('voteNow').hidden = $('board').hidden = true;
     this.slots.clear();
+    this.reserved = null;
+    this.nextBounds = 0;
+    $('hud').style.removeProperty('--team-bottom');
     this.next = 0;
     this.lastBuild = this.choices = this.roster = '';
     this.selected = 0;
@@ -218,6 +222,10 @@ export class Squadra {
       put(b.title, (room.leader === p.id ? '★ ' : '') + p.profile.name);
       b.box.classList.toggle('absent', !p.online);
     }
+    if (this.nMembers !== room.players.length) {
+      this.nMembers = room.players.length;
+      this.nextBounds = 0;
+    }
     if (this.opened) this.refresh();
   }
   event(k, d) {
@@ -283,6 +291,7 @@ export class Squadra {
     if (!this.nextBounds || now >= this.nextBounds) {
       this.nextBounds = now + 520;
       this.reserved = $('teammates').getBoundingClientRect();
+      $('hud').style.setProperty('--team-bottom', Math.ceil(this.reserved.bottom) + 5 + 'px');
     }
     for (const p of r.players) {
       const b = this.slots.get(p.id),

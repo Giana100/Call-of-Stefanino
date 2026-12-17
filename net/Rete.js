@@ -1,3 +1,4 @@
+import { PerformanceObserver } from 'node:perf_hooks';
 import { randomBytes } from 'node:crypto';
 import { WebSocketServer, WebSocket } from 'ws';
 import { inoltraVoce } from './Fonia.js';
@@ -29,7 +30,7 @@ export function rete(server, opts = {}) {
     hold: int(env.LUCO_HOLD, 120, 90, 1800) * 1000,
     abandoned: int(env.LUCO_ABANDON, 240, 90, 3600) * 1000,
     limit: int(env.LUCO_ROOMS, 36, 1, 500),
-    capacity: int(env.LUCO_MATCHES, 8, 1, 128),
+    capacity: int(env.LUCO_MATCHES, production ? 2 : 8, 1, 128),
     ...opts,
     debug,
   });
@@ -43,10 +44,22 @@ export function rete(server, opts = {}) {
     slips: 0,
     tps: 0,
     peak: 0,
+    peakGC: 0,
+    peakDelay: 0,
+    p95: 0,
+    p99: 0,
+    dropped: 0,
     cpu: 0,
     up: 0,
     down: 0,
   };
+  // Campioni dei soli tempi di calcolo. Una pausa del processo o del GC
+  // viene registrata a parte senza raccogliere identificativi dei giocatori.
+  const times = [];
+  const gc = new PerformanceObserver((list) => {
+    for (const e of list.getEntries()) stats.peakGC = Math.max(stats.peakGC, e.duration);
+  });
+  gc.observe({ entryTypes: ['gc'] });
   const stamp = performance.now();
   let mark = stamp,
     lastIn = 0,
@@ -76,6 +89,11 @@ export function rete(server, opts = {}) {
       slips: stats.slips,
       errors: stats.errors,
       msMax: stats.peak,
+      msP95: stats.p95,
+      msP99: stats.p99,
+      delayMax: Math.round(stats.peakDelay * 100) / 100,
+      gcMax: Math.round(stats.peakGC * 100) / 100,
+      droppedMs: Math.round(stats.dropped),
       cpu: stats.cpu,
       txBps: stats.up,
       rxBps: stats.down,
@@ -89,20 +107,30 @@ export function rete(server, opts = {}) {
   const step = 1000 / HZ;
   const timer = setInterval(() => {
     const now = performance.now();
-    bank += Math.min(now - last, 178);
+    const gap = now - last;
+    stats.peakDelay = Math.max(stats.peakDelay, gap - 8);
+    bank += gap;
     last = now;
+    // Limita il recupero a due turni ravvicinati per non affamare I/O e voce.
+    if (bank > step * 8) {
+      stats.dropped += bank - step * 8;
+      stats.slips++;
+      bank = step * 8;
+    }
     for (let n = 0; bank >= step && n < 4; n++) {
       const start = performance.now();
       hub.tick();
-      stats.peak = Math.max(stats.peak, Math.round((performance.now() - start) * 100) / 100);
+      const duration = Math.round((performance.now() - start) * 100) / 100;
+      times.push(duration);
+      stats.peak = Math.max(stats.peak, duration);
       stats.ticks++;
       bank -= step;
     }
-    if (bank >= step) {
-      stats.slips++;
-      bank %= step;
-    }
     if (now - mark >= 2000) {
+      times.sort((a, b) => a - b);
+      stats.p95 = times[Math.floor(times.length * 0.95)] ?? 0;
+      stats.p99 = times[Math.floor(times.length * 0.99)] ?? 0;
+      times.length = 0;
       const seconds = (now - mark) / 1000;
       stats.tps = Math.round((stats.ticks / seconds) * 10) / 10;
       stats.ticks = 0;
@@ -114,14 +142,16 @@ export function rete(server, opts = {}) {
       lastOut = stats.outgoing;
       lastIn = stats.incoming;
       mark = now;
-      if (debug)
-        for (const s of wss.clients) if (s.peer?.player) s.peer.send({ t: 'metrics', ...sample() });
+      if (debug) {
+        const metrics = { t: 'metrics', ...sample() };
+        for (const s of wss.clients) if (s.peer?.player) s.peer.send(metrics);
+      }
     }
   }, 8).unref();
   const report = setInterval(() => {
     if (wss.clients.size || hub.rooms.size || stats.errors)
       console.info('luco ' + JSON.stringify(sample()));
-    stats.peak = stats.errors = 0;
+    stats.peak = stats.errors = stats.peakDelay = stats.peakGC = 0;
     for (const [addr, entry] of rates) if (Date.now() - entry.seen > 120000) rates.delete(addr);
   }, 30000).unref();
   const beat = setInterval(() => {
@@ -257,7 +287,11 @@ export function rete(server, opts = {}) {
       ws.ping();
     });
   });
+  let closed = false;
   function close() {
+    if (closed) return;
+    closed = true;
+    gc.disconnect();
     clearInterval(beat);
     clearInterval(report);
     clearInterval(timer);

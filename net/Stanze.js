@@ -203,7 +203,15 @@ export class Stanza {
     else this.players.delete(p.id);
     this.game?.exit(p, temp);
     if (this.leader === p.id) this.leader = this.online.find((q) => !q.peer.fake)?.id || 0;
-    if (!this.online.some((q) => !q.peer.fake)) this.emptyAt = now;
+    if (!this.online.some((q) => !q.peer.fake) && reason !== 'timeout') {
+      this.emptyAt = now;
+      // Un'interruzione comune congela la stanza. Finché rimangono solo
+      // posti riservati, conserva quelli ancora validi per l'intero abbandono.
+      if (temp)
+        for (const q of this.players.values()) {
+          if (!q.peer && q.until > now) q.until = now + this.hub.abandoned;
+        }
+    }
     if (this.phase === 'countdown') this.lobby();
     this.event(temp ? 'lost' : 'left', { id: p.id, name: p.profile.name });
     this.sync();

@@ -124,3 +124,34 @@ test('Indice viario · stessi esiti geometrici del controllo completo su mappa, 
     }
   }
 });
+
+test('Indice viario · le collisioni dell’orda rispettano quota, ostacoli mobili e varchi aperti', () => {
+  const { g, step } = squadra(3);
+  step(3);
+  const w = g.world,
+    ref = w.interactions,
+    fast = w.passaggi,
+    prng = stream(1124);
+  const q = { layer: 0, y: 0 };
+  let compared = 0;
+  for (const item of ref.solids) {
+    if (item.layer !== 0 || item.force) continue;
+    for (let i = 0; i < 7; i++) {
+      const x = item.x + (prng() - 0.5) * (item.hw * 2 + 1),
+        z = item.z + (prng() - 0.5) * (item.hd * 2 + 1);
+      q.y = item.y + (i % 3 === 0 ? 3 : -0.1);
+      const expected = w.level.blocked(x, z) || ref.blocked(x, z, 0, q.y, q);
+      assert.equal(fast.blocked(x, z, q), expected);
+      compared++;
+    }
+  }
+  assert(compared > 400);
+  const item = ref.add({ x: 420, z: 420, w: 1, d: 1, h: 1, y: 0, solid: true });
+  q.y = 0;
+  for (const x of [420, 427, 430]) {
+    item.x = x;
+    fast.refresh();
+    assert.equal(fast.blocked(420, 420, q), w.level.blocked(420, 420) || ref.blocked(420, 420, 0, q.y, q));
+    assert(fast.blocked(x, 420, q));
+  }
+});
