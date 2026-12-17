@@ -1,7 +1,7 @@
 import { squadra } from '../moto/Meccanismi.js';
 import { Contatti } from './Contatti.js';
 import { Gesto, RegiaGesto, inCorso, fila, avvicina } from './Gesti.js';
-import { ritratto, ombra, sagoma, luceSquadra } from './Ritratto.js';
+import { ritratto, ombra, sagoma, luceSquadra, Miraggio } from './Ritratto.js';
 import { Group, Ray, Vector3, MathUtils } from 'three';
 import { Model } from '../sistemi/Scena.js';
 import { Corpo } from '../moto/Corpo.js';
@@ -50,7 +50,8 @@ class Sopravvissuto {
     this.outline = sagoma(this.root, colori[p.slot]);
     this.cast = new Ray();
     this.nextSight = 0;
-    host.c.engine.scene.add(this.shadow);
+    this.mirage = new Miraggio(this.root);
+    host.c.engine.scene.add(this.shadow, this.mirage);
     this.pivot = new Group();
     this.root.add(this.pivot);
     this.host.c.engine.scene.add(this.root);
@@ -89,7 +90,7 @@ class Sopravvissuto {
       this.bread.geometry.dispose();
     }
     this.gesto.dispose();
-    this.mirage?.dispose();
+    this.mirage.dispose();
     this.tag.remove();
   }
   show(value) {
@@ -97,7 +98,7 @@ class Sopravvissuto {
     this.shadow.visible = false;
     this.outline.visible = false;
     if (this.bread) this.bread.visible = false;
-    if (this.mirage) this.mirage.mesh.visible = false;
+    this.mirage.visible = false;
     this.tag.hidden = !value;
   }
   arms(p, s, dt) {
@@ -164,23 +165,19 @@ class Sopravvissuto {
       p.arto(k, false, target, pole.set(k ? 0.73 : -0.7, -0.27, 0.125));
     }
   }
-  illusion(dt, time, v, p, boss) {
-    const body = (this.mirage ??= new Corpo(p.profile, 0.29));
+  illusion(time, v, p, boss) {
     const angle = p.slot * 2.4 + time * 0.00075,
       r = 2.14 + 0.33 * cos(angle * 3);
     const x = boss.x + sin(angle) * r,
       z = boss.z + cos(angle) * r;
-    if (this.host.c.level.blocked(x, z)) {
-      body.mesh.visible = false;
-      return;
-    }
-    body.mesh.visible = true;
-    body.mesh.material.transparent = true;
-    body.mesh.material.opacity = 0.63;
-    body.mesh.material.emissive?.setHex(0x644280);
-    body.place(x, boss.layer ? boss.y : this.host.c.level.alt(x, z), z, PI - v.yaw);
-    const pose = p.id === this.host.net.me ? this.host.c.operatore.body.poseData : this.body.poseData;
-    if (pose) body.pose(pose, dt, time / 1000, { simple: 1 });
+    const { c, net } = this.host;
+    if (c.level.blocked(x, z)) return;
+    const copia = this.mirage;
+    const corpo = p.id === net.me ? c.operatore.body : this.body;
+    copia.segui(corpo.mesh, this.body.livelli[2]);
+    copia.position.set(x, boss.layer ? boss.y : c.level.alt(x, z), z);
+    copia.rotation.y = PI - v.yaw;
+    copia.visible = true;
   }
   tick(dt, time, v, p, lobby) {
     const s = this.state,
@@ -469,7 +466,7 @@ export class Compagni {
       const spell = replica?.last?.spell;
       if (!lobby && v && spell?.kind === 'mirage' && spell.ids.includes(p.id)) {
         const boss = replica.horde.get(spell.serial)?.a;
-        if (boss) a.illusion(dt, time, v, p, boss);
+        if (boss) a.illusion(time, v, p, boss);
       }
     }
     if (!lobby) this.labels();

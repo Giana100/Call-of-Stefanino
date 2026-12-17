@@ -11,6 +11,7 @@ import {
   ShaderMaterial,
   SkinnedMesh,
   MeshBasicMaterial,
+  MeshStandardMaterial,
   GreaterDepth,
 } from 'three';
 const size = 76;
@@ -101,6 +102,45 @@ export function ombra() {
   shadow.visible = false;
   return shadow;
 }
+// Le copie di Specchio seguono le ossa già animate del compagno. La
+// trasformazione nello spazio del mondo appartiene invece al miraggio.
+export class Miraggio extends SkinnedMesh {
+  constructor(origine) {
+    super(
+      origine.geometry,
+      new MeshStandardMaterial({
+        vertexColors: true,
+        emissive: 0x644280,
+        roughness: 0.82,
+        transparent: true,
+        opacity: 0.63,
+        depthWrite: false,
+      }),
+    );
+    this.name = 'Specchio · falso compagno';
+    this.visible = false;
+    this.segui(origine);
+  }
+  segui(origine, geometria = origine.geometry) {
+    this.geometry = geometria;
+    if (this.origine === origine) return;
+    this.origine = origine;
+    this.skeleton = origine.skeleton;
+    this.bindMatrix.copy(origine.bindMatrix);
+    this.boundingSphere = origine.boundingSphere;
+  }
+  onBeforeRender() {
+    // A questo punto Three ha aggiornato entrambe le matrici. Eliminiamo
+    // la posizione del giocatore prima di collocare la copia vicino al boss.
+    this.bindMatrixInverse.copy(this.origine.bindMatrixInverse);
+  }
+  dispose() {
+    this.removeFromParent();
+    // Geometria e scheletro rimangono di proprietà del personaggio.
+    this.material.dispose();
+  }
+}
+
 export function sagoma(mesh, color) {
   const body = new SkinnedMesh(
     mesh.geometry,

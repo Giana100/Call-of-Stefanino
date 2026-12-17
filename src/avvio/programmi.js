@@ -1,5 +1,5 @@
 import { Color, Group, InstancedMesh, Mesh, PlaneGeometry, SkinnedMesh, WebGLRenderTarget } from 'three';
-import { luceSquadra, sagoma, ritratto, ombra } from '../online/Ritratto.js';
+import { luceSquadra, sagoma, ritratto, ombra, Miraggio } from '../online/Ritratto.js';
 import { stampo } from '../dispensa/Modello.js';
 import { creaScultura } from '../officina.js';
 import { EQUIPMENT, STARTERS } from '../sistemi/Dispensa.js';
@@ -119,7 +119,7 @@ export async function preparaProgrammi(avvio, manager, vm, player) {
     ritratto(e, ally, true);
     sagoma(ally, 0xffffff);
     // compile attraversa il gruppo nascosto senza inviare i buffer alla GPU.
-    team.add(ally, ombra(), ...bosco);
+    team.add(ally, new Miraggio(ally), ombra(), ...bosco);
     creaScultura(team, EQUIPMENT[STARTERS[0]], 'squadra');
     scene.add(team);
     step(0.1);

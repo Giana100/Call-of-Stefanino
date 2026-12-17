@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import * as T from 'three';
 import { createViewmodel } from '../src/viewmodel.js';
 import { Corpo } from '../src/moto/Corpo.js';
+import { Miraggio } from '../src/online/Ritratto.js';
 import { filato, sporco } from '../src/render/tessuto.js';
 import { PELLE, OCCHIO, RIFLESSO, CAPELLI, DENTI } from '../src/render/ritratto.js';
 import { identita } from '../src/render/epidermide.js';
@@ -224,4 +225,49 @@ test('Operatore · il taglio degli indici in soggettiva esclude solo i triangoli
     assert.ok(zone[g.index.array[i]] > 0.5);
   }
   a.dispose();
+});
+
+test('Specchio · il miraggio condivide la posa e conserva una posizione indipendente', () => {
+  const scene = new T.Scene();
+  const remoto = new Corpo({ outfit: 4 }).preparaLod();
+  const locale = new Corpo({ outfit: 4 });
+  const copia = new Miraggio(remoto.mesh);
+  scene.add(remoto.mesh, locale.mesh, copia);
+  assert.equal(copia.visible, false);
+  copia.visible = true;
+  const geometria = remoto.livelli[2];
+  let liberati = 0;
+  geometria.addEventListener('dispose', () => liberati++);
+  copia.material.addEventListener('dispose', () => liberati++);
+  assert(copia.material.transparent && !copia.material.depthWrite && !copia.castShadow);
+  for (const corpo of [remoto, locale]) {
+    corpo.place(18, 2, -4, -0.5);
+    corpo.bones[0].rotation.y += 0.17;
+    corpo.bones[0].position.y += 0.13;
+    copia.segui(corpo.mesh, geometria);
+    assert.equal(copia.geometry, geometria);
+    assert.equal(copia.skeleton, corpo.mesh.skeleton);
+    copia.position.set(-9, 3, 7);
+    copia.rotation.y = 2.3;
+    scene.updateMatrixWorld(true);
+    copia.onBeforeRender();
+    // Il cambio di LOD conserva il rig originale. Controlliamo i vertici
+    // della copia sia vicino all'origine sia a distanza dal compagno.
+    const v = new T.Vector3();
+    const p = new T.Vector3();
+    const mondo = new T.Vector3();
+    for (const i of [0, 7, 41]) {
+      corpo.mesh.getVertexPosition(i, v);
+      copia.getVertexPosition(i, p);
+      assert(v.distanceTo(p) < 1e-5);
+      mondo.copy(v).applyMatrix4(corpo.mesh.matrixWorld);
+      assert(mondo.distanceTo(p.applyMatrix4(copia.matrixWorld)) > 15);
+    }
+  }
+  copia.dispose();
+  assert.equal(copia.parent, null);
+  assert.equal(liberati, 1);
+  remoto.dispose();
+  locale.dispose();
+  assert.equal(liberati, 2);
 });

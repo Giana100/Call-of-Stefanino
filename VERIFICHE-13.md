@@ -244,3 +244,22 @@ Nella 0.9.3 i 308 programmi residenti nel renderer principale e le 55 richieste 
 `npm test` ha completato 291 test. Il controllo del catalogo verifica le varianti di materiale di tutti gli 85 articoli e l’indipendenza dei campioni dalla cache. `npm run test:video` attraversa due volte l’intero catalogo nel profilo Medio e controlla il modello visibile, la capienza della cache, le richieste e i collegamenti WebGL.
 
 Nella prova di cooperativa locale sul tetto il mirino, le fette del Lanciamortadelle e almeno 101 avversari sono comparsi insieme per 190 fotogrammi con due browser e sei client di rete, per 150 fotogrammi con otto browser grafici sullo stesso Mac. Gli otto partecipanti automatizzati hanno ricevuto le cento eliminazioni. La prova prepara direttamente l’ondata 20 con temporale e boss Specchio. I browser secondari hanno un limite di 30 FPS. Il cambio di stanza, il rientro dopo 30,8 secondi e la rivincita sono stati verificati nella sessione distinta con quattro browser.
+
+## 13N · 0.9.4 · Falsi compagni di Specchio
+
+Un picco di 141,9 ms nella prova online della 0.9.3 ha portato a isolare l’attivazione del miraggio. L’abilità ricostruiva fino a otto personaggi completi in un fotogramma e le loro mesh rimanevano fuori dalla scena. La 0.9.4 prepara una copia trasparente per partecipante all’ingresso in squadra e ne condivide la geometria semplificata e le ossa animate. Ogni miraggio conserva la sua posizione vicino al boss. La copia locale riprende la posa dell’operatore. La variante trasparente è preparata al caricamento.
+
+Prova ripetuta su Apple M3 Pro con Chrome 159 a 1080p in Alto. Un browser grafico, sette client di rete, temporale, ondata 20, Specchio e cento avversari. Il server locale seleziona come primo potere Falsi compagni. Ogni prova parte in una nuova sessione. Il timer include la strumentazione e l’intero primo aggiornamento JavaScript del gruppo che esegue il sortilegio. Il tempo della GPU è escluso.
+
+| Versione | Prima prova | Seconda prova | Terza prova | Mediana | Copie in scena | Corpi costruiti durante il potere |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0.9.3 | 141,8 ms | 134,4 ms | 132,5 ms | 134,4 ms | 0 | 8 |
+| 0.9.4 | 0,5 ms | 0,5 ms | 0,4 ms | 0,5 ms | 8 | 0 |
+
+`npm run test:miraggi` controlla l’ingresso delle copie in scena, la condivisione delle ossa, il disegno e la scomparsa al cambio del potere. Nelle tre partite della 0.9.4 non sono emersi nuovi collegamenti WebGL o richieste tardive. Il test in `test/ritratto13.test.js` controlla la posizione dei vertici, la sostituzione dell’operatore e il rilascio delle sole risorse di proprietà della copia. La prova libera originale non registrava il nome dell’incantesimo insieme al picco del fotogramma, quindi rimane distinta dalla misura mirata.
+
+Anche nella 0.9.4 le 850 selezioni dei prodotti e i due giri di controllo dei singoli materiali si sono conclusi senza nuove richieste o collegamenti di programmi. Nei cinque giri in soggettiva sono rimasti costanti i 310 programmi, le 225 geometrie e le 108 texture del renderer principale, con 493,5 MiB stimati per texture e buffer.
+
+Verifiche completate con 292 test automatici, le 31 viste HDR, la build di produzione, il file autonomo, i cinque profili e la cooperativa. Dopo una disconnessione simulata con otto miraggi attivi, al rientro e alla scadenza dell’effetto restavano otto copie nascoste. Uscendo dal gruppo sono state rimosse tutte. Nella nuova stanza era presente una sola copia nascosta per l’unico partecipante.
+
+Con Vinsanto sul tetto e Lanciamortadelle nella piazza, i fotogrammi con almeno 101 avversari, mirino e fette contemporaneamente sono stati 189 con due browser e sei client WebSocket, 153 con otto browser grafici sullo stesso Mac. La sessione distinta a quattro browser ha confermato il rientro dopo 30,8 secondi, la classifica e la rivincita.
