@@ -288,3 +288,33 @@ test('Ottiche · ingrandimento geometrico, rientro e rotella entro i limiti', ()
     assert.equal(s.magnification, 1);
   }
 });
+import { traiettorie } from '../src/dispensa/Lanci.js';
+import { EffettiDispensa } from '../src/sistemi/EffettiDispensa.js';
+test('Effetti · tutti i lanci in aria usano una geometria disponibile in locale e in cooperativa', () => {
+  const { context: c, player, combat, fire, tick, s } = setup();
+  Object.assign(c, { root: new T.Group(), floor: () => 0, opt: { shake: 0 }, player, combat });
+  const fx = new EffettiDispensa(c);
+  const keys = Object.keys(traiettorie);
+  assert.deepEqual(Object.keys(fx.flying).sort(), keys.slice().sort());
+  for (const key of keys) {
+    combat.reset();
+    const v = fire(key);
+    tick(0.032);
+    assert.ok(v.live, key);
+    for (const coop of [
+      null,
+      { flights: { shots: [v], zones: [], feste: [], attese: [], catastrophe: 0 } },
+    ]) {
+      c.coop = coop;
+      fx.tick(1 / 60, s);
+      const m = fx.flying[key].mesh;
+      assert.equal(m.count, 1, key);
+      assert.ok(m.visible);
+      assert.ok(m.geometry.attributes.position.count > 0);
+      assert.ok(m.instanceMatrix.array.every(Number.isFinite), key);
+    }
+    c.coop = null;
+    fx.reset();
+    assert.equal(fx.flying[key].mesh.count, 0);
+  }
+});

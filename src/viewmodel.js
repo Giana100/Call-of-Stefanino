@@ -617,6 +617,7 @@ export function createViewmodel(variante = () => 0) {
     rig.rotation.z -= 0.328 * down;
     rig.rotation.y -= 0.08 * down;
     animation.pose(dt, state, rig, kit, EQUIPMENT[weapon], left, right, muzzle, camera.aspect);
+    rig.visible = !(EQUIPMENT[weapon].zoom && ads > 0.82);
     if (EQUIPMENT[weapon].zoom) {
       rig.position.y -= 155 * smooth(0.32, 0.81, ads);
       rig.position.x += 81 * smooth(0.14, 0.73, ads);

@@ -125,3 +125,8 @@ Le 240 geometrie del catalogo derivano dai profili dello stabilimento in `src/di
 Sul Mac M3 Pro sono passati 231 test, il controllo di produzione, l'avvio da HTML autonomo e la partita a quattro browser con stanze separate, oggetto conteso, rientro dopo 30,8 secondi, boss, classifica e rivincita. Verificate in Chrome tutte le schede 3D e gli 80 cambi di modello, inclusa una prova del Vinsanto a 6×. Verificati con il validatore glTF anche gli 80 GLB.
 
 Restano da rifinire i gesti individuali, l'allineamento delle ottiche, il suono e gli effetti visivi in partita, in particolare le evocazioni. Il collaudo finale a otto con l'ondata 20 e la comparazione con la versione 12 sono fasi successive.
+## 13F · 0.6.1 · Lanci
+
+La revisione successiva al checkpoint ha individuato quattordici traiettorie nuove senza un modello in volo. Il disegno di una di queste traiettorie poteva interrompere il fotogramma. La geometria dei lanciabili adesso deriva dal prodotto semplificato e le altre porzioni hanno sagome proprie. Durante l'ingrandimento pieno il mirino nasconde le mani. Protocollo 19 invariato.
+
+Passati 232 test, build di produzione e prova in Chrome a 1440 × 900. Il test di regressione percorre i 21 tipi di traiettoria in locale e attraverso il ramo di disegno cooperativo. La prova in browser ha attivato in sequenza gli 80 prodotti, verificando anche la presenza dei lanci in scena.

@@ -89,45 +89,13 @@ function rocket() {
   }
   return m;
 }
-function flying() {
-  const m = {};
-  m.pane = new Model().oval([0, 0, 0], [0.37, 0.26, 0.35], 0xb76d31);
-  for (let i = -1; i <= 1; i++)
-    m.pane.oval([i * 0.08, 0.113, 0], [0.04, 0.027, 0.18], 0xffcf87, [0, 0.46, 0]);
-  m.pizza = new Model()
-    .drum([0, 0, 0], 0.159, 0.032, 0xe2a260, null, 12)
-    .drum([0, 0.021, 0], 0.136, 0.023, 0xf04718, null, 12);
-  m.schiaccio = new Model().drum([0, 0, 0], 0.134, 0.037, 0xf1bd66, null, 8);
-  for (let j = 1; j < 11; j++) {
-    const x = 0.034 * Math.sqrt(j) * sin(j * 2.4),
-      z = 0.034 * Math.sqrt(j) * cos(j * 2.4);
-    m.pizza.drum([x, 0.035, z], 0.022, 0.008, j % 3 ? 0xffdd94 : 0x578131, null, 5);
-    m.schiaccio.drum([x, 0.019, z], 0.013, 0.007, 0xab6b32, null, 5);
-  }
-  m.filone = new Model().oval([0, 0, 0], [0.163, 0.163, 0.81], 0xeeaf54);
-  for (let j = -2; j <= 2; j++)
-    m.filone.box([0, 0.074, 0.108 * j], [0.072, 0.01, 0.02], 0xffd78f, [0, 0.66, 0]);
-  m.pecorino = new Model().drum([0, 0, 0], 0.225, 0.16, 0xedaf3f, across, 18);
-  for (const sign of [-1, 1]) m.pecorino.drum([sign * 0.081, 0, 0], 0.177, 0.01, 0x975127, across, 16);
-  m.prosciutto = new Model()
-    .oval([0, 0, 0], [0.38, 0.188, 0.48], 0x953028)
-    .oval([0, 0.025, -0.18], [0.205, 0.187, 0.32], 0xb25f38)
-    .pipe([0, 0, -0.28], [0, 0, -0.47], 0.042, 0xfde4ae);
-  m.lambrusco = new Model()
-    .oval([0, 0, 0], [0.19, 0.204, 0.19], 0xd9a962)
-    .oval([0, 0.067, 0], [0.17, 0.17, 0.17], 0x39512f)
-    .drum([0, 0.18, 0], 0.031, 0.18, 0x304d2e);
-  m.zuppa = new Model()
-    .oval([0, 0, 0], [0.28, 0.253, 0.28], 0xb07c2d)
-    .box([0.084, 0.084, 0], [0.082, 0.059, 0.051], 0x525921);
-  return m;
-}
+import { inVolo } from '../dispensa/InVolo.js';
 export class EffettiDispensa {
   constructor(c) {
     this.c = c;
     this.root = group(c.root, 'Dispensa · traiettorie');
     this.flying = Object.fromEntries(
-      Object.entries(flying()).map(([k, m]) => [k, new Batch(this.root, m, LOOT.rollingLimit, matte)]),
+      Object.entries(inVolo()).map(([k, m]) => [k, new Batch(this.root, m, LOOT.rollingLimit, matte)]),
     );
     this.rings = new Batch(
       this.root,
@@ -440,11 +408,29 @@ export class EffettiDispensa {
       if (v.live) {
         const { x, y, z } = v.pos;
         const yaw = atan2(v.velocity.x, v.velocity.z);
-        if (v.key === 'pecorino') this.flying[v.key].at(x, y, z, yaw, 1, 1, 1, v.age * 70);
-        else if (v.key === 'filone')
-          this.flying[v.key].at(x, y, z, yaw, 1, 1, 1, -Math.asin(v.dir.y), v.age * 7);
+        const forma = this.flying[v.key];
+        if (!forma) continue;
+        if (v.key === 'pecorino') forma.at(x, y, z, yaw, 1, 1, 1, v.age * 70);
+        else if (
+          v.key === 'filone' ||
+          v.key === 'baguette' ||
+          v.key === 'guidato' ||
+          v.key === 'cavatappi' ||
+          v.key === 'mortadellina'
+        )
+          forma.at(
+            x,
+            y,
+            z,
+            yaw,
+            1,
+            1,
+            1,
+            -atan2(v.velocity.y, hypot(v.velocity.x, v.velocity.z)),
+            v.age * (v.key === 'guidato' ? 1 : 7),
+          );
         else
-          this.flying[v.key].at(
+          forma.at(
             x,
             y,
             z,
