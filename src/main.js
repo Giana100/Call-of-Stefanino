@@ -1,3 +1,4 @@
+import { Cooperativa } from './online/Cooperativa.js';
 import { EQUIPMENT, FOOD, foodUnlocked } from './sistemi/Dispensa.js';
 import { Atlante } from './sistemi/Atlante.js';
 import { Interfaccia } from './sistemi/Interfaccia.js';
@@ -34,7 +35,8 @@ const avatar = createAvatar($('avatar')),
   audio = createAudio(),
   editor = menu(avatar, configure);
 const progress = new ProgressionManager();
-let manager,
+let online,
+  manager,
   showroom,
   hover = false,
   editing = false,
@@ -191,9 +193,10 @@ function play(daEsc = false) {
   $('fade').style.opacity = 0;
 }
 function pause(page = 'pause') {
-  if (!started || mode === 'menu') return;
+  if (!started || mode === 'menu' || mode === 'squad') return;
   mode = 'pause';
   resetInput();
+  $('geoBtn').hidden = $('motionBtn').hidden = !!manager.session.coop;
   if (['shop', 'journal', 'cards'].includes(page)) {
     audio.unlock();
     manager.sound.stopNotes();
@@ -278,6 +281,7 @@ function resetSession() {
   panel();
 }
 function toMenu() {
+  if (online?.page || online?.room) online.leave();
   mode = 'menu';
   resetSession();
   controls(false);
@@ -304,9 +308,13 @@ function start(night, test = null, skip = false) {
     last = 0;
     return;
   }
-  monitor = !!test && $('monitor').checked;
+  monitor = !!test && !test.online && $('monitor').checked;
   $('perf').hidden = !(monitor || opt.stats);
   manager.start(night, test);
+  if (test?.online) {
+    mode = 'squad';
+    return;
+  }
   play();
 }
 function skipIntro() {
@@ -457,6 +465,13 @@ function action(code, down) {
     return;
   }
   if (down && !keys[k]) {
+    if (online?.playing) {
+      online.replica.press(k);
+      if (k === 'interact' || k === 'discard') {
+        keys[k] = true;
+        return;
+      }
+    }
     if (k === 'journal') return pause('journal');
     if (k === 'map') return map();
     if (k === 'cycle') {
@@ -494,6 +509,7 @@ function action(code, down) {
   keys[k] = down;
 }
 document.addEventListener('keydown', (e) => {
+  if (online?.key(e)) return;
   if (mode === 'studio') {
     studio.key(e);
     return;
@@ -830,10 +846,11 @@ function tick(t) {
   if (mode === 'over')
     manager.sound.update(dt, { mode: 'over', cam: engine.cam, night: 1, player: player.s });
   if (mode === 'geo') geo.frame(dt);
-  if (mode === 'play' && !mouse.attesa && manager.session.stop > 0) {
+  if (mode === 'squad') online.frame(dt);
+  if (!online?.playing && mode === 'play' && !mouse.attesa && manager.session.stop > 0) {
     manager.session.stop -= dt;
     track(ms);
-  } else if (mode === 'play' && !mouse.attesa) {
+  } else if ((mode === 'play' && !mouse.attesa) || online?.playing) {
     if (transfer > 0) {
       const before = transfer;
       transfer = Math.max(0, transfer - dt);
@@ -850,11 +867,17 @@ function tick(t) {
       keyY = (arrow.ArrowDown ? 1 : 0) - (arrow.ArrowUp ? 1 : 0);
     if (keyX || keyY) player.look(keyX * 995 * dt, keyY * 702 * dt, opt);
     level.update(dt);
-    const shot = player.update(dt, keys, opt);
+    const net = manager.session.coop;
+    const held = mode === 'play' && !mouse.attesa ? keys : {};
+    net?.adjust(dt);
+    const shot = player.update(dt, held, opt);
+    net?.input(dt, held);
     vm.update(dt, s);
     if (shot) {
       if (!EQUIPMENT[s.weapon].food) fx.shoot(engine.cam, s.weapon, vm.muzzle);
-      manager.session.fire(shot, vm);
+      if (!net) manager.session.fire(shot, vm);
+      else if (EQUIPMENT[s.weapon].food)
+        manager.session.foley.emit('fireFood', { tool: EQUIPMENT[s.weapon] });
     }
     fx.update(dt, s, engine.cam);
     audio.update(dt, s, engine.cam);
@@ -864,7 +887,8 @@ function tick(t) {
     else engine.draw(dt, s, vm);
     hud(dt, s);
     track(ms);
-    if (manager.hp <= 0) gameOver();
+    if (net) online.hud?.(dt, s);
+    else if (manager.hp <= 0) gameOver();
     else if (manager.session.combat.catastrophe < 2.85 && manager.session.run.deal()) pause('cards');
   }
   requestAnimationFrame(tick);
@@ -934,5 +958,81 @@ async function init() {
   $('play').disabled = $('night').disabled = document.querySelector('#hub .arm').disabled = false;
   text('startText', 'Esplorazione libera · Tre livelli');
   $('menu').classList.add('ready');
+  online = new Cooperativa({
+    manager,
+    engine,
+    profile,
+    opt,
+    binds,
+    vm,
+    audio,
+    fx,
+    display,
+    play,
+    pause,
+    toMenu,
+    resetInput,
+    get mode() {
+      return mode;
+    },
+    get view() {
+      return view;
+    },
+    get player() {
+      return player;
+    },
+    prepare: (r) =>
+      start(
+        true,
+        { online: true, seed: r.seed, leader: r.players.find((p) => p.id === r.leader)?.profile },
+        true,
+      ),
+    end: () => {
+      mode = 'squad';
+      mouse.esci();
+      resetInput();
+      panel();
+      $('hud').hidden = true;
+    },
+    squad: () => {
+      mode = 'squad';
+      resetSession();
+      controls(false);
+      $('menu').hidden = true;
+      $('hud').hidden = true;
+      audio.unlock();
+      engine.resize(opt.quality === 0 ? 0.84 : 1);
+    },
+  });
+  if (typeof __LUCO_LAB__ !== 'undefined' && __LUCO_LAB__ && location.hostname === '127.0.0.1')
+    window.L = {
+      online,
+      action,
+      play,
+      pause,
+      keys: () => keys,
+      binds,
+      manager,
+      vm,
+      profile,
+      engine,
+      level,
+      c: session,
+      get s() {
+        return player.s;
+      },
+      get mode() {
+        return mode;
+      },
+      get view() {
+        return view;
+      },
+      get z() {
+        return manager.game.zombies;
+      },
+      get r() {
+        return online.replica;
+      },
+    };
 }
 init().catch(report);

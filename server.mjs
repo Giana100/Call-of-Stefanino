@@ -1,5 +1,8 @@
 // Distribuzione dell'applicazione compilata. Le richieste non risolvono mai percorsi dal client.
 import { createServer } from 'node:http';
+import { rete } from './net/Rete.js';
+import { Partita } from './net/Partita.js';
+import { spazio } from './net/Spazio.js';
 import { readFileSync, statSync, createReadStream } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
@@ -44,9 +47,20 @@ register('/crediti', 'assets/crediti.txt', 'text/plain; charset=utf-8', true);
 register('/download', 'dist/Call_of_Stefanino.html', 'text/html; charset=utf-8', false, true);
 const server = createServer((req, res) => {
   const path = req.url.split('?')[0];
+  if (live.production && req.headers['x-forwarded-proto'] !== 'https' && path !== '/healthz') {
+    if (!/^[a-z0-9.-]+(?::\d+)?$/i.test(req.headers.host || '')) {
+      res.writeHead(400);
+      res.end();
+      return;
+    }
+    res.writeHead(308, { Location: 'https://' + req.headers.host + req.url });
+    res.end();
+    return;
+  }
+  res.setHeader('X-Frame-Options', 'DENY');
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'no-referrer');
-  res.setHeader('Permissions-Policy', 'geolocation=(), camera=(), microphone=()');
+  res.setHeader('Permissions-Policy', 'geolocation=(), camera=(), microphone=(self)');
   if (!['GET', 'HEAD'].includes(req.method)) {
     res.writeHead(405, { Allow: 'GET, HEAD' });
     res.end();
@@ -57,7 +71,8 @@ const server = createServer((req, res) => {
     res.end('ok');
     return;
   }
-  const item = assets.get(path);
+  const invite = /^\/join\/[A-Za-z0-9]{6}\/?$/.test(path);
+  const item = assets.get(invite ? '/' : path);
   if (!item) {
     res.writeHead(404, { 'Content-Type': 'text/plain' });
     res.end('Pagina non trovata');
@@ -95,7 +110,14 @@ const server = createServer((req, res) => {
   }
   pipeline(createReadStream(item.path, item.range), res, () => {});
 });
-server.listen(Number(process.env.PORT || 8798), process.env.PORT ? '0.0.0.0' : '127.0.0.1', () =>
-  console.log('Call of Stefanino · ' + server.address().port),
+spazio();
+const live = rete(server, { game: (room) => new Partita(room) });
+server.listen(
+  Number(process.env.PORT || 8798),
+  process.env.PORT && process.env.LUCO_DEV !== '1' ? '0.0.0.0' : '127.0.0.1',
+  () => console.log('Call of Stefanino · ' + server.address().port),
 );
-process.on('SIGTERM', () => server.close());
+process.on('SIGTERM', () => {
+  live.close();
+  server.close();
+});

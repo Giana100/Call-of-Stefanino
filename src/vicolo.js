@@ -155,12 +155,13 @@ export function correggiVicolo(T, model, alt, ripetuti = []) {
     mesh.castShadow = mesh.receiveShadow = true;
     model.add(mesh);
   }
-  return (x, z, blocked) => {
-    if (x < -265 || x > -253 || z < 24 || z > 36) return blocked;
-    const s = (x - x0) * cos + (z - z0) * sin,
-      d = -(x - x0) * sin + (z - z0) * cos;
-    if (s > 0.09 && s < 9.46 && d >= bordo(s) - 0.18 && d <= bordo(s) + 0.48) return true;
-    if (s > 0 && s < 11.139 && d >= 0 && d < bordo(s)) return d < 0.2 || d >= bordo(s) - 0.18;
-    return blocked;
-  };
+  return limiteVicolo;
+}
+export function limiteVicolo(x, z, blocked) {
+  if (x < -265 || x > -253 || z < 24 || z > 36) return blocked;
+  const s = (x - x0) * cos + (z - z0) * sin,
+    d = -(x - x0) * sin + (z - z0) * cos;
+  if (s > 0.09 && s < 9.46 && d >= bordo(s) - 0.18 && d <= bordo(s) + 0.48) return true;
+  if (s > 0 && s < 11.139 && d >= 0 && d < bordo(s)) return d < 0.2 || d >= bordo(s) - 0.18;
+  return blocked;
 }

@@ -79,6 +79,7 @@ export function createLevel(engine) {
   const box = (x, y, z, w, h, d, c, m) => block(room, x, H + y, z, w, h, d, c, m);
   const tube = (x, y, z, r, h, c, m) => block(room, x, H + y, z, r, h, r, c, m, 1);
   function sign(g, x, y, z, label, w, h, fg, bg, rot = 0) {
+    if (engine.simulation) return;
     const a = panel(label, w, h, fg, bg);
     a.rotation.y = rot;
     a.position.set(x, y, z);

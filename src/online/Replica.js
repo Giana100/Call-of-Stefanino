@@ -1,0 +1,270 @@
+import { Vector3 } from 'three';
+import { inizio, ritmo, colpo } from '../moto/RegoleOrda.js';
+import { fromInfo } from './Pacchetti.js';
+import { angolo, mask, encodeKeys } from './Protocollo.js';
+const { min, max, abs, hypot } = Math;
+const coordinate = ['x', 'y', 'z', 'pitch', 'vx', 'vz', 'crouch', 'prone', 'sprint', 'ads', 'slide', 'eye'];
+const nemici = ['x', 'y', 'z', 'swing', 'aim', 'birth', 'pulse', 'chant', 'flinch', 'age', 'cast'];
+// I campioni vecchi sono trattenuti solo fino a quando attraversano il tempo di disegno.
+export class Traccia {
+  constructor() {
+    this.points = [];
+    this.view = {};
+  }
+  push(value) {
+    const q = this.points;
+    if (q.length > 14) q.shift();
+    if (q.length && (q.at(-1).move !== value.move || q.at(-1).layer !== value.layer)) q.length = 0;
+    q.push(value);
+    this.last = value;
+  }
+  sample(time, z = false) {
+    const q = this.points;
+    while (q.length >= 2 && q[1].at <= time) q.shift();
+    const a = q[0],
+      b = q[1];
+    if (!b || time <= a.at) return a;
+    const t = (time - a.at) / max(1, b.at - a.at);
+    const v = Object.assign(this.view, t > 0.5 ? b : a);
+    for (const key of z ? nemici : coordinate) v[key] = a[key] + (b[key] - a[key]) * t;
+    v.yaw = a.yaw + angolo(b.yaw - a.yaw) * t;
+    if (z && abs(b.walk - a.walk) < 10) v.walk = a.walk + (b.walk - a.walk) * t;
+    if (!z) v.phase = a.phase + (b.phase - a.phase) * t;
+    return v;
+  }
+}
+export class Replica {
+  constructor(host) {
+    this.host = host;
+    this.round = host.room.round;
+    this.net = host.net;
+    const c = (this.c = host.c);
+    c.coop = this;
+    this.z = c.game.zombies;
+    this.members = new Map();
+    this.horde = new Map();
+    this.you = {};
+    this.history = [];
+    this.reset();
+    this.corrections = 0;
+    this.maxError = 0;
+    this.nextMove = this.keepWeapon = 0;
+  }
+  reset() {
+    this.seq = this.presses = this.clock = this.lastAck = 0;
+    this.history.length = 0;
+    this.fx = this.fz = 0;
+    this.n = -1;
+  }
+  get me() {
+    return this.members.get(this.net.me)?.last;
+  }
+  press(k) {
+    if (['cycle', 'one', 'two'].includes(k)) this.keepWeapon = this.net.now() + 750;
+    this.presses |= mask[k] || 0;
+  }
+  input(dt, keys) {
+    const s = this.c.player.s;
+    this.clock += dt;
+    if (this.clock < 1 / 30 && !this.presses) return;
+    this.clock = max(0, this.clock - 1 / 30);
+    const seq = this.seq + 1;
+    const sent = this.net.send({
+      t: 'input',
+      round: this.round,
+      seq,
+      mask: encodeKeys(keys),
+      press: this.presses,
+      yaw: angolo(s.yaw),
+      pitch: s.pitch,
+    });
+    if (!sent) return;
+    this.seq = seq;
+    this.presses = 0;
+    this.history.push({ seq, x: s.x, z: s.z, y: s.feet });
+    if (this.history.length > 90) this.history.shift();
+  }
+  adjust(dt) {
+    if (!this.fx && !this.fz) return;
+    const p = this.c.player.s;
+    const mix = 1 - Math.exp(-dt * 15);
+    const dx = this.fx * mix,
+      dz = this.fz * mix;
+    p.x += dx;
+    p.z += dz;
+    this.fx -= dx;
+    this.fz -= dz;
+    for (const item of this.history) {
+      item.x += dx;
+      item.z += dz;
+    }
+  }
+  reconcile(v, m) {
+    const { player, loadout, run: r } = this.c,
+      s = player.s,
+      u = this.you;
+    if (!v) return;
+    if (v.life !== 'up') s.posture = 2;
+    r.hp = v.health;
+    r.shield = v.shield;
+    r.economy.balance = v.money;
+    if (u.lv) Object.assign(r.lv, u.lv);
+    r.synergies.discover(r.lv);
+    for (const k of ['level', 'xp', 'combo', 'dashes', 'lives']) if (k in u) r[k] = u[k];
+    r.time = m.time;
+    if (m.you.timers) r.timers = { ...u.timers };
+    if (u.weapons) loadout.items = u.weapons.slice();
+    loadout.consumed = u.consumed;
+    if (m.you.tiers) loadout.levels = new Map(u.tiers);
+    if (v.move !== this.nextMove) {
+      player.moveTo(v.x, v.z, v.yaw, v.pitch);
+      s.feet = s.groundY = v.y;
+      s.layer = v.layer;
+      s.posture = v.posture;
+      this.history.length = 0;
+      this.fx = this.fz = 0;
+      this.nextMove = v.move;
+    }
+    if (m.you.mag) Object.assign(s.mag, u.mag);
+    if (s.weapon !== v.weapon && !s.swap && this.net.now() > this.keepWeapon) {
+      player.equip(v.weapon, true);
+    }
+    const index = this.history.findIndex((item) => item.seq === m.ack);
+    if (index < 0 || m.ack <= this.lastAck) return;
+    this.lastAck = m.ack;
+    const item = this.history[index];
+    this.history.splice(0, index + 1);
+    const dx = v.x - item.x,
+      dz = v.z - item.z,
+      error = hypot(dx, dz);
+    this.maxError = max(error, this.maxError);
+    if (error > 2.3 || (!s.climbing && v.layer !== s.layer && !s.traverse)) {
+      player.moveTo(v.x, v.z, s.yaw, s.pitch);
+      s.feet = s.groundY = v.y;
+      s.layer = v.layer;
+      this.history.length = 0;
+      this.fx = this.fz = 0;
+      this.corrections++;
+    } else if (error > 0.022) {
+      this.fx = dx;
+      this.fz = dz;
+      if (error > 0.15) this.corrections++;
+    } else this.fx = this.fz = 0;
+  }
+  remove(id) {
+    const a = this.horde.get(id)?.a;
+    if (!a) return;
+    const i = this.z.actors.indexOf(a);
+    if (i >= 0) this.z.pool.push(...this.z.actors.splice(i, 1));
+    this.horde.delete(id);
+  }
+  packet(m) {
+    if (m.round !== this.round || m.n < this.n) return;
+    const { at } = m;
+    this.n = m.n;
+    this.last = m;
+    const { c, z } = this;
+    const s = c.game.state;
+    for (const k of ['wave', 'phase', 'total', 'remaining', 'timer', 'boss', 'active']) s[k] = m[k];
+    if (m.full) {
+      const keep = new Set(m.spawn.map((v) => v[0]));
+      for (const id of this.horde.keys()) if (!keep.has(id)) this.remove(id);
+      this.you = {};
+    }
+    for (const id of m.gone) this.remove(id);
+    for (const k of this.members.keys()) if (!m.players.some((b) => b.id === k)) this.members.delete(k);
+    for (const b of m.players) {
+      let q = this.members.get(b.id);
+      if (!q) this.members.set(b.id, (q = new Traccia()));
+      q.push({ ...q.last, ...b, at });
+    }
+    Object.assign(this.you, m.you);
+    this.reconcile(this.me, m);
+    for (const data of m.spawn) {
+      if (this.horde.has(data[0])) continue;
+      const info = fromInfo(data),
+        v = m.zombies.find((v) => v.serialNo === info.serialNo);
+      if (!v) continue;
+      const a = z.add(c.player.s, info.wave, info.boss ? info : null, v, info.type);
+      if (!a) {
+        this.net.stats.errors++;
+        continue;
+      }
+      Object.assign(a, info);
+      inizio(a);
+      const q = new Traccia();
+      q.a = a;
+      this.horde.set(info.serialNo, q);
+    }
+    for (const v of m.zombies) {
+      const q = this.horde.get(v.serialNo);
+      if (q) {
+        v.at = at;
+        q.push(v);
+      } else this.net.stats.errors++;
+    }
+  }
+
+  event(k, d) {
+    const { c, net } = this;
+    if (['wave', 'rest', 'warning', 'boss', 'ability', 'groan', 'howl', 'wake', 'cloud'].includes(k)) {
+      c.manager.event(k, d);
+      return;
+    }
+    if (k === 'damage' && d.to === net.me) {
+      c.operatore.impulse(d.amount);
+      c.manager.pain = 1;
+      c.sound.emit(k, d);
+      c.foley.emit(k, d);
+      if (Number.isFinite(d.x)) c.gui.event(k, d);
+    }
+    if (k === 'impact') {
+      const a = this.horde.get(d.serial)?.a;
+      d.point = new Vector3().fromArray(d.pos);
+      if (a) {
+        if (d.dir) a.body.direction.fromArray(d.dir);
+        colpo(a, d.amount, d.part, {}, d.detached);
+        if (d.detached) c.game.zombies.rig.detach(a, d.part, a.body.direction);
+      }
+      if (d.id === net.me) {
+        c.onHit?.(d);
+        c.gui.event(k, d);
+        c.foley.emit(k, d);
+        if (d.critical || d.detached) c.fx.kick = 0.23;
+      }
+    }
+    if (k === 'kill') {
+      if (d.boss) c.manager.bosses++;
+      else if (d.id === net.me) c.manager.kills++;
+    }
+  }
+  visual(dt, p) {
+    const { c, z, host } = this;
+    const time = this.net.now() - min(215, 96 + this.net.stats.jitter * 1.7);
+    c.manager.t = this.last?.time || 0;
+    c.under.tick(dt, p);
+    c.pumps.tick(dt, p);
+    c.props.tick(dt, p);
+    c.loot.tick(dt, p);
+    c.interactions.tick(dt, p);
+    z.time = c.manager.t;
+    z.player = p;
+    z.rig.stepPhysics(dt, c.level, c.paths);
+    for (const q of this.horde.values()) {
+      const a = q.a,
+        v = q.sample(time, true);
+      if (!v) continue;
+      const died = v.dead && !a.dead;
+      Object.assign(a, v);
+      a.hp = v.hpUnit * a.maxHp;
+      for (let i = 0; i < 6; i++) a.body.removed[i] = (v.removed >> i) & 1;
+      if (died) z.rig.fall(a, a.body.direction);
+      if (a.dead) a.death += dt;
+      a.playerDistance = hypot(p.x - a.x, p.z - a.z);
+      ritmo(a, dt);
+    }
+    z.rig.draw(z.actors, p, z.time);
+    host.allies.draw(dt, time);
+    return dt;
+  }
+}

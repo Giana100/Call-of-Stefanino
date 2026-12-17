@@ -1,9 +1,11 @@
+import './fisica.mjs';
 import { createHash } from 'node:crypto';
 import { build } from 'esbuild';
 import { readFileSync as read, writeFileSync as write, mkdirSync } from 'node:fs';
 const { outputFiles } = await build({
   entryPoints: ['src/main.js'],
   bundle: true,
+  define: { __LUCO_LAB__: String(process.argv.includes('--lab')) },
   write: false,
   minify: true,
   target: 'es2021',
@@ -38,7 +40,8 @@ const css =
   txt('src/vetrina.css') +
   txt('src/geodebug.css') +
   txt('src/survival.css') +
-  txt('src/moto/studio.css');
+  txt('src/moto/studio.css') +
+  txt('src/online/cooperativa.css');
 const code =
   '/*\n' +
   txt('assets/crediti.txt') +
@@ -64,7 +67,13 @@ for (const [k, chunk] of Object.entries(chunks)) {
 }
 write('dist/settori-index.json', JSON.stringify(table));
 const localPage = page.replace('data-local="0">PACKETS', 'data-local="1">' + JSON.stringify(chunks));
-write('index.html', page.replace('>DATA<', '><').replace('>PACKETS<', '>' + JSON.stringify(table) + '<'));
+write(
+  'index.html',
+  page
+    .replace('<head>', '<head><base href="/">')
+    .replace('>DATA<', '><')
+    .replace('>PACKETS<', '>' + JSON.stringify(table) + '<'),
+);
 if (!process.argv.includes('--fast')) {
   mkdirSync('dist', { recursive: true });
   const offline = localPage

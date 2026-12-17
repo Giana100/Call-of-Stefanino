@@ -4,24 +4,26 @@
     "@fontsource/barlow-condensed": "^5.3.1",
     "@fontsource/ibm-plex-mono": "^5.3.2",
     "esbuild": "^0.28.2",
-    "three": "^0.187.0"
+    "three": "^0.187.0",
+    "ws": "^8.23.3"
   },
   "scripts": {
     "build": "node scripts/build.mjs",
+    "pretest": "node scripts/fisica.mjs",
     "test": "node --test test/*.test.js",
     "test:browser": "node test/browser.mjs",
     "dev": "npm run build && npm start",
     "start": "node server.mjs",
     "heroku-postbuild": "npm run build",
-    "format": "prettier --write src/*.js src/sistemi/*.js src/moto/*.js src/moto/*.css src/*.css scripts/*.mjs server.mjs test/*.js --single-quote --print-width 108"
+    "format": "prettier --write src/*.js src/sistemi/*.js src/moto/*.js src/moto/*.css src/online/*.js src/online/*.css net/*.js src/*.css scripts/*.mjs server.mjs test/*.js --single-quote --print-width 108"
   },
   "private": true,
   "name": "call-of-stefanino",
   "type": "module",
-  "version": "0.4.0-alpha.1",
+  "version": "0.5.0-alpha.1",
   "devDependencies": {
-    "prettier": "^3.10.3",
-    "gltf-validator": "^2.0.0-dev.3.10"
+    "gltf-validator": "^2.0.0-dev.3.10",
+    "prettier": "^3.10.3"
   },
   "engines": {
     "node": "24.x"

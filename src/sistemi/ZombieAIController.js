@@ -262,10 +262,13 @@ export class ZombieAIController {
         continue;
       }
       v.active -= dt;
-      if (v.active <= 0 && hypot(p.x - v.x, p.z - v.z) < v.r && Math.abs((p.feet ?? 0) - v.y) < 2.2) {
-        v.active = 0.7;
-        this.z.emit('damage', { ...v, amount: 7, name: 'Nube del Gonfio' });
-      }
+      if (v.active <= 0)
+        for (const target of this.z.team?.targets || [p]) {
+          if (hypot(target.x - v.x, target.z - v.z) >= v.r || Math.abs((target.feet ?? 0) - v.y) >= 2.2)
+            continue;
+          v.active = 0.7;
+          this.z.emit('damage', { ...v, amount: 7, name: 'Nube del Gonfio', to: target.member });
+        }
     }
   }
   step(a, dt) {

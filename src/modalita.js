@@ -89,7 +89,8 @@ export class GameModeManager {
       ? 'Di notte ci si sposta a piedi. Trascina la mappa e usa la rotella per cambiare scala.'
       : 'Scegli una meta per raggiungerla. Trascina la mappa per esplorare i dintorni.';
     if (night) {
-      this.game.start(test?.wave || 1, test?.boss, this.profile);
+      if (test?.online) this.game.zombies.rig.profile(test.leader || this.profile);
+      else this.game.start(test?.wave || 1, test?.boss, this.profile);
       if (test?.boss) this.game.summon(test.boss);
       if (EQUIPMENT[test?.kit]?.food) {
         const c = this.session;
@@ -207,12 +208,12 @@ export class GameModeManager {
     this.toast = { life, danger, total: life };
   }
   event(type, data) {
-    this.session.emit(type, data);
+    if (!this.session.coop) this.session.emit(type, data);
     if (type !== 'damage' || data.taken) this.sound.emit(type, data);
     switch (type) {
       case 'wave':
         this.announce(
-          this.test ? 'VERIFICA  /  F9' : 'LUCO DI MUGELLO',
+          this.test && !this.test.online ? 'VERIFICA  /  F9' : 'LUCO DI MUGELLO',
           'ONDATA ' + data.wave,
           data.wave === 1 ? 'Qualcosa non torna a Luco.' : data.total + ' presenze nel paese',
         );
@@ -251,7 +252,7 @@ export class GameModeManager {
     this.t += dt;
     const c = this.session,
       r = c.run;
-    const world = c.before(dt, p);
+    const world = c.coop ? c.coop.visual(dt, p) : c.before(dt, p);
     if (!this.night && !p.layer && !p.climbing) this.loot.update(dt, p);
     else {
       this.loot.group.visible = false;
@@ -264,7 +265,7 @@ export class GameModeManager {
     }
     this.cool -= dt;
     this.pain = Math.max(0, this.pain - dt * 1.64);
-    if (r.hp > 0) this.game.update(this.game.state.phase === 'rest' ? dt : world, p);
+    if (!c.coop && r.hp > 0) this.game.update(this.game.state.phase === 'rest' ? dt : world, p);
     this.hp = r.hp;
     this.killer = r.killer || '';
     const s = this.game.state,

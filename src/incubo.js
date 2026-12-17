@@ -111,13 +111,15 @@ export class ZombieManager {
     this.emit = emit;
     this.limit = limit;
     this.field = new FlowField(level);
-    this.rig = new CharacterVariantSystem(engine, limit + 10);
+    // La stessa istanza grafica può mostrare anche una partita da otto.
+    const capacity = !engine.rig && engine.renderer ? Math.max(228, limit + 10) : limit + 10;
+    this.rig = engine.rig || new CharacterVariantSystem(engine, capacity);
     this.actors = [];
     this.rig.alt = (a, x, z) => this.paths?.floor(x, z, a) ?? level.alt(x, z);
     this.ai = new ZombieAIController(this);
     this.limbs = new LimbDamageSystem(this);
     this.director = new HordeDirector();
-    this.pool = Array.from({ length: limit + 10 }, () => ({}));
+    this.pool = Array.from({ length: capacity }, () => ({}));
     this.clear();
   }
   clear() {
@@ -233,6 +235,7 @@ export class ZombieManager {
     actor.y = pos.y ?? this.paths?.floor(actor.x, actor.z, actor) ?? actor.y;
     actor.translucent = false;
     actor.serialNo = ++this.physicalId;
+    this.team?.spawn(actor);
     inizio(actor);
     this.actors.push(actor);
     return actor;
@@ -245,8 +248,11 @@ export class ZombieManager {
     this.director.tick(dt);
     this.ai.tick(dt, p);
     this.rig.stepPhysics(dt, this.level, this.paths);
-    this.navTarget = this.paths?.anchor(p) ?? p;
-    this.field.update(dt, this.navTarget);
+    if (this.team) this.team.prepare(dt, p);
+    else {
+      this.navTarget = this.paths?.anchor(p) ?? p;
+      this.field.update(dt, this.navTarget);
+    }
     for (let i = this.actors.length - 1; i >= 0; i--) {
       const a = this.actors[i];
       if (a.dead) {
@@ -259,11 +265,13 @@ export class ZombieManager {
         a.step -= dt;
         a.age += dt;
         a.birth = min(1, a.birth + dt * 2.8);
-        a.playerDistance = hypot(a.x - p.x, a.z - p.z);
+        const follow = this.team?.target(a) || p;
+        a.playerDistance = hypot(a.x - follow.x, a.z - follow.z);
         this.ai.step(a, dt);
-        if (a.step <= 0) this.ai.think(a, p);
+        if (a.step <= 0) this.ai.think(a, follow);
       }
     }
+    this.team?.primary(p);
   }
   skill(a, p) {
     a.cast = 0;
@@ -384,13 +392,13 @@ export class ZombieManager {
     if (a.swing > 0) {
       const old = a.swing;
       a.swing = max(0, a.swing - impactStep);
-      if (old > 0.49 && a.swing <= 0.49 && reachable && d <= range && this.cooldown <= 0) {
+      if (old > 0.49 && a.swing <= 0.49 && reachable && d <= range && (this.team || this.cooldown <= 0)) {
         this.cooldown = 0.48;
         const amount = Math.round(
           ((a.boss ? 18 : 8) + (a.type === 2 ? 3 : 0) + min(a.wave * 0.53, 19)) *
             (a.bite ? 0.58 : a.armLoss ? 0.78 : 1),
         );
-        this.emit('damage', { ...eventData(a), amount });
+        this.emit('damage', { ...eventData(a), amount, to: p.member });
       }
     }
     dx = a.tx - a.x;
@@ -527,6 +535,7 @@ export class ZombieManager {
           this.nudge(a, share * dx, share * dz);
           this.nudge(b, (share - 1) * dx, (share - 1) * dz);
         }
+        if (this.team) p = this.team.focus(a);
         if (a.layer !== (p.layer || 0) || Math.abs(a.y - (p.feet ?? a.y)) > 1.7) continue;
         const x = a.x - p.x,
           z = a.z - p.z,
@@ -541,7 +550,7 @@ export class ZombieManager {
   }
   update(dt, p) {
     this.director.index(this.actors);
-    for (const a of this.actors) if (!a.dead) this.move(a, p, dt);
+    for (const a of this.actors) if (!a.dead) this.move(a, this.team?.focus(a) || p, dt);
     this.director.index(this.actors);
     this.separate(p);
     for (const a of this.actors) ritmo(a, dt);
@@ -558,6 +567,7 @@ export class ZombieManager {
 function eventData(a) {
   return {
     id: a.id,
+    serial: a.serialNo,
     name: a.name,
     line: a.line,
     color: a.color,
@@ -666,6 +676,7 @@ export class Incubo {
   }
   begin(wave, id) {
     this.state = this.waves.create(wave);
+    this.zombies.team?.scale(this.state);
     const every = this.config.bossEvery,
       next = Math.ceil(this.state.wave / every) * every;
     this.hasBoss = !!id || this.state.wave % every === 0;

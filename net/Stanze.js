@@ -1,0 +1,521 @@
+import { randomBytes, randomInt } from 'node:crypto';
+import {
+  PROTOCOLLO,
+  CODICI,
+  ROOM_RE,
+  POSTI,
+  HZ,
+  parametri,
+  divisa,
+  normalizza,
+  iniziali,
+  testo,
+  EMOTE,
+  DUE,
+  PING,
+} from '../src/online/Protocollo.js';
+const nonce = () => randomBytes(32).toString('base64url');
+const seed = () => randomInt(0x100000000);
+const codice = () => Array.from({ length: 6 }, () => CODICI[randomInt(CODICI.length)]).join('');
+const bool = (b) => typeof b === 'boolean';
+const option = (v, max) => Number.isInteger(v) && v >= 0 && v < max;
+export const send = (peer, type, fields = {}) => peer?.send({ ...fields, t: type });
+function errore(peer, error) {
+  send(peer, 'error', { error });
+  return false;
+}
+export class Stanza {
+  constructor(hub, code, settings) {
+    this.hub = hub;
+    this.code = code;
+    this.settings = parametri(iniziali, settings);
+    this.players = new Map();
+    this.blocked = new Set();
+    this.phase = 'lobby';
+    this.round = 0;
+    this.leader = 0;
+    this.serial = 0;
+    this.seed = seed();
+    this.eid = 0;
+    this.changed = true;
+    this.clock = 0;
+    this.lastSync = 0;
+    this.until = 0;
+    this.emptyAt = 0;
+    this.votes = new Set();
+    this.history = [];
+    this.startedAt = 0;
+  }
+  get online() {
+    return [...this.players.values()].filter((p) => p.peer);
+  }
+  view() {
+    const list = Array.from(this.players.values(), (p) => ({
+      id: p.id,
+      slot: p.slot,
+      profile: p.profile,
+      ping: p.peer?.ping ?? null,
+      online: !!p.peer,
+      ready: p.ready,
+      loaded: p.loaded,
+      emote: p.emote,
+      profileLevel: p.profileLevel,
+      mic: !!p.mic,
+      expires: p.peer ? 0 : p.until,
+    })).sort((a, b) => a.slot - b.slot);
+    return {
+      code: this.code,
+      phase: this.phase,
+      leader: this.leader,
+      round: this.round,
+      settings: this.settings,
+      players: list,
+      until: this.until,
+      seed: this.seed,
+      now: this.hub.now(),
+      votes: this.votes.size,
+      ...this.game?.summary(),
+    };
+  }
+  publish(message, omit = null) {
+    for (const p of this.players.values()) if (p.peer && p !== omit) p.peer.send(message);
+  }
+  event(kind, d = {}, omit) {
+    const msg = { t: 'event', id: ++this.eid, at: this.hub.now(), kind, d };
+    this.publish(msg, omit);
+    if (kind === 'chat') {
+      this.history.push(msg);
+      if (this.history.length > 28) this.history.shift();
+    }
+    return msg.id;
+  }
+  sync() {
+    this.changed = false;
+    this.lastSync = this.hub.now();
+    this.publish({ t: 'room', ...this.view() });
+  }
+  admit(peer, m, resume = false) {
+    const now = this.hub.now();
+    if (this.blocked.has(peer.device)) return errore(peer, 'kicked');
+    let player;
+    if (resume) {
+      player = [...this.players.values()].find((p) => p.token === m.token);
+      if (!player || (!player.peer && now > player.until)) return errore(peer, 'seat');
+      if (player.peer) {
+        const old = player.peer;
+        old.player = null;
+        old.close(4012, 'conflict');
+      }
+    } else {
+      if (this.settings.locked) return errore(peer, 'closed');
+      if (this.phase === 'countdown') return errore(peer, 'countdown');
+      if (this.phase !== 'lobby' && !this.settings.late) return errore(peer, 'started');
+      if (this.players.size >= this.settings.max) return errore(peer, 'full');
+      const used = new Set([...this.players.values()].map((p) => p.slot));
+      let slot = 0;
+      while (used.has(slot)) slot++;
+      const id = ++this.serial;
+      player = {
+        id,
+        room: this,
+        slot,
+        profile: divisa(m.profile),
+        profileLevel: option(m.level, 10000) ? m.level : 0,
+        device: peer.device,
+        token: nonce(),
+        preset: option(m.preset, 3) ? m.preset : 0,
+        ready: false,
+        loaded: false,
+        joined: now,
+        emote: null,
+        sinceChat: 0,
+        sinceEmote: 0,
+        sincePing: 0,
+      };
+      this.players.set(id, player);
+    }
+    player.peer = peer;
+    peer.player = player;
+    player.until = 0;
+    player.mic = false;
+    player.loaded = this.phase === 'lobby';
+    player.lastCmd = 0;
+    this.emptyAt = 0;
+    if (!this.leader || !this.players.get(this.leader)?.peer) this.leader = player.id;
+    if (this.game) this.game.enter(player, resume);
+    send(peer, 'seat', {
+      id: player.id,
+      token: player.token,
+      room: this.view(),
+      history: this.history,
+      resume,
+    });
+    this.game?.snapshot(player, true);
+    this.event(resume ? 'back' : 'joined', { id: player.id, name: player.profile.name }, player);
+    this.sync();
+    return true;
+  }
+  remove(p, reason = 'lost') {
+    if (!p || !this.players.has(p.id)) return;
+    const now = this.hub.now(),
+      temp = reason === 'lost';
+    if (reason === 'kick') this.blocked.add(p.device);
+    if (p.peer) {
+      const old = p.peer;
+      p.peer = null;
+      old.player = null;
+      if (reason === 'kick') old.close(4013, 'kicked');
+      else if (reason === 'leave') send(old, 'left');
+    }
+    p.mic = p.ready = p.loaded = false;
+    p.emote = null;
+    this.votes.delete(p.id);
+    if (temp) p.until = now + this.hub.hold;
+    else this.players.delete(p.id);
+    this.game?.exit(p, temp);
+    if (this.leader === p.id) this.leader = this.online[0]?.id || 0;
+    if (!this.online.length) this.emptyAt = now;
+    if (this.phase === 'countdown') this.lobby();
+    this.event(temp ? 'lost' : 'left', { id: p.id, name: p.profile.name });
+    this.sync();
+  }
+  lobby() {
+    this.game?.dispose();
+    this.game = null;
+    this.phase = 'lobby';
+    this.clock = this.until = 0;
+    this.votes.clear();
+    this.changed = true;
+    for (const p of this.players.values()) {
+      p.ready = false;
+      p.loaded = !!p.peer;
+      p.emote = null;
+      p.actor = null;
+    }
+  }
+  begin() {
+    const last = this.seed;
+    this.round++;
+    do {
+      this.seed = seed();
+    } while (last === this.seed);
+    this.phase = 'countdown';
+    this.until = 0;
+    this.deadline = this.hub.now() + 28000;
+    this.clock = 0;
+    this.votes.clear();
+    this.changed = true;
+    for (const p of this.players.values()) {
+      p.loaded = false;
+      p.emote = null;
+    }
+  }
+  loaded(p) {
+    if (p.loaded) return;
+    p.loaded = true;
+    this.changed = true;
+    if (this.phase === 'countdown' && [...this.players.values()].every((a) => a.loaded && a.peer)) {
+      this.until = this.hub.now() + 5000;
+      this.sync();
+    } else if (this.game) {
+      this.game.loaded?.(p);
+      this.game.snapshot(p, true);
+    }
+  }
+  vote(p) {
+    if (this.phase !== 'intro' && this.game?.state?.phase !== 'rest') return;
+    this.votes.add(p.id);
+    this.changed = true;
+    if (this.votes.size > this.online.length / 2) {
+      if (this.phase === 'intro') this.until = this.hub.now();
+      else this.game.skipRest();
+      this.votes.clear();
+    }
+  }
+  logica() {
+    const now = this.hub.now();
+    for (const p of this.players.values()) {
+      if (!p.peer && now >= p.until) this.remove(p, 'timeout');
+      if (p.emote && p.emote.until <= now) {
+        p.emote = null;
+        this.changed = true;
+      }
+    }
+    if (!this.online.length) {
+      if (!this.players.size || now - this.emptyAt > this.hub.abandoned) this.hub.expire(this);
+      return;
+    }
+    if (this.phase === 'countdown') {
+      if (this.until && now >= this.until) {
+        this.game = this.hub.game(this);
+        this.phase = 'intro';
+        this.until = this.hub.now() + 5700;
+        this.changed = true;
+        this.sync();
+        for (const p of this.online) this.game.snapshot(p, true);
+      } else if (!this.until && now > this.deadline) {
+        this.lobby();
+        this.publish({ t: 'error', error: 'load' });
+      }
+    }
+    if (this.phase === 'intro' && now >= this.until) {
+      this.votes.clear();
+      this.phase = 'play';
+      this.startedAt = now;
+      this.until = 0;
+      this.game.start();
+      this.sync();
+    }
+    if (this.phase === 'play') {
+      this.clock++;
+      this.game.tick(1 / HZ);
+    }
+    if (this.changed || now - this.lastSync > (this.phase === 'play' ? 4500 : 2000)) this.sync();
+  }
+
+  emote(p, m) {
+    const now = this.hub.now(),
+      code = m.index;
+    if ((this.phase !== 'play' && this.phase !== 'lobby') || p.actor?.life === 'dead') return;
+    if (now - p.sinceEmote < 650 || !option(code, EMOTE.length)) return;
+    p.sinceEmote = now;
+    if (code < DUE) {
+      p.emote = { code, at: now + 95, until: now + (code === 10 || code === 6 ? 7180 : 3130) };
+    } else {
+      const others = this.online.filter(
+        (q) =>
+          q !== p &&
+          (code === 22 || q.id === m.to) &&
+          (!this.game || this.game.close(p, q, code === 22 ? 6 : 2.05)),
+      );
+      if (!others.length) return errore(p.peer, 'range');
+      p.invite = { code, until: now + 8400, accepted: [p.id], targets: others.map((o) => o.id) };
+      for (const q of others) send(q.peer, 'invite', { id: p.id, index: code });
+    }
+    this.changed = true;
+  }
+  accept(p, id) {
+    const now = this.hub.now(),
+      host = this.players.get(id),
+      i = host?.invite;
+    if (!host?.peer || !i || !i.targets.includes(p.id) || i.accepted.includes(p.id) || now > i.until)
+      return;
+    if (this.game && !this.game.close(host, p, i.code === 22 ? 6 : 2.05)) return errore(p.peer, 'range');
+    if (i.at && i.at < now - 950) return;
+    i.at ??= now + (i.code === 22 ? 2400 : 350);
+    i.accepted.push(p.id);
+    for (const id of i.accepted) {
+      const a = this.players.get(id);
+      if (a) a.emote = { code: i.code, at: i.at, until: i.at + 3900, group: i.accepted };
+    }
+    this.changed = true;
+  }
+  command(p, m) {
+    const peer = p.peer,
+      leader = p.id === this.leader,
+      now = this.hub.now();
+    if (['settings', 'start', 'kick', 'again', 'lobby'].includes(m.t) && !leader)
+      return errore(peer, 'denied');
+    switch (m.t) {
+      case 'leave':
+        this.remove(p, 'leave');
+        break;
+      case 'kick': {
+        const a = this.players.get(m.id);
+        if (!a || a === p) return errore(peer, 'invalid');
+        this.remove(a, 'kick');
+        break;
+      }
+      case 'profile':
+        if (!['lobby', 'over'].includes(this.phase)) return errore(peer, 'locked');
+        p.profile = divisa(m.profile);
+        p.ready = false;
+        this.changed = true;
+        break;
+      case 'ready':
+        if (this.phase !== 'lobby' || !bool(m.value)) return;
+        p.ready = m.value;
+        this.changed = true;
+        break;
+      case 'settings': {
+        const s = m.value;
+        if (!s || typeof s !== 'object') return;
+        if (s.max < this.players.size) return errore(peer, 'full');
+        const value = this.phase === 'lobby' ? s : { locked: s.locked, late: s.late, max: s.max };
+        this.settings = parametri(this.settings, value, this.players.size);
+        this.changed = true;
+        break;
+      }
+      case 'start':
+        if (this.phase !== 'lobby') return errore(peer, 'locked');
+        if ([...this.players.values()].some((q) => !q.peer || !q.ready)) return errore(peer, 'ready');
+        this.begin();
+        break;
+      case 'loaded':
+        if (m.round === this.round) this.loaded(p);
+        break;
+      case 'again':
+      case 'lobby':
+        if (this.phase !== 'over') return errore(peer, 'locked');
+        this.lobby();
+        if (m.t === 'again' && this.online.length === this.players.size) this.begin();
+        break;
+      case 'vote':
+        this.vote(p);
+        break;
+      case 'chat': {
+        const line = testo(m.line, 190);
+        if (!line || now - p.sinceChat < 450) return;
+        p.sinceChat = now;
+        this.event('chat', { id: p.id, slot: p.slot, name: p.profile.name, line });
+        break;
+      }
+      case 'mic':
+        if (!bool(m.value)) return;
+        p.mic = m.value;
+        this.changed = true;
+        break;
+      case 'emote':
+        this.emote(p, m);
+        break;
+      case 'accept':
+        this.accept(p, m.id);
+        break;
+      case 'mark':
+        if (this.phase !== 'play' || !option(m.kind, PING.length) || now - p.sincePing < 568) return;
+        p.sincePing = now;
+        this.game.mark(p, m.kind);
+        break;
+      case 'state':
+        if (this.game && (!p.lastState || now - p.lastState >= 1300)) {
+          p.lastState = now;
+          this.game.snapshot(p, true);
+        }
+        this.changed = true;
+        break;
+      case 'input':
+        if (this.phase === 'play' && m.round === this.round && p.loaded) this.game.input(p, m);
+        break;
+      case 'act':
+        if (
+          this.phase !== 'play' ||
+          !p.loaded ||
+          m.round !== this.round ||
+          !Number.isSafeInteger(m.seq) ||
+          m.seq <= p.lastCmd
+        )
+          return;
+        p.lastCmd = m.seq;
+        {
+          const error = this.game.action(p, m);
+          send(peer, 'receipt', { seq: m.seq, error: error || null });
+        }
+        break;
+      default:
+        errore(peer, 'invalid');
+    }
+  }
+}
+export class Stanze {
+  constructor({
+    game,
+    now = Date.now,
+    hold = 120000,
+    abandoned = 240000,
+    limit = 36,
+    capacity = 10,
+    debug = false,
+  } = {}) {
+    this.rooms = new Map();
+    this.expired = new Map();
+    this.now = now;
+    this.hold = Math.max(90000, hold);
+    this.abandoned = Math.max(this.hold, abandoned);
+    Object.assign(this, { limit, game, capacity, debug });
+  }
+  expire(room) {
+    this.rooms.delete(room.code);
+    room.game?.dispose();
+    if (this.expired.size >= 4096) this.expired.delete(this.expired.keys().next().value);
+    this.expired.set(room.code, this.now() + 1800000);
+  }
+  message(peer, m) {
+    if (!m || typeof m !== 'object' || Array.isArray(m) || typeof m.t !== 'string')
+      return errore(peer, 'invalid');
+    const now = this.now();
+    if (m.t === 'echo') {
+      if (!Number.isSafeInteger(m.ts)) return;
+      return send(peer, 'pong', { ts: m.ts, now });
+    }
+    if (m.t === 'hi') {
+      if (m.v !== PROTOCOLLO) {
+        errore(peer, 'version');
+        peer.close(4002, 'version');
+        return;
+      }
+      peer.version = true;
+      return send(peer, 'hello', { v: PROTOCOLLO, now, dev: this.debug });
+    }
+    if (!peer.version) return errore(peer, 'version');
+    const p = peer.player;
+    if (p?.peer === peer) {
+      if (m.t === 'dev' && this.debug) return this.dev?.(p, m);
+      if (m.t === 'start' || m.t === 'again') {
+        const n = [...this.rooms.values()].filter((a) => a !== p.room && a.phase !== 'lobby').length;
+        if (n >= this.capacity) return errore(peer, 'busy');
+      }
+      return p.room.command(p, m);
+    }
+    if (m.t === 'create') {
+      if (this.rooms.size >= this.limit) return errore(peer, 'busy');
+      let code;
+      do {
+        code = codice();
+      } while (this.rooms.has(code) || this.expired.has(code));
+      const room = new Stanza(this, code, m.settings);
+      this.rooms.set(code, room);
+      return room.admit(peer, m);
+    }
+    if (!['peek', 'join', 'resume'].includes(m.t)) return errore(peer, 'invalid');
+    const code = normalizza(m.code);
+    if (!ROOM_RE.test(code)) return errore(peer, 'code');
+    const room = this.rooms.get(code);
+    if (!room) return errore(peer, this.expired.has(code) ? 'expired' : 'missing');
+    if (m.t === 'peek') {
+      const { phase, settings, players, wave, elapsed, boss, level } = room.view();
+      send(peer, 'preview', {
+        code,
+        phase,
+        settings,
+        players: players.map((p) => ({ name: p.profile.name, online: p.online })),
+        wave,
+        elapsed,
+        boss,
+        level,
+      });
+      return;
+    }
+    return room.admit(peer, m, m.t === 'resume');
+  }
+  leave(peer) {
+    const p = peer.player;
+    if (p?.peer === peer) p.room.remove(p);
+  }
+  tick() {
+    for (const room of this.rooms.values()) {
+      try {
+        room.logica();
+      } catch (e) {
+        console.error('Partita interrotta', e.stack?.slice(0, 910));
+        room.publish({ t: 'error', error: 'reboot' });
+        for (const p of room.online) {
+          p.peer.player = null;
+          p.peer.close(4015, 'reboot');
+        }
+        this.expire(room);
+      }
+    }
+    if (this.expired.size && this.expired.values().next().value < this.now())
+      this.expired.delete(this.expired.keys().next().value);
+  }
+}

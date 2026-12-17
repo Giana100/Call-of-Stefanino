@@ -88,22 +88,24 @@ export class LadderSystem {
     this.list = [];
     this.outdoor = [];
     this.lids = [];
-    this.rungs = color.map((_, t) => new Batch(this.root, rung(t), 1200));
-    this.tips = color.map((_, t) => new Batch(this.root, parapet(t), 40));
-    this.brackets = new Batch(
-      this.root,
-      new Model().box([0, 0, -0.26], [0.053, 0.069, 0.55], 0x404744),
-      740,
-    );
-    this.reflect = new Batch(
-      this.root,
-      new Model().box([0, 0, 0.042], [0.065, 0.093, 0.015], 0xf5c575),
-      240,
-      lit,
-    );
-    this.balcony = new Batch(this.root, walk(), 40);
-    this.staging = new Batch(this.root, frame(), 77);
-    this.bridge = new Batch(this.root, bridge(), 20);
+    if (!ctx.engine.simulation) {
+      this.rungs = color.map((_, t) => new Batch(this.root, rung(t), 1200));
+      this.tips = color.map((_, t) => new Batch(this.root, parapet(t), 40));
+      this.brackets = new Batch(
+        this.root,
+        new Model().box([0, 0, -0.26], [0.053, 0.069, 0.55], 0x404744),
+        740,
+      );
+      this.reflect = new Batch(
+        this.root,
+        new Model().box([0, 0, 0.042], [0.065, 0.093, 0.015], 0xf5c575),
+        240,
+        lit,
+      );
+      this.balcony = new Batch(this.root, walk(), 40);
+      this.staging = new Batch(this.root, frame(), 77);
+      this.bridge = new Batch(this.root, bridge(), 20);
+    }
     this.bridges = [];
     this.hands = grip();
     this.plants = pinza();
