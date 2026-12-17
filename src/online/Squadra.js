@@ -232,12 +232,12 @@ export class Squadra {
     const h = this.host,
       me = h.net.me,
       by = d.id || d.from;
-    let msg = '';
+    let msg = '',
+      item = '';
     if (k === 'kill') {
       if (d.boss || !d.id) msg = d.boss ? 'ha sconfitto ' + d.name : '';
       else {
-        const a = h.replica.members.get(by)?.last;
-        const item = label(a?.weapon);
+        item = label(d.item ?? h.replica.members.get(by)?.last?.weapon);
         const tail = this.drops.at(-1);
         if (tail?.kill && tail.by === by && tail.item === item && performance.now() - tail.at < 2600) {
           tail.at = performance.now();
@@ -271,7 +271,7 @@ export class Squadra {
       by,
       text,
       box,
-      item: k === 'kill' ? label(h.replica.members.get(by)?.last?.weapon) : '',
+      item,
       kill: k === 'kill' && !d.boss,
       n: 1,
       at: performance.now(),

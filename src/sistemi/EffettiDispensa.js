@@ -1,3 +1,4 @@
+import { affettata } from '../dispensa/Pioggia.js';
 import { bricioleInVolo } from '../dispensa/Bocconi.js';
 import { Spettacolo } from '../brigata/Spettacolo.js';
 import * as T from 'three';
@@ -190,6 +191,7 @@ export class EffettiDispensa {
     this.plumes.flush();
     this.sparks.flush();
     this.deli.visible = false;
+    this.affettate = 0;
     this.drop = 0;
     this.kick = 0;
     this.time = 0;
@@ -375,6 +377,9 @@ export class EffettiDispensa {
       cam = c.engine.cam;
     this.wave.visible = false;
     this.deli.visible = t > 5.1 && s.layer >= 0;
+    this.affettate = this.deli.visible
+      ? affettata(this.cuts, c.game.zombies.actors, t, c.engine.video?.particles ?? 0.85, cam.position)
+      : 0;
     if (t <= 3.38 || t > 5.1 || s.layer < 0) {
       this.festival.flush();
       this.plumes.flush();

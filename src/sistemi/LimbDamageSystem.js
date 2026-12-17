@@ -211,7 +211,7 @@ export class LimbDamageSystem {
         this.z.ai.onDeath(a);
         this.z.rig.fall(a, b.direction);
       }
-      this.z.kill(a);
+      this.z.kill(a, options.weapon);
     }
     const info = {
       actor: a,

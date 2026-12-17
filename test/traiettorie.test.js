@@ -183,3 +183,24 @@ test('Orda · richiamo leggero, recupero completo e risincronizzazione dopo coda
   g.snapshot(p.player);
   assert.deepEqual(snapshot(p).spawn, state.spawn);
 });
+test('Ondata 20 · effetti contemporanei, boss vivo, arma corretta dopo il consumo del monouso', () => {
+  const { g, step, list, read, fire } = crea(8);
+  prova(list[0].player, { op: 'load', wave: 20, count: 101, incantesimo: 'copies' });
+  step(32);
+  assert.equal(g.z.count, 101);
+  assert.equal(g.state.boss.id, 'specchio');
+  assert.equal(g.spells.index, 4);
+  const id = list[1].player.id;
+  fire(19, 1);
+  assert.equal(read(list[0]).flights[1][2][6], id);
+  assert(!read(list[1]).you.weapons.includes(19));
+  step(98);
+  for (const p of list) {
+    const scatti = p.events.filter((e) => e.kind === 'kill' && e.d.id === id);
+    assert.equal(scatti.length, 100);
+    assert(scatti.every((e) => e.d.item === 19));
+  }
+  assert(g.state.boss.hp > 0);
+  const s = read(list[0]);
+  assert(s.reduced >= 0 && s.reduced <= s.active);
+});

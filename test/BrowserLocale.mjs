@@ -98,7 +98,7 @@ export async function browser(origin, job, width = 1120, height = 648) {
     }
   });
   let count = 0;
-  const open = async (pathname = '', w = width, h = height) => {
+  const open = async (pathname = '', w = width, h = height, saved = null) => {
     const url = endpoint + pathname,
       serial = ++count;
     const { browserContextId } = await command('Target.createBrowserContext', { disposeOnDetach: true });
@@ -159,6 +159,13 @@ export async function browser(origin, job, width = 1120, height = 648) {
     await send('Page.enable');
     await send('Network.enable');
     await size(w, h);
+    if (saved)
+      await send('Page.addScriptToEvaluateOnNewDocument', {
+        source:
+          'if (location.hostname === "127.0.0.1") localStorage.setItem("stefanino.1",' +
+          JSON.stringify(JSON.stringify(saved)) +
+          ')',
+      });
     await send('Page.navigate', { url });
     async function ready() {
       await wait(

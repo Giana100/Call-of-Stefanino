@@ -640,9 +640,11 @@ export class ZombieManager {
   hit(ray, reach, damage, options) {
     return this.limbs.hit(ray, reach, damage, options);
   }
-  kill(a) {
+  kill(a, weapon) {
     if (a.echo && this.team) return;
-    this.emit('kill', eventData(a));
+    const d = eventData(a);
+    if (weapon != null) d.weapon = weapon;
+    this.emit('kill', d);
   }
 }
 

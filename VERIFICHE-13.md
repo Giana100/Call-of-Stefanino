@@ -166,3 +166,22 @@ La prova automatica alterna due inquadrature ripetibili con 50 comparse animate 
 - Pag Su e Pag Giù cambiano la vista. Il colore segue il livello scelto dalla griglia, il costo stimato dei materiali o la densità stimata sui volumi proiettati. Le cascate seguono le soglie metriche del sole. Il filo delle collisioni usa i triangoli originali delle celle nel raggio di 12 m, e i riquadri rossi campionano i blocchi del movimento ogni 50 cm per 9 m. Il rendering di ispezione sostituisce la pipeline normale e va disattivato per il benchmark.
 - `npm test` ha superato 279 controlli. `npm run test:video` verifica profili, opzioni, cancellazione della prova, proposta e rientro dalla settima vista. Controllate anche su WebKit la calibrazione e le sette viste a livello strada e sul tetto del Jimmy. Sul Mac di prova il limite a 30 ha dato 30,0 FPS sia in Chromium sia in WebKit.
 - La prova di produzione, il file autonomo e i quattro browser hanno superato i controlli. Un rientro dopo 30.766 ms ha attraversato 920 passi di simulazione. La classifica è sopravvissuta al ricaricamento della pagina e la rivincita è partita regolarmente.
+
+## 13I · Vinsanto e Lanciamortadelle in cooperativa
+
+Versione 0.8.1, protocollo 20. Durante la sirena cadono due gruppi di fette sopra gli infetti visibili all’aperto. La seconda caduta raggiunge l’orda al momento del danno. Il comando di eliminazione riporta l’articolo che ha causato il colpo anche dopo il consumo di un monouso. I messaggi delle abilità lasciano libero il centro della lente.
+
+Per ripetere la prova eseguire `npm run test:festa` oppure `npm run test:festa -- 8`. I client sono automatizzati e collegati tramite WebSocket al server in locale. La preparazione di laboratorio è esclusa dalla distribuzione Heroku. La prova usa la scala 103761, salita con interazione e avanzamento e alcuni passi sul tetto. L'ottica del Vinsanto scende da 8× a 1,8× con cinque scatti della rotella. Il secondo giocatore attiva il Lanciamortadelle. Il client in mira vede l’evento senza cedere la telecamera al filmato del lanciatore.
+
+Il server prepara direttamente l’ondata 20 con temporale, cento infetti ordinari e il boss Specchio. L’abilità iniziale del boss richiama le copie. La protezione dei giocatori e il ripristino dell’orda mantengono il carico. La prova copre l’evento simultaneo, senza simulare la progressione dall’ondata 1.
+
+| Sullo stesso Apple M3 Pro, 18 GiB | Primo client 1080p Alto | Secondo client | Altri sei | Fotogrammi con mira, fette e 101 avversari o più |
+| --- | ---: | ---: | --- | ---: |
+| Due browser e sei client di rete | 60,0 FPS | 29,9 FPS | Solo rete | 190 |
+| Otto browser WebGL | 35,3 FPS | 29,4 FPS | 28,7–29,1 FPS | 108 |
+
+Il secondo browser usa Medio a 1.120 × 630. Gli altri sei nella seconda prova usano PC DEL COMUNE in finestre da 844 × 475 con scala 75%. Il limite è 60 FPS sul primo client e 30 sugli altri. I valori includono le catture dello schermo. Il server ha segnalato rispettivamente 29,9 e 30,4 Hz nell’ultimo intervallo. Tutti i browser hanno ricevuto le cento eliminazioni attribuite al Lanciamortadelle, senza errori di connessione, di decodifica o download tardivi. Solo il tiratore ha visto il filmato personale.
+
+In una terza misura isolata senza catture, un browser 1080p Alto e sette client di rete sull’M3 Pro hanno dato 59,99 FPS, 44,67 FPS di 1% low e 18,9 ms di P95 in 10,3 s. Il fotogramma più lungo è durato 28,6 ms. Nessuna richiesta di asset o nuovo collegamento di programmi WebGL. I tre carichi hanno obiettivi diversi e non rappresentano otto PC separati via Internet.
+
+Superati 282 test automatici incluso il controllo di tutte le notifiche di eliminazione nella partita a otto. La prova di 57 s con voce sintetica, due client WebGL, sei client di rete, tre livelli di carico e riconnessioni ha completato 100, 150 e 200 infetti senza errori di rete.

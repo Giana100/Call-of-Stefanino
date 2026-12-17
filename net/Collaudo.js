@@ -75,10 +75,22 @@ export function prova(p, m) {
     g.spells.reset();
     if (m.op === 'boss') g.game.summon('specchio');
     for (const q of g.people) q.p.state = null;
-    if (m.op === 'load') carico(g, m.count);
+    if (m.op === 'load') carico(g, m.count, m.incantesimo);
     r.changed = true;
   }
   if (m.op === 'spell' && sortilegi.includes(m.kind)) g.spells.warn(m.kind);
+  // Il controllo a otto parte dal piede di una vera scala. Aggancio,
+  // salita e sbarco sono gli stessi della partita e vengono comandati dal client.
+  if (m.op === 'scala') {
+    const scala = g.world.ladders.outdoor.find((l) => l.id === m.scala);
+    if (!scala) return;
+    a.player.moveTo(scala.lo.x, scala.lo.z, -scala.angle, 0.15);
+    a.s.layer = 0;
+    a.s.feet = a.s.groundY = scala.lo.y;
+    a.moveID++;
+    a.resetInput(true);
+    a.c.engine.cam.updateMatrixWorld();
+  }
   if (m.op === 'place') {
     const o = luogo(g, m.kind);
     if (m.kind === 'chest') {
@@ -120,8 +132,8 @@ export function autoInput(p, clock) {
 
 // Saturazione del server di collaudo, inclusi navigazione, radar e clima.
 // Il modulo non viene importato nell'applicazione Heroku.
-function carico(g, count) {
-  const target = [100, 150, 200].includes(count) ? count : 100;
+function carico(g, count, incantesimo) {
+  const target = [100, 101, 150, 200].includes(count) ? count : 100;
   const actor = g.people.find((a) => a.active);
   if (!actor) return;
   const s = actor.s,
@@ -148,6 +160,11 @@ function carico(g, count) {
     if (g.state.phase !== 'boss' || g.state.boss?.dead) {
       g.carico = null;
       return;
+    }
+    // La comparsa del boss azzera la rotazione dopo l'avviso iniziale.
+    if (incantesimo) {
+      if (sortilegi.includes(incantesimo)) g.spells.index = sortilegi.indexOf(incantesimo);
+      incantesimo = null;
     }
     // Il boss resta presente per tutta la finestra di misura anche sotto il fuoco dei bot.
     if (g.state.boss.hp < g.state.boss.maxHp * 0.5 && !g.state.boss.downUntil)

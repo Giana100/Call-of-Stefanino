@@ -615,3 +615,67 @@
     display: none;
   }
 }
+
+/* Durante la mira il campo ottico resta libero. Gli avvisi importanti
+   conservano testo e durata nella fascia opaca attorno alla lente. */
+#hud:has(> #vetro13:not([hidden])) #cue:not(.danger) {
+  position: absolute;
+  left: 2.35vw;
+  top: 48%;
+  width: min(20vw, 326px);
+  max-width: unset;
+  transform: translateY(-30%);
+  padding: 10px 12px;
+  border-left: 2px solid var(--amber);
+  background: linear-gradient(90deg, #201d13ea, #201d1340);
+  text-align: left;
+  text-wrap: balance;
+}
+#hud:has(> #vetro13:not([hidden])) #cue:not(.danger) strong {
+  font-size: clamp(17px, 1.65vw, 30px);
+  line-height: 1.04;
+  margin: 4px 0;
+}
+#hud:has(> #vetro13:not([hidden])) #cue:not(.danger) small {
+  font-size: clamp(9px, 0.75vw, 13px);
+  letter-spacing: 0.04em;
+}
+#hud:has(> #vetro13:not([hidden])) #cue:not(.danger) span {
+  font-size: clamp(12px, 1vw, 16px);
+  margin-top: 5px;
+}
+#hud:has(> #vetro13:not([hidden])) #teamUpgrade {
+  bottom: 1%;
+  max-width: 46vw;
+  font-size: clamp(10px, 1.28vmin, 15px);
+  padding: 5px 10px;
+  text-align: center;
+}
+#hud:has(> #vetro13:not([hidden])) #subtitles {
+  bottom: 6.6%;
+  max-width: 39vw;
+  font-size: clamp(11px, 1.5vmin, 16px);
+  padding: 4px 8px;
+}
+#hud:has(> #vetro13:not([hidden])) #context {
+  top: 73%;
+  font-size: clamp(11px, 1.68vmin, 17px);
+}
+#hud:has(> #vetro13:not([hidden])) #message {
+  top: 21%;
+  font-size: clamp(11px, 1.58vmin, 17px);
+}
+#hud:has(> #vetro13:not([hidden])) #discovery {
+  visibility: hidden;
+}
+#hud:has(> #vetro13:not([hidden])) #event {
+  top: 28%;
+}
+@media (max-aspect-ratio: 4/3) {
+  #hud:has(> #vetro13:not([hidden])) #cue:not(.danger) {
+    width: 25vw;
+    left: 1vw;
+    padding: 5px;
+    top: 51%;
+  }
+}

@@ -263,6 +263,8 @@ export class Partita {
       }
       this.room.event('kill', {
         id: killer?.id,
+        // Un monouso può essere già uscito dall’inventario quando colpisce.
+        item: PRODUCTS_BY_ID[d.weapon]?.id,
         serial: d.serial,
         name: d.name,
         boss: d.boss,
