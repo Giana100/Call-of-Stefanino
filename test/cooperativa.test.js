@@ -351,3 +351,47 @@ test('Fuoco amico · la regola è fissata dal caposquadra prima della partita', 
     assert.equal(a.c.run.hp, 100);
   }
 });
+
+test('Boss · maggioranza dei giocatori pronti, voto singolo e avviso prima di attaccare', () => {
+  const { g, list, room, step, connect } = squadra(2, 904);
+  for (const q of g.people) q.c.run.timer('grace', 100);
+  g.game.start(10, 'specchio');
+  g.game.summon();
+  step(12);
+  assert.equal(g.state.phase, 'warning');
+  const other = connect();
+  other.write('vote');
+  assert.equal(room.votes.size, 0);
+  list[0].write('vote');
+  list[0].write('vote');
+  step(6);
+  assert.equal(room.votes.size, 1);
+  assert.equal(g.state.phase, 'warning');
+  const v = snap(list[0]);
+  assert(v.boss.line && v.boss.ability && v.boss.duration > v.timer);
+  list[1].write('vote');
+  step(3);
+  assert.equal(g.state.phase, 'boss');
+  assert.equal(room.votes.size, 0);
+  step(220);
+  const cues = (q) =>
+    q.events
+      .filter((e) => ['omen', 'ability'].includes(e.kind))
+      .map((e) => [e.kind, e.at, e.d.serial, e.d.ability]);
+  const out = cues(list[0]);
+  assert.deepEqual(out, cues(list[1]));
+  assert.equal(out[0][0], 'omen');
+  assert.equal(out[1][0], 'ability');
+  assert(out[1][1] - out[0][1] > 740);
+  assert.equal(out[0][2], out[1][2]);
+  g.state.phase = 'rest';
+  g.state.timer = 20;
+  list[0].write('vote');
+  step(2);
+  assert.equal(g.state.phase, 'rest');
+  list[1].write('vote');
+  step(2);
+  assert.equal(g.state.wave, 11);
+  assert.equal(g.orda.factor.n, 2);
+  assert.equal(room.votes.size, 0);
+});

@@ -1,0 +1,79 @@
+#networkLab {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  background: #06171988;
+  color: #ecf7ee;
+  font: 600 12px var(--mono);
+}
+#networkLab > div {
+  width: min(950px, 96vw);
+  max-height: 96vh;
+  padding: 18px;
+  overflow: auto;
+  background: #0d1c20f5;
+  border-top: 3px solid #ffc16c;
+}
+#networkLab .netTitle,
+.netActions,
+.netPeers {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+#networkLab .netTitle {
+  justify-content: space-between;
+  font: 700 24px var(--head);
+  text-transform: uppercase;
+}
+.netReadout {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(117px, 1fr));
+  gap: 4px;
+  margin: 10px 0;
+}
+.netReadout div {
+  background: #213237;
+  padding: 7px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.netReadout b {
+  font-size: 15px;
+}
+.netReadout small,
+#networkLab p {
+  color: #b4c6bf;
+}
+.netPeers {
+  margin-bottom: 14px;
+  gap: 9px;
+}
+.netPeers span {
+  background: #0003;
+  padding: 4px;
+}
+.netActions {
+  padding: 7px 0;
+  border-top: 1px solid #527279;
+}
+#networkLab button,
+#networkLab select {
+  padding: 6px 10px;
+  background: #253b42;
+  font: 600 14px var(--head);
+  color: white;
+  border: 1px solid #607674;
+}
+#networkLab button:disabled {
+  opacity: 0.44;
+}
+#networkLab button:enabled:hover,
+#networkLab select {
+  background: #ffb759;
+  color: #152223;
+}

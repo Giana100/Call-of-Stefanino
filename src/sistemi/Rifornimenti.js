@@ -124,6 +124,7 @@ export class Rifornimenti {
       a.y -= dt * (a.tier === 3 ? 6.8 : 5.1);
       if (a.y <= a.bottom) {
         this.boxes.splice(k, 1);
+        if (c.coop) continue;
         const b = this.ground(a.x, a.z) || this.spot(a.x, a.z);
         if (!b) continue;
         c.loot.prize(b, a.tier);

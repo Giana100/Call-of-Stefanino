@@ -68,12 +68,13 @@ export function prova(p, m) {
   if (m.op === 'wave' || m.op === 'boss' || m.op === 'load') {
     const wave = Number.isInteger(m.wave) ? min(100, max(1, m.wave)) : 10;
     const id = g.z.physicalId;
+    g.carico = null;
     g.game.start(wave);
     g.z.physicalId = id;
     g.spells.reset();
     if (m.op === 'boss') g.game.summon('specchio');
     for (const q of g.people) q.p.state = null;
-    if (m.op === 'load') g.stress?.(m.count);
+    if (m.op === 'load') carico(g, m.count);
     r.changed = true;
   }
   if (m.op === 'spell' && sortilegi.includes(m.kind)) g.spells.warn(m.kind);
@@ -91,11 +92,13 @@ export function prova(p, m) {
   if (m.op === 'safe') for (const q of g.people) q.c.run.timer('grace', 240);
   if (m.op === 'down' || m.op === 'all')
     for (const t of m.op === 'all' ? g.people : [a]) {
+      // Anche con schivata, immortalità e immunità ai danni già attive.
+      if (!t.active) continue;
       t.c.run.timers.grace = 0;
-      t.c.run.lives = 0;
-      g.damage(t, 10000, 'Collaudo');
+      t.c.run.hp = t.c.run.lives = 0;
+      g.aid.down(t);
     }
-  if (m.op === 'weather') g.climate?.force('storm');
+  if (m.op === 'weather') g.climate.force(m.kind || 'storm');
 }
 export function autoInput(p, clock) {
   if (!p.actor || !p.loaded) return;
@@ -108,4 +111,45 @@ export function autoInput(p, clock) {
     mask: mask.forward | (clock % 60 < 9 ? mask.fire : 0),
     press: 0,
   });
+}
+
+// Saturazione del server di collaudo, inclusi navigazione, radar e clima.
+// Il modulo non viene importato nell'applicazione Heroku.
+function carico(g, count) {
+  const target = [100, 150, 200].includes(count) ? count : 100;
+  const actor = g.people.find((a) => a.active);
+  if (!actor) return;
+  const s = actor.s,
+    z = g.z;
+  g.orda.activate(s);
+  g.orda.primaryTarget = s;
+  z.field.update(1 / 30, s);
+  g.game.waiting = 0;
+  g.game.summon('specchio');
+  g.state.timer = 0.01;
+  g.market.uav = { x: s.x, z: s.z };
+  g.market.radar.start({ duration: Infinity }, g.state.wave);
+  g.climate.force('storm');
+  for (const a of g.people) a.c.run.timer('grace', 240);
+  const n = target - 1;
+  const create = () => {
+    for (let attempt = 0; attempt < 28 && z.count < target; attempt++) {
+      const p = g.people[attempt % g.people.length].s;
+      z.add(p, g.state.wave);
+    }
+  };
+  g.state.remaining = g.state.total = n;
+  g.carico = () => {
+    if (g.state.phase !== 'boss' || g.state.boss?.dead) {
+      g.carico = null;
+      return;
+    }
+    // Il boss resta presente per tutta la finestra di misura anche sotto il fuoco dei bot.
+    if (g.state.boss.hp < g.state.boss.maxHp * 0.5 && !g.state.boss.downUntil)
+      g.state.boss.hp = g.state.boss.maxHp;
+    if (z.count < target) create();
+    g.state.remaining = n;
+    if (g.climate.storm < 5) g.climate.storm = 41;
+    for (const a of g.people) if (a.life === 'up') a.c.run.timer('grace', 240);
+  };
 }

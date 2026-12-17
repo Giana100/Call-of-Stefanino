@@ -104,7 +104,7 @@ export class Squadra {
       e.preventDefault();
       return true;
     }
-    if (e.code === 'KeyH' && host.replica.last?.phase === 'rest') {
+    if (e.code === 'KeyH' && ['rest', 'warning'].includes(host.replica.last?.phase)) {
       if (!e.repeat) host.send('vote');
       return true;
     }
@@ -131,7 +131,8 @@ export class Squadra {
         h.net.stats.ping +
         ' ms',
     );
-    $('earlyWave').hidden = g.last.phase !== 'rest';
+    $('earlyWave').hidden = !['rest', 'warning'].includes(g.last.phase);
+    put($('earlyWave'), g.last.phase === 'warning' ? 'Vota salto filmato' : 'Vota prossima ondata');
     const data = r.board.rows;
     const sig = JSON.stringify([data, r.leader, r.players.map((p) => p.ping)]);
     if (sig !== this.lastBuild) {
@@ -303,14 +304,7 @@ export class Squadra {
     }
     const rest = g.last.phase === 'rest';
     $('voteNow').hidden = !rest;
-    if (rest)
-      put(
-        $('voteNow'),
-        '[H]  Anticipa ondata     ' +
-          r.votes +
-          ' / ' +
-          (Math.floor(r.players.filter((p) => p.online).length / 2) + 1),
-      );
+    if (rest) put($('voteNow'), '[H]  Anticipa ondata     ' + r.votes + ' / ' + r.majority);
     while (this.drops.length && now - this.drops[0].at > 4100) this.drops.shift().box.remove();
     if (this.opened && (!this.nextBoard || now > this.nextBoard)) {
       this.refresh();

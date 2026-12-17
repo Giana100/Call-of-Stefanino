@@ -45,7 +45,8 @@ const css =
   txt('src/online/sala.css') +
   txt('src/online/squadra.css') +
   txt('src/online/radio.css') +
-  txt('src/online/voce.css');
+  txt('src/online/voce.css') +
+  (process.argv.includes('--lab') ? txt('src/online/controllo.css') : '');
 const code =
   '/*\n' +
   txt('assets/crediti.txt') +
@@ -72,13 +73,13 @@ for (const [k, chunk] of Object.entries(chunks)) {
 write('dist/settori-index.json', JSON.stringify(table));
 const localPage = page.replace('data-local="0">PACKETS', 'data-local="1">' + JSON.stringify(chunks));
 write(
-  'index.html',
+  process.argv.includes('--lab') ? 'dist/laboratorio.html' : 'index.html',
   page
     .replace('<head>', '<head><base href="/">')
     .replace('>DATA<', '><')
     .replace('>PACKETS<', '>' + JSON.stringify(table) + '<'),
 );
-if (!process.argv.includes('--fast')) {
+if (!process.argv.includes('--fast') && !process.argv.includes('--lab')) {
   mkdirSync('dist', { recursive: true });
   const offline = localPage
     .replace('>DATA<', () => '>' + base('assets/luco.bin') + '<')

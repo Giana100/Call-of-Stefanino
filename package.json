@@ -14,13 +14,14 @@
     "test:browser": "node test/browser.mjs",
     "dev": "npm run build && npm start",
     "start": "node server.mjs",
+    "laboratorio": "node scripts/build.mjs --lab && LUCO_DEV=1 node server.mjs",
     "heroku-postbuild": "npm run build",
     "format": "prettier --write src/*.js src/sistemi/*.js src/moto/*.js src/moto/*.css src/online/*.js src/online/*.css net/*.js src/*.css scripts/*.mjs server.mjs test/*.js --single-quote --print-width 108"
   },
   "private": true,
   "name": "call-of-stefanino",
   "type": "module",
-  "version": "0.5.0-alpha.3",
+  "version": "0.5.0-alpha.4",
   "devDependencies": {
     "gltf-validator": "^2.0.0-dev.3.10",
     "prettier": "^3.10.3"

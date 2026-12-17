@@ -14,6 +14,7 @@ import { fotografia } from './Scatti.js';
 import { send } from './Stanze.js';
 import { spazio } from './Spazio.js';
 const { max, min, round, hypot, abs } = Math;
+import { Clima } from './Clima.js';
 export class Partita {
   constructor(room) {
     this.room = room;
@@ -37,6 +38,7 @@ export class Partita {
     this.orda = new Orda(this);
     this.world = new Mondo(this);
     this.spells = new Malefici(this);
+    this.climate = new Clima(this);
     this.market = new Scambi(this);
     this.experience = new Esperienza(this);
     this.aid = new Soccorso(this);
@@ -154,7 +156,7 @@ export class Partita {
     this.room.event('mark', { id: p.id, kind, x: spot.x, y: spot.y, z: spot.z });
   }
   skipRest() {
-    if (this.state.phase === 'rest') this.state.timer = 0.001;
+    if (['rest', 'warning'].includes(this.state.phase)) this.state.timer = 0.001;
   }
   fire(a, ray) {
     a.c.combat.fire(ray, a.s);
@@ -200,7 +202,10 @@ export class Partita {
   on(k, d) {
     const actor = this.source;
     if (k === 'boss' || k === 'wave') this.spells.reset();
-    if (k === 'rest' || k === 'wave') this.room.votes.clear();
+    if (['rest', 'wave', 'warning', 'boss'].includes(k)) {
+      this.room.votes.clear();
+      this.room.changed = true;
+    }
     if (k === 'damage') {
       this.damage(this.actors.get(d.to), d.amount * (this.orda.factor?.damage || 1), d.name);
       return;
@@ -259,16 +264,23 @@ export class Partita {
     }
     if (k === 'wave') {
       this.aid.wave();
+      this.climate.onWave(d.wave);
+      d.total = this.state.total;
       this.world.traffic.driver.onWave(d.wave);
     }
-    if (k === 'rest') this.market.radar.endWave(d.wave);
+    if (k === 'rest') {
+      this.climate.finish(d);
+      this.market.radar.endWave(d.wave);
+    }
     if (k === 'rest')
       for (const a of this.people) {
         a.c.run.heal(a.c.run.maxHp);
         d.money = a.c.run.reward('wave', null, a === this.people[0]);
         this.experience.collective(a);
       }
-    if (['rest', 'wave', 'warning', 'boss', 'ability', 'groan', 'wake', 'howl', 'cloud'].includes(k))
+    if (
+      ['rest', 'wave', 'warning', 'boss', 'ability', 'omen', 'groan', 'wake', 'howl', 'cloud'].includes(k)
+    )
       this.room.event(k, d);
   }
   snapshot(p, full = false) {
@@ -282,6 +294,7 @@ export class Partita {
     this.spells.tick();
     this.world.events.inverted = this.spells.active?.kind === 'flip';
     this.world.advance(dt);
+    this.climate.advanceWorld(dt);
     for (const a of this.people) {
       this.world.actor = this.source = a;
       a.update(dt);
@@ -289,6 +302,7 @@ export class Partita {
     }
     this.world.actor = this.people.find((a) => a.active) || this.people[0];
     this.orda.advance(dt);
+    this.carico?.();
     this.aid.tick(dt);
     if (!this.people.some((a) => a.life === 'up' && !a.waiting)) {
       this.result = classifica(this);

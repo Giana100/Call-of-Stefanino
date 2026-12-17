@@ -163,6 +163,15 @@ export function fotografia(sim, p, full = false) {
     timer: n(s.timer),
     boss: s.boss
       ? {
+          ...(s.phase === 'warning'
+            ? {
+                line: s.boss.line,
+                ability: s.boss.ability,
+                mutation: s.boss.mutation,
+                iteration: s.boss.iteration,
+                duration: sim.game.config.warningSeconds,
+              }
+            : {}),
           serial: s.boss.serialNo,
           id: s.boss.id,
           name: s.boss.name,
@@ -173,6 +182,7 @@ export function fotografia(sim, p, full = false) {
           phase: s.boss.downUntil ? 0 : sim.spells.reprise ? 2 : 1,
         }
       : null,
+    sky: sim.climate.packet(p, full),
     market: sim.market.packet(),
     orbs: sim.experience.packet(p),
     spell: sim.spells.active,

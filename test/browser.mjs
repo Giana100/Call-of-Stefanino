@@ -163,11 +163,16 @@ async function verify() {
   await press('KeyM', 'm', 77);
   await click('#dive');
   await wait(active('#dive.active'));
+  // L'HUD rimane visibile dietro mappa e zaino. Verificare il pannello stesso
+  // prima di inviare Esc, altrimenti il tasto chiude il menu precedente.
+  const inGame =
+    'document.querySelector("#overlay").hidden && document.querySelector("#survivalPanel").hidden && !document.querySelector("#hud").hidden';
+  await send('Page.bringToFront');
   await press('Escape', 'Escape', 27);
-  await wait(active('#hud'));
+  await wait(inGame);
   await press('KeyB', 'b', 66);
-  await click('[data-do="leave"]');
-  await wait(active('#hud'));
+  await click('#survivalPanel [data-do="leave"]');
+  await wait(inGame);
   await delay(310);
   await press('Escape', 'Escape', 27);
   await click('#pause .return');

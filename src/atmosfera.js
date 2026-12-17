@@ -176,6 +176,7 @@ export class EnvironmentDecayManager {
     this.elapsed += dt;
     const p = condizioni({ ...options, time: options.time ?? this.elapsed });
     p.inside = model.visible === false;
+    if (options.sharedSky) p.sharedSky = options.sharedSky;
     if (this.previous !== p.mode) {
       this.previous = p.mode;
       this.weather.reset();

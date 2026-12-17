@@ -879,7 +879,12 @@ function tick(t) {
     level.update(dt);
     const net = manager.session.coop;
     const input = mode === 'play' && !mouse.attesa ? keys : {};
-    const held = net ? online.aid.filter(input) : input;
+    const held =
+      net?.last?.phase === 'warning'
+        ? { interact: input.interact }
+        : net
+          ? online.aid.filter(input)
+          : input;
     net?.adjust(dt);
     const shot = player.update(dt, held, opt);
     net?.input(dt, held);
@@ -903,7 +908,9 @@ function tick(t) {
       engine.draw(
         dt,
         s,
-        net?.me && (net.me.life !== 'up' || net.me.carry || online.allies.regia.on) ? null : vm,
+        net?.me && (net.me.life !== 'up' || net.me.carry || online.allies.regia.on || online.showBoss.live)
+          ? null
+          : vm,
       );
     hud(dt, s);
     track(ms);

@@ -146,18 +146,25 @@ export class DynamicWeatherSystem {
     const storm = weather === 'temporale',
       rain = storm || weather === 'pioggia',
       ash = weather === 'cenere';
-    this.since += dt;
-    if (!storm) {
-      this.since = 0;
-      this.flash = 0;
-    } else if (this.since > this.next) {
-      this.since = 0;
-      this.serial++;
-      this.flash = 1;
-      this.next = 6 + ((3.7 * this.serial + Math.abs(Math.sin(wave)) * 5) % 7);
+    if (profile.sharedSky) {
+      const { serial, wet, strike } = profile.sharedSky;
+      this.serial = serial;
+      this.sunken = wet;
+      this.flash = storm && serial > 0 ? Math.exp(-Math.max(0, time - strike) * 7.35) : 0;
+    } else {
+      this.since += dt;
+      if (!storm) {
+        this.since = 0;
+        this.flash = 0;
+      } else if (this.since > this.next) {
+        this.since = 0;
+        this.serial++;
+        this.flash = 1;
+        this.next = 6 + ((3.7 * this.serial + Math.abs(Math.sin(wave)) * 5) % 7);
+      }
+      this.flash *= Math.exp(-dt * 7.35);
+      this.sunken = rain ? Math.min(1, this.sunken + dt * 0.93) : Math.max(0, this.sunken - dt * 0.11);
     }
-    this.flash *= Math.exp(-dt * 7.35);
-    this.sunken = rain ? Math.min(1, this.sunken + dt * 0.93) : Math.max(0, this.sunken - dt * 0.11);
     const o = this.motes,
       u = o.material.uniforms;
     o.visible = !inside;

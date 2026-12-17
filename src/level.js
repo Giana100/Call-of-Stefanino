@@ -341,6 +341,12 @@ export function createLevel(engine) {
     },
     geoBlocked: (x, z) => engine.blocked(x, z) || coll(...local(x, z), solid),
     blocked,
+    outdoor: engine.simulation
+      ? solid.map(([u, v, w, d]) => {
+          const [x, z] = world(u, v);
+          return { x, z, r: Math.hypot(w, d) };
+        })
+      : undefined,
     vault,
     hit,
     context,

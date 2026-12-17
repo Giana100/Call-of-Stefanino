@@ -337,7 +337,9 @@ export class ZombieManager {
     a.cool -= dt;
     if (this.paths?.advance(a, p, dt, this)) return;
     if (a.boss && !a.stun) {
+      const cue = this.team && !a.echo && a.special >= 0.84;
       a.special -= dt;
+      if (cue && a.special < 0.84) this.emit('omen', eventData(a));
       if (a.special < 0.84) a.cast = min(1, 1 - a.special / 0.84);
       if (a.special <= 0) {
         this.skill(a, p);

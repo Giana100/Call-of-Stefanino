@@ -275,7 +275,7 @@ export class AerialEventManager {
         for (const [i, r] of model.turn.entries()) r.rotation.y = age * (i ? 61 : 36);
         if (id === 'liner') this.trail(f);
         project(c, f, x, z);
-        if (id === 'night' && t >= 0 && !f.passed) {
+        if (!c.coop && id === 'night' && t >= 0 && !f.passed) {
           f.passed = true;
           c.events?.supplies.drop(f.x, f.z, f.y - 2.3, 3);
         }

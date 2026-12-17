@@ -225,7 +225,7 @@ export class Sala {
         (360 / PI) * atan(height / (2 * far)),
       );
     } else m.camera(75, -126, 1.45, 326, 0, 42);
-    m.scene(dt, 'menu', null, { night: page === 'fallen' ? 0.77 : 0.263 + 0.36 * p });
+    m.scene(dt, 'menu', null, { night: page === 'fallen' ? 0.77 : 0.263 + 0.168 * p });
     if (r) this.host.allies.draw(dt, now, true);
     if (brief) {
       $('brief').dataset.stage = intro ? 'intro' : 'count';
@@ -244,7 +244,7 @@ export class Sala {
           : r.players.filter((q) => q.loaded).length + ' / ' + count + ' pronti',
       );
       $('skipRoom').hidden = !intro;
-      put('skipRoom', 'Salta    ·    ' + r.votes + ' / ' + (Math.floor(count / 2) + 1));
+      put('skipRoom', 'Salta    ·    ' + r.votes + ' / ' + r.majority);
       if (intro) {
         const bell = Math.floor(p * 3);
         if (bell !== this.bell) {

@@ -48,16 +48,23 @@ export class Calendario {
     );
     return weighted(choices, bag, air ? this.air : this.world);
   }
-  plan(w, forced = '') {
+  plan(w, forced = '', rate = 1, team = 1) {
     this.chosen = [];
     if (forced) {
       const row = MODIFIERS.find((b) => b.id === forced);
       if (row) this.chosen.push(row);
     } else {
       const late = w >= RANDOM.lateAt;
-      if (w < RANDOM.specialAt || this.waves() >= (late ? RANDOM.lateWaveChance : RANDOM.waveChance))
+      if (
+        rate <= 0 ||
+        w < RANDOM.specialAt ||
+        this.waves() >= Math.min(0.96, rate * (late ? RANDOM.lateWaveChance : RANDOM.waveChance))
+      )
         return [];
-      const n = late && this.waves() < RANDOM.doubleWaveChance ? 2 : 1;
+      const n =
+        (late || (team >= 5 && w >= 6)) && this.waves() < RANDOM.doubleWaveChance + (team - 1) * 0.025
+          ? 2
+          : 1;
       for (let i = 0; i < n; i++) {
         const item = weighted(
           MODIFIERS.filter(

@@ -8,6 +8,7 @@ FPS originale per browser desktop ambientato a Luco di Mugello. Si parte davanti
 
 Nel [gioco online](https://callofstefanino.online/) scegli **Zombie · Multiplayer**, crea una stanza e condividi il link oppure i sei caratteri. Ognuno conferma **Pronto**. Il caposquadra avvia quando tutti hanno caricato Luco. In una partita già avviata puoi entrare dal link e scegliere una delle tre dotazioni di rinforzo se la squadra è avanzata.
 
+- **H** vota per saltare la presentazione del boss o anticipare l’ondata successiva durante la tregua. Serve la maggioranza dei giocatori connessi e pronti.
 - **T** apre o rinvia la scelta delle carte individuali. L’esperienza è comune. La simulazione continua anche con i menu aperti.
 - **F** chiama aiuto da terra. Tienilo premuto per tre secondi accanto a un compagno abbattuto. **G** lo carica in spalla o lo posa a terra.
 - Dopo 30 secondi a terra, **←** e **→** cambiano il compagno da osservare. Si rientra alla prossima ondata. La penalità iniziale è il 20% del saldo.
@@ -17,7 +18,7 @@ Nel [gioco online](https://callofstefanino.online/) scegli **Zombie · Multiplay
 - In caso di perdita della connessione il posto è riservato per 120 secondi. Riapri dallo stesso profilo del browser con **Rientra in partita**. Uscire dalla stanza rinuncia al posto per quella partita.
 - Le stanze sono in memoria su un processo Node. Al riavvio del server o dopo un nuovo deploy occorre ricrearle. La versione scaricabile conserva le modalità individuali.
 
-Per provare in locale, esegui `npm ci`, `npm run build` e `npm start`. Apri l'indirizzo locale indicato dal server in due profili browser indipendenti. Per un collaudo con strumenti riservati usa `LUCO_DEV=1 PORT=8798 node server.mjs` su 127.0.0.1. Il processo serve sia la mappa sia le connessioni WebSocket su `/partita`. Il ramo `main` include gli aggiornamenti intermedi del multiplayer.
+Per provare in locale, esegui `npm ci`, `npm run build` e `npm start`. Apri l'indirizzo locale indicato dal server in due profili browser indipendenti. Per le prove di sviluppo esegui `npm run laboratorio` e apri [la versione locale](http://127.0.0.1:8798/). In lobby o in partita **F9** mostra prestazioni, latenza e comandi di collaudo. Il pannello e i suoi comandi sono esclusi dalla versione pubblica. Il laboratorio non offre il download offline. Il processo serve sia la mappa sia le connessioni WebSocket su `/partita`. Il ramo `main` include gli aggiornamenti intermedi del multiplayer.
 
 ## Luco 11 · checkpoint 0.4.0-alpha.1
 

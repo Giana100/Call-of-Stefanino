@@ -49,13 +49,17 @@ export class Orda {
     const field = new FlowField(c.level);
     z.field = field;
     const paths = new PercorsiOrda(c);
+    paths.street.clearLine = this.sim.world.passaggi.clear;
     c.track = { field, paths };
     c.paths = paths;
     z.paths = paths;
   }
   scale(state) {
     const s = this.sim.room;
-    const factor = (this.factor = coefficienti(s.online.length, s.settings));
+    const factor = (this.factor = coefficienti(
+      s.online.filter((p) => p.loaded && !p.actor?.waiting).length,
+      s.settings,
+    ));
     state.remaining = state.total = Math.max(1, Math.round(state.total * factor.volume));
     this.game.cadence = 1 / (1 + 0.221 * (factor.n - 1) + 0.083 * (s.settings.difficulty - 1));
   }
@@ -139,6 +143,7 @@ export class Orda {
     return chosen;
   }
   advance(dt) {
+    this.sim.world.passaggi.refresh();
     this.targets.length = 0;
     for (const a of this.sim.actors.values()) if (a.active) this.targets.push(a.s);
     if (!this.targets.length) return;

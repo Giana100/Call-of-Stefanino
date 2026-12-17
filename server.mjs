@@ -8,6 +8,7 @@ import { createHash } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { pipeline } from 'node:stream';
+const local = process.env.LUCO_DEV === '1' && !process.env.DYNO && process.env.NODE_ENV !== 'production';
 const assets = new Map();
 function register(url, file, type, compress = false, download = false) {
   const path = fileURLToPath(new URL(file, import.meta.url)),
@@ -17,7 +18,7 @@ function register(url, file, type, compress = false, download = false) {
   const packed = compress ? gzipSync(body, { level: 7 }) : null;
   assets.set(url, { path, type, etag, length, packed, download });
 }
-register('/', 'index.html', 'text/html; charset=utf-8', true);
+register('/', local ? 'dist/laboratorio.html' : 'index.html', 'text/html; charset=utf-8', true);
 assets.set('/index.html', assets.get('/'));
 register('/assets/luco.bin', 'assets/luco.bin', 'application/octet-stream');
 // Only this manifest is revalidated. Completed pieces can be reused across sessions and code releases.
@@ -44,7 +45,7 @@ for (const hash of Object.values(packets)) {
 register('/src/settori.json', 'src/settori.json', 'application/json', true);
 register('/assets/valeri.jpg', 'assets/valeri.jpg', 'image/jpeg');
 register('/crediti', 'assets/crediti.txt', 'text/plain; charset=utf-8', true);
-register('/download', 'dist/Call_of_Stefanino.html', 'text/html; charset=utf-8', false, true);
+if (!local) register('/download', 'dist/Call_of_Stefanino.html', 'text/html; charset=utf-8', false, true);
 const server = createServer((req, res) => {
   const path = req.url.split('?')[0];
   if (live.production && req.headers['x-forwarded-proto'] !== 'https' && path !== '/healthz') {
@@ -111,13 +112,11 @@ const server = createServer((req, res) => {
   pipeline(createReadStream(item.path, item.range), res, () => {});
 });
 spazio();
-const local = process.env.LUCO_DEV === '1' && !process.env.DYNO && process.env.NODE_ENV !== 'production';
+
 const lab = local ? await import('./net/Collaudo.js') : null;
 const live = rete(server, { game: (room) => new Partita(room), dev: lab?.prova, auto: lab?.autoInput });
-server.listen(
-  Number(process.env.PORT || 8798),
-  process.env.PORT && process.env.LUCO_DEV !== '1' ? '0.0.0.0' : '127.0.0.1',
-  () => console.log('Call of Stefanino · ' + server.address().port),
+server.listen(Number(process.env.PORT || 8798), process.env.PORT && !local ? '0.0.0.0' : '127.0.0.1', () =>
+  console.log('Call of Stefanino · ' + server.address().port),
 );
 process.on('SIGTERM', () => {
   live.close();

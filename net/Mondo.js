@@ -1,3 +1,4 @@
+import { Passaggi } from './Passaggi.js';
 import { Aggiornamenti } from './Aggiornamenti.js';
 import { Group, Vector3 } from 'three';
 import { ambiente } from './Spazio.js';
@@ -14,7 +15,7 @@ import { fisica } from '../src/sistemi/Scena.js';
 import { stream } from '../src/sistemi/bilanciamento.js';
 import { send } from './Stanze.js';
 const { abs, sin, cos, max, min, hypot } = Math;
-const mute = { play() {}, chord() {}, piece() {} };
+const mute = { play() {}, chord() {}, piece() {}, ring() {} };
 const fallback = { time: 0, night: true };
 class Fogna extends UndergroundSystem {
   hit(ray, limit) {
@@ -42,6 +43,7 @@ export class Mondo {
     this.audio = this.foley = this.fx = mute;
     this.gui = {
       binds: { interact: 'F', jump: 'Spazio' },
+      notice() {},
       pretty: (v) => v,
       buyAt: (shop) => this.openShop(shop),
     };
@@ -68,6 +70,7 @@ export class Mondo {
     this.traffic.start();
     for (const [i, o] of this.interactions.all.entries()) o.netIndex = i;
     this.changes = new Aggiornamenti(this);
+    this.passaggi = new Passaggi(this);
   }
   get player() {
     return this.actor?.player;
@@ -76,6 +79,10 @@ export class Mondo {
     return this.actor?.c.run || fallback;
   }
   emit(k, d) {
+    if (this.sim.climate?.running && ['radio', 'subtitle', 'announce'].includes(k)) {
+      this.sim.room.event('ambient', { type: k, line: d.line, pos: d.pos });
+      return;
+    }
     if (this.actor) this.sim.effect(this.actor, k, d);
   }
   openShop(shop) {

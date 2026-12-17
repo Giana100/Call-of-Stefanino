@@ -1,0 +1,95 @@
+import geo from '../src/geo.json' with { type: 'json' };
+const { floor, abs, min, max, hypot, ceil } = Math;
+// Un solo indice di celle libere per l'intero processo. Celle ai margini,
+// volumi orientati e passaggi continui conservano il test geometrico esatto.
+export function indiceStrada(nav, extra, level) {
+  const bits = new Uint8Array(1800 * 2000);
+  const flag = (x, z, r) => {
+    for (let j = max(0, floor(z + 850 - r)); j <= min(1799, floor(z + 850 + r)); j++)
+      for (let i = max(0, floor(x + 1000 - r)); i <= min(1999, floor(x + 1000 + r)); i++)
+        bits[j * 2000 + i] = 2;
+  };
+  for (const o of extra) flag(o.x, o.z, hypot(o.w, o.d) * 0.5 + 0.5);
+  for (const o of geo.props) if (o.type === 'Albero DBT') flag(o.x, o.z, 0.71);
+  for (const b of level.outdoor) flag(b.x, b.z, b.r + 0.4);
+  // Loggia, androni e strettoia di Via Farnocchia.
+  flag(136, -106, 14);
+  flag(-255, -13, 9);
+  flag(-259, 30, 8);
+  const free = (x, z) => {
+    let k = (z * 2 - 1) * 4000 + x * 2 - 1;
+    for (let j = 0; j < 4; j++, k += 4000) {
+      for (let i = k; i < k + 4; i++) if (nav[i >> 3] & (1 << (i % 8))) return false;
+    }
+    return true;
+  };
+  return (x, z) => {
+    if (x < -995 || x > 995 || z < -845 || z > 945) return level.blocked(x, z);
+    const i = floor(x + 1000),
+      j = floor(z + 850),
+      k = j * 2000 + i;
+    let b = bits[k];
+    if (!b) b = bits[k] = free(i, j) ? 1 : 2;
+    return b !== 1 && level.blocked(x, z);
+  };
+}
+// Griglia degli oggetti che possono muoversi. La griglia seleziona solo i
+// candidati, anche spostando un barile. Nessun arrotondamento della posizione.
+const bucket = (i, j) => i * 2048 + j;
+export class Passaggi {
+  constructor(world) {
+    this.world = world;
+    this.cells = new Map();
+    this.used = [];
+    this.fixed = world.engine.street;
+    this.refresh();
+    this.clear = (x, z, u, v) => this.line(x, z, u, v);
+  }
+  refresh() {
+    for (const list of this.used) list.length = 0;
+    this.used.length = 0;
+    for (const o of this.world.interactions.solids) {
+      if (o.layer !== 0 || !o.solid || o.disabled || o.ghost || o.force) continue;
+      const r = o.radius + (o.pad ?? 0.21) * 1.42;
+      const x0 = floor((o.x - r) / 2),
+        x1 = floor((o.x + r) / 2),
+        z0 = floor((o.z - r) / 2),
+        z1 = floor((o.z + r) / 2);
+      for (let j = z0; j <= z1; j++)
+        for (let i = x0; i <= x1; i++) {
+          const k = bucket(i, j);
+          let row = this.cells.get(k);
+          if (!row) this.cells.set(k, (row = []));
+          if (!row.length) this.used.push(row);
+          row.push(o);
+        }
+    }
+  }
+  blocked(x, z) {
+    if (this.fixed(x, z)) return true;
+    const local = this.cells.get(bucket(floor(x * 0.5), floor(z * 0.5)));
+    if (local)
+      for (let i = 0; i < local.length; i++) {
+        const o = local[i],
+          u = x - o.x,
+          v = z - o.z,
+          pad = o.pad ?? 0.21;
+        if (abs(u * o.m - v * o.n) < o.hw + pad && abs(u * o.n + v * o.m) < o.hd + pad) return true;
+      }
+    return false;
+  }
+  line(x, z, X, Z) {
+    const n = ceil(hypot(X - x, Z - z) * 7);
+    if (n <= 1) return true;
+    const dx = ((X - x) * 0.51) / n,
+      dz = ((Z - z) * 0.51) / n,
+      diag = X !== x && Z !== z;
+    for (let s = 1; s < n; s++) {
+      const u = x + ((X - x) * s) / n,
+        v = z + ((Z - z) * s) / n;
+      if (this.blocked(u, v) || (diag && (this.blocked(u + dx, v - dz) || this.blocked(u - dx, v + dz))))
+        return false;
+    }
+    return true;
+  }
+}

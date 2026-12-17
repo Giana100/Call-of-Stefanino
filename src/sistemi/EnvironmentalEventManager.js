@@ -22,10 +22,10 @@ const davanzale = [
 const between = (a, b, r) => a + r() * (b - a);
 
 export class EnvironmentalEventManager {
-  constructor(c) {
+  constructor(c, { air, supplies } = {}) {
     this.c = c;
-    this.air = new AerialEventManager(c);
-    this.supplies = new Rifornimenti(c);
+    this.air = air ?? new AerialEventManager(c);
+    this.supplies = supplies ?? new Rifornimenti(c);
     this.mods = new Set();
     this.reset();
   }
@@ -71,7 +71,7 @@ export class EnvironmentalEventManager {
     const { c } = this,
       g = c.game,
       z = g.zombies;
-    const choices = this.calendar.plan(w, this.forced);
+    const choices = this.calendar.plan(w, this.forced, this.rate, this.team);
     this.forced = '';
     this.mods = new Set(choices.map((a) => a.id));
     this.paid = false;
@@ -99,7 +99,7 @@ export class EnvironmentalEventManager {
     if (this.paid) return;
     this.paid = true;
     const c = this.c;
-    if (this.mods.size) {
+    if (this.mods.size && !this.c.sim) {
       const money = c.run.reward('event');
       d.money += money;
       c.run.diary?.inc('events');
@@ -133,6 +133,7 @@ export class EnvironmentalEventManager {
       }
     }
     if (this.storm > 0) opt.weather = 'temporale';
+    if (this.c.coop?.sky?.state) Object.assign(opt, this.c.coop.sky.light());
     if (this.c.coop?.last?.spell?.kind === 'dusk')
       Object.assign(opt, { mist: true, blackout: 0.75, bloodMoon: true, weather: 'temporale' });
     return opt;
@@ -276,9 +277,9 @@ export class EnvironmentalEventManager {
         this.script = null;
       }
       const safe = this.c.combat.catastrophe <= 0 && this.c.game.state.phase !== 'warning';
-      if (safe && (this.airWait -= dt) <= 0)
+      if (safe && (this.airWait -= dt * (this.rate ?? 1)) <= 0)
         this.airWait = this.sample(s, true) ? between(RANDOM.airMin, RANDOM.airMax, this.rng) : 5;
-      if (safe && (this.worldWait -= dt) <= 0)
+      if (safe && (this.worldWait -= dt * (this.rate ?? 1)) <= 0)
         this.worldWait = this.sample(s, false) ? between(RANDOM.worldMin, RANDOM.worldMax, this.rng) : 5;
       if (this.mods.size && !this.paid) this.advance(dt, s);
     }

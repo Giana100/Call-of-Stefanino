@@ -60,6 +60,15 @@ export function rete(server, opts = {}) {
       running: [...hub.rooms.values()].filter((r) => r.phase === 'play').length,
       players: [...hub.rooms.values()].reduce((s, r) => s + r.online.length, 0),
       peers: wss.clients.size,
+      entities: [...hub.rooms.values()].reduce(
+        (sum, r) =>
+          sum +
+          r.players.size +
+          (r.game?.count || 0) +
+          (r.game?.experience?.orbs?.size || 0) +
+          (r.game?.world?.traffic?.driver?.pool?.filter((p) => p.active).length || 0),
+        0,
+      ),
       zombies: [...hub.rooms.values()].reduce((s, r) => s + (r.game?.count || 0), 0),
       memoryMB: Math.round(process.memoryUsage().rss / 1048576),
       hz: stats.tps,

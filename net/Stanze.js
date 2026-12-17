@@ -76,6 +76,7 @@ export class Stanza {
       seed: this.seed,
       now: this.hub.now(),
       votes: this.votes.size,
+      majority: this.majority,
       choice:
         this.phase === 'over' ? list.map((p) => [p.id, this.players.get(p.id).choice || '']) : undefined,
       ...this.game?.summary(),
@@ -149,6 +150,7 @@ export class Stanza {
     player.mic = player.listen = player.opus = false;
     player.muted = new Set();
     player.loaded = this.phase === 'lobby';
+    this.votes.delete(player.id);
     player.lastCmd = 0;
     this.emptyAt = 0;
     if (!this.leader || !this.players.get(this.leader)?.peer) this.leader = player.id;
@@ -181,6 +183,7 @@ export class Stanza {
     p.muted?.clear();
     this.stopEmote(p);
     this.votes.delete(p.id);
+    if (this.votes.size) this.countVotes();
     if (temp) p.until = now + this.hub.hold;
     else this.players.delete(p.id);
     this.game?.exit(p, temp);
@@ -236,11 +239,23 @@ export class Stanza {
       this.game.snapshot(p, true);
     }
   }
+  get majority() {
+    return Math.floor(this.online.filter((q) => q.loaded && !q.peer.fake).length / 2) + 1;
+  }
   vote(p) {
-    if (this.phase !== 'intro' && this.game?.state?.phase !== 'rest') return;
+    if (
+      !p.loaded ||
+      p.peer.fake ||
+      (this.phase !== 'intro' &&
+        !(this.phase === 'play' && ['rest', 'warning'].includes(this.game?.state?.phase)))
+    )
+      return;
     this.votes.add(p.id);
     this.changed = true;
-    if (this.votes.size > this.online.length / 2) {
+    this.countVotes();
+  }
+  countVotes() {
+    if (this.votes.size >= this.majority) {
       if (this.phase === 'intro') this.until = this.hub.now();
       else this.game.skipRest();
       this.votes.clear();

@@ -1,3 +1,4 @@
+import { Meteo } from './Meteo.js';
 import { Ricezione } from './Ricezione.js';
 import { Vector3 } from 'three';
 import { inizio, ritmo, colpo } from '../moto/RegoleOrda.js';
@@ -48,6 +49,7 @@ export class Replica {
     this.history = [];
     this.reset();
     this.scene = new Ricezione(this);
+    this.sky = new Meteo(this);
     this.corrections = 0;
     this.maxError = 0;
     this.nextMove = this.keepWeapon = 0;
@@ -185,6 +187,7 @@ export class Replica {
     this.n = m.n;
     this.last = m;
     const { c, z } = this;
+    this.sky.packet(m);
     c.events.inverted = m.spell?.kind === 'flip';
     const s = c.game.state;
     for (const k of ['wave', 'phase', 'total', 'remaining', 'timer', 'boss', 'active']) s[k] = m[k];
@@ -232,6 +235,7 @@ export class Replica {
   event(k, d) {
     this.host.aid.event(k, d);
     this.scene.event(k, d);
+    this.sky.event(k, d);
     if (k === 'pick' && d.id === this.net.me) this.c.foley.chord(0.67, [1, 1.33, 1.6]);
     if (k === 'level') this.c.foley.chord(0.45, [1, 1.33, 1.6, 2]);
     const { c, net } = this;
@@ -263,7 +267,13 @@ export class Replica {
         if (b) c.fx.ring(new Vector3(b.x, b.y + 0.12, b.z), 6, 0xd396ed, 1.22);
       }
     }
-    if (['wave', 'rest', 'warning', 'boss', 'ability', 'groan', 'howl', 'wake', 'cloud'].includes(k)) {
+    if (k === 'omen') {
+      c.manager.display('ATTENZIONE   /   ' + d.ability, 1.14);
+      c.foley.chord(0.55, [1, 0.84, 0.71]);
+      c.fx.ring(new Vector3(d.x, d.y + 0.1, d.z), 3.2, 0xf88b49, 0.81);
+      return;
+    }
+    if (['wave', 'rest', 'boss', 'ability', 'groan', 'howl', 'wake', 'cloud'].includes(k)) {
       c.manager.event(k, d);
       return;
     }
@@ -299,6 +309,7 @@ export class Replica {
     const time = this.net.now() - min(215, 96 + this.net.stats.jitter * 1.7);
     c.manager.t = this.last?.time || 0;
     this.scene.frame(dt, p);
+    this.sky.frame(dt, p);
     c.under.tick(dt, p);
     c.pumps.tick(dt, p);
     c.props.tick(dt, p);
@@ -321,8 +332,10 @@ export class Replica {
       a.playerDistance = hypot(p.x - a.x, p.z - a.z);
       ritmo(a, dt);
     }
-    z.rig.draw(z.actors, p, z.time);
-    host.allies.draw(dt, time);
+    if (!host.showBoss.draw(dt, this)) {
+      z.rig.draw(z.actors, p, z.time);
+      host.allies.draw(dt, time);
+    }
     return dt;
   }
 }

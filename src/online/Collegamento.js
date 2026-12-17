@@ -135,7 +135,10 @@ export class Collegamento {
         const n = ++this.attempts,
           ms = Math.min(5900, 400 * Math.pow(1.47, n - 1));
         this.emit('network', { status: 'retry', attempt: n });
-        this.retry = setTimeout(() => this.resume(), ms + Math.random() * 160);
+        this.retry = setTimeout(
+          () => this.resume(),
+          Math.max(ms + Math.random() * 160, (this.blockedUntil || 0) - performance.now()),
+        );
       } else this.emit('error', { error: 'connection' });
     };
     this.handshake = setTimeout(() => {

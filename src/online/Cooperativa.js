@@ -1,3 +1,4 @@
+import { Controllo } from './Controllo.js';
 import { Voce } from './Voce.js';
 import { Canale } from './Canale.js';
 import { Squadra } from './Squadra.js';
@@ -6,6 +7,7 @@ import { fine } from './Pagella.js';
 import { Assistenza } from './Assistenza.js';
 import { EQUIPMENT } from '../sistemi/Dispensa.js';
 import { Collegamento } from './Collegamento.js';
+import { Presagio } from './Presagio.js';
 import { Replica } from './Replica.js';
 import { Compagni } from './Compagni.js';
 import { errori, normalizza, mmss, difficolta, status, preset } from './Protocollo.js';
@@ -22,10 +24,17 @@ export class Cooperativa {
     this.allies = new Compagni(this);
     this.uiBindings();
     this.lobby = new Sala(this);
+    this.showBoss = new Presagio(this);
     this.aid = new Assistenza(this);
     this.hudTeam = new Squadra(this);
     this.radio = new Canale(this);
     this.voice = new Voce(this);
+    if (
+      typeof __LUCO_LAB__ !== 'undefined' &&
+      __LUCO_LAB__ &&
+      ['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname)
+    )
+      this.lab = new Controllo(this);
     const code = /^\/join\/([a-z0-9]{6})\/?$/i.exec(location.pathname)?.[1]?.toUpperCase();
     if (this.net.auto() && (!code || this.net.prev.code === code)) {
       this.open();
@@ -221,6 +230,7 @@ export class Cooperativa {
     for (const id of screens) $(id).hidden = id !== page;
   }
   clear() {
+    this.showBoss.clear();
     this.aid.clear();
     this.hudTeam.clear();
     this.allies.regia.clear();
@@ -233,7 +243,11 @@ export class Cooperativa {
       this.changing = false;
       this.ui.wardrobe(false);
     }
+    this.showBoss.clear();
     this.aid.clear();
+    this.lab?.hide(false);
+    this.net.delay = 0;
+    this.net.blockedUntil = 0;
     this.voice.clear();
     this.radio.clear();
     this.hudTeam.clear();
@@ -390,6 +404,7 @@ export class Cooperativa {
         this.replica?.event(m.kind, m.d);
         break;
       case 'snap':
+        if (this.lab) this.lab.samples++;
         this.replica?.packet(m);
         break;
       case 'metrics':
@@ -422,6 +437,7 @@ export class Cooperativa {
     }
     if (!this.replica || this.replica.round !== r.round) {
       this.replica = this.c.coop = null;
+      this.showBoss.clear();
       this.aid.clear();
       this.ui.prepare(r);
       this.replica = new Replica(this);
@@ -437,6 +453,7 @@ export class Cooperativa {
     } else if (r.phase === 'over') {
       if (this.page !== 'fallen') {
         this.hudTeam.clear();
+        this.showBoss.clear();
         this.aid.clear();
         this.allies.regia.clear();
         this.ui.end();
@@ -446,11 +463,13 @@ export class Cooperativa {
     } else this.screen('brief');
   }
   frame(dt) {
+    this.lab?.frame();
     this.voice.frame();
     this.radio.frame();
     this.lobby.camera(dt, this.net.now());
   }
   hud(dt, s) {
+    this.lab?.frame();
     this.voice.frame();
     this.radio.frame();
     this.aid.hud(dt);
@@ -493,6 +512,7 @@ export class Cooperativa {
     return false;
   }
   key(e) {
+    if (this.lab?.key(e)) return true;
     if (this.voice.key(e)) return true;
     if (this.lobby.expanded) {
       if (e.code === 'Escape') {

@@ -1,3 +1,4 @@
+import { indiceStrada } from './Passaggi.js';
 import * as T from 'three';
 import { deserialize } from 'node:v8';
 import { readFileSync } from 'node:fs';
@@ -108,6 +109,7 @@ export function spazio() {
     roofs,
   };
   const level = createLevel(engine);
+  engine.street = indiceStrada(nav, extra, level);
   return (cached = { level, engine });
 }
 export function ambiente() {
