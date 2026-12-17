@@ -1,3 +1,4 @@
+import { Traiettorie } from './Traiettorie.js';
 import { Meteo } from './Meteo.js';
 import { Ricezione } from './Ricezione.js';
 import { Vector3 } from 'three';
@@ -31,7 +32,15 @@ export class Traccia {
     for (const key of z ? nemici : coordinate) v[key] = a[key] + (b[key] - a[key]) * t;
     v.yaw = a.yaw + angolo(b.yaw - a.yaw) * t;
     if (z && abs(b.walk - a.walk) < 10) v.walk = a.walk + (b.walk - a.walk) * t;
-    if (!z) v.phase = a.phase + (b.phase - a.phase) * t;
+    if (!z) {
+      v.phase = a.phase + (b.phase - a.phase) * t;
+      if (a.ladder >= 0 && a.ladder === b.ladder && a.ladderPhase === b.ladderPhase) {
+        v.ladderH = a.ladderH + (b.ladderH - a.ladderH) * t;
+        v.ladderU = a.ladderU + (b.ladderU - a.ladderU) * t;
+      }
+      if (a.hold && b.hold) v.tVault = a.tVault + (b.tVault - a.tVault) * t;
+      if (a.action && a.action === b.action) v.doing = a.doing + (b.doing - a.doing) * t;
+    }
     return v;
   }
 }
@@ -50,6 +59,7 @@ export class Replica {
     this.reset();
     this.scene = new Ricezione(this);
     this.sky = new Meteo(this);
+    this.flights = new Traiettorie(this);
     this.corrections = 0;
     this.maxError = 0;
     this.nextMove = this.keepWeapon = 0;
@@ -188,6 +198,7 @@ export class Replica {
     this.last = m;
     const { c, z } = this;
     this.sky.packet(m);
+    this.flights.packet(m);
     c.events.inverted = m.spell?.kind === 'flip';
     const s = c.game.state;
     for (const k of ['wave', 'phase', 'total', 'remaining', 'timer', 'boss', 'active']) s[k] = m[k];
@@ -236,6 +247,7 @@ export class Replica {
     this.host.aid.event(k, d);
     this.scene.event(k, d);
     this.sky.event(k, d);
+    this.flights.event(k, d);
     if (k === 'pick' && d.id === this.net.me) this.c.foley.chord(0.67, [1, 1.33, 1.6]);
     if (k === 'level') this.c.foley.chord(0.45, [1, 1.33, 1.6, 2]);
     const { c, net } = this;
@@ -310,6 +322,7 @@ export class Replica {
     c.manager.t = this.last?.time || 0;
     this.scene.frame(dt, p);
     this.sky.frame(dt, p);
+    this.flights.frame(time);
     c.under.tick(dt, p);
     c.pumps.tick(dt, p);
     c.props.tick(dt, p);

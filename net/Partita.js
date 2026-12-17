@@ -1,3 +1,4 @@
+import { Lanci } from './Lanci.js';
 import { classifica, dati } from './Resoconto.js';
 import { Ray, Vector3 } from 'three';
 import { Soccorso } from './Soccorso.js';
@@ -39,6 +40,7 @@ export class Partita {
     this.world = new Mondo(this);
     this.spells = new Malefici(this);
     this.climate = new Clima(this);
+    this.shots = new Lanci(this);
     this.market = new Scambi(this);
     this.experience = new Esperienza(this);
     this.aid = new Soccorso(this);
@@ -159,7 +161,7 @@ export class Partita {
     if (['rest', 'warning'].includes(this.state.phase)) this.state.timer = 0.001;
   }
   fire(a, ray) {
-    a.c.combat.fire(ray, a.s);
+    this.shots.flight(a.c.combat.fire(ray, a.s));
   }
   damage(a, amount, name) {
     if (!a?.active) return;
@@ -169,6 +171,7 @@ export class Partita {
     if (a.c.run.hp <= 0) this.aid.down(a);
   }
   effect(a, k, d) {
+    this.shots.effect(a, k, d);
     if (k === 'revive') {
       this.room.event('extraLife', { id: a.id, left: d.left });
       return;
@@ -190,11 +193,27 @@ export class Partita {
       a.c.combat.blast(a.c.engine.cam.position, d.radius, d.amount, null, { push: 8, stun: 0.72 });
       return;
     }
-    if (['siren', 'mortadella', 'dash', 'blast', 'bounce'].includes(k))
+    if (
+      [
+        'siren',
+        'mortadella',
+        'dash',
+        'blast',
+        'bounce',
+        'shield',
+        'dodge',
+        'synergy',
+        'slide',
+        'fall',
+      ].includes(k)
+    )
       this.room.event(k, {
         id: a.id,
         pos: d.pos && [d.pos.x, d.pos.y, d.pos.z],
         key: d.key,
+        name: d.name,
+        description: d.description,
+        icon: d.icon,
         r: d.r,
         color: d.color,
       });
@@ -298,6 +317,8 @@ export class Partita {
     for (const a of this.people) {
       this.world.actor = this.source = a;
       a.update(dt);
+      // I lanci già partiti continuano anche dopo una caduta o una perdita di rete.
+      a.c.combat.tick(dt, a.s);
       this.source = null;
     }
     this.world.actor = this.people.find((a) => a.active) || this.people[0];
@@ -312,6 +333,7 @@ export class Partita {
     }
     if (!(this.n % 2) || this.room.phase === 'over') {
       for (const a of this.people) if (a.p.peer) this.snapshot(a.p);
+      this.shots.flush();
     }
   }
 }

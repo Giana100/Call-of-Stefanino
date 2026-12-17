@@ -892,8 +892,13 @@ function tick(t) {
     if (shot) {
       if (!EQUIPMENT[s.weapon].food) fx.shoot(engine.cam, s.weapon, vm.muzzle);
       if (!net) manager.session.fire(shot, vm);
-      else if (EQUIPMENT[s.weapon].food)
+      else if (EQUIPMENT[s.weapon].food) {
+        net.flights.muzzle = manager.session.tip
+          .copy(vm.muzzle)
+          .applyQuaternion(engine.cam.quaternion)
+          .add(engine.cam.position);
         manager.session.foley.emit('fireFood', { tool: EQUIPMENT[s.weapon] });
+      }
     }
     if (net) {
       online.aid.view(dt, s);

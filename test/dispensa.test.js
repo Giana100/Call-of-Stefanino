@@ -182,7 +182,11 @@ test('Rilascio della fionda, munizioni ordinarie infinite e superarma esaurita',
   tick(1);
   assert.equal(s.ammo, 48);
   player.equip(PRODUCTS_BY_ID.mortadella.id, true);
-  tick(1);
+  // L'energia infinita non deve consumare il lancio durante il cambio, né restituirlo dopo il clic.
+  assert.equal(tick(1), null);
+  assert.equal(s.ammo, 1);
+  tick(0);
+  assert.ok(tick(1) instanceof T.Ray);
   assert.equal(s.ammo, 0);
   loadout.consume(s.weapon);
   player.press('reload');

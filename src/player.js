@@ -108,6 +108,7 @@ export function makePlayer(level, audio, catalog = tools, systems = {}) {
     coyote = 0.1,
     queued = 0,
     fireQueue = 0,
+    triggerHeld = false,
     recoil = 0,
     side = 0,
     driftX = 0,
@@ -506,7 +507,7 @@ export function makePlayer(level, audio, catalog = tools, systems = {}) {
       s.z,
     );
     const filmCue = s.action?.kind === 'lid' ? s.action.lean : 0;
-    const movie = systems.combat?.catastrophe || 0;
+    const movie = systems.coop?.flights?.personal ?? systems.combat?.catastrophe ?? 0;
     const lookUp =
       movie && s.layer >= 0 && !s.climbing
         ? T.MathUtils.smoothstep(8.4 - movie, 0.08, 1.36) * T.MathUtils.smoothstep(movie, 3.76, 4.84)
@@ -551,7 +552,9 @@ export function makePlayer(level, audio, catalog = tools, systems = {}) {
     if (charged && ready && key.fire && s.ammo) s.drawPower = Math.min(1, s.drawPower + dt / 0.91);
     const trigger = charged
       ? (!key.fire && (fireQueue > 0 || s.drawPower > 0)) || (!s.ammo && key.fire)
-      : key.fire || fireQueue > 0;
+      : (key.fire && (!tool.oneUse || !triggerHeld)) || fireQueue > 0;
+    // Un oggetto monouso richiede una nuova pressione dopo il cambio d'arma.
+    triggerHeld = !!key.fire;
     if (trigger && ready) {
       s.releasedPower = s.drawPower;
       s.drawPower = 0;

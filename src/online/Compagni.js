@@ -1,3 +1,4 @@
+import { Contatti } from './Contatti.js';
 import { Gesto, RegiaGesto, inCorso, fila, avvicina } from './Gesti.js';
 import { ritratto, ombra, sagoma } from './Ritratto.js';
 import { Group, Ray, Vector3, MathUtils } from 'three';
@@ -71,9 +72,10 @@ class Sopravvissuto {
     this.root.add(this.pivot);
     this.host.c.engine.scene.add(this.root);
     this.motion = new Locomozione();
+    this.contacts = new Contatti();
     this.gesto = new Gesto(this.root);
     this.arrival = host.net.now();
-    this.shot = 0;
+    this.shot = null;
     this.kick = 0;
     this.tag = document.createElement('div');
     this.tag.className = 'ally';
@@ -131,8 +133,9 @@ class Sopravvissuto {
         }
       });
     }
-    if (s.fire !== this.shot) {
-      this.shot = s.fire;
+    const fired = this.shot !== null && s.fire > this.shot;
+    this.shot = s.fire;
+    if (fired) {
       this.kick = 1;
       this.host.c.foley.play(tool.index, point.set(s.x, s.y + 1.4, s.z), 0.61);
     }
@@ -151,6 +154,15 @@ class Sopravvissuto {
       0.36 * reload,
       'YXZ',
     );
+    // La fiammata nasce dalla volata del modello interpolato. Il tracciante
+    // e il punto d'impatto restano quelli calcolati sul server.
+    if (fired && !tool.melee && !tool.compact) {
+      point.set(0, tool.key === 'caffe' ? -31 : -78, this.model.end);
+      this.model.root.localToWorld(point);
+      const fx = this.host.c.fx;
+      fx.piece(point, tool.color, 0.2, 0.084, 0.071, 'glow', 0);
+      fx.piece(point, 0xffedc2, 0.05, 0.052, 0.046, 'glow', 0);
+    }
     for (let k = 0; k < 2; k++) {
       const a = hold[k];
       target
@@ -238,7 +250,8 @@ class Sopravvissuto {
       b.position.set(s.x, s.feet + abs(sin(s.phase)) * 0.07, s.z);
       b.rotation.set(0.19 * s.pitch, PI - s.yaw, 0.17 * sin(s.phase), 'YXZ');
     }
-    this.body.place(s.x, s.feet, s.z, PI - s.yaw);
+    this.contacts.read(s, c.ladders, lobby);
+    this.body.place(s.x, s.feet, s.z, this.contacts.yaw);
     if (lobby || (!s.air && !s.climb && !s.carriedBy)) {
       const g = this.shadow;
       g.visible = true;
@@ -251,7 +264,15 @@ class Sopravvissuto {
       }
     }
     const k = this.motion.tick(dt, s, { alt: s.layer ? () => s.y : c.level.alt });
-    const armed = !e && !lobby && s.life === 'up' && !s.climb && !s.help && !s.carry && !s.action;
+    const armed =
+      !e &&
+      !lobby &&
+      s.life === 'up' &&
+      !s.climb &&
+      !s.help &&
+      !s.carry &&
+      !s.action &&
+      !this.contacts.hold;
     if (!lobby && (s.help || s.carry || (s.action && !s.climb))) {
       const t = s.help ? s.progress : s.doing;
       for (let i = 0; i < 2; i++) {
@@ -265,6 +286,7 @@ class Sopravvissuto {
         k.arto(i, false, target, pole.set(sign * 0.55, -0.27, 0.162));
       }
     }
+    if (!lobby) this.contacts.apply(k, s, this.motion.origin, dt);
     if (!lobby && s.carriedBy) {
       const mate = this.host.replica.members.get(s.carriedBy)?.last;
       if (mate)
@@ -277,6 +299,7 @@ class Sopravvissuto {
     }
     this.pivot.visible = armed;
     if (armed) this.arms(k, s, dt);
+    else this.shot = lobby ? null : s.fire;
     this.gesto.hide();
     if (e) this.gesto.render(this.body, dt, time, this.id, k, e);
     else

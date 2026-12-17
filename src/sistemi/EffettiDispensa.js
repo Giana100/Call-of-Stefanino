@@ -434,7 +434,7 @@ export class EffettiDispensa {
   }
   tick(dt, s) {
     this.time += dt;
-    const battle = this.c.combat;
+    const battle = this.c.coop?.flights || this.c.combat;
     this.film(s, battle.catastrophe, dt);
     for (const v of battle.shots)
       if (v.live) {

@@ -161,3 +161,26 @@ test('Rete · otto socket veri, due stanze isolate, versione e origine', async (
   assert.equal(host.hub.rooms.get(code).online.length, 8);
   assert.equal(host.sample().rooms, 2);
 });
+
+test('Stanza · omonimi in squadra, chat, rientro e cambio divisa', () => {
+  const { a, room, connect, code, hub } = prove();
+  const b = connect();
+  b.write('join', { code, profile: { name: 'Ada' } });
+  const token = b.player.token;
+  assert.equal(b.player.profile.name, 'Ada #2');
+  b.write('chat', { line: 'Qui al Valeri' });
+  assert.equal(room.history.at(-1).d.name, 'Ada #2');
+  hub.leave(b);
+  const c = connect();
+  c.write('join', { code, profile: { name: 'ADA' } });
+  assert.equal(c.player.profile.name, 'ADA #3');
+  const b2 = connect();
+  b2.write('resume', { code, token });
+  assert.equal(b2.player.profile.name, 'Ada #2');
+  a.write('profile', { profile: { name: 'Ada', face: 1 } });
+  assert.equal(a.player.profile.name, 'Ada');
+  for (let i = 3; i < 8; i++) connect().write('join', { code, profile: { name: '🎮'.repeat(21) } });
+  const labels = room.view().players.map((p) => p.profile.name);
+  assert.equal(new Set(labels.map((x) => x.toLowerCase())).size, 8);
+  assert.ok(labels.every((x) => Array.from(x).length <= 20));
+});

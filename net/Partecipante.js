@@ -1,3 +1,4 @@
+import { pinza } from '../src/moto/Passaggi.js';
 import { Fuoco } from './Fuoco.js';
 import { Group, PerspectiveCamera, Vector3 } from 'three';
 import { makePlayer } from '../src/player.js';
@@ -59,6 +60,9 @@ export class Partecipante {
       interactions: Object.create(world.interactions),
     });
     c.ladders.c = c;
+    // Le scale appartengono alla mappa, i contatti di mani e piedi all'operatore.
+    c.ladders.plants = pinza();
+    c.ladders.hands = { left: V(), right: V(), openL: 0, openR: 0 };
     c.interactions.c = c;
     c.traversal = new PlayerTraversalSystem(c);
     c.raycast = (r, d) => world.hit(c, r, d);
@@ -236,7 +240,6 @@ export class Partecipante {
       this.shot = (this.shot || 0) + 1;
       sim.fire(this, shot);
     }
-    c.combat.tick(dt, s);
   }
 }
 const floor2 = (i) => (i < 4 ? 0 : 1);

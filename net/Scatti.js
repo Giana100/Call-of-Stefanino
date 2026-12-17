@@ -25,6 +25,25 @@ export function giocatore(a) {
     posture: s.posture,
     slide: n(s.slide),
     vault: n(s.vault),
+    glideTime: n(s.glideTime),
+    wading: !!s.wading,
+    tVault: n(s.traverse?.t),
+    hold: s.traverse?.entry
+      ? [
+          s.traverse.entry.mode,
+          s.traverse.entry.n,
+          n(s.traverse.axis),
+          n(s.traverse.at),
+          ...s.traverse.focus.toArray().map(n),
+        ]
+      : null,
+    hand: s.action?.world ? s.action.world.toArray().map(n) : null,
+    ladderPhase: s.climbing ? c.ladders.mode : '',
+    ladderU: s.climbing ? n(c.ladders.u) : 0,
+    ladderH: s.climbing ? n(c.ladders.height) : 0,
+    ladderDir: s.climbing ? c.ladders.move : 0,
+    ladderFast: !!(s.climbing && c.ladders.fast),
+    ladderUp: !!(s.climbing && c.ladders.up),
     air: !s.onGround,
     layer: s.layer,
     climb: s.climbing,
@@ -116,14 +135,20 @@ export function fotografia(sim, p, full = false) {
     const id = target.serialNo,
       dist = (target.x - observer.x) ** 2 + (target.z - observer.z) ** 2;
     const fresh = !z.has(id);
-    if (!full && dist > 14400 && !target.boss && !target.dead && !fresh && sim.n % 30 !== (id % 15) * 2) {
-      visible.add(id);
-      continue;
-    }
     visible.add(id);
     if (fresh) spawn.push(info(target));
+    // Un solo divisore per distanza. Due filtri in cascata ridurrebbero a
+    // un aggiornamento ogni otto secondi la cadenza oltre i 120 metri.
     const every =
-      target.dead || target.boss || dist < 26 ** 2 ? 1 : dist < 50 ** 2 ? 2 : dist < 90 ** 2 ? 4 : 8;
+      target.dead || target.boss || dist < 26 ** 2
+        ? 1
+        : dist < 50 ** 2
+          ? 2
+          : dist < 90 ** 2
+            ? 4
+            : dist < 120 ** 2
+              ? 8
+              : 15;
     if (fresh || (sim.n / 2) % every === id % every) updates.push(target);
   }
   for (const k of z) if (!visible.has(k)) gone.push(k);
@@ -182,6 +207,7 @@ export function fotografia(sim, p, full = false) {
           phase: s.boss.downUntil ? 0 : sim.spells.reprise ? 2 : 1,
         }
       : null,
+    flights: sim.shots.packet(p, observer, full),
     sky: sim.climate.packet(p, full),
     market: sim.market.packet(),
     orbs: sim.experience.packet(p),

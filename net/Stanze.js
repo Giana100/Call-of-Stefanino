@@ -99,6 +99,21 @@ export class Stanza {
     this.lastSync = this.hub.now();
     this.publish({ t: 'room', ...this.view() });
   }
+  // Un alias di stanza rende distinguibili anche otto profili appena creati.
+  // Resta assegnato durante la riserva e non sovrascrive il salvataggio locale.
+  uniform(raw, self) {
+    const result = divisa(raw),
+      base = result.name;
+    const canonical = (name) => name.normalize('NFKC').toLocaleLowerCase('it').trim();
+    const used = new Set(
+      [...this.players.values()].filter((p) => p !== self).map((p) => canonical(p.profile.name)),
+    );
+    for (let i = 2; used.has(canonical(result.name)); i++) {
+      const suffix = ' #' + i;
+      result.name = testo(base, 20 - suffix.length).trimEnd() + suffix;
+    }
+    return result;
+  }
   admit(peer, m, resume = false) {
     const now = this.hub.now();
     if (this.blocked.has(peer.device)) return errore(peer, 'kicked');
@@ -128,7 +143,7 @@ export class Stanza {
         id,
         room: this,
         slot,
-        profile: divisa(m.profile),
+        profile: this.uniform(m.profile),
         profileLevel: option(m.level, 10000) ? m.level : 0,
         device: peer.device,
         token: nonce(),
@@ -402,7 +417,7 @@ export class Stanza {
       }
       case 'profile':
         if (!['lobby', 'over'].includes(this.phase)) return errore(peer, 'locked');
-        p.profile = divisa(m.profile);
+        p.profile = this.uniform(m.profile, p);
         p.ready = false;
         this.changed = true;
         break;

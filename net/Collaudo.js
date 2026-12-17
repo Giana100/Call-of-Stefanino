@@ -1,5 +1,6 @@
 // Strumenti riservati al server di sviluppo in ascolto sul loopback.
 import { PROTOCOLLO, mask } from '../src/online/Protocollo.js';
+import { EQUIPMENT } from '../src/sistemi/Dispensa.js';
 import { sortilegi } from './Malefici.js';
 const { min, max, hypot, atan2 } = Math;
 function luogo(g, kind) {
@@ -86,6 +87,10 @@ export function prova(p, m) {
       o.id = 20;
     }
     for (const a of g.people) vicino(a, o, a.slot, m.kind);
+  }
+  if (m.op === 'kit' && Number.isInteger(m.item) && EQUIPMENT[m.item]?.food) {
+    a.c.loadout.pickup(EQUIPMENT[m.item], a.player, a.c.run);
+    a.player.equip(m.item, true);
   }
   if (m.op === 'money') for (const q of g.people) q.c.run.economy.balance = 5000;
   if (m.op === 'xp') g.experience?.earn(87);

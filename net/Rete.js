@@ -66,6 +66,7 @@ export function rete(server, opts = {}) {
           r.players.size +
           (r.game?.count || 0) +
           (r.game?.experience?.orbs?.size || 0) +
+          (r.game?.shots?.entities || 0) +
           (r.game?.world?.traffic?.driver?.pool?.filter((p) => p.active).length || 0),
         0,
       ),
