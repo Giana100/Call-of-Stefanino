@@ -201,3 +201,11 @@ Il primo confronto con 0.8.1 indicava un guadagno sui fotogrammi lenti ma anche 
 Il controllo finale comprende 287 test automatici e una partita con quattro browser. Sono passati anche lo scambio di oggetti, il soccorso, l’ingresso di rinforzi, il rientro dopo oltre 30 secondi, il boss condiviso, la classifica e la rivincita.
 
 La distribuzione completa per il browser usa 52 blocchi verificati con SHA-256 per 42.482.006 byte. Includendo pagina, stili e applicazione si arriva a 44.539.890 byte con Brotli, prima delle intestazioni HTTP e senza server regionali aggiuntivi. L’HTML autonomo pesa 61.681.890 byte. La versione 0.5.0 aveva un pacchetto di gioco da 33.514.198 byte e un HTML da 46.429.042.
+
+## 13K · 0.9.1 · HTML autonomo su WebKit
+
+Il test senza connessione della 0.9.0 ha evidenziato un errore in WebKit 27.2 alla fase 4. Aprendo l’HTML dal disco, il Worker non riusciva a leggere i tre Blob della cartografia. La versione web su HTTPS funzionava. Nella 0.9.1 il decoder riceve direttamente porzioni di 256 KiB degli archivi in memoria e continua a lavorare in parallelo. I controlli SHA-256 sui blocchi e quelli di integrità gzip restano attivi.
+
+Con la rete disattivata, la 0.9.1 ha completato l’avvio, il movimento e l’apertura e chiusura di F10 in WebKit 27.2, Chromium 159 e Firefox 162. Nessuna richiesta HTTP o WebSocket. Per ripetere il controllo salva la [pagina del gioco](https://callofstefanino.online/download), disattiva la rete e aprila dal disco. Dalla modalità Esplorazione muoviti con W e premi F10 due volte.
+
+I due test in `test/gzip13.test.js` verificano la lettura concorrente di viste con offset senza `Blob.stream()` e il rifiuto degli archivi troncati o corrotti. In totale sono passati 289 test. La pagina autonoma aggiornata pesa 61.682.113 byte. Le risorse rimangono 52 blocchi per 42.482.006 byte.

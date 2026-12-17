@@ -1,3 +1,4 @@
+import { espandi } from './gzip.js';
 import { MeshoptDecoder as decoder } from 'meshoptimizer/decoder';
 
 export function firmaIndici(idx) {
@@ -7,8 +8,7 @@ export function firmaIndici(idx) {
 }
 
 export async function leggiLivelli(bytes) {
-  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
-  const buffer = await new Response(stream).arrayBuffer();
+  const buffer = await espandi(bytes);
   await decoder.ready;
   const view = new DataView(buffer);
   if (view.getUint32(0) !== 0x4c4f4431) throw Error('Indice dei livelli non valido');

@@ -33,7 +33,9 @@ const report = (e) => {
   $('fail').hidden = false;
   $('fail').textContent = e?.message?.startsWith('Download di Luco')
     ? e.message
-    : 'Avvio interrotto · ' + (e?.message || e) + '. Verifica WebGL 2 e ricarica la pagina.';
+    : 'Avvio interrotto · ' +
+      String(e?.message || e).replace(/[.]+$/, '') +
+      '. Verifica WebGL 2 e ricarica la pagina.';
   console.error(e);
 };
 addEventListener('error', (e) => {

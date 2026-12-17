@@ -1,4 +1,5 @@
 // Codice identico nel Worker e nella via di riserva per i browser che lo bloccano.
+import { espandi } from './gzip.js';
 import { leggiLivelli } from './livelli.js';
 import { MeshoptDecoder as decoder } from 'meshoptimizer/decoder';
 
@@ -38,11 +39,6 @@ export function ricostruisci(buffer) {
     nav: new Uint8Array(buffer.slice(start, start + n)),
     map: new Uint8Array(buffer.slice(start + n)),
   };
-}
-
-export async function espandi(bytes) {
-  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
-  return new Response(stream).arrayBuffer();
 }
 
 export function trasposto(buffer) {

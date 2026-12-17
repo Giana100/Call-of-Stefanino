@@ -17,7 +17,7 @@ import {
   SRGBColorSpace,
   CompressedCubeTexture,
 } from 'three';
-import { espandi } from './decodifica.js';
+import { espandi } from './gzip.js';
 
 // ETC1S contiene due piani di intensità indipendenti per le normali.
 // Scegli un formato WebGL nativo prima di transcodificare. Lo stesso archivio
