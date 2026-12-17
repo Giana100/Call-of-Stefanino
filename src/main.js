@@ -15,6 +15,10 @@ import { stampo } from './dispensa/Modello.js';
 import { vetrina } from './arsenale.js';
 import { ProgressionManager } from './catalogo.js';
 import { Studio } from './moto/Studio.js';
+import { Cadenza, Regolatore } from './video/Regolatore.js';
+import { BancoProva } from './video/BancoProva.js';
+import { Diagnosi } from './video/Diagnosi.js';
+let diagnosi;
 import { Regia } from './moto/Regia.js';
 import { makePlayer } from './player.js';
 import { createViewmodel } from './viewmodel.js';
@@ -37,9 +41,45 @@ addEventListener('error', (e) => {
   if (e.error) report(e.error);
 });
 addEventListener('unhandledrejection', (e) => report(e.reason));
+const cadenza = new Cadenza(),
+  regolatore = new Regolatore(),
+  banco = new BancoProva();
+const servizio = {
+  banco,
+  consenti: () => mode === 'menu' && !started && !online?.playing,
+  esegui: (done) => {
+    if (!servizio.consenti()) return done(null);
+    diagnosi?.chiudi();
+    banco.avvia({ engine, manager, opt, player, vm, orologio: cadenza }, (r) => {
+      last = 0;
+      cadenza.reset();
+      done(r);
+    });
+  },
+  misure() {
+    if (!engine) return '';
+    const p = engine.pbr.info,
+      canvas = engine.renderer.domElement;
+    const volume = engine.hdr ? 'HDR' : 'Profilo compatibile senza HDR';
+    const cap = p.error ? 'Materiali incorporati' : 'Ambiente fino a ' + p.selected + ' px';
+    return (
+      canvas.width +
+      ' × ' +
+      canvas.height +
+      ' px  ·  ' +
+      volume +
+      '. ' +
+      cap +
+      ', armi fino a ' +
+      engine.video.fpsTextures +
+      ' px.' +
+      (opt.dynamic ? ' Obiettivo ' + opt.goal + ' FPS.' : '')
+    );
+  },
+};
 const avatar = createAvatar($('avatar')),
   audio = createAudio(),
-  editor = menu(avatar, configure);
+  editor = menu(avatar, configure, servizio);
 const progress = new ProgressionManager();
 let online,
   manager,
@@ -80,7 +120,14 @@ let holdAim = false,
 const toMs = () => performance.now();
 function configure(k) {
   audio.volume(opt.master, opt.ambience, opt.fx);
-  if (!k || ['quality', 'ao', 'evening', 'blur', 'dynamic'].includes(k)) engine?.tune(opt);
+  if (!k || k === 'video' || k === 'evening') {
+    regolatore.reset();
+    cadenza.reset();
+    windowMs = nframes = 0;
+    engine?.tune(opt);
+    vm?.regola(engine.video.fpsTextures);
+    if (manager) manager.session.low = opt.quality === 0;
+  }
   $('perf').hidden = !(opt.stats || monitor);
 }
 function resize() {
@@ -89,6 +136,8 @@ function resize() {
   geo?.resize();
   studio?.resize();
   vm?.resize(innerWidth / innerHeight);
+  const out = document.querySelector('#settings.video13 .param13');
+  if (out) out.textContent = servizio.misure();
 }
 addEventListener('resize', resize);
 function display(text, seconds = 2) {
@@ -293,7 +342,9 @@ function toMenu() {
   controls(false);
   edit(false);
   audio.suspend(!music);
-  engine.resize(opt.quality === 0 ? 0.74 : 0.9);
+  regolatore.reset();
+  engine.adatta(opt);
+  engine.resize(Math.min(0.9, opt.resolution));
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
 }
 function start(night, test = null, skip = false) {
@@ -303,8 +354,8 @@ function start(night, test = null, skip = false) {
   audio.volume(opt.master, opt.ambience, opt.fx);
   player = manager.session.player = makePlayer(level, audio, EQUIPMENT, manager.session);
   manager.session.operatore.start(profile);
-  engine.resize(opt.quality === 0 ? 0.84 : 1);
-  engine.setRange(1);
+  regolatore.reset();
+  engine.adatta(opt);
   if (night && !test && !skip) {
     mode = 'intro';
     controls(true);
@@ -526,6 +577,31 @@ function action(code, down) {
   keys[k] = down;
 }
 document.addEventListener('keydown', (e) => {
+  if (banco.acceso) {
+    if (e.code === 'Escape') banco.fine(false);
+    e.preventDefault();
+    return;
+  }
+  if (e.code === 'F10' && avvio.stats.ready) {
+    e.preventDefault();
+    if (!e.repeat) {
+      diagnosi ??= new Diagnosi(engine, manager, vm, avvio, opt);
+      if (!diagnosi.aperto) diagnosi.apri();
+      else if (!e.shiftKey) diagnosi.chiudi();
+      if (e.shiftKey && mode === 'play') diagnosi.cambia(1);
+    }
+    return;
+  }
+  if (
+    diagnosi?.aperto &&
+    mode === 'play' &&
+    !online?.radio.writing &&
+    (e.code === 'PageUp' || e.code === 'PageDown')
+  ) {
+    e.preventDefault();
+    if (!e.repeat) diagnosi.cambia(e.code === 'PageUp' ? -1 : 1);
+    return;
+  }
   if (online?.key(e)) return;
   const urna = mode === 'play' && manager.session?.game.piazza?.proposte;
   if (urna && /^(Digit|Numpad)[1-5]$/.test(e.code) && !e.metaKey && !e.altKey && !e.ctrlKey) {
@@ -823,14 +899,11 @@ function track(ms) {
   if (windowMs < 1050 || allFrames < 1) return;
   const fps = (nframes * 1000) / windowMs,
     avg = (allFrames * 1e3) / (allMs || 1);
-  const ratio = engine.ratio;
-  manager.game.zombies.rig.adjust(opt.dynamic ? fps : 60, opt.quality);
+  const relativo = opt.dynamic ? (60 * fps) / Math.min(opt.goal || 60, cadenza.hz) : 60;
+  manager.game.zombies.rig.adjust(relativo, opt.quality);
   manager.session.low =
-    opt.quality === 0 || (opt.dynamic && (fps < 47 || (manager.session.low && fps < 57)));
-  if (opt.dynamic) {
-    const next = fps < 53 ? Math.max(0.64, ratio - 0.09) : fps > 58 ? Math.min(1, ratio + 0.042) : ratio;
-    if (Math.abs(next - ratio) > 0.003) engine.resize(next);
-  }
+    opt.quality === 0 || (opt.dynamic && (relativo < 47 || (manager.session.low && relativo < 57)));
+  if (!diagnosi?.viste.id && regolatore.valuta(fps, opt, cadenza.hz)) engine.adatta(opt, regolatore.step);
   const canvas = engine.renderer.domElement;
   statText =
     fps.toFixed(1) +
@@ -852,9 +925,6 @@ function track(ms) {
       engine.renderer.info.render.calls +
       ' draw';
   }
-  engine.setRange(
-    opt.dynamic && engine.ratio < 0.82 ? 0.78 : opt.dynamic && engine.ratio < 0.94 ? 0.91 : 1,
-  );
   if (monitor) {
     const m = engine.renderer.info.memory,
       heap = performance.memory;
@@ -876,6 +946,20 @@ function track(ms) {
   nframes = windowMs = maxDt = 0;
 }
 function tick(t) {
+  if (banco.acceso) {
+    try {
+      banco.avanza(t);
+    } catch (error) {
+      console.warn('Prova grafica interrotta', error);
+      banco.fine(false);
+    }
+    requestAnimationFrame(tick);
+    return;
+  }
+  if (!cadenza.accetta(t, opt.goal)) {
+    requestAnimationFrame(tick);
+    return;
+  }
   const ms = last ? t - last : 0;
   last = t;
   const dt = Math.min(0.06, Math.max(0.001, (ms || 16.67) * 0.001));
@@ -884,6 +968,7 @@ function tick(t) {
     requestAnimationFrame(tick);
     return;
   }
+  if (diagnosi?.aperto) diagnosi.inizia(mode);
   if (view === 'arsenal') showroom.frame(dt);
   if (mode === 'menu' && !view) {
     if (manager && !started) manager.background(dt, hover && !editing, avatar);
@@ -962,12 +1047,13 @@ function tick(t) {
     else if (manager.hp <= 0) gameOver();
     else if (manager.session.combat.catastrophe < 2.85 && manager.session.run.deal()) pause('cards');
   }
+  if (diagnosi?.aperto) diagnosi.fine(t, ms, online);
   requestAnimationFrame(tick);
 }
 controls(false);
 edit(false);
 async function init() {
-  engine = await createWorld(game, avvio);
+  engine = await createWorld(game, avvio, opt);
   level = createLevel(engine);
   engine.geoBlocked = level.geoBlocked;
   await avvio.fase(6);
@@ -1098,7 +1184,7 @@ async function init() {
       $('menu').hidden = true;
       $('hud').hidden = true;
       audio.unlock();
-      engine.resize(opt.quality === 0 ? 0.84 : 1);
+      engine.adatta(opt);
     },
   });
   $('play').disabled = $('night').disabled = document.querySelector('#hub .arm').disabled = false;
@@ -1109,6 +1195,14 @@ async function init() {
   if (typeof __LUCO_LAB__ !== 'undefined' && __LUCO_LAB__ && location.hostname === '127.0.0.1')
     window.L = {
       assets: avvio.stats,
+      opt,
+      configure,
+      cadenza,
+      regolatore,
+      banco,
+      get diagnosi() {
+        return diagnosi;
+      },
       online,
       action,
       play,

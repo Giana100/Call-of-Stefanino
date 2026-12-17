@@ -247,7 +247,8 @@ export function createEffects(scene, ground, audio) {
     flash.p.copy(point).addScaledVector(n, 0.033);
     flash.c.set(tint).multiplyScalar(2.2);
     flash.radius = (isTarget ? 0.34 : 0.206) * mult;
-    for (let i = 0; i < bits + sparks; i++) {
+    const pezzi = Math.ceil((bits + sparks) * (scene.userData.particelle ?? 1));
+    for (let i = 0; i < pezzi; i++) {
       const hot = i < sparks;
       const e = particles.acquire(rnd(0.19, 0.47) * (hot ? 0.77 : 1));
       e.p.copy(point).addScaledVector(n, 0.028);

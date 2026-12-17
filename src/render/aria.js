@@ -67,7 +67,7 @@ vec3 riflessi(vec3 p, vec3 N, vec3 base, float weight){
  float travel=.08;
  float prev=0.;
  vec3 outColor=base;
- float steps=effetti.y>2.5?22.:(effetti.y>1.5?15.:9.);
+ float steps=effetti.y>2.5?22.:(effetti.y>1.5?15.:(effetti.y>1.?9.:6.));
  for(int j=0;j<22;j++){
    if(float(j)>=steps) break;
    travel+=stride;stride*=1.255;

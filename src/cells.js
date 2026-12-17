@@ -54,5 +54,17 @@ export function cells(root, visibility, livelli) {
     }
     return out;
   }
-  return { ...visuale, hit };
+  // La vista F10 può interrogare lo stesso albero dei colpi senza ricostruirlo.
+  function vicine(pos, r) {
+    const found = [],
+      nodi = [tree];
+    while (nodi.length) {
+      const node = nodi.pop();
+      if (node.box.distanceToPoint(pos) > r) continue;
+      if (!node.list) nodi.push(node.left, node.right);
+      else for (const k of node.list) if (k.box.distanceToPoint(pos) <= r) found.push(k);
+    }
+    return found;
+  }
+  return { ...visuale, hit, vicine };
 }

@@ -412,8 +412,8 @@ function arm(scene, rig, side, tracce) {
   return { pose, customize, wrist, elbow, hand, part, apertura };
 }
 
-export function device(rig, small, id = +small, variant = 0) {
-  return creaScultura(rig, EQUIPMENT[id], 'fps', variant);
+export function device(rig, small, id = +small, variant = 0, limite) {
+  return creaScultura(rig, EQUIPMENT[id], 'fps', variant, limite);
 }
 function smonta(kit) {
   const risorse = new Set();
@@ -426,6 +426,16 @@ function smonta(kit) {
   for (const a of risorse) a.dispose();
 }
 export function createViewmodel(variante = () => 0) {
+  let limite;
+  function regola(px) {
+    if (limite === px) return;
+    limite = px;
+    for (const id of presenti) {
+      smonta(kits[id]);
+      kits[id] = null;
+    }
+    presenti.clear();
+  }
   const camera = new T.PerspectiveCamera(54, 16 / 9, 8, 2300);
   const scene = new T.Scene(),
     rig = group(scene),
@@ -501,12 +511,12 @@ export function createViewmodel(variante = () => 0) {
         smonta(kit);
         presenti.delete(weapon);
       }
-      kit = kits[weapon] = device(rig, !!active, weapon, stile);
+      kit = kits[weapon] = device(rig, !!active, weapon, stile, limite);
     }
     if (!kit.root.visible || !presenti.has(weapon)) {
       presenti.delete(weapon);
       presenti.add(weapon);
-      if (presenti.size > 5) {
+      if (presenti.size > (limite >= 4096 ? 2 : 5)) {
         const id = presenti.values().next().value;
         smonta(kits[id]);
         presenti.delete(id);
@@ -636,6 +646,7 @@ export function createViewmodel(variante = () => 0) {
     muzzle,
     rig,
     kits,
+    regola,
     arms: [right, left],
     animation,
     usura,

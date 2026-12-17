@@ -146,10 +146,12 @@ export function fotografia(sim, p, full = false, batch = null) {
     gone = [],
     updates = [],
     visible = new Set();
+  let reduced = 0;
   const observer =
     a.life === 'dead' ? sim.actors.get(a.observe)?.s || sim.people.find((q) => q.active)?.s || a.s : a.s;
   for (let i = 0; i < sim.z.actors.length; i++) {
     const target = sim.z.actors[i];
+    if (!target.dead && target.simulation >= 2) reduced++;
     const id = target.serialNo,
       dist = (target.x - observer.x) ** 2 + (target.z - observer.z) ** 2;
     const fresh = !z.has(id);
@@ -202,6 +204,7 @@ export function fotografia(sim, p, full = false, batch = null) {
     phase: s.phase,
     total: s.total,
     active: s.active,
+    reduced,
     remaining: s.remaining,
     timer: n(s.timer),
     boss: s.boss

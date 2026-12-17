@@ -144,3 +144,25 @@ Protocollo 20. Aggiornare tutti i client prima di rientrare in squadra. Il banco
 
 Verificati inoltre la build di produzione, il file HTML autonomo e il collaudo con quattro browser. Funzionano ingresso in stanze separate, rianimazione, oggetto conteso, rientro dopo 30,8 s, boss comune, classifica e rivincita.
 Il collaudo della cache ha verificato recupero dei due blocchi alterati, memoria ridotta, navigazione privata, avvio senza worker e avvio offline. Durante il percorso di prova il browser ha effettuato zero richieste aggiuntive di asset.
+
+## 13H · Profili e diagnostica
+
+Versione 0.8.0, protocollo 20. Le fotografie di rete comunicano anche quanti infetti sono nei tre livelli di simulazione più lenti. Il contatore continua a funzionare se la proprietà è assente.
+
+| Profilo | Texture massime | Ombre per cascata | Vegetazione | Particelle | Scala iniziale |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| PC DEL COMUNE | 512 | 448 | 10% | 15% | 75% |
+| Basso | 1K | 768 | 30% | 35% | 85% |
+| Medio | 2K | 1024 | 60% | 60% | 100% |
+| Alto | 2K | 1536 | 85% | 85% | 100% |
+| CERN DI GINEVRA | 4K | 2048 | 100% | 100% | 100% |
+
+Il menu indica la risoluzione effettiva. Il livello da 4K riguarda le etichette in prima persona. I materiali KTX2 del paese arrivano a 2K. Si applicano i limiti del dispositivo e, sui profili a memoria ridotta, un tetto di 1K. La scala di rendering si applica al mondo dopo i limiti del profilo, separatamente dall’interfaccia. Il profilo personalizzato conserva la scelta precedente passando fra preset.
+
+La prova automatica alterna due inquadrature ripetibili con 50 comparse animate al Valeri e una panoramica sotto il temporale. Per ogni tratto scarta l’avvio. Raccomanda il profilo più ricco che raggiunge almeno il 92,2% del minore fra limite e frequenza rilevata e mantiene il 95° percentile sotto 1,43 volte il budget. In assenza di un profilo stabile privilegia la media più alta e a parità di media il P95 minore. Le comparse non hanno IA, danni o progressione. Le misure complete di partita sono separate.
+
+- F10 esamina fino a 360 fotogrammi recenti. Il tempo CPU è l’intervallo di lavoro del client sul thread principale. La GPU usa query WebGL asincrone ogni cinque frame solo se disponibili. Per il server si misura il progresso del contatore dei tick sul suo orologio. In locale i campi di rete restano vuoti.
+- La memoria 3D è una stima dei buffer, delle texture individuabili e delle superfici di render. Il browser e il driver gestiscono internamente altre allocazioni. La memoria JavaScript viene letta solo se esposta. Le mesh si riferiscono alla scena principale, le celle alla griglia del paese, mentre le chiamate di disegno comprendono anche ombre, postproduzione e arma.
+- Pag Su e Pag Giù cambiano la vista. Il colore segue il livello scelto dalla griglia, il costo stimato dei materiali o la densità stimata sui volumi proiettati. Le cascate seguono le soglie metriche del sole. Il filo delle collisioni usa i triangoli originali delle celle nel raggio di 12 m, e i riquadri rossi campionano i blocchi del movimento ogni 50 cm per 9 m. Il rendering di ispezione sostituisce la pipeline normale e va disattivato per il benchmark.
+- `npm test` ha superato 279 controlli. `npm run test:video` verifica profili, opzioni, cancellazione della prova, proposta e rientro dalla settima vista. Controllate anche su WebKit la calibrazione e le sette viste a livello strada e sul tetto del Jimmy. Sul Mac di prova il limite a 30 ha dato 30,0 FPS sia in Chromium sia in WebKit.
+- La prova di produzione, il file autonomo e i quattro browser hanno superato i controlli. Un rientro dopo 30.766 ms ha attraversato 920 passi di simulazione. La classifica è sopravvissuta al ricaricamento della pagina e la rivincita è partita regolarmente.

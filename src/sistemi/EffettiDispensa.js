@@ -305,7 +305,7 @@ export class EffettiDispensa {
     if (k === 'crumbs' || k === 'blast') {
       const burst = k === 'blast',
         n = burst ? Math.floor(min(72, d.r * 14)) : d.n || 6;
-      const lod = this.c.low ? 0.48 : 1;
+      const lod = this.c.engine.video?.particles ?? (this.c.low ? 0.48 : 1);
       const powder = d.key === 'filone' || d.key === 'pane',
         heat = d.key === 'pizza' || d.key === 'zuppa';
       if (burst && d.key === 'pastina') {
@@ -416,7 +416,7 @@ export class EffettiDispensa {
       if (t > 3.38 && s.layer >= 0) this.fireworks(5.1 - t, cam);
       this.drop -= dt;
       while (this.drop <= 0) {
-        this.drop += c.low ? 0.028 : 0.013;
+        this.drop += 0.013 / (c.engine.video?.particles ?? (c.low ? 0.46 : 1));
         const p = this.preview.set(
           s.x + mix(-10, 10) + sin(a) * 8,
           s.feet + (s.layer < 0 ? 2.4 : mix(8, 13)),
@@ -437,7 +437,7 @@ export class EffettiDispensa {
     this.wave.quaternion.copy(cam.quaternion);
     this.wave.scale.setScalar(2 + distance);
     this.wave.material.opacity = max(0, 0.85 - age * 1.12);
-    const total = this.c.low ? 73 : 171;
+    const total = Math.ceil(171 * (this.c.engine.video?.particles ?? (this.c.low ? 0.43 : 1)));
     for (let i = 0; i < total; i++) {
       const a = 2.39996 * i,
         k = 0.18 + (0.71 * (i % 11)) / 10,
@@ -455,7 +455,7 @@ export class EffettiDispensa {
         this.sparks.at(x, y, z, a, d, d, d * 8.1, -Math.asin(h), a, i % 5 === 0 ? 0xf7327c : 0xffefc6);
       }
     }
-    for (let j = 0; j < (this.c.low ? 14 : 32); j++) {
+    for (let j = 0; j < Math.ceil(total * 0.187); j++) {
       const o = this.billboard,
         yaw = j * 2.39996;
       const r = distance * 0.61 * (0.21 + 0.73 * sin(j * 1.773) ** 2);
@@ -533,7 +533,10 @@ export class EffettiDispensa {
         const color = zoneColors[a.kind];
         const fade = min(1, a.left * 1.4, (a.life - a.left) * 6);
         this.stain.add(a, a.r, color, fade * (a.kind === 'holy' ? 0.5 : 0.76));
-        if (a.kind === 'fire' && random() < dt * (this.c.low ? 5 : 14)) {
+        if (
+          a.kind === 'fire' &&
+          random() < dt * (14 * (this.c.engine.video?.particles ?? (this.c.low ? 0.36 : 1)))
+        ) {
           const angle = random() * tau,
             d = random() * r * 0.71;
           const f = this.piece(
@@ -549,7 +552,7 @@ export class EffettiDispensa {
           f.p.z += cos(angle) * d;
           f.v.y += 0.64;
         }
-        if (random() < dt * (this.c.low ? 6 : 17)) {
+        if (random() < dt * (17 * (this.c.engine.video?.particles ?? (this.c.low ? 0.35 : 1)))) {
           const angle = random() * tau,
             d = Math.sqrt(random()) * r;
           const v = this.piece(a.pos, color, 0.23, mix(0.015, 0.09), 0.77, 'glow', -0.26);
@@ -563,7 +566,7 @@ export class EffettiDispensa {
       const fade = min(1, v.duration * 2.7, (5 - v.duration) * 3.96);
       const r = v.r * min(1, fade + 0.33);
       this.stain.add(v, v.r, 0x95a146, 0.61 * fade);
-      for (let i = 0; i < (this.c.low ? 8 : 17); i++) {
+      for (let i = 0; i < 17 * (this.c.engine.video?.particles ?? (this.c.low ? 0.48 : 1)); i++) {
         const u = i * 2.394 + this.time * 0.149,
           d = r * (0.13 + (0.63 * (i % 7)) / 6),
           w = (0.74 + 0.18 * sin(i + this.time)) * fade;

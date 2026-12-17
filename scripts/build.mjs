@@ -58,6 +58,7 @@ const css =
   txt('src/online/squadra.css') +
   txt('src/online/radio.css') +
   txt('src/online/voce.css') +
+  txt('src/video/video.css') +
   (process.argv.includes('--lab') ? txt('src/online/controllo.css') : '');
 const code =
   '/*\n' +

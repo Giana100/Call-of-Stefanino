@@ -4,7 +4,7 @@ import { raggruppa, sagoma } from './aggregati.js';
 import { Ottica, stadio } from './ottica.js';
 
 function cella(p, m) {
-  return { box: new T.Box3(), p, m, ids: null, level: -1, draw: -1, levels: [] };
+  return { box: new T.Box3(), p, m, ids: null, level: -1, draw: -1, hidden: false, levels: [] };
 }
 function partizione(p, m, indices, row) {
   if (p.count !== row.n || indices.length !== 3 * row.labels.length || firmaIndici(indices) !== row.firma)
@@ -201,6 +201,7 @@ export function griglia(root, visibility, livelli = new Map()) {
           const d = center.distanceTo(origin),
             m = eye.metri(d, radius);
           let level = -1;
+          k.hidden = false;
           if (
             k.block?.far ||
             m > max * (k.level < 0 ? 0.96 : 1.05) ||
@@ -213,6 +214,7 @@ export function griglia(root, visibility, livelli = new Map()) {
           ) {
             stats.outside++;
           } else if (hide && !soil && d - radius > Math.max(shadow, 16) && hide(k.sphere)) {
+            k.hidden = true;
             stats.hidden++;
           } else {
             level = stadio(m * (0.965 + 0.07 * k.salt), k.level);

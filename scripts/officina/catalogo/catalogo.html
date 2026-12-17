@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f6f0de">
+<title>DISPENSA™ • Catalogo di Luco</title>
+<style>/*FONT*/
+/*CSS*/</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+<symbol id="grano" viewBox="0 0 40 58">
+<path fill="currentColor" d="M20 0 Q29 9 20 19 Q11 9 20 0 M4 10 Q18 13 18 26 Q4 24 4 10 M36 10 Q22 13 22 26 Q36 24 36 10 M3 23 Q18 26 18 39 Q3 37 3 23 M37 23 Q22 26 22 39 Q37 37 37 23 M3 36 Q18 39 18 52 Q3 50 3 36 M37 36 Q22 39 22 52 Q37 50 37 36 M18 48h4v10h-4z"/>
+</symbol>
+<symbol id="avanti" viewBox="0 0 24 24"><path d="m8 4 8 8-8 8"/></symbol>
+<symbol id="indietro" viewBox="0 0 24 24"><path d="m16 4-8 8 8 8"/></symbol>
+<symbol id="rotazione" viewBox="0 0 24 24"><path d="M7 7a10 5 0 1 0 5-1M6 10l1-3-3-2m8 12v4"/></symbol>
+<symbol id="zoomout" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+<symbol id="zoomin" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+<symbol id="esci" viewBox="0 0 24 24"><path d="M7 5h12v12M19 5 5 19"/></symbol>
+<symbol id="cerca" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.8"/><path d="m15 15 6.5 6.5"/></symbol>
+<symbol id="salva" viewBox="0 0 24 24"><path d="M4 16v5h16v-5M12 3v13m-6-6 6 6 6-6"/></symbol>
+<symbol id="stella" viewBox="0 0 24 24"><path d="m12 2 3.2 6.56 7.18 1.04-5.2 5.07 1.23 7.16L12 18.45 5.59 21.83l1.23-7.16-5.2-5.07 7.18-1.04Z"/></symbol>
+<symbol id="riparti" viewBox="0 0 24 24"><path d="M3 11A9 9 0 1 1 5 18M3 4v7h7"/></symbol>
+</defs></svg>
+<header>
+ <div class="brand"><svg><use href="#grano"/></svg>Dispensa<sup>™</sup></div>
+ <div class="azienda">Industrie alimentari<br>tattiche del Mugello</div>
+ <div class="topline">Call of Stefanino <span>•</span> Luco di Mugello</div>
+ <button id="csv" title="Scarica il catalogo in CSV" aria-label="Scarica il catalogo in CSV"><svg><use href="#salva"/></svg><span>Catalogo CSV</span></button>
+ <a class="play" href="https://callofstefanino.online/" target="_blank" rel="noopener">Gioca<svg><use href="#esci"/></svg></a>
+</header>
+<main>
+ <div class="viewer">
+  <div class="viewerbar"><span id="stamp"></span><span id="where">Banco 3D</span></div>
+  <div id="stage">
+   <div class="guida"><i></i></div>
+   <img id="photo" alt="">
+   <canvas id="display3d" aria-label="Modello ruotabile. Trascina per ruotare o usa i pulsanti sotto al modello."></canvas>
+  </div>
+  <div class="tools">
+   <button id="reset" title="Vista iniziale" aria-label="Vista iniziale"><svg><use href="#riparti"/></svg></button>
+   <button id="minus" title="Riduci" aria-label="Riduci"><svg><use href="#zoomout"/></svg></button>
+   <button id="check"><svg><use href="#rotazione"/></svg>Ispeziona</button>
+   <button id="plus" title="Ingrandisci" aria-label="Ingrandisci"><svg><use href="#zoomin"/></svg></button>
+   <button id="preferito" title="Preferito" aria-label="Preferito" aria-pressed="false"><svg><use href="#stella"/></svg></button>
+  </div>
+ </div>
+ <article>
+  <div class="serie"><span id="family"></span><span id="author"></span></div>
+  <h1 aria-live="polite"></h1>
+  <div class="riga"><span id="rango"></span><span id="classe"></span></div>
+  <div class="tabs" role="group" aria-label="Scheda prodotto">
+   <button data-pane="play" aria-pressed="true">In partita</button>
+   <button data-pane="label" aria-pressed="false">Etichetta</button>
+   <button data-pane="tech" aria-pressed="false">Officina</button>
+  </div>
+  <div class="body" id="play">
+   <p id="desc"></p>
+   <p id="use"></p>
+   <div class="valori" id="stats"></div>
+   <blockquote></blockquote>
+  </div>
+  <div class="body" id="label" hidden>
+   <p id="ingred"></p>
+   <div id="dosi" class="valori"></div>
+   <dl id="marchio"></dl>
+   <button id="aprire">Ingrandisci l'etichetta</button>
+  </div>
+  <div class="body" id="tech" hidden>
+   <p class="somma">Triangoli per modello</p>
+   <div class="valori" id="geometria"></div>
+   <dl id="mov"></dl>
+  </div>
+  <label class="colori"><span id="paint"></span>Confezione<select id="skin"></select></label>
+ </article>
+</main>
+<nav aria-label="Scaffale">
+ <div class="bar">
+  <h2>Scaffale <span id="amount" aria-live="polite"></span></h2>
+  <label class="find"><svg><use href="#cerca"/></svg><input type="search" id="search" placeholder="Cerca nome, autore, ingrediente…" aria-label="Cerca nome, autore o ingrediente"></label>
+  <select id="filter" aria-label="Seleziona una famiglia"></select>
+  <button id="prev" aria-label="Articolo precedente" title="Articolo precedente (←)"><svg><use href="#indietro"/></svg></button>
+  <button id="next" aria-label="Articolo successivo" title="Articolo successivo (→)"><svg><use href="#avanti"/></svg></button>
+ </div>
+ <div id="shelf"></div>
+ <div id="empty" hidden>Nessun articolo trovato. <button id="clear">Mostra tutto</button></div>
+</nav>
+<dialog id="stampa">
+ <div class="dlg"><strong>Stampa del confezionamento</strong><button aria-label="Chiudi" id="close">×</button></div>
+ <div id="pack"></div>
+</dialog>
+<script>/*JS*/</script>
+</body>
+</html>

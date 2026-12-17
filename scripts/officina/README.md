@@ -1,6 +1,32 @@
 # Officina di Luco
 
-I 15 modelli di fantasia sono costruiti in Blender. Ogni oggetto del catalogo è un esterno artistico nelle coordinate del gioco. Il file sorgente raggruppa i componenti grafici per raccolta e conserva la camera dello studio. La scomposizione consente di modificare pose, colori e animazione.
+## DISPENSA™ · edizione 13
+
+Il catalogo contiene 85 articoli. Ogni voce in `src/dispensa/Ricette.js` usa uno stampo del gioco, con materiali, etichetta e animazioni specifiche. Il manifesto include il numero di banco e l'ID usato nel diario. Tieni separati questi due numeri quando modifichi gli articoli.
+
+### Stampi
+
+La libreria di Blender contiene le geometrie condivise. Il repository include il pacchetto generato `assets/matrici.js`. Per rigenerarlo dalla radice, con Blender 5 e Node 24, esegui
+
+```sh
+blender --background --factory-startup --python-exit-code 1 --python scripts/officina/matrice.py -- dist/Dispensa/Stampi
+node scripts/officina/pressa.mjs dist/Dispensa/Stampi
+```
+
+### Banco Blender e catalogo 3D offline
+
+Il passaggio di tipografia richiede Chrome e Playwright per disegnare le etichette con i font del gioco. La variabile `LUCO_PLAYWRIGHT` può indicare il percorso di una copia già installata. Per i passaggi successivi servono Blender 5 e le dipendenze di sviluppo del progetto. Usa una cartella vuota per le anteprime quando rigeneri i modelli.
+
+```sh
+node scripts/officina/atlante.cjs dist/Dispensa/Dati
+blender --background --factory-startup --python-exit-code 1 --python scripts/officina/banco.py -- dist/Dispensa/Dati dist/Dispensa/Dispensa.blend
+blender --background dist/Dispensa/Dispensa.blend --python-exit-code 1 --python scripts/officina/schede.py -- dist/Dispensa/schede
+node scripts/officina/catalogo/pubblica.mjs dist/Dispensa/schede dist/Dispensa
+```
+
+In Blender il fotogramma coincide con il numero di banco. F12 renderizza su fondo trasparente il solo articolo selezionato. Le etichette sono incorporate, i perni nelle coordinate del modello. La raccolta 02 contiene parti di ricambio e trasformazioni normalmente nascoste. La scena riproduce le finiture con materiali Cycles. In partita le animazioni reagiscono agli input e i materiali sono shader WebGL.
+
+Apri `dist/Dispensa/Dispensa.html` per consultare offline i modelli ruotabili e le finiture, leggere le etichette ed esportare il catalogo CSV. Frecce sinistra e destra per scorrere, / per cercare. Le anteprime di Blender restano disponibili se manca WebGL.
 
 ## Esportazione GLB
 
@@ -12,7 +38,11 @@ node scripts/officina/esporta.mjs dist/Officina/GLB
 
 L’esportatore legge l’archivio usato dal gioco e produce un GLB statico per ciascuna voce. Integra la patina nei colori dei vertici. Ogni file passa attraverso glTF Validator prima della scrittura. L’aspetto in altri programmi varia con luce e gestione del colore.
 
-## Rigenerazione da Blender
+## Archivio delle edizioni 8 e 10
+
+Le istruzioni che seguono documentano gli strumenti storici e si riferiscono ai file e ai comandi delle rispettive revisioni. La distribuzione corrente usa il banco dell'edizione 13 descritto sopra.
+
+### Rigenerazione da Blender
 
 Il gioco distribuito e i test Node usano direttamente `assets/officina.js`. Per lavorare sulla sorgente, usa una cartella di destinazione dedicata. Il seguente esempio presuppone il comando `blender` nel PATH e l’esecuzione dalla radice del repository. Il passaggio di consegna salva la scena e renderizza una tavola con Cycles.
 
@@ -26,7 +56,7 @@ Per utilizzare le famiglie del catalogo colloca le versioni TTF di Barlow Conden
 
 Per aggiornare il gioco, sostituisci l’archivio in `assets` con il file finale `dist/Officina/officina.js`, che comprende l’occlusione. Esegui `npm run build` e `npm test`, quindi rigenera i GLB. L’ordine di `src/catalogo.js` conserva l’associazione con i salvataggi. Le dimensioni della tavola, l’inquadratura e i materiali del gioco sono gestiti separatamente.
 
-## Dispensa · Mugello Warfare
+### Dispensa · Mugello Warfare
 
 La seconda collezione contiene venti oggetti. Per ricavare un GLB statico di ciascuno dall’archivio già pronto del gioco, eseguire
 

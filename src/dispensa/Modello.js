@@ -11,14 +11,14 @@ export function stampo(w, lod) {
   if (!banco.has(k)) deposita(w.id, lod, prepara(w, lod));
   return banco.get(k);
 }
-export function creaScultura(rig, w, uso = 'fps', variante = 0) {
+export function creaScultura(rig, w, uso = 'fps', variante = 0, limite) {
   const lod = uso === 'terra' ? 2 : uso === 'squadra' ? 1 : 0;
   const { end, grip, parts } = stampo(w, lod);
   const { m, movimento, stampa } = finisci(
     w,
     lod,
     variante,
-    uso === 'studio' ? 1024 : [512, 256, 128][lod],
+    limite ? Math.floor(limite / (w.gruppo ? 3 : 2)) : uso === 'studio' ? 1024 : [512, 256, 128][lod],
   );
   const root = new T.Group();
   root.name = 'DISPENSA™ · ' + w.name;
@@ -56,6 +56,7 @@ export function creaScultura(rig, w, uso = 'fps', variante = 0) {
     pieces,
     stampa,
     variante,
+    limite,
     movimento,
     color: new T.Color(w.color),
   };

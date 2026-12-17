@@ -1,3 +1,5 @@
+import { videoDati } from './video/Profili.js';
+import { pannello } from './video/Impostazioni.js';
 import { avatarDefaults } from './avatar.js';
 import { EQUIPMENT } from './sistemi/Dispensa.js';
 import { defaults } from './player.js';
@@ -31,6 +33,7 @@ export const opt = {
   ambience: 0.54,
   fx: 0.84,
   ...saved.opt,
+  ...videoDati(saved.opt ?? {}),
 };
 export const binds = { ...defaults, ...saved.binds };
 // I comandi personalizzati dei profili precedenti hanno la precedenza.
@@ -144,14 +147,7 @@ const settings = [
     ['direction', 'Indica direzione dei colpi'],
     ['haptic', 'Vibrazione controller'],
   ],
-  [
-    ['quality', 'Qualità grafica', ['Prestazioni', 'Bilanciata', 'Alta']],
-    ['dynamic', 'Risoluzione dinamica'],
-    ['ao', 'Occlusione e bloom · da Bilanciata'],
-    ['blur', 'Sfocatura movimento · con occlusione'],
-    ['evening', 'Tramonto'],
-    ['stats', 'Mostra prestazioni'],
-  ],
+  [],
   [
     ['master', 'Volume generale', 0, 1, 0.01],
     ['ambience', 'Ambiente', 0, 1, 0.01],
@@ -166,7 +162,7 @@ function save() {
     $('saved').textContent = 'SESSIONE';
   }
 }
-export function menu(avatar, onchange) {
+export function menu(avatar, onchange, prova) {
   const buttons = (sect, current) =>
     Array.from($(sect).children).forEach((b, i) => b.classList.toggle('active', i === current));
   const button = (label, fn) => {
@@ -251,7 +247,9 @@ export function menu(avatar, onchange) {
       body.append(a);
       return a;
     }
-    if (i <= 2) {
+    $('settings').classList.toggle('video13', i === 1);
+    if (i === 1) pannello(body, opt, save, onchange, prova);
+    else if (i <= 2) {
       for (const [k, t, min, max, step] of settings[i]) {
         const a = row(t),
           sel = Array.isArray(min),
@@ -304,7 +302,7 @@ export function menu(avatar, onchange) {
   }
   function captureKey(code) {
     if (!capture) return false;
-    if (!['Escape', 'F6', 'F7', 'F8', 'F9'].includes(code)) {
+    if (!['Escape', 'F6', 'F7', 'F8', 'F9', 'F10'].includes(code)) {
       const collision = Object.keys(binds).find((k) => binds[k] === code);
       if (collision) binds[collision] = binds[capture];
       binds[capture] = code;

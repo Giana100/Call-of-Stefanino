@@ -1,3 +1,5 @@
+import { matrice, massimi } from './video/Profili.js';
+import { regolazioni } from './video/Regolatore.js';
 import { indiceStrada } from './sistemi/Passaggi.js';
 import { fermate } from './fermate.js';
 import { androne } from './androni.js';
@@ -68,6 +70,7 @@ const ground = [],
 import { suoloLuco } from './sistemi/Suolo.js';
 const { terrain, alt } = suoloLuco();
 let ombre;
+let profilo = massimi(matrice('medium'));
 async function unpack(input) {
   nav = input.nav;
   const map = $('mapImg'),
@@ -126,14 +129,19 @@ function build() {
 }
 function resize(scale = ratio) {
   ratio = scale;
-  renderer.setPixelRatio(
+  const dpr =
     Math.min(
       devicePixelRatio,
-      quality === 2 ? 1.4 : 1,
-      Math.sqrt((quality === 0 ? 1382400 : 2073600) / (innerWidth * innerHeight)),
-    ) * ratio,
-  );
-  renderer.setSize(innerWidth, innerHeight, false);
+      profilo.maxDpr,
+      Math.sqrt(profilo.pixels / Math.max(1, innerWidth * innerHeight)),
+    ) * ratio;
+  const canvas = renderer.domElement;
+  if (
+    Math.abs(dpr - renderer.getPixelRatio()) > 0.00001 ||
+    canvas.width !== Math.floor(innerWidth * dpr) ||
+    canvas.height !== Math.floor(innerHeight * dpr)
+  )
+    renderer.setDrawingBufferSize(innerWidth, innerHeight, dpr);
   cam.aspect = innerWidth / innerHeight;
   cam.updateProjectionMatrix();
 }
@@ -265,7 +273,7 @@ function prepareModel() {
   scene.add(model);
   model.updateMatrixWorld(true);
 }
-export async function createWorld(canvas, avvio) {
+export async function createWorld(canvas, avvio, opzioni) {
   const input = await avvio.assets();
   world = canvas;
   build();
@@ -298,7 +306,9 @@ export async function createWorld(canvas, avvio) {
     },
     input.catalog,
   );
-  let rangeFactor = 1;
+  let rangeFactor = 1,
+    forzaDettagli = false;
+  const video = { frame: 0 };
   function sectorUpdate(camera, range = rangeFactor) {
     const zoom = camera.isOrthographicCamera
       ? 1
@@ -322,7 +332,11 @@ export async function createWorld(canvas, avvio) {
   const field = istanze(model, ripetuti, wind, visibility(alt));
   avvio.stats.istanze = field.stats;
   await avvio.fase(5);
-  const pbr = await preparaTexture(avvio, renderer, coarse ? 1024 : 2048);
+  const pbr = await preparaTexture(
+    avvio,
+    renderer,
+    Math.min(opzioni?.textureSize ?? 2048, coarse ? 1024 : 2048),
+  );
   const gi = sonde(scene, renderer, pbr, fill);
   pbr.info.trattati = rivesti(model, pbr, gi, skyMat.uniforms, wind.stagione);
   pbr.info.ibl = !!gi.reflection;
@@ -344,19 +358,36 @@ export async function createWorld(canvas, avvio) {
     renderer.initTexture(t);
     avvio.update(5, 0.74 + (0.26 * ++index) / Math.max(1, textures.size));
   }
-  function tune(opt) {
-    quality = Number(opt.quality);
-    wind.stagione.set(opt.season);
-    sulPosto?.tune(opt);
-    details = quality > 0;
+  function adatta(opt, step = 0) {
+    const update = regolazioni(opt, step);
+    Object.assign(video, profilo, update);
+    scene.userData.particelle = update.particles;
+    field.conf.level = profilo.detail;
+    field.conf.density = update.foliage;
+    bins.eye.base = profilo.geometry;
+    rangeFactor = profilo.view * update.range;
+    forzaDettagli = true;
     field.refresh();
-    if (evening !== opt.evening) changeLight();
-    scene.fog.density = [0.006, 0.0043, 0.0037][quality];
-    ombre.tune(opt.shadows ?? [0, 2, 3][quality]);
-    resize([0.84, 1, 1][quality]);
+    sulPosto?.tune({ ...opt, ...update, reflections: [0, 0.75, 1.23, 2, 3][update.reflections] });
+    if (Math.abs(update.resolution - ratio) > 0.001) resize(update.resolution);
+  }
+  function tune(raw) {
+    // Anche le viste di ispezione possono fornire solo le vecchie tre qualità.
+    const opt = { ...matrice(['potato', 'medium', 'high'][raw.quality]), ...raw };
+    quality = +opt.quality;
+    profilo = massimi(opt, renderer.capabilities, coarse || navigator.deviceMemory <= 4);
+    wind.stagione.set(opt.season);
+    pbr.select(profilo.worldTextures, opt.aniso);
+    details = opt.lod > 0;
+    if (evening !== !!opt.evening) changeLight();
+    scene.fog.density = [0.006, 0.0043, 0.0037][quality] * profilo.haze;
+    ombre.tune(opt.shadows);
+    resize(opt.resolution);
+    adatta(opt);
     shadowDirty = true;
   }
   function draw(dt, s, vm, cinematic = false) {
+    video.frame++;
     wind.value += dt;
     impronte.update(dt, s, scene.userData.atmosfera);
     sky.position.copy(cam.position);
@@ -368,7 +399,9 @@ export async function createWorld(canvas, avvio) {
     if (!gates.closed) {
       updateDetails();
       bins.eye.height = renderer.domElement.height;
-      if (bins.cull(cam, quality, rangeFactor, scene.fog?.density, transfer)) shadowDirty = true;
+      if (bins.cull(cam, quality, rangeFactor, scene.fog?.density, transfer || forzaDettagli))
+        shadowDirty = true;
+      forzaDettagli = false;
       sectorUpdate(cam);
       pratoVicino.update(bins.eye, scene.userData.atmosfera, field.conf.density);
       if (field.update(cam, bins.eye)) shadowDirty = true;
@@ -378,7 +411,9 @@ export async function createWorld(canvas, avvio) {
     luci6(cam.position, evening);
     renderer.info.reset();
     renderer.autoClear = true;
-    if (sulPosto)
+    const vista = scene.userData.diagnosi;
+    if (vista) vista.draw(scene, cam, sky);
+    else if (sulPosto)
       sulPosto(
         scene,
         cam,
@@ -390,7 +425,7 @@ export async function createWorld(canvas, avvio) {
     else renderer.render(scene, cam);
     gates.fine();
     scene.userData.istantanea?.(renderer.domElement, cam);
-    if (vm) {
+    if (vm && !vista) {
       renderer.autoClear = false;
       renderer.clearDepth();
       renderer.render(vm.scene, vm.camera);
@@ -447,6 +482,8 @@ export async function createWorld(canvas, avvio) {
   }
   return {
     sun,
+    video,
+    adatta,
     ombre,
     impronte,
     pratoVicino,

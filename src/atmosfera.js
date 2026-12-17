@@ -176,6 +176,8 @@ export class EnvironmentDecayManager {
     this.elapsed += dt;
     const p = condizioni({ ...options, time: options.time ?? this.elapsed });
     p.inside = model.visible === false;
+    p.haze *= this.engine.video?.haze ?? 1;
+    p.particles = this.engine.video?.particles;
     if (options.sharedSky) p.sharedSky = options.sharedSky;
     if (this.previous !== p.mode) {
       this.previous = p.mode;

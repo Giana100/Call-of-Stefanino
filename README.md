@@ -4,6 +4,14 @@ FPS originale per browser desktop ambientato a Luco di Mugello. Si parte davanti
 
 [Gioca nel browser](https://callofstefanino.online/) · [Scarica l’HTML offline](https://callofstefanino.online/download)
 
+## Luco 13 · DISPENSA e grafica
+
+- Scegli fra 85 articoli nell’arsenale. Le schede riportano ingredienti, attacchi ed effetti. Pecorino rotolante, schiacciatina e pizzetta restano disponibili insieme alle 20 invenzioni della Compagnia. Le istruzioni per rigenerare il catalogo interattivo e i modelli sono nell’[officina](scripts/officina/README.md).
+- In **Impostazioni → Video**, scegli PC DEL COMUNE, Basso, Medio, Alto, CERN DI GINEVRA o Personalizzato. La **Prova automatica** del menu iniziale percorre il Valeri con 50 infetti animati e i tetti nel temporale. Mostra gli FPS medi e il 95° percentile del tempo di fotogramma. Per adottare il suggerimento premi **Applica il consiglio**.
+- Imposta il limite a 30, 60, 90, 120 FPS o Illimitati. Con la risoluzione dinamica puoi scegliere se ridurre prima la scala di rendering, gli effetti o la distanza con la vegetazione. Il limite effettivo dipende anche dallo schermo e dal browser. L’interfaccia conserva la risoluzione della pagina.
+- **F10** apre e chiude la diagnostica. In partita usa **Pag Su** e **Pag Giù** per scorrere fra la vista normale e sette viste di analisi. **Maiusc + F10** avanza di una vista. Su alcune tastiere occorre anche **Fn**. I dati CPU e GPU si riferiscono al tempo di lavoro del client. **n.d.** indica una misura che il browser non espone.
+- Con Node 24 e Chrome puoi ripetere il collaudo del menu e delle viste con `npm run test:video`.
+
 ## Luco 13 · Avvio e archivio locale
 
 Il panorama di avvio è un’inquadratura del paese renderizzato dal gioco. La schermata segue le undici operazioni reali. Riporta i MB mancanti, il traffico, la stima del tempo per ricevere i dati e le persone nelle stanze del server selezionato.
@@ -69,6 +77,7 @@ Da **Personaggio** personalizza l’operatore, trascina il personaggio per ruota
 | F6 | Nascondi o mostra l’interfaccia |
 | F7 | Telecamera libera, inseguimento, ritorno alla prima persona |
 | F8, Maiusc + F8, F9 | Studio animazioni, rilievo geografico, prove di sopravvivenza |
+| F10, Pag Su / Pag Giù | Diagnostica e selezione della vista tecnica |
 
 Quando il blocco del puntatore non è disponibile, le frecce consentono una rotazione continua. In Impostazioni si possono rimappare tasti e pulsanti, attivare la mira a interruttore, regolare visuale, suoni, oscillazione e qualità video. Le preferenze e l’operatore si salvano in locale per origine. L’HTML offline non richiede un server. Il browser deve supportare WebGL 2 e DecompressionStream.
 

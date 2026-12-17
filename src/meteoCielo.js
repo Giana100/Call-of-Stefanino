@@ -260,7 +260,9 @@ export class DynamicWeatherSystem {
     const o = this.motes,
       u = o.material.uniforms;
     o.visible = !inside;
-    o.geometry.instanceCount = Math.floor([0.32, 0.71, 1][quality] * (rain ? 3500 : ash ? 1260 : 390));
+    o.geometry.instanceCount = Math.floor(
+      (profile.particles ?? [0.32, 0.71, 1][quality]) * (rain ? 3500 : ash ? 1260 : 390),
+    );
     u.tempo.value = time;
     u.vento.value = wind;
     u.deriva.value += dt * wind;
