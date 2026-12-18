@@ -1,5 +1,5 @@
 // Dati condivisi. Il browser invia intenzioni, mai coordinate del giocatore o premi.
-export const PROTOCOLLO = 21;
+export const PROTOCOLLO = 22;
 export const POSTI = 8;
 export const HZ = 30,
   SNAP = 15;
@@ -126,6 +126,10 @@ export const TASTI = [
   'cycle',
   'album',
   'walk',
+  'grenade',
+  'selectGrenade',
+  'melee',
+  'torch',
 ];
 export const mask = Object.freeze(Object.fromEntries(TASTI.map((k, i) => [k, 1 << i])));
 export const encodeKeys = (keys) => TASTI.reduce((m, k, i) => m | (keys[k] ? 1 << i : 0), 0);

@@ -100,13 +100,14 @@ export function horde(list) {
 const fields = (
   'move x y z yaw pitch crouch prone stamina slideTime airJumps vx vz vertical sprint posture slide vault glideTime wading ' +
   'tVault hold hand ladderPhase ladderU ladderH ladderDir ladderFast ladderUp air layer climb ads inspect phase dash ' +
-  'weapon reload fire bread health max shield armor life grace bleed limit help helper progress carry carriedBy money ready action doing ladder eye'
+  'weapon reload fire bread health max shield armor life grace bleed limit help helper progress carry carriedBy money ready action doing ladder eye rapido torcia aspetto rare cambio'
 ).split(' ');
+const maschere = Math.ceil(fields.length / 32);
 const known = new Set(['id', ...fields]);
 function writeMember(row) {
   // Mantieni l'intero oggetto se il server aggiunge un campo sperimentale.
   for (const k in row) if (!known.has(k)) return row;
-  const out = [row.id, 0, 0];
+  const out = [row.id, ...new Array(maschere).fill(0)];
   for (let i = 0; i < fields.length; i++) {
     const v = row[fields[i]];
     if (v === undefined) continue;
@@ -117,7 +118,7 @@ function writeMember(row) {
 }
 function readMember(row) {
   if (!Array.isArray(row)) return row;
-  let j = 3;
+  let j = 1 + maschere;
   const result = { id: row[0] };
   for (let i = 0; i < fields.length; i++)
     if (row[1 + (i >>> 5)] & (1 << (i & 31))) result[fields[i]] = row[j++];

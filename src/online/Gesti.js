@@ -494,7 +494,7 @@ export class RegiaGesto {
         if (this.url) URL.revokeObjectURL(this.url);
         this.url = URL.createObjectURL(blob);
         document.getElementById('saveSelfie').hidden = false;
-        this.host.alert('Selfie pronto · TAB per salvarlo');
+        this.host.alert('Selfie pronto · ' + this.host.nomeTasto('team') + ' per salvarlo');
       },
       'image/jpeg',
       0.93,

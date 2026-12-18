@@ -47,7 +47,7 @@ export class Voce {
         <button id="voiceClose">Chiudi</button></header>
       <div class="voiceControls">
        <button id="micEnable">Attiva microfono</button>
-       <label>Trasmissione<select id="voiceMode"><option value="ptt">Tieni premuto V</option><option value="auto">Rilevamento voce</option></select></label>
+       <label>Trasmissione<select id="voiceMode"><option value="ptt">Tieni premuto K</option><option value="auto">Rilevamento voce</option></select></label>
        <label>Ascolto<select id="voiceRoute"><option value="team">Squadra</option><option value="near">Prossimità</option><option value="off">Disattivato</option></select></label>
       </div>
       <div class="voiceMeter"><i></i></div>
@@ -80,7 +80,7 @@ export class Voce {
     window.addEventListener(
       'keyup',
       (e) => {
-        if (e.code === 'KeyV') this.release();
+        if (e.code === (this.host.ui.binds?.talk || 'KeyK')) this.release();
       },
       true,
     );
@@ -110,6 +110,7 @@ export class Voce {
     return !$('voice').hidden;
   }
   open() {
+    $('voiceMode').options[0].textContent = 'Tieni premuto ' + this.tasto();
     this.unlock();
     this.release();
     $('voice').hidden = false;
@@ -225,7 +226,7 @@ export class Voce {
         (this.stream
           ? this.auto
             ? 'Trasmissione automatica quando parli.'
-            : 'Tieni premuto V per parlare. Rilascia per interrompere.'
+            : 'Tieni premuto ' + this.tasto() + ' per parlare. Rilascia per interrompere.'
           : this.requesting
             ? 'In attesa del permesso del browser…'
             : 'Microfono spento. Attivalo per autorizzare il browser a usarlo.'),
@@ -323,6 +324,9 @@ export class Voce {
     $('voiceMode').value = 'ptt';
     this.opus = false;
   }
+  tasto() {
+    return this.host.nomeTasto('talk');
+  }
   key(e) {
     if (!this.host.room) return false;
     if (this.opened && e.code === 'Escape') {
@@ -331,7 +335,7 @@ export class Voce {
       return true;
     }
     if (
-      e.code === 'KeyV' &&
+      e.code === (this.host.ui.binds?.talk || 'KeyK') &&
       !e.ctrlKey &&
       !e.metaKey &&
       !e.altKey &&
@@ -435,7 +439,7 @@ export class Voce {
       live.classList.toggle('speaking', active);
       write(
         live.firstElementChild,
-        active ? 'In trasmissione' : this.auto ? 'Voce automatica' : 'V   /   Parla',
+        active ? 'In trasmissione' : this.auto ? 'Voce automatica' : this.tasto() + '   /   Parla',
       );
     }
     if (this.opened)

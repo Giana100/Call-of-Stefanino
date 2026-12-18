@@ -35,7 +35,7 @@ export const atrio = `
       <button data-leave title="Esci dalla stanza" aria-label="Esci dalla stanza">${exit}<span>Esci</span></button>
       <button id="styleRoom">${people}Operatore</button>
       <button id="rulesRoom">${sliders}Regole</button>
-      <button id="gesturesRoom" hidden><kbd>B</kbd> Gesti</button>
+      <button id="gesturesRoom" hidden><kbd>J</kbd> Gesti</button>
       <button id="talkRoom" hidden>Chat</button>
       <button id="voiceRoom" aria-label="Canale vocale">Voce</button>
       <button id="readyRoom" class="yes">Pronto</button>
@@ -55,6 +55,7 @@ const settings = [
 export class Sala {
   constructor(host) {
     this.host = host;
+    $('gesturesRoom').querySelector('kbd').textContent = host.nomeTasto('emote');
     this.slots = [];
     this.options = new Map();
     for (let i = 0; i < POSTI; i++) {

@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { squadra } from './supporto12.js';
 import { prova } from '../net/Collaudo.js';
+import { lanciabile } from '../src/dispensa/Scorte.js';
+import { EQUIPMENT } from '../src/sistemi/Dispensa.js';
 import { mask } from '../src/online/Protocollo.js';
 import { unpack } from '../src/online/Pacchetti.js';
 import { Vector3 } from 'three';
@@ -14,8 +16,9 @@ function crea(n = 2) {
   const fire = (item, i = 0) => {
     prova(list[0].player, { op: 'kit', item, id: i + 1 });
     step(8);
-    send(i, { pitch: -0.23 }, mask.fire);
-    step(2);
+    const lancio = lanciabile(EQUIPMENT[item]);
+    send(i, { pitch: -0.23 }, lancio ? mask.grenade : mask.fire);
+    step(lancio ? 9 : 2);
     send(i);
     step(3);
   };

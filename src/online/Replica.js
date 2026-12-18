@@ -70,6 +70,8 @@ export class Replica {
     this.fx = this.fz = 0;
     this.n = -1;
     this.nextMove = 0;
+    this.equipAck = 0;
+    this.ripristina = 0;
     this.keepWeapon = 0;
   }
   get me() {
@@ -78,6 +80,10 @@ export class Replica {
   press(k) {
     if (!this.you.hint && !this.me?.help && !this.me?.carry) this.scene.predict(k);
     if (['cycle', 'one', 'two'].includes(k)) this.keepWeapon = this.net.now() + 750;
+    if (['selectGrenade', 'grenade', 'melee', 'reload', 'fire', 'torch'].includes(k)) {
+      this.equipAck = this.seq + 1;
+      this.ripristina = this.net.now() + 220;
+    }
     this.presses |= mask[k] || 0;
   }
   input(dt, keys) {
@@ -123,7 +129,17 @@ export class Replica {
       s = player.s,
       u = this.you;
     if (!v) return;
-    if (v.life !== 'up') s.posture = 2;
+    if (v.life !== 'up') {
+      s.posture = 2;
+      s.rapida = null;
+      s.torcia = false;
+    }
+    // Conserva la predizione fino alla conferma dell'input o alla fine
+    // del gesto. Aggiorna anche le quantità invariate in caso di rifiuto.
+    const conferma = m.ack >= this.equipAck;
+    if (conferma) s.torcia = !!v.torcia;
+    const sicuro =
+      conferma && !s.rapida && !s.swap && s.reload < 0 && v.reload < 0 && this.net.now() > this.ripristina;
     r.hp = v.health;
     r.shield = v.shield;
     r.economy.balance = v.money;
@@ -146,7 +162,25 @@ export class Replica {
     for (const k of ['level', 'xp', 'combo', 'dashes', 'lives']) if (k in u) r[k] = u[k];
     r.time = m.time;
     if (m.you.timers) r.timers = { ...u.timers };
-    if (u.weapons) loadout.items = u.weapons.slice();
+    if (m.you.weapons && u.weapons) {
+      for (const id of loadout.items) if (!u.weapons.includes(id)) s.mag[id] = 0;
+      loadout.items = u.weapons.slice();
+    }
+    if (
+      m.you.scorte ||
+      (sicuro && u.scorte && u.weapons?.some((id) => loadout.reserve[id] !== u.scorte[id]))
+    )
+      loadout.reserve = { ...u.scorte };
+    if (
+      m.you.bombe ||
+      (sicuro &&
+        u.bombe &&
+        (loadout.granate.some((id, i) => id !== u.bombe[i]) || loadout.selezione !== u.bombe[4]))
+    ) {
+      loadout.granate = u.bombe.slice(0, 2);
+      loadout.qualita = u.bombe.slice(2, 4);
+      loadout.selezione = u.bombe[4];
+    }
     loadout.consumed = u.consumed;
     if (m.you.tiers) loadout.levels = new Map(u.tiers);
     if (v.move !== this.nextMove) {
@@ -161,8 +195,13 @@ export class Replica {
     if (m.you.portate) this.c.diary?.ricevi?.(this.host.room.seed, u.portate);
     if (m.you.gruppo) s.gruppo = m.you.gruppo;
     if (m.you.corazza != null) r.corazza = m.you.corazza;
-    if (m.you.mag) Object.assign(s.mag, u.mag);
-    if (v.weapon === s.weapon && m.you.ammo !== undefined && s.reload < 0) s.ammo = u.ammo;
+    if (m.you.mag || (sicuro && u.mag)) Object.assign(s.mag, u.mag);
+    if (
+      v.weapon === s.weapon &&
+      (m.you.ammo !== undefined || (sicuro && u.ammo !== undefined)) &&
+      s.reload < 0
+    )
+      s.ammo = u.ammo;
     if (s.weapon !== v.weapon && !s.swap && this.net.now() > this.keepWeapon) {
       player.equip(v.weapon, true);
     }
@@ -342,6 +381,7 @@ export class Replica {
     c.pumps.tick(dt, p);
     c.props.tick(dt, p);
     c.loot.tick(dt, p);
+    c.provviste.tick(dt, p, true);
     c.interactions.tick(dt, p);
     z.time = c.manager.t;
     z.player = p;

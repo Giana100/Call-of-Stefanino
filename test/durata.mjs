@@ -46,10 +46,10 @@ await laboratorio((origin) =>
         await p.ev('L.play();L.online.net.delay=' + (i ? 200 : 0));
         await p.send('Input.dispatchKeyEvent', {
           type: 'rawKeyDown',
-          key: 'v',
-          code: 'KeyV',
-          windowsVirtualKeyCode: 86,
-          nativeVirtualKeyCode: 86,
+          key: 'k',
+          code: 'KeyK',
+          windowsVirtualKeyCode: 75,
+          nativeVirtualKeyCode: 75,
         });
         await p.ev(`window.intervalli=[];window.oldFrame=performance.now();window.scatti=0;
           const snap=L.r.packet.bind(L.r);L.r.packet=m=>{scatti++;snap(m)};

@@ -502,6 +502,35 @@ export function createViewmodel(variante = () => 0) {
   let evening = 0;
   function update(dt, state, meteo) {
     usura.update(dt, state, meteo);
+    // Durante il gesto il modello da lancio usa il suo rig originale.
+    // La primaria rimane nello slot con tutto il proprio stato.
+    const azione = state.rapida;
+    if (azione?.kind === 'grenade') {
+      const t = azione.t,
+        mano = t >= 0.119 && t < 0.767;
+      const swap =
+        t < 0.119
+          ? t / 0.119
+          : t < 0.274
+            ? 1 - (t - 0.119) / 0.155
+            : t < 0.58
+              ? 0
+              : t < 0.767
+                ? (t - 0.58) / 0.187
+                : 1 - (t - 0.767) / 0.233;
+      const w = mano ? azione.id : state.weapon;
+      state = Object.assign(Object.create(state), {
+        weapon: w,
+        ads: state.ads * (1 - Math.min(1, t * 8.4)),
+        swap,
+        motionAge: 6,
+        motionWeapon: mano ? w : -1,
+        gesture: null,
+        kick: 0,
+        flash: 0,
+        primario: false,
+      });
+    }
     const {
       time = 0,
       ads = 0,

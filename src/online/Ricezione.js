@@ -1,4 +1,4 @@
-import { Vector3 } from 'three';
+import { Vector3, Group } from 'three';
 import { strutture, firma, coordinateAuto, tipoAuto } from './Oggetti.js';
 import { EQUIPMENT } from '../sistemi/Dispensa.js';
 import { gesto } from '../moto/Repertorio.js';
@@ -10,6 +10,7 @@ export class Ricezione {
   constructor(rep) {
     this.rep = rep;
     this.c = rep.c;
+    this.c.provviste.id = this.rep.net.me;
     this.blocks = strutture(rep.c);
     this.sig = firma(rep.c);
     this.cars = new Map();
@@ -65,6 +66,7 @@ export class Ricezione {
       if (state === 1 && !o.open) c.foley.play('creak', o, 0.67, 1.24);
       Object.assign(o, { id, rank, name: EQUIPMENT[id].name, open: state > 0, taken: state === 2 });
     }
+    for (const [i, ...row] of w.r || []) c.provviste.applica(i, row, m.full);
     if (w.d) this.drops(w.d[0].slice(1));
     const d = c.traffic.driver;
     if (w.a) {
@@ -131,12 +133,19 @@ export class Ricezione {
   }
   drops(rows) {
     const loot = this.c.loot;
-    for (const q of loot.dropped) if (!rows.some((v) => v[0] === q.uid)) loot.forget(q);
-    loot.dropped = rows.map(([uid, id, rank, x, y, z, layer, yaw, charge]) => {
+    const ids = new Set(rows.map((row) => row[0]));
+    for (const q of loot.dropped)
+      if (!ids.has(q.uid)) {
+        if (q.supporto != null && loot.all[q.supporto]) loot.all[q.supporto].sostiene = false;
+        loot.forget(q);
+      }
+    loot.next = 0;
+    loot.dropped = rows.map(([uid, id, rank, x, y, z, layer, yaw, charge, reserve, guard, supporto]) => {
       const prev = loot.dropped.find((q) => q.uid === uid);
+      if (supporto != null && loot.all[supporto]) loot.all[supporto].sostiene = true;
       if (prev) return prev;
       const tool = EQUIPMENT[id],
-        pivot = loot.droppedModel(tool, yaw);
+        pivot = new Group();
       const home = new Vector3(x, y + 0.15, z),
         origin = new Vector3(x, y + 0.54, z);
       return {
@@ -149,6 +158,9 @@ export class Ricezione {
         layer,
         yaw,
         charge,
+        reserve,
+        guard,
+        supporto,
         home,
         origin,
         pivot,
@@ -214,6 +226,7 @@ export class Ricezione {
     }
   }
   event(k, d) {
+    if (k === 'supply') this.c.provviste.senti(d, d.id === this.rep.net.me);
     if (k === 'pickup') {
       if (d.id === this.rep.net.me) {
         gesto(this.c.player.s, 'raccogli', 0.63, d.item);

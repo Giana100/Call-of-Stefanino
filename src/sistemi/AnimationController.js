@@ -190,7 +190,8 @@ export class AnimationController {
       rRot = 0;
     if (food) {
       const [rr, ll, pitch, yaw, bank, sec] = GRIPS[k],
-        f = clamp(life / sec, 0, 1),
+        lancio = s.rapida?.kind === 'grenade' && s.rapida.id === s.weapon,
+        f = lancio ? clamp((s.rapida.t - 0.208) / 0.64, 0, 1) : clamp(life / sec, 0, 1),
         beat = sin(f * PI);
       const toss = tool.throwable || k === 'lampredotto';
       const hands = tool.melee || toss || tool.carica || k === 'gelato' || k === 'mucca';
@@ -231,7 +232,11 @@ export class AnimationController {
       const arc = active ? release : 0;
       if (toss) {
         const returnT = k === 'prosciutto' ? smooth(life, 1.14, 1.39) : smooth(f, 0.71, 0.95);
-        const thrown = active ? smooth(f, 0.14, 0.37) * (1 - returnT) : 0;
+        const thrown = lancio
+          ? smooth(s.rapida.t, s.rapida.contact - 0.041, s.rapida.contact + 0.016)
+          : active
+            ? smooth(f, 0.14, 0.37) * (1 - returnT)
+            : 0;
         rig.rotation.y += -0.49 * curve + 0.37 * arc;
         rig.rotation.x += 0.36 * curve - 0.44 * arc;
         rig.position.z += 88 * curve - 128 * arc;
@@ -471,6 +476,30 @@ export class AnimationController {
       rig.position.x += 81 * smooth(s.ads || 0, 0.14, 0.73);
     }
     if (food || lean > 0.002) {
+      if (s.rapida?.kind === 'melee') {
+        const t = s.rapida.t,
+          carica = wave(t, 0, 0.292),
+          colpo = wave(t, 0.148, 0.59),
+          rientro = wave(t, 0.4, 0.97);
+        rig.position.x += 24 * carica - 141 * colpo + 37 * rientro;
+        rig.position.y += 21 * carica + 70 * colpo - 43 * rientro;
+        rig.position.z += 72 * carica - 138 * colpo + 13 * rientro;
+        rig.rotation.y += 0.21 * carica - 0.77 * colpo;
+        rig.rotation.z += 0.22 * carica - 0.96 * colpo - 0.32 * rientro;
+        rig.rotation.x += -0.18 * carica + 0.23 * colpo;
+        left[2] -= colpo * 17;
+        left[1] += 17 * colpo;
+        rRot -= 0.28 * colpo;
+      }
+      if (s.swap) {
+        const v = s.swap * s.swap;
+        left[0] -= 64 * v;
+        left[1] -= 41 * v;
+        left[2] += 83 * v;
+        open = Math.max(open, 0.76 * v);
+        lRot += v * 0.54;
+        rig.position.y -= v * 40;
+      }
       L.pose(...left, open, lean, s.kick || 0, s.sprint || 0, this.time, lRot);
       R.pose(...right, rOpen, lean, s.kick || 0, s.sprint || 0, this.time, rRot);
       muzzle

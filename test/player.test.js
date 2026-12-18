@@ -122,7 +122,7 @@ for (const hz of rates) {
     const run = distance({ forward: true });
     const sprint = distance({ forward: true, sprint: true });
     close(run.d, 5.195, 0.03);
-    close(sprint.d, 6.80, 0.03);
+    close(sprint.d, 6.8, 0.03);
     close(distance({ forward: true, right: true }).d, run.d);
     assert.ok(sprint.stamina < run.stamina);
   });
@@ -270,8 +270,10 @@ for (const hz of rates) {
     p.press('two');
     p.press('fire');
     p.press('reload');
-    p.run(0.22);
+    p.run(0.085);
     assert.equal(p.s.weapon, 0);
+    p.run(0.105);
+    assert.equal(p.s.weapon, 1);
     assert.equal(p.s.reload, -1);
     p.run(0.32);
     assert.equal(p.s.weapon, 1);

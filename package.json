@@ -19,6 +19,7 @@
     "test:produzione": "npm run build && node test/produzione.mjs",
     "test:browser": "node test/browser.mjs",
     "benchmark": "node scripts/build.mjs --fast --lab && node test/misure/avvia.mjs",
+    "test:inventario": "node scripts/build.mjs --fast --lab && node test/inventario.mjs",
     "test:spazio": "node scripts/build.mjs --fast --lab && node test/spazio.mjs",
     "test:campi": "node scripts/build.mjs --fast --lab && node test/campi.mjs",
     "test:video": "node scripts/build.mjs --fast --lab && node test/video.mjs",
@@ -37,7 +38,7 @@
   "private": true,
   "name": "call-of-stefanino",
   "type": "module",
-  "version": "0.10.1",
+  "version": "0.10.2",
   "devDependencies": {
     "@gpu-tex-enc/basis": "1.16.4",
     "gltf-validator": "^2.0.0-dev.3.10",

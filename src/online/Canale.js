@@ -126,6 +126,8 @@ export class Canale {
     for (const row of m.history || []) this.line(row.d, true);
   }
   invite(m, tool) {
+    $('nod').textContent = this.host.nomeTasto('accept') + ' · Accetta';
+    $('shake').textContent = this.host.nomeTasto('decline') + ' · Rifiuta';
     this.invitation = { m, tool, until: performance.now() + (tool ? 12000 : 8200) };
     const n = $('proposal');
     n.hidden = false;
@@ -209,14 +211,19 @@ export class Canale {
       return true;
     }
     if (!this.available || e.metaKey || e.ctrlKey || e.altKey) return false;
-    if (this.invitation && ['KeyY', 'KeyN'].includes(e.code)) {
+    if (this.invitation && [this.host.ui.binds.accept, this.host.ui.binds.decline].includes(e.code)) {
       e.preventDefault();
-      if (!e.repeat) this.answer(e.code === 'KeyY');
+      if (!e.repeat) this.answer(e.code === this.host.ui.binds.accept);
+      return true;
+    }
+    if (this.host.playing && e.code === this.host.ui.binds.mark) {
+      if (!e.repeat) this.segnala(true);
+      e.preventDefault();
       return true;
     }
     if (this.wheel.key(e)) return true;
     if (
-      e.code === 'Enter' &&
+      e.code === this.host.ui.binds.chat &&
       !e.repeat &&
       !(this.host.page && e.target.tagName === 'BUTTON' && this.keyboardFocus)
     ) {
@@ -224,16 +231,12 @@ export class Canale {
       this.open();
       return true;
     }
-    if (this.host.playing && e.code === 'KeyJ') {
-      e.preventDefault();
-      if (!e.repeat) this.host.ui.pause('journal');
-      return true;
-    }
     return false;
   }
   up(e) {
+    if (this.holding && e.code === this.host.ui.binds.mark) return this.segnala(false);
     if (
-      e.code === 'KeyB' &&
+      e.code === this.host.ui.binds.emote &&
       this.wheel.mode === 'emote' &&
       this.wheel.index >= 0 &&
       performance.now() - this.wheel.since > 208
@@ -248,13 +251,27 @@ export class Canale {
     if (this.wheel.openNow) {
       if (down && e.button === 0 && document.pointerLockElement) this.wheel.confirm();
       if (down && e.button === 2) this.wheel.close();
-      if (!down && e.button === 1 && this.wheel.mode === 'mark') {
+      if (!down && 'Mouse' + e.button === this.host.ui.binds.mark && this.wheel.mode === 'mark') {
         this.holding = false;
         this.wheel.confirm();
       }
       return true;
     }
-    if (e.button !== 1 || !this.host.playing) return false;
+    if (
+      'Mouse' + e.button !== this.host.ui.binds.mark ||
+      !this.host.playing ||
+      this.host.ui.view === 'settings'
+    )
+      return false;
+    if (!this.holding && (!this.available || e.target.id !== 'game')) return false;
+    return this.segnala(down);
+  }
+  segnala(down) {
+    if (!down && this.holding && this.wheel.mode === 'mark') {
+      this.holding = false;
+      this.wheel.confirm();
+      return true;
+    }
     if (down && this.available) {
       this.holding = true;
       this.timer = setTimeout(() => {

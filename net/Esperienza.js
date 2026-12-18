@@ -42,7 +42,7 @@ export class Esperienza {
     }
     const tool = [26, 33, 23][b];
     a.c.loadout.pickup({ id: tool, rank: min(4, Math.floor(this.sim.state.wave / 4) + 1) }, a.player, r);
-    a.player.equip(tool, true);
+    if (a.c.loadout.items.includes(tool)) a.player.equip(tool, true);
     r.economy.balance = min(720, 60 * max(1, this.sim.state.wave - 1));
   }
   earn(raw, source) {

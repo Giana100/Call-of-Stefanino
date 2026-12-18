@@ -96,7 +96,7 @@ export class Presagio {
     meter.style.transform = 'scaleX(' + (1 - t) + ')';
     this.ui.style.setProperty('--reveal', min(1, t * 6));
     this.ui.querySelector('span').textContent =
-      '[H]  Salta il filmato     ' + h.room.votes + ' / ' + h.room.majority;
+      '[' + h.nomeTasto('vote') + ']  Salta il filmato     ' + h.room.votes + ' / ' + h.room.majority;
     this.live = true;
     return true;
   }

@@ -76,7 +76,7 @@ export class Partecipante {
     this.s.member = p.id;
     sim.world.bind(this);
     sim.orda.link(c);
-    this.player.equip(c.loadout.items[0], true);
+    c.loadout.inizia(c);
     this.place(null, false);
   }
   get active() {

@@ -129,6 +129,37 @@ await laboratorio((origin) =>
         await dev(a, 'place', { kind });
         await sleep(710);
       };
+      await place('frigo');
+      const base = await a.ev('L.r.you.scorte[22]');
+      await a.wait('L.c.interactions.near?.kind==="frigo"');
+      await tap(a, 'interact');
+      await a.wait('L.r.you.scorte[22]>' + base + '&&!L.s.action');
+      await pair((p) => p.wait('L.c.provviste.frigo[0].prese.includes(1)'));
+      await equal([a, b], 'L.c.provviste.frigo[0].quanti');
+      await dev(a, 'kit', { item: 66 });
+      await a.wait('L.c.loadout.selezionata===66');
+      await b.ev(
+        'window.visto=false;window.manico=setInterval(()=>{const q=L.online.allies.list.get(1);if(q?.state.action==="grenade"&&q?.w===15)window.visto=true},15);true',
+      );
+      await tap(a, 'selectGrenade');
+      await a.wait('L.r.you.bombe[4]===0&&L.c.loadout.selezionata===15');
+      await tap(a, 'torch');
+      await b.wait('L.r.members.get(1).last.torcia&&L.c.torce.altra.intensity>0');
+      await a.ev('L.s.yaw=Math.PI;L.s.pitch=.28');
+      await tap(a, 'grenade');
+      await a.wait('L.r.you.bombe[0]===null&&L.c.loadout.quantita===1&&!L.s.rapida');
+      await b.wait('window.visto');
+      await b.ev('clearInterval(window.manico);true');
+      assert.equal(await b.ev('L.c.loadout.quantita'), 1);
+      await tap(a, 'melee');
+      await b.wait('L.r.members.get(1).last.action==="melee"');
+      await a.wait('!L.s.rapida');
+      await a.key('KeyB', 'b', 66);
+      await a.wait('L.view==="journal"');
+      await a.snap(folder + '/zaino');
+      await a.hit('[data-do=leave]');
+      await a.wait('L.mode==="play"');
+      console.log('Scorte, torcia, lancio visto dal compagno, mischia e zaino OK');
       await place('chest');
       await pair((p) => tap(p, 'interact'));
       await pair((p) => p.wait('L.c.loot.all[450].taken'));

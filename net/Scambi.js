@@ -24,7 +24,7 @@ export class Scambi {
   bind(a) {
     const { sim } = this,
       r = a.c.run;
-    a.c.shops = new ShopManager(r, this.radar, sim.game, sim.world.events);
+    a.c.shops = new ShopManager(r, this.radar, sim.game, sim.world.events, a.c.loadout);
     a.c.shops.online = this;
     a.shop = null;
     a.quote = 0;
@@ -57,6 +57,7 @@ export class Scambi {
     for (const q of sim.people)
       if (q.active) {
         const s = q.s;
+        q.c.loadout.pieno();
         for (const id of q.c.loadout.items) if (!EQUIPMENT[id].oneUse) s.mag[id] = EQUIPMENT[id].capacity;
         s.ammo = s.mag[s.weapon];
       }
@@ -196,16 +197,10 @@ export class Scambi {
       a.s.swap > 0.01
     )
       return 'unavailable';
-    const tool = EQUIPMENT[id];
-    l.items.splice(l.items.indexOf(id), 1);
-    t.items.push(id);
-    t.levels.set(id, l.levels.get(id) || tool.rarity);
-    l.levels.delete(id);
-    a.s.mag[id] = b.s.mag[id];
-    b.s.mag[id] = 0;
+    if (b.s.rapida || a.s.rapida || !t.pickup(l.dati(id, b.s, b.c.run), a.player, a.c.run, null, true))
+      return 'unavailable';
+    l.togli(id, b.s, b.c.run);
     if (b.s.weapon === id) b.player.equip(l.items[0], true);
-    if (tool.oneUse) t.consumed = false;
-    a.player.equip(id, true);
     this.sim.room.event('gift', { from: b.id, to: a.id, item: id });
     return null;
   }

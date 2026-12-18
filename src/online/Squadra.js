@@ -84,6 +84,7 @@ export class Squadra {
   open() {
     this.host.ui.pause('team');
     $('board').hidden = false;
+    $('closeBoard').querySelector('kbd').textContent = this.host.nomeTasto('team');
     this.selected = this.host.net.me;
     this.refresh();
     $('closeBoard').focus({ preventScroll: true });
@@ -96,19 +97,22 @@ export class Squadra {
     const { host } = this;
     if (!host.playing) return false;
     if (this.opened) {
-      if (e.code === 'Escape' || (e.code === 'Tab' && !e.shiftKey)) {
+      if (e.code === 'Escape' || (e.code === host.ui.binds.team && !e.shiftKey)) {
         if (!e.repeat) this.close(e.code === 'Escape');
         e.preventDefault();
       }
       return true;
     }
     if (host.ui.mode !== 'play') return false;
-    if (e.code === 'Tab') {
+    if (e.code === host.ui.binds.team) {
       if (!e.repeat) this.open();
       e.preventDefault();
       return true;
     }
-    if (e.code === 'KeyH' && ['rest', 'warning'].includes(host.replica.last?.phase)) {
+    if (
+      e.code === (host.ui.binds?.vote || 'KeyU') &&
+      ['rest', 'warning'].includes(host.replica.last?.phase)
+    ) {
       if (!e.repeat) host.send('vote');
       return true;
     }
@@ -313,7 +317,11 @@ export class Squadra {
     }
     const rest = g.last.phase === 'rest';
     $('voteNow').hidden = !rest;
-    if (rest) put($('voteNow'), '[H]  Anticipa ondata     ' + r.votes + ' / ' + r.majority);
+    if (rest)
+      put(
+        $('voteNow'),
+        '[' + h.nomeTasto('vote') + ']  Anticipa ondata     ' + r.votes + ' / ' + r.majority,
+      );
     while (this.drops.length && now - this.drops[0].at > 4100) this.drops.shift().box.remove();
     if (this.opened && (!this.nextBoard || now > this.nextBoard)) {
       this.refresh();

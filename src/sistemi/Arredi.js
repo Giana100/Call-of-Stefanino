@@ -56,9 +56,7 @@ export function vending(c, b, i) {
     material: 'Metallo',
     aim: 1.22,
     label: () =>
-      b.busy
-        ? 'Rifornimento in corso'
-        : 'Gassosa · +30 PV e corsa illimitata per 25 s   /   ' + cost + ' S',
+      b.busy ? 'Rifornimento in corso' : 'Gassosa · +30 PV, scorta e corsa per 25 s   /   ' + cost + ' S',
     use(s) {
       if (b.busy) return;
       c.interactions.animate(
@@ -77,6 +75,7 @@ export function vending(c, b, i) {
           c.foley.play('stepiron', b, 0.54, 1.013, 5, 0.336);
           c.foley.play('splash', b, 0.72, 1.3, 5, 0.578);
           r.heal(30);
+          c.provviste?.regala(s, point, 'gassosa', 0.68);
           r.timers.marathon = (r.timers.marathon || 0) + 25;
           r.discover('Gassosa · ' + (i + 1));
           c.emit('subtitle', { line: 'Gassosa   /   ' + cost + ' S spesi' });

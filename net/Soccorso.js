@@ -87,6 +87,8 @@ export class Soccorso {
     s.slideTime = s.slide = s.dashTime = s.inspect = s.ads = 0;
     s.reload = -1;
     s.action = null;
+    s.rapida = null;
+    s.torcia = false;
     s.posture = 2;
     p.emote = null;
     this.sim.room.changed = true;

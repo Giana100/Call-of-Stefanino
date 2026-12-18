@@ -887,3 +887,168 @@
     display: none;
   }
 }
+
+/* Cintura e scambi fisici. Le misure seguono il corpo dell'HUD. */
+#altraArma,
+#slotAttivo,
+#lanciabili small,
+#ritrovamento small,
+#ritrovamento p {
+  font: 600 clamp(10px, 0.78vw, 13px)/1.32 var(--mono, monospace);
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+}
+#altraArma {
+  display: block;
+  opacity: 0.79;
+  margin-bottom: 0.24rem;
+}
+#slotAttivo {
+  color: #ffbd63;
+  margin-right: 0.6em;
+  vertical-align: 0.15em;
+}
+#lanciabili {
+  position: absolute;
+  right: calc(100% + 1.55vw);
+  bottom: 0;
+  text-align: right;
+  color: #f7f3e3;
+}
+#lanciabili > div {
+  display: flex;
+  justify-content: flex-end;
+  gap: 5px;
+  margin-bottom: 0.6em;
+}
+#lanciabili span {
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+  padding: 0.4em 0.55em;
+  background: #0f1418a8;
+  border-bottom: 2px solid #fffbde6b;
+  color: #fcf8e5bd;
+}
+#lanciabili svg {
+  width: 23px;
+  height: 23px;
+}
+#lanciabili .scelto {
+  color: #fff6d1;
+  border-color: #ffbb5a;
+  background: #151714da;
+}
+#lanciabili .vuoto {
+  min-width: 41px;
+  justify-content: space-around;
+  opacity: 0.72;
+}
+#lanciabili > small {
+  white-space: nowrap;
+}
+#ritrovamento {
+  --classe: #fcaf52;
+  position: absolute;
+  transform: translateX(-50%);
+  left: 50%;
+  top: 58%;
+  text-align: left;
+  min-width: min(288px, 72vw);
+  max-width: min(394px, 74vw);
+  background: linear-gradient(104deg, #0c151aee, #0b1116dd);
+  box-shadow: 0 7px 24px #0003;
+  padding: 0.84em 1.16em 0.77em;
+  color: #fdf8ee;
+  border-left: 3px solid var(--classe);
+  text-shadow: none;
+}
+#ritrovamento > div {
+  display: flex;
+  align-items: center;
+  gap: 0.85em;
+}
+#ritrovamento svg {
+  width: 31px;
+  color: var(--classe);
+  flex: none;
+}
+#ritrovamento strong {
+  display: block;
+  font: 600 clamp(17px, 1.6vw, 24px)/1.2 var(--head);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+#ritrovamento small {
+  color: var(--classe);
+}
+#ritrovamento em {
+  margin-left: auto;
+  padding-left: 0.5em;
+  font: 600 19px var(--head);
+  white-space: nowrap;
+}
+#ritrovamento p {
+  margin: 0.45em 0 0.67em;
+  color: #e4e2d9;
+  letter-spacing: 0.035em;
+}
+#ritrovamento footer {
+  border-top: 1px solid #ffe4ba33;
+  padding-top: 0.64em;
+  font: 500 clamp(13px, 1vw, 16px) var(--head);
+}
+#ritrovamento kbd {
+  margin-right: 0.65em;
+  font: 600 12px monospace;
+  padding: 0.14em 0.46em;
+  background: #fff8dc;
+  color: #10201c;
+  border-radius: 0.16em;
+}
+#hud[data-life='down'] #ritrovamento,
+#hud[data-aid='carry'] #ritrovamento {
+  display: none;
+}
+@media (max-width: 840px), (max-height: 550px) {
+  #altraArma {
+    display: none;
+  }
+  #lanciabili {
+    right: calc(100% + 12px);
+  }
+  #lanciabili svg {
+    width: 18px;
+    height: 18px;
+  }
+  #lanciabili span {
+    padding: 3px 4px;
+    gap: 3px;
+  }
+  #lanciabili > small {
+    font-size: 9px;
+    letter-spacing: 0.01em;
+  }
+  #ritrovamento {
+    font-size: 11px;
+    top: 54%;
+    min-width: 222px;
+  }
+}
+
+.inv.invKit {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.invKit .ordigno {
+  border-left: 3px solid var(--accent);
+}
+.invKit p strong {
+  color: var(--ivory);
+  display: inline-block;
+  margin-top: 0.35rem;
+}
+@media (max-width: 650px) {
+  .inv.invKit {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

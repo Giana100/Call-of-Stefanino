@@ -104,11 +104,15 @@ class Sopravvissuto {
     this.tag.hidden = !value;
   }
   arms(p, s, dt) {
-    const tool = EQUIPMENT[s.weapon];
+    const t = s.doing || 0,
+      lancio = s.action === 'grenade',
+      mischia = s.action === 'melee';
+    const id = lancio && t < 0.773 ? s.rapido : s.weapon;
+    const tool = EQUIPMENT[id];
     if (!tool) return;
-    if (this.w !== s.weapon) {
+    if (this.w !== id) {
       clearKit(this);
-      this.w = s.weapon;
+      this.w = id;
       this.model = creaScultura(this.pivot, tool, 'squadra');
       this.model.root.scale.setScalar(0.001);
       this.model.root.rotation.y = PI;
@@ -122,7 +126,8 @@ class Sopravvissuto {
     const fired = this.shot !== null && s.fire > this.shot;
     this.shot = s.fire;
     squadra(this.model, tool, dt, s, fired);
-    if (fired) {
+    if (fired && mischia) this.host.c.audio.presa?.('cloth', { position: s, intensity: 0.59, rate: 1.43 });
+    if (fired && !mischia) {
       this.kick = 1;
       oggetto(this.host.c.audio, tool, 'usa', { x: s.x, y: s.y + 1.4, z: s.z }, s.fire);
       if (tool.key !== 'cinghiale')
@@ -143,9 +148,22 @@ class Sopravvissuto {
       0.36 * reload,
       'YXZ',
     );
+    const spinta = mischia ? Math.max(0, 1 - Math.abs(t - 0.365) / (t < 0.365 ? 0.365 : 0.61)) : 0;
+    const tiro = lancio ? Math.max(0, 1 - Math.abs(t - 0.436) / (t < 0.436 ? 0.201 : 0.538)) : 0;
+    const carica = lancio ? Math.max(0, 1 - Math.abs(t - 0.239) / 0.201) : 0;
+    const swap = s.cambio || 0;
+    object.position.y += 0.21 * carica + 0.186 * tiro - 0.281 * swap + 0.112 * spinta;
+    object.position.x += -0.1 * carica + 0.113 * tiro + 0.141 * spinta - 0.077 * swap;
+    object.position.z += 0.177 * tiro - 0.235 * carica + 0.196 * spinta - 0.085 * swap;
+    object.rotation.x += 0.62 * swap - 0.55 * carica + 0.302 * tiro;
+    object.rotation.y += -0.451 * tiro + 0.86 * spinta + 0.36 * carica;
+    object.rotation.z += -0.697 * spinta - 0.453 * carica - 0.343 * swap;
+    // Nella mano fino al fotogramma di distacco. Da questo punto il
+    // proiettile appartiene alla traiettoria condivisa.
+    object.visible = !lancio || t < 0.436 || t > 0.806;
     // La fiammata nasce dalla volata del modello interpolato. Il tracciante
     // e il punto d'impatto restano quelli calcolati sul server.
-    if (fired && !tool.melee && !tool.compact) {
+    if (fired && !lancio && !mischia && !tool.melee && !tool.compact) {
       point.set(0, tool.key === 'caffe' ? -31 : -78, this.model.end);
       this.model.root.localToWorld(point);
       const fx = this.host.c.fx;
@@ -165,6 +183,7 @@ class Sopravvissuto {
         target.x += 0.02 + reload * 0.092;
         target.y -= reload * 0.165;
       }
+      if (k && lancio && t < 0.806) target.set(0.21, 0.155 - 0.11 * tiro, 0.29 - 0.096 * carica);
       p.arto(k, false, target, pole.set(k ? 0.73 : -0.7, -0.27, 0.125));
     }
   }
@@ -251,6 +270,7 @@ class Sopravvissuto {
     }
     const k = this.motion.tick(dt, s, { alt: s.layer ? () => s.y : c.level.alt });
     if (lobby) this.gesto.idle(k, time, s, p.slot);
+    const rapida = s.action === 'grenade' || s.action === 'melee';
     const armed =
       !e &&
       !lobby &&
@@ -258,9 +278,9 @@ class Sopravvissuto {
       !s.climb &&
       !s.help &&
       !s.carry &&
-      !s.action &&
+      (!s.action || rapida) &&
       !this.contacts.hold;
-    if (!lobby && (s.help || s.carry || (s.action && !s.climb))) {
+    if (!lobby && (s.help || s.carry || (s.action && !rapida && !s.climb))) {
       const t = s.help ? s.progress : s.doing;
       for (let i = 0; i < 2; i++) {
         const sign = i ? 1 : -1;

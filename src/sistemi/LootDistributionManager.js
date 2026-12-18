@@ -4,11 +4,24 @@ import posti from './posti.json' with { type: 'json' };
 import { LOOT, RARITIES, stream, weighted } from './bilanciamento.js';
 import { gesto } from '../moto/Repertorio.js';
 import { creaScultura } from '../officina.js';
+import { famiglia, lanciabile } from '../dispensa/Scorte.js';
 import { FOOD, EQUIPMENT, MYTHS } from './Dispensa.js';
 import { Batch, group, Model, V, lit, distance2, matte } from './Scena.js';
 
+const granate = FOOD.filter(lanciabile);
+const esclusi = granate.map((w) => w.id);
 const { abs, cos, sin, floor, min, max } = Math;
 export const cellId = (x, z) => floor((x + 1000) / LOOT.cell) + 20 * floor((z + 850) / LOOT.cell);
+// Due oggetti ai piedi possono trovarsi a pochi centimetri. La direzione
+// del mirino ha precedenza sulla distanza sia qui sia sul server.
+export function vistaOggetto(s, a, d = distance2(s, a)) {
+  if (d > LOOT.reach ** 2) return Infinity;
+  const l = Math.sqrt(d);
+  const mira = ((a.x - s.x) * sin(s.yaw) - (a.z - s.z) * cos(s.yaw)) / max(0.001, l);
+  if (l > 0.86 && mira < -0.11) return Infinity;
+  const vert = Math.atan2((a.y ?? s.feet) + (a.pivot ? 0.18 : 0.39) - s.feet - s.eye, l);
+  return 0.225 * d + 2.07 * (1 - mira) + 0.54 * abs(vert - s.pitch);
+}
 export function candidates(index) {
   const a = posti[index],
     x = (index % 20) * LOOT.cell - 1000,
@@ -110,6 +123,7 @@ export function lid() {
   m.box([0, 0.041, 0.211], [0.07, 0.016, 0.454], 0x815134);
   return m;
 }
+const etichettaGranata = new T.Color(0xef583b);
 const tint = RARITIES.map((r) => new T.Color(r.color));
 export class LootDistributionManager {
   constructor(c) {
@@ -137,6 +151,7 @@ export class LootDistributionManager {
     this.items = [];
     this.all = [];
     this.extra = [];
+    this.riserve = [];
     this.time = 0;
     this.innate = 0;
     this.next = 0;
@@ -183,10 +198,48 @@ export class LootDistributionManager {
     this.rng = stream(c.seed ^ 913);
     let ids = new Set();
     for (const a of sites) {
-      if (this.items.length % 3 === 0) ids = new Set();
+      if (this.items.length % 3 === 0) ids = new Set(esclusi);
       this.make(a, 0, ids);
       this.items.push(a);
       ids.add(a.id);
+    }
+    this.ordinari = this.items.length;
+    this.scaffali();
+  }
+  // Una granata ed entrambi i rifornimenti hanno un posto proprio.
+  // Un flusso separato conserva coordinate e rarità delle tre armi.
+  scaffali() {
+    const rng = stream(this.c.seed ^ 0x53415244);
+    for (let i = 0; i < posti.length; i++) {
+      const trio = this.items.slice(i * 3, i * 3 + 3);
+      const validi = candidates(i).filter(
+        (p) =>
+          !this.c.level.blocked(p.x, p.z) &&
+          trio.every((q) => q.layer || distance2(p, q) > 9) &&
+          !this.c.interactions.solids.some(
+            (q) =>
+              q.solid &&
+              !q.layer &&
+              !q.ghost &&
+              q.kind !== 'traffic' &&
+              distance2(p, q) < (q.radius + 0.52) ** 2,
+          ),
+      );
+      const bustine = trio.map((p) => famiglia(EQUIPMENT[p.id])).filter((f) => f >= 0);
+      if (validi.length < 3) continue;
+      const g = weighted(granate, (w) => 1 / (1 + w.rarity * 0.56), rng);
+      const a = this.make(take(validi, rng), g.rarity);
+      Object.assign(a, { id: g.id, name: g.name, rank: g.rarity, granata: true });
+      this.items.push(a);
+      this.riserve.push(
+        {
+          ...take(validi, rng),
+          tipo: 'pacco',
+          f: bustine.length ? bustine[floor(rng() * bustine.length)] : floor(rng() * 8),
+          angle: rng() * 6.28,
+        },
+        { ...take(validi, rng), tipo: 'cassetta', f: -1, angle: rng() * 6.28 },
+      );
     }
   }
   make(a, floorTier = 0, ids = null) {
@@ -256,6 +309,72 @@ export class LootDistributionManager {
     this.root.add(pivot);
     return pivot;
   }
+  luogo(s) {
+    const c = this.c;
+    for (const angle of [0, -0.56, 0.56, -1.2, 1.2, 2.3, -2.3, Math.PI]) {
+      const yaw = s.yaw + angle;
+      for (const d of [1.06, 0.82, 0.56, 0.32]) {
+        const x = s.x + sin(yaw) * d,
+          z = s.z - cos(yaw) * d;
+        if (c.traversal.blocked(s, x, z)) continue;
+        if (d > 0.55 && c.traversal.blocked(s, (x + s.x) / 2, (z + s.z) / 2)) continue;
+        if (
+          !s.layer &&
+          c.under?.portals?.some((a) => a.open && (a.x - x) ** 2 + (a.z - z) ** 2 < 0.85 ** 2)
+        )
+          continue;
+        const y =
+          s.layer < 0
+            ? c.under.floor(x, z)
+            : s.layer === 1
+              ? c.engine.roofs.roof(x, z)
+              : c.traversal.ground(x, z);
+        if (!Number.isFinite(y) || abs(y - s.feet) > 0.51) continue;
+        return { x, z, y: y + 0.012, layer: s.layer };
+      }
+    }
+  }
+  rilascia(dati, posto) {
+    const c = this.c,
+      s = c.player.s,
+      tool = EQUIPMENT[dati.id];
+    if (!tool || s.indoor) return false;
+    // Una cassa diventa la base dell'arma restituita. Uno scambio
+    // successivo riutilizza la stessa posizione, anche su tetti e sottosuolo.
+    const luogo = posto?.pivot
+      ? posto
+      : posto?.open && Number.isFinite(posto.y)
+        ? { ...posto, y: posto.y + 0.347 }
+        : posto?.appoggio
+          ? posto
+          : this.luogo(s);
+    if (!luogo) return false;
+    const { x, y, z, layer } = luogo,
+      yaw = s.yaw;
+    const pivot = new T.Group();
+    const supporto = posto?.pivot ? posto.supporto : posto?.open ? posto.code : undefined;
+    if (supporto != null) this.all[supporto].sostiene = true;
+    const a = {
+      ...dati,
+      x,
+      y,
+      z,
+      layer,
+      yaw,
+      supporto,
+      open: true,
+      name: tool.name,
+      pivot,
+      age: 0,
+      uid: this.nuovoUid?.(),
+      home: V(x, y + 0.163, z),
+      origin: V(s.x + 0.21 * sin(yaw), s.feet + s.eye * 0.55, s.z - 0.21 * cos(yaw)),
+    };
+    pivot.position.copy(a.origin);
+    this.dropped.push(a);
+    c.foley.emit?.('drop', { tool, pos: a.home });
+    return true;
+  }
   drop(s) {
     const id = s.weapon,
       tool = EQUIPMENT[id],
@@ -269,79 +388,64 @@ export class LootDistributionManager {
       s.indoor ||
       s.swap > 0.01 ||
       s.slide > 0.05 ||
-      s.reload >= 0
+      s.reload >= 0 ||
+      s.rapida
     )
       return false;
     const next = c.loadout.items.find((k) => k !== id);
     if (next === undefined || !c.loadout.items.includes(id)) return false;
-    let x, z;
-    for (let d = 1.03; d >= 0.51; d -= 0.08) {
-      const X = s.x + sin(s.yaw) * d,
-        Z = s.z - cos(s.yaw) * d;
-      if (!c.traversal.blocked(s, X, Z)) {
-        x = X;
-        z = Z;
-        break;
-      }
-    }
-    if (x === undefined) return false;
-    const ground =
-      s.layer < 0
-        ? c.under.floor(x, z)
-        : s.layer === 1
-          ? c.engine.roofs.roof(x, z)
-          : c.traversal.ground(x, z);
-    if (!Number.isFinite(ground) || abs(ground - s.feet) > 0.49) return false;
-    const world = V(x, ground + 0.16, z);
-    gesto(s, 'lascia', 0.67);
+    const dove = this.luogo(s);
+    if (!dove) return false;
+    gesto(s, 'lascia', 0.51);
     c.interactions.animate(
       s,
       'place',
-      world,
+      V(dove.x, dove.y + 0.16, dove.z),
       () => {
-        if (!c.loadout.items.includes(id) || !c.loadout.items.includes(next)) return;
-        c.loadout.items = c.loadout.items.filter((k) => k !== id);
-        const pivot = this.droppedModel(tool, s.yaw);
-        const a = {
-          id,
-          x,
-          z,
-          y: ground + 0.009,
-          layer: s.layer,
-          open: true,
-          rank: c.loadout.levels.get(id) ?? tool.rarity,
-          name: tool.name,
-          pivot,
-          age: 0,
-          home: world.clone(),
-          origin: V(s.x + 0.21 * sin(s.yaw), s.feet + s.eye * 0.55, s.z - 0.21 * cos(s.yaw)),
-          yaw: s.yaw,
-          charge: s.mag[id],
-        };
-        pivot.position.copy(a.origin);
-        this.dropped.push(a);
+        const l = c.loadout;
+        if (
+          !l.items.includes(id) ||
+          !l.items.includes(next) ||
+          s.layer !== dove.layer ||
+          distance2(s, dove) > 2.36 ** 2
+        )
+          return;
+        if (!this.rilascia(l.dati(id, s, c.run), { ...dove, appoggio: true })) return;
+        l.togli(id, s, c.run);
         c.player.equip(next, true);
         c.emit('subtitle', { line: 'Hai posato ' + tool.name });
       },
-      0.816,
+      0.54,
     );
     return true;
   }
   drops(dt, s) {
-    let best = this.near ? distance2(s, this.near) : LOOT.reach ** 2;
+    let best = this.near ? vistaOggetto(s, this.near) : LOOT.reach ** 2;
     for (const a of this.dropped) {
       const prev = a.age;
       a.age += dt;
+      const d = distance2(s, a);
+      // La scheda e il residuo rimangono a terra senza trattenere i
+      // materiali di tutte le armi incontrate durante la partita.
+      if (s.layer !== a.layer || d > (this.c.low ? 21 : 33) ** 2) {
+        if (a.pivot.parent) {
+          if (d > 49 ** 2) {
+            this.forget(a);
+            a.pivot = new T.Group();
+          } else a.pivot.visible = false;
+        }
+        continue;
+      }
+      if (!a.pivot.parent) a.pivot = this.droppedModel(EQUIPMENT[a.id], a.yaw);
       const u = min(1, a.age / 0.287);
       const dest = this.p.set(a.x, a.y, a.z);
       a.pivot.position.lerpVectors(a.origin, dest, u);
       a.pivot.position.y += 0.075 * sin(Math.PI * u);
       a.pivot.rotation.z = (1 - u) * -0.64;
       if (prev < 0.287 && u === 1) this.c.foley.play('tap', a, 0.62, 0.62);
-      const d = distance2(s, a);
-      a.pivot.visible = s.layer === a.layer && d < 40 * 40;
-      if (u === 1 && a.pivot.visible && d < best && abs(s.feet - a.y) < 1.14) {
-        best = d;
+      a.pivot.visible = true;
+      if (u === 1 && a.pivot.visible && abs(s.feet - a.y) < 1.14 && vistaOggetto(s, a, d) < best) {
+        best = vistaOggetto(s, a, d);
         this.near = a;
       }
     }
@@ -356,21 +460,25 @@ export class LootDistributionManager {
         a.home,
         () => {
           const i = this.dropped.indexOf(a);
-          if (i < 0) return;
+          if (
+            i < 0 ||
+            a.taken ||
+            s.layer !== a.layer ||
+            distance2(s, a) > 2.75 ** 2 ||
+            !c.loadout.pickup(a, c.player, c.run, a)
+          )
+            return;
+          a.taken = true;
           this.dropped.splice(i, 1);
+          if (a.supporto != null)
+            this.all[a.supporto].sostiene = this.dropped.some((b) => b.supporto === a.supporto);
           this.forget(a);
-          c.loadout.levels.set(a.id, max(c.loadout.levels.get(a.id) || 0, a.rank));
-          if (!c.loadout.items.includes(a.id)) {
-            c.loadout.items.push(a.id);
-            s.mag[a.id] = a.charge;
-          } else s.mag[a.id] = max(s.mag[a.id], a.charge);
-          c.player.equip(a.id, true);
-          gesto(s, 'raccogli', 0.63, a.id);
+          c.emit('pickup', a);
           this.near = null;
           c.interactions.delay = 0;
           c.foley.play('paper', a, 0.4, 1.17);
         },
-        0.629,
+        0.353,
       );
       return;
     }
@@ -380,14 +488,14 @@ export class LootDistributionManager {
       'pickup',
       v,
       () => {
-        if (a.taken) return;
+        if (a.taken || s.layer !== a.layer || distance2(s, a) > 2.75 ** 2) return;
         if (!a.open) {
           a.open = true;
-          a.rank = drawRarity(() => a.roll, a.boost * c.run.powers.luck, a.min);
+          if (!a.granata) a.rank = drawRarity(() => a.roll, a.boost * c.run.powers.luck, a.min);
           c.foley.play('creak', v, 0.76, 1.24);
           c.emit('subtitle', { line: RARITIES[a.rank].name + '   /   ' + a.name });
           c.game.zombies.director.signal(v, 5, 'dispensa');
-        } else if (c.loadout.pickup(a, c.player, c.run)) {
+        } else if (c.loadout.pickup(a, c.player, c.run, a)) {
           a.taken = true;
           a.takenAt = this.time;
           a.die = 32;
@@ -398,7 +506,7 @@ export class LootDistributionManager {
         }
         c.interactions.delay = 0;
       },
-      a.open ? 0.57 : 0.62,
+      a.open ? 0.353 : 0.479,
     );
     c.audio.play('interact');
   }
@@ -429,7 +537,9 @@ export class LootDistributionManager {
       this.last = { x: s.x, z: s.z };
       const range = c.low ? 42 : LOOT.renderDistance;
       this.next = 0.44;
-      this.inView = this.all.filter((a) => distance2(s, a) < range ** 2 && (!a.taken || a.die > 0));
+      this.inView = this.all.filter(
+        (a) => distance2(s, a) < range ** 2 && (!a.taken || a.sostiene || a.die > 0),
+      );
     }
     this.near = null;
     this.whistle -= dt;
@@ -443,12 +553,12 @@ export class LootDistributionManager {
       show = null;
     for (const a of this.inView) {
       if (a.layer < 0 !== s.layer < 0) continue;
-      if (a.taken && (a.die -= dt) <= 0) continue;
+      if (a.taken && !a.sostiene && (a.die -= dt) <= 0) continue;
       if (!a.mat) this.support(a);
       const d = distance2(s, a);
       const dy = abs(s.feet - a.y);
-      if (!a.taken && s.layer === a.layer && dy < 1.14 && d < best && !s.climbing) {
-        best = d;
+      if (!a.taken && s.layer === a.layer && dy < 1.14 && vistaOggetto(s, a, d) < best && !s.climbing) {
+        best = vistaOggetto(s, a, d);
         this.near = a;
       }
       if (!a.taken && d < 38 && dy < 2 && this.whistle <= 0 && s.layer === a.layer) {
@@ -472,7 +582,7 @@ export class LootDistributionManager {
       this.o.updateMatrix();
       this.lids.place(this.mat.multiplyMatrices(a.mat, this.o.matrix));
       if (a.taken) continue;
-      const t = tint[a.rank];
+      const t = a.granata ? etichettaGranata : tint[a.rank];
       this.strips.place(this.mat.multiplyMatrices(a.mat, this.o.matrix.makeTranslation(0, 0.324, 0)), t);
       if (d < 20 ** 2)
         for (let j = 0; j < 2; j++) {

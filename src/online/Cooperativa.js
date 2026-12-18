@@ -518,7 +518,9 @@ export class Cooperativa {
           r.level +
           '  /  ' +
           (r.pending.length > 1 ? r.pending.length + ' potenziamenti disponibili' : 'Nuovo potenziamento') +
-          '    [T] Scegli',
+          '    [' +
+          this.nomeTasto('cards') +
+          '] Scegli',
       );
   }
   name(id) {
@@ -541,6 +543,25 @@ export class Cooperativa {
     }
     return false;
   }
+  nomeTasto(k) {
+    return this.ui.pretty(this.ui.binds[k]);
+  }
+  mouse(e, down) {
+    const code = 'Mouse' + e.button;
+    if (!down && this.ui.binds.talk === code) this.voice.release();
+    if (this.radio.mouse(e, down)) return true;
+    if (!this.playing || this.ui.view === 'settings' || e.target.id !== 'game') return false;
+    if (this.ui.mode !== 'play' && this.ui.view !== 'cards' && !this.hudTeam.opened) return false;
+    const t = { code, preventDefault: () => e.preventDefault(), target: e.target, shiftKey: e.shiftKey };
+    if (!down) return this.radio.up(t);
+    if (
+      !['talk', 'accept', 'decline', 'team', 'vote', 'emote', 'chat', 'cards'].some(
+        (k) => this.ui.binds[k] === code,
+      )
+    )
+      return false;
+    return this.key(t);
+  }
   key(e) {
     if (this.lab?.key(e)) return true;
     if (this.voice.key(e)) return true;
@@ -557,12 +578,16 @@ export class Cooperativa {
       return true;
     }
     if (this.playing && this.ui.mode === 'play' && this.aid.key(e)) return true;
-    if (this.playing && this.ui.view === 'cards' && (e.code === 'KeyT' || e.code === 'Escape')) {
+    if (
+      this.playing &&
+      this.ui.view === 'cards' &&
+      (e.code === this.ui.binds.cards || e.code === 'Escape')
+    ) {
       if (!e.repeat) this.c.gui.leave(e.code === 'Escape');
       e.preventDefault();
       return true;
     }
-    if (this.playing && this.ui.mode === 'play' && e.code === 'KeyT') {
+    if (this.playing && this.ui.mode === 'play' && e.code === this.ui.binds.cards) {
       if (!e.repeat && this.c.run.hand && this.replica.me?.life === 'up') this.ui.pause('cards');
       e.preventDefault();
       return true;

@@ -1,3 +1,4 @@
+import { Provviste } from '../src/sistemi/Provviste.js';
 import { Passaggi } from '../src/sistemi/Passaggi.js';
 import { Aggiornamenti } from './Aggiornamenti.js';
 import { Group, Vector3 } from 'three';
@@ -10,7 +11,7 @@ import { Parcheggio } from '../src/sistemi/Parcheggio.js';
 import { Condotte } from '../src/sistemi/Condotte.js';
 import { Botteghe } from '../src/sistemi/Botteghe.js';
 import { TrafficManager } from '../src/sistemi/TrafficManager.js';
-import { LootDistributionManager } from '../src/sistemi/LootDistributionManager.js';
+import { LootDistributionManager, vistaOggetto } from '../src/sistemi/LootDistributionManager.js';
 import { fisica } from '../src/sistemi/Scena.js';
 import { stream } from '../src/sistemi/bilanciamento.js';
 import { send } from './Stanze.js';
@@ -63,10 +64,12 @@ export class Mondo {
       this.pumps = new Condotte(this);
       this.traffic = new TrafficManager(this);
       this.stores = new Botteghe(this);
+      this.provviste = new Provviste(this);
     });
     this.serialDrop = 0;
     this.interactions.local = this.interactions.solids;
     this.loot.start();
+    this.provviste.start();
     this.parking.start();
     this.traffic.start();
     for (const [i, o] of this.interactions.all.entries()) o.netIndex = i;
@@ -109,6 +112,8 @@ export class Mondo {
     });
     c.loot = Object.assign(Object.create(this.loot), { c, near: null });
     c.rng = this.rng;
+    c.provviste = this.provviste;
+    c.loot.nuovoUid = () => ++this.serialDrop;
     c.loot.prize = (...args) => this.loot.prize(...args);
     c.loot.take = (o, s) => this.take(a, o);
     c.traversal.under = c.under;
@@ -129,6 +134,7 @@ export class Mondo {
       p.angle = Math.max(0, Math.min(1, p.angle + (p.open ? 2.17 : -2.47) * dt));
     }
     this.loot.time += dt;
+    this.provviste.tick(dt, s);
     for (const a of this.loot.dropped) {
       if (!a.uid) a.uid = ++this.serialDrop;
       a.age += dt;
@@ -153,10 +159,12 @@ export class Mondo {
       for (const item of list) {
         if (item.taken || item.layer !== s.layer || item.age < 0.29) continue;
         const d = (s.x - item.x) ** 2 + (s.z - item.z) ** 2;
-        if (d >= cost) continue;
+        if (d > 2.25 ** 2) continue;
         item.y ??= c.traversal.ground(item.x, item.z);
         if (abs(item.y - s.feet) > 1.14) continue;
-        cost = d;
+        const rank = vistaOggetto(s, item, d);
+        if (rank >= cost) continue;
+        cost = rank;
         nearest = item;
       }
     c.loot.near = nearest;
@@ -184,12 +192,11 @@ export class Mondo {
       )
         return;
       fn();
-      if (item.pivot) this.sim.effect(a, 'pickup', item);
     };
     return true;
   }
   drop(a) {
-    if (!a.active || this.loot.dropped.length >= 56 || a.s.action || a.offered) return false;
+    if (!a.active || a.s.action || a.offered) return false;
     this.actor = a;
     return a.c.loot.drop(a.s);
   }

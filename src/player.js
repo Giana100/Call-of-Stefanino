@@ -28,10 +28,59 @@ export const defaults = {
   cycle: 'KeyQ',
   inspect: 'KeyI',
   album: 'KeyP',
-  discard: 'KeyG',
+  discard: 'KeyX',
+  grenade: 'KeyG',
+  selectGrenade: 'KeyH',
+  melee: 'KeyV',
+  torch: 'KeyL',
+  talk: 'KeyK',
+  vote: 'KeyU',
+  emote: 'KeyJ',
+  cards: 'KeyT',
+  team: 'Tab',
+  mark: 'Mouse1',
+  chat: 'Enter',
+  accept: 'KeyY',
+  decline: 'KeyN',
   dash: 'KeyE',
   journal: 'KeyB',
 };
+// Prima i comandi che il giocatore ha spostato. Ai nuovi comandi
+// aggiunti dopo il salvataggio assegnamo un tasto ancora libero.
+export function ripristinaComandi(saved = {}) {
+  const nomi = Object.keys(defaults),
+    prescelti = {};
+  const occupati = new Set(['Escape', 'F4', 'F5', 'F6', 'F7', 'F8', 'F9', 'F10', 'MetaLeft', 'MetaRight']);
+  for (const k of nomi) {
+    let t = saved?.[k];
+    if (k === 'discard' && t === 'KeyG' && !saved?.grenade) t = null;
+    if (!t || typeof t !== 'string' || !/^[A-Za-z0-9]{1,24}$/.test(t) || occupati.has(t)) continue;
+    prescelti[k] = t;
+    occupati.add(t);
+  }
+  const result = { ...defaults, ...prescelti };
+  for (const k of nomi)
+    if (!prescelti[k] && !occupati.has(defaults[k])) {
+      prescelti[k] = defaults[k];
+      occupati.add(defaults[k]);
+    }
+  const extra = [
+    ...Object.values(defaults),
+    ...Array.from('VBNJKLHGUYPOZXTEASDFRWCMQI', (s) => 'Key' + s),
+    ...Array.from('34567890', (s) => 'Digit' + s),
+    'ShiftRight',
+    'ControlRight',
+    'Backquote',
+    ...Array.from({ length: 10 }, (_, i) => 'Numpad' + i),
+  ];
+  for (const k of nomi)
+    if (!prescelti[k]) {
+      const code = extra.find((v) => !occupati.has(v));
+      occupati.add(code);
+      result[k] = code;
+    }
+  return result;
+}
 export const tools = EQUIPMENT.slice(0, 2);
 export function makePlayer(level, audio, catalog = EQUIPMENT, systems = {}) {
   const cam = level.cam,
@@ -146,7 +195,7 @@ export function makePlayer(level, audio, catalog = EQUIPMENT, systems = {}) {
     s.onGround = true;
     s.climbing = s.guarding = false;
     s.autoDescend = false;
-    s.traverse = s.rungs = s.action = s.grips = s.roof = null;
+    s.rapida = s.traverse = s.rungs = s.action = s.grips = s.roof = null;
     s.teleport = (s.teleport || 0) + 1;
     s.landForce =
       s.mantle =
@@ -190,12 +239,19 @@ export function makePlayer(level, audio, catalog = EQUIPMENT, systems = {}) {
     driftY += y * k;
   }
   function reload() {
-    if (s.climbing || s.action) return;
+    if (s.climbing || s.action || s.rapida) return;
     if (catalog[s.weapon].renewable === false) {
       if (s.ammo > 0 && !s.maintenance && swapTime < 0 && !lunge) s.maintenance = 1;
       return;
     }
     if (s.reload >= 0 || swapTime >= 0 || s.mag[s.weapon] === catalog[s.weapon].capacity || lunge) return;
+    if (systems.loadout?.reserve?.[s.weapon] === 0 && !systems.run?.timers.energy) {
+      if (lastDry <= 0) {
+        audio.play('dry');
+        lastDry = 0.33;
+      }
+      return;
+    }
     s.reload = 0;
     s.serie = s.raffica = s.drawPower = 0;
     s.empty = s.mag[s.weapon] === 0;
@@ -205,6 +261,33 @@ export function makePlayer(level, audio, catalog = EQUIPMENT, systems = {}) {
   function press(key) {
     if (s.climbing) {
       if (key === 'jump') systems.traversal?.detach(s, true);
+      return;
+    }
+    if (key === 'torch') {
+      s.torcia = !s.torcia;
+      audio.presa?.('switch', { intensity: 0.45 });
+      return;
+    }
+    if (s.rapida) return;
+    if (key === 'selectGrenade') {
+      if (systems.loadout?.cambiaGranata?.())
+        oggetto(audio, catalog[systems.loadout.selezionata], 'estrai');
+      return;
+    }
+    if (key === 'grenade' || key === 'melee') {
+      if (s.action || lunge || swapTime >= 0 || s.showtime > 0 || !systems.loadout) return;
+      const g = key === 'grenade',
+        id = g ? systems.loadout.selezionata : s.weapon;
+      if (id == null) {
+        audio.play('dry');
+        systems.emit?.('subtitle', { line: 'Nessun lanciabile nello zaino' });
+        return;
+      }
+      s.rapida = { kind: key, id, t: 0, duration: g ? 0.54 : 0.408, contact: g ? 0.436 : 0.365 };
+      s.reload = -1;
+      s.drawPower = s.serie = s.raffica = s.inspect = s.maintenance = fireQueue = queued = 0;
+      if (g) oggetto(audio, catalog[id], 'estrai');
+      else audio.presa?.('cloth', { intensity: 0.65, rate: 1.31 });
       return;
     }
     if (key === 'jump' && s.action?.kind === 'lid') interrompi(s.action);
@@ -242,10 +325,11 @@ export function makePlayer(level, audio, catalog = EQUIPMENT, systems = {}) {
     if (key === 'discard') systems.loot?.drop(s);
   }
   function equip(w, fast = false) {
-    if (!catalog[w] || (!fast && s.climbing)) return;
+    if (!catalog[w] || (!fast && (s.climbing || s.rapida || swapTime >= 0 || lunge))) return;
     s.raffica = s.serie = s.drawPower = 0;
     s.maintenance = 0;
     if (fast) {
+      s.rapida = null;
       gesto(s, 'vesti', 0.69);
       s.reload = -1;
       swapTime = -1;
@@ -326,6 +410,7 @@ export function makePlayer(level, audio, catalog = EQUIPMENT, systems = {}) {
     const wantSprint =
       !sliding &&
       !key.walk &&
+      !s.rapida &&
       (!s.posture || !systems.fisica || systems.fisica.libero(s, s.x, s.z, s.feet, 1.82)) &&
       key.sprint &&
       f > 0 &&
@@ -561,9 +646,9 @@ export function makePlayer(level, audio, catalog = EQUIPMENT, systems = {}) {
     else for (let i = 0; i < pieces; i++) locomotion(dt / pieces, key, opt);
     if (swapTime >= 0) {
       swapTime += dt;
-      const change = catalog[next].key === 'dado' ? 0.31 : 0.48;
+      const change = catalog[next].compact ? 0.238 : catalog[next].oneUse ? 0.376 : 0.294;
       s.swap = Math.sin(Math.min(1, swapTime / change) * Math.PI);
-      if (swapTime >= change * 0.5 && s.weapon !== next) {
+      if (swapTime >= change * 0.455 && s.weapon !== next) {
         s.weapon = next;
         s.zoom = s.zoomTarget = catalog[next].zoom || 1;
         gesto(s, 'estrae', 0.46);
@@ -587,7 +672,9 @@ export function makePlayer(level, audio, catalog = EQUIPMENT, systems = {}) {
       }
       if (s.reload >= 1) {
         s.reload = -1;
-        s.ammo = s.mag[s.weapon] = tool.capacity;
+        const room = tool.capacity - s.mag[s.weapon];
+        const scorta = systems.run?.timers.energy ? room : (systems.loadout?.carica?.(tool, room) ?? room);
+        s.ammo = s.mag[s.weapon] += scorta;
         if (tool.gruppo) s.rifornito = s.weapon;
         audio.play('ready', { weapon: s.weapon });
       }
@@ -636,7 +723,20 @@ export function makePlayer(level, audio, catalog = EQUIPMENT, systems = {}) {
       wall = clamp((0.99 - dist) / 0.63, 0, 1);
     }
     s.wall = damp(s.wall, wall, 17, dt);
-    const available = movie < 3.84 && swapTime < 0 && s.reload < 0 && !lunge && !s.climbing && !s.action;
+    let contatto = false;
+    if (s.rapida) {
+      const a = s.rapida;
+      if (s.action || s.climbing || lunge || systems.attivo?.() === false) s.rapida = null;
+      else {
+        a.t = Math.min(1, a.t + dt / a.duration);
+        if (!a.done && a.t >= a.contact) {
+          a.done = true;
+          contatto = true;
+        } else if (a.t >= 1) s.rapida = null;
+      }
+    }
+    const available =
+      !s.rapida && movie < 3.84 && swapTime < 0 && s.reload < 0 && !lunge && !s.climbing && !s.action;
     s.albumAperto = !!(key.album && available);
     s.alt = !!(key.aim && available);
     s.primario = !!(key.fire && available);
@@ -656,6 +756,23 @@ export function makePlayer(level, audio, catalog = EQUIPMENT, systems = {}) {
     cam.updateProjectionMatrix();
     systems.traversal?.pose(s, cam);
     let shot = null;
+    if (contatto) {
+      const a = s.rapida,
+        g = a.kind === 'grenade';
+      const carico = g ? systems.loadout.lancia() : { id: s.weapon };
+      if (carico) {
+        const d = new T.Vector3(0, g ? 0.068 : 0, -1).normalize().applyQuaternion(cam.quaternion);
+        shot = new T.Ray(position.clone(), d);
+        shot.rapida = { ...carico, kind: a.kind };
+        if (g) {
+          s.shots++;
+          s.releasedPower = 1;
+        }
+        nextFire = Math.max(nextFire, 0.12);
+        side += g ? 0.005 : -0.009;
+        recoil += g ? 0.007 : 0.013;
+      }
+    }
     if (!available || s.motionAge > 0.27) {
       s.serie = 0;
       s.raffica = 0;

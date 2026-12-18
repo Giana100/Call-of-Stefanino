@@ -87,6 +87,7 @@ export class Parcheggio {
                 const p = placeNear(b, 0, -L - 0.876);
                 const cache = c.loot.prize(p, 1);
                 cache.open = true;
+                c.provviste?.regala(s, p, 'bagagliaio', 1.24);
                 c.foley.play('switch', p, 0.81, 0.914);
                 c.run.discover('Portabagagli · ' + (i + 1));
               } else {

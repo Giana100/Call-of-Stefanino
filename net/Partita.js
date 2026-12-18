@@ -239,6 +239,7 @@ export class Partita {
       return;
     }
     if (k === 'kill') {
+      this.world.provviste.premio(d);
       const mob = this.z.actors.find((a) => a.serialNo === d.serial);
       const killer = actor || this.actors.get(mob?.owner);
       if (killer) {

@@ -4,6 +4,7 @@ import { POWER_UPS, CARDS } from '../src/sistemi/PowerUpManager.js';
 import { RoguelikeProgression } from '../src/sistemi/RoguelikeProgression.js';
 import { EVOLUTIONS } from '../src/sistemi/SynergyManager.js';
 import { EconomyManager } from '../src/sistemi/EconomyManager.js';
+import { Loadout } from '../src/sistemi/Dispensa.js';
 import { ShopManager, PRODUCTS, SHOPS } from '../src/sistemi/ShopManager.js';
 import { stream } from '../src/sistemi/bilanciamento.js';
 import { Diario } from '../src/sistemi/Diario.js';
@@ -101,9 +102,9 @@ test('Stefanini · tariffe base, tre negozi, validazione acquisti e sconti', () 
     g = { nextBoss: { name: 'Re', ability: 'Gelo' }, state: { wave: 3 } },
     calls = [],
     radar = { covers: () => false, start: (v) => calls.push(v.duration) },
-    shop = new ShopManager(r, radar, g, { has: () => true });
+    shop = new ShopManager(r, radar, g, { has: () => true }, new Loadout());
   assert.equal(SHOPS.length, 3);
-  assert.equal(PRODUCTS.length, 22);
+  assert.equal(PRODUCTS.length, 23);
   assert.equal(shop.buy('jimmy', 'heal').ok, false);
   assert.equal(shop.buy('jimmy', 'energy').ok, false);
   assert.equal(r.economy.balance, 0);

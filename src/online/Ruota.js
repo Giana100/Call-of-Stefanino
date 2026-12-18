@@ -123,11 +123,17 @@ export class Ruota {
           this.layout();
         };
       }
-    node(tip, 'span', emote ? 'Rotella / Q   ·   Invio per confermare' : 'Rilascia per segnalare');
+    node(
+      tip,
+      'span',
+      emote
+        ? 'Rotella / ' + this.host.nomeTasto('cycle') + '   ·   Invio per confermare'
+        : 'Rilascia per segnalare',
+    );
     const off = node(tip, 'button', 'Annulla');
     off.onclick = () => this.close();
     if (emote && this.page === 2 && this.others.length > 1) {
-      const b = node(tip, 'button', 'Cambia compagno · F');
+      const b = node(tip, 'button', 'Cambia compagno · ' + this.host.nomeTasto('interact'));
       b.onclick = () => this.change();
     }
     this.x = this.y = 0;
@@ -209,9 +215,9 @@ export class Ruota {
       e.preventDefault();
       if (e.repeat) return true;
       const n = this.count;
-      if (code === 'Escape' || code === 'KeyB') this.close();
-      else if (code === 'KeyQ') this.scroll(e.shiftKey ? -1 : 1);
-      else if (code === 'KeyF') this.change();
+      if (code === 'Escape' || code === this.host.ui.binds.emote) this.close();
+      else if (code === this.host.ui.binds.cycle) this.scroll(e.shiftKey ? -1 : 1);
+      else if (code === this.host.ui.binds.interact) this.change();
       else if (code === 'ArrowRight' || code === 'ArrowDown') this.select((this.index + 1) % n);
       else if (code === 'ArrowLeft' || code === 'ArrowUp')
         this.select(this.index < 0 ? n - 1 : (this.index + n - 1) % n);
@@ -225,7 +231,7 @@ export class Ruota {
       }
       return true;
     }
-    if (e.code === 'KeyB') {
+    if (e.code === this.host.ui.binds.emote) {
       e.preventDefault();
       if (!e.repeat) this.open('emote');
       return true;

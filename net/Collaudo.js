@@ -102,7 +102,7 @@ export function prova(p, m) {
   }
   if (m.op === 'kit' && Number.isInteger(m.item) && EQUIPMENT[m.item]?.food) {
     a.c.loadout.pickup(EQUIPMENT[m.item], a.player, a.c.run);
-    a.player.equip(m.item, true);
+    if (a.c.loadout.items.includes(m.item)) a.player.equip(m.item, true);
   }
   if (m.op === 'money') for (const q of g.people) q.c.run.economy.balance = 5000;
   if (m.op === 'xp') g.experience?.earn(87);

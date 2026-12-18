@@ -12,6 +12,8 @@ export function cascata(renderer) {
   sun.name = 'Luco · sole a due cascate';
   sun.castShadow = true;
   const map = sun.shadow;
+  // Il fascio a spalla ha un proprio intervallo di aggiornamento.
+  map.autoUpdate = false;
   const stats = { size: 0, far: 0, split: 0, frames: 0, layers: 2, level: -1 };
   const focus = new Vector3(),
     forward = new Vector3(),
@@ -60,6 +62,7 @@ export function cascata(renderer) {
     stats.far = extent;
     stats.split = (camera.near + extent) * 0.25 + 0.5 * Math.sqrt(Math.max(0, camera.near) * extent);
     stats.frames++;
+    map.needsUpdate = true;
     renderer.shadowMap.needsUpdate = true;
     previous = camera;
     angle = camera.fov || 0;

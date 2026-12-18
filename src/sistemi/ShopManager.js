@@ -11,6 +11,12 @@ export const SHOPS = [
     color: '#96d2a4',
     tone: 432,
     list: [
+      [
+        'spesa',
+        'Spesa della settimana',
+        120,
+        'Riempi le riserve delle due armi senza consumare i prodotti monouso.',
+      ],
       ['heal', 'Un bel brodo', 90, 'Ripristina tutta la salute.'],
       ['armor', 'Grembiule di ghisa', 220, 'Danni subiti −45% per 60 s.', 60],
       ['regen', 'La cura della nonna', 250, 'Rigeneri 5 PV al secondo per 60 s.', 60],
@@ -122,7 +128,8 @@ export const comuni = new Set([
   ...UAV.map((a) => a.id),
 ]);
 export class ShopManager {
-  constructor(run, radar, game, events) {
+  constructor(run, radar, game, events, loadout) {
+    this.loadout = loadout;
     Object.assign(this, { run, radar, game, events });
     this.forecast = null;
   }
@@ -168,6 +175,7 @@ export class ShopManager {
       ].includes(item.id)
     )
       return 'Solo dopo il tramonto';
+    if (item.id === 'spesa' && !this.loadout?.manca()) return 'Scorte al completo';
     if (item.id === 'heal' && r.hp >= r.maxHp) return 'Salute piena';
     if (item.id === 'forecast') {
       if (!this.game?.nextBoss) return 'Nessuna previsione';
@@ -190,6 +198,7 @@ export class ShopManager {
     let result = i.name;
     if (service) this.radar.start(service, this.game.state.wave);
     if (i.duration) r.timers[id] = (r.timers[id] || 0) + i.duration;
+    if (id === 'spesa') this.loadout.pieno();
     if (id === 'life') r.lives++;
     if (id === 'heal' || id === 'blessing') r.heal(r.maxHp);
     if (id === 'blessing') r.timer('grace', 10);

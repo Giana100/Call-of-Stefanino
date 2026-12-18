@@ -4,6 +4,12 @@ FPS originale per browser desktop ambientato a Luco di Mugello. Si parte davanti
 
 [Gioca nel browser](https://callofstefanino.online/) · [Scarica l’HTML offline](https://callofstefanino.online/download)
 
+## Luco 14 · Sopravvivenza e combattimento
+
+Lo zaino ha due posti per le armi e due per i lanciabili. La notte inizi con Mitragliatrice a Uvetta, Salame stagionato e una Pagnotta. Premi **F** per aprire una confezione e poi per prendere il contenuto. Con lo zaino pieno, l'arma in mano resta sul posto con il proprio caricatore, la scorta e il grado. Un compagno può raccoglierla.
+
+Cammina sui pacchi contrassegnati dalla croce per fare scorta di prodotti compatibili. Scegli **F** al frigorifero, sulle cassette o al ripiano della rimessa. Per fare il pieno compra la Spesa della settimana al Valeri. **B** mostra famiglie, quantità e posti liberi. Vedi le [prove e i limiti di ciascun aggiornamento](VERIFICHE-14.md).
+
 ## Luco 13 · DISPENSA e grafica
 
 - Scegli fra 85 articoli nell’arsenale. Le schede riportano ingredienti, attacchi ed effetti. Pecorino rotolante, schiacciatina e pizzetta restano disponibili insieme alle 20 invenzioni della Compagnia. Le istruzioni per rigenerare il catalogo interattivo e i modelli sono nell’[officina](scripts/officina/README.md).
@@ -13,6 +19,12 @@ FPS originale per browser desktop ambientato a Luco di Mugello. Si parte davanti
 - Con Node 24 e Chrome puoi ripetere il collaudo del menu e delle viste con `npm run test:video`.
 - `npm run test:festa` ricrea l’ondata 20 in cooperativa con due browser e sei partecipanti WebSocket. Per provare otto browser separati sullo stesso computer usa `npm run test:festa -- 8`. È un test pesante. Usa il server di sviluppo locale, mette il caposquadra ai piedi della scala davanti al Valeri e ripete salita, mira attraverso il Vinsanto, temporale e lancio di un compagno. Salva immagini e dati in `dist/festa-*/`.
 - `npm run test:campi` controlla il ritaglio delle geometrie visibili nelle viste di gioco e nelle ombre. Per misurare FPS, memoria e rete usa `npm run benchmark` o `npm run benchmark -- --durata` per aggiungere mezz’ora di cooperativa. [Istruzioni e definizioni delle misure](test/misure/README.md).
+
+## Luco 14 · Sopravvivenza e combattimento
+
+Lo zaino ha due posti per le armi e due per i lanciabili. La notte inizi con Mitragliatrice a Uvetta, Salame stagionato e una Pagnotta. Premi **F** per aprire una confezione e poi per prendere il contenuto. Con lo zaino pieno, l'arma in mano resta sul posto con il proprio caricatore, la scorta e il grado. Un compagno può raccoglierla.
+
+Cammina sui pacchi contrassegnati dalla croce per fare scorta di prodotti compatibili. Scegli **F** al frigorifero, sulle cassette o al ripiano della rimessa. Per fare il pieno compra la Spesa della settimana al Valeri. **B** mostra famiglie, quantità e posti liberi. Vedi le [prove e i limiti di ciascun aggiornamento](VERIFICHE-14.md).
 
 ## Luco 13 · Avvio e archivio locale
 
@@ -30,14 +42,14 @@ Il panorama di avvio è un’inquadratura del paese renderizzato dal gioco. La s
 
 Nel [gioco online](https://callofstefanino.online/) scegli **Zombie · Multiplayer**, crea una stanza e condividi il link oppure i sei caratteri. Chi riceve il messaggio può anche incollarlo nel campo della stanza e premere **Cerca**. Ognuno conferma **Pronto**. Il caposquadra avvia quando tutti hanno caricato Luco. In una partita già avviata puoi entrare dal link e scegliere una delle tre dotazioni di rinforzo se la squadra è avanzata.
 
-- **H** vota per saltare la presentazione del boss o anticipare l’ondata successiva durante la tregua. Serve la maggioranza dei giocatori connessi e pronti.
+- **U** vota per saltare la presentazione del boss o anticipare l’ondata successiva durante la tregua. Serve la maggioranza dei giocatori connessi e pronti.
 - **T** apre o rinvia la scelta delle carte individuali. L’esperienza è comune. La simulazione continua anche con i menu aperti.
-- **F** chiama aiuto da terra. Tienilo premuto per tre secondi accanto a un compagno abbattuto. **G** lo carica in spalla o lo posa a terra.
+- **F** chiama aiuto da terra. Tienilo premuto per tre secondi accanto a un compagno abbattuto. **X** lo carica in spalla o lo posa a terra.
 - Dopo 30 secondi a terra, **←** e **→** cambiano il compagno da osservare. Si rientra alla prossima ondata. La penalità iniziale è il 20% del saldo.
-- **TAB** mostra la squadra e permette di trasferire crediti, offrire oggetti, votare, regolare la voce e gestire la stanza. **J** apre il diario.
-- Il **tasto centrale** segnala un punto. Tienilo premuto per scegliere un messaggio. **Invio** apre la chat della stanza. **B** apre i gesti, **Q** cambia pagina e **F** cambia il compagno. **Y** accetta un invito o uno scambio, **N** lo rifiuta.
-- Per il selfie di gruppo in partita, scegli il gesto con **B**. I compagni vicini accettano con **Y**. Da **TAB → Salva selfie** ognuno può scaricare l’ultimo scatto come JPEG. La foto rimane nel browser fino all’uscita dalla stanza o al prossimo scatto.
-- Il microfono è spento all’ingresso. In lobby usa **Voce** oppure in partita **TAB → Audio → Attiva microfono**. Tieni premuto **V** per parlare oppure scegli il rilevamento vocale. L’ascolto di squadra è predefinito e può essere disattivato o limitato alla prossimità. Il server inoltra audio mono tramite WSS ai soli ascoltatori della stanza senza salvarlo. La disconnessione arresta il microfono.
+- **TAB** mostra la squadra e permette di trasferire crediti, offrire oggetti, votare, regolare la voce e gestire la stanza. **B** apre il diario.
+- Il **tasto centrale** segnala un punto. Tienilo premuto per scegliere un messaggio. **Invio** apre la chat della stanza. **J** apre i gesti, **Q** cambia pagina e **F** cambia il compagno. **Y** accetta un invito o uno scambio, **N** lo rifiuta.
+- Per il selfie di gruppo in partita, scegli il gesto con **J**. I compagni vicini accettano con **Y**. Da **TAB → Salva selfie** ognuno può scaricare l’ultimo scatto come JPEG. La foto rimane nel browser fino all’uscita dalla stanza o al prossimo scatto.
+- Il microfono è spento all’ingresso. In lobby usa **Voce** oppure in partita **TAB → Audio → Attiva microfono**. Tieni premuto **K** per parlare oppure scegli il rilevamento vocale. L’ascolto di squadra è predefinito e può essere disattivato o limitato alla prossimità. Il server inoltra audio mono tramite WSS ai soli ascoltatori della stanza senza salvarlo. La disconnessione arresta il microfono.
 - In caso di perdita della connessione il posto è riservato per 120 secondi. Se tutti perdono la connessione, la simulazione si ferma e la stanza resta recuperabile per 240 secondi. Riapri dallo stesso profilo del browser con **Rientra in partita**. Uscire dalla stanza rinuncia al posto per quella partita.
 - Le stanze sono in memoria su un processo Node. Al riavvio del server o dopo un nuovo deploy occorre ricrearle. La versione scaricabile conserva le modalità individuali.
 
@@ -68,14 +80,17 @@ Da **Personaggio** personalizza l’operatore, trascina il personaggio per ruota
 | Spazio | Salto o scavalcamento se il passaggio è libero |
 | C, Ctrl sinistro | Accovacciato, prono |
 | Mouse sinistro, destro | Tiro, mira |
-| R, 1, 2 | Ricarica, Mitragliatrice a uvetta, Salame tattico |
+| R, 1, 2 | Ricarica, arma principale, arma secondaria |
 | B, E | Zaino e diario, scatto con il potere Dash |
 | Maiusc + W, poi C | Scivolata |
 | F, poi W o S | Afferra la scala, sali o scendi. Maiusc accelera la discesa |
 | 1–5 o clic sulle carte, R | Scegli un potere o cambia la mano spendendo Stefanini |
 | F, M, Esc | Interazione o raccolta, mappa, pausa |
-| Q, I | Scorri gli oggetti acquisiti, ispeziona il modello |
-| G | Posa l’oggetto della Dispensa se ne hai un altro da equipaggiare |
+| Q o rotella, I | Alterna armi, ispeziona il modello. In mira con ottica variabile la rotella regola lo zoom |
+| X | Posa l'arma se ne hai un'altra da equipaggiare. Vicino a un ferito ha precedenza il trasporto |
+| G, H | Lancia il prodotto selezionato, alterna i lanciabili |
+| V, L | Attacco ravvicinato, torcia |
+| F4 | Mostra gli ingombri vicino al giocatore |
 | F6 | Nascondi o mostra l’interfaccia |
 | F7 | Telecamera libera, inseguimento, ritorno alla prima persona |
 | F8, Maiusc + F8, F9 | Studio animazioni, rilievo geografico, prove di sopravvivenza |

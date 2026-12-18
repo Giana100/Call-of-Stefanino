@@ -6,6 +6,7 @@ import { LABELS } from './LimbDamageSystem.js';
 import { MILESTONES } from './Diario.js';
 import { RARITIES } from './bilanciamento.js';
 import { icon, crest, portrait } from './Emblemi.js';
+import { FAMIGLIE, famiglia, capienza } from '../dispensa/Scorte.js';
 import { V } from './Scena.js';
 const $ = (k) => document.getElementById(k);
 const esc = (s) =>
@@ -276,7 +277,7 @@ export class Interfaccia {
     let body = '';
     if (tab === 'kit') {
       body =
-        '<div class="inv">' +
+        '<div class="inv invKit">' +
         c
           .inventory()
           .map((id) => {
@@ -291,14 +292,41 @@ export class Interfaccia {
               (p.climbing ? 'disabled' : '') +
               '><small>' +
               category(w) +
+              (famiglia(w) >= 0 ? ' · ' + FAMIGLIE[famiglia(w)].nome : '') +
               '</small><b>' +
               w.name +
               '</b>' +
               '<p>' +
               w.description +
+              (famiglia(w) >= 0
+                ? '<br><strong>' +
+                  p.mag[id] +
+                  ' nel caricatore · ' +
+                  c.loadout.reserve[id] +
+                  ' / ' +
+                  capienza(w) +
+                  ' di riserva</strong>'
+                : '') +
               '</p><span>' +
               (p.weapon === id ? 'In uso' : tier.name + '   ·   ×' + c.loadout.modifier(id).toFixed(2)) +
               '</span></button>'
+            );
+          })
+          .join('') +
+        c.loadout.granate
+          .map((id, i) => {
+            const w = EQUIPMENT[id];
+            return (
+              '<article class="invItem ordigno" style="--accent:' +
+              (w ? RARITIES[c.loadout.qualita[i]].color : '#998e7c') +
+              '"><small>Lanciabile ' +
+              (i + 1) +
+              (w && i === c.loadout.selezione ? ' · Pronto' : '') +
+              '</small><b>' +
+              (w ? w.name : 'Posto libero') +
+              '</b><p>' +
+              (w ? w.description : 'Cerca una cassa con la fascia rossa.') +
+              '</p></article>'
             );
           })
           .join('') +
@@ -308,7 +336,13 @@ export class Interfaccia {
         (p.climbing
           ? 'Scendi dalla scala per cambiare equipaggiamento.'
           : key('cycle') +
-            ' Cambia oggetto &nbsp; ' +
+            ' o rotella per cambiare &nbsp; ' +
+            key('discard') +
+            ' Posa &nbsp; ' +
+            key('grenade') +
+            ' Lancia &nbsp; ' +
+            key('selectGrenade') +
+            ' Alterna &nbsp; ' +
             key('inspect') +
             ' Ispeziona &nbsp; ' +
             key('interact') +
@@ -393,7 +427,41 @@ export class Interfaccia {
         '<div class="inv guide"><article><b>Primo turno</b><p>Raccogli le sfere di esperienza. A ogni livello scegli una carta. A ogni quinta ondata, elimina il boss e approfitta dei 45 secondi di tregua.</p></article>' +
         '<article><b>Rifornimenti</b><p>' +
         key('interact') +
-        ' Apri le confezioni luminose. Cerca il Valeri per le cure, Jimmy per i danni e l’Edicola per il radar. I negozi accettano Stefanini.</p></article>' +
+        ' Apri cassette, frigo e bagagliai. Passa sui pacchi compatibili per raccoglierli. Il Valeri vende cure e scorte, Jimmy potenziamenti, l’Edicola il radar.</p></article>' +
+        '<article><b>In cintura</b><p>' +
+        key('one') +
+        key('two') +
+        ' Due armi. ' +
+        key('cycle') +
+        ' o rotella per alternarle. ' +
+        key('discard') +
+        ' Posa l’arma e la sua riserva. ' +
+        key('inspect') +
+        ' Ispeziona.</p></article>' +
+        '<article><b>Al buio</b><p>' +
+        key('torch') +
+        ' Torcia. ' +
+        key('melee') +
+        ' Colpisci o respingi. ' +
+        key('grenade') +
+        ' Lancia. ' +
+        key('selectGrenade') +
+        ' Alterna tra due lanciabili.</p></article>' +
+        '<article><b>Cooperativa</b><p>' +
+        key('team') +
+        ' Squadra. ' +
+        key('chat') +
+        ' Chat. ' +
+        key('talk') +
+        ' Parla. ' +
+        key('mark') +
+        ' Segnala. ' +
+        key('emote') +
+        ' Gesti. ' +
+        key('vote') +
+        ' Vota. ' +
+        key('cards') +
+        ' Scegli le carte.</p></article>' +
         '<article><b>Verticalità</b><p>' +
         key('interact') +
         ' Scala o tombino. ' +

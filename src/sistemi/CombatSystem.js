@@ -205,10 +205,26 @@ export class CombatSystem {
   }
   fire(ray, s, muzzle = ray.origin) {
     const c = this.ctx,
-      w = EQUIPMENT[s.weapon],
+      azione = ray.rapida,
+      w = EQUIPMENT[azione?.id ?? s.weapon],
       k = w.key;
     const n = c.run,
-      power = w.power * n.damage * n.food * c.loadout.modifier(w.id);
+      power =
+        w.power *
+        n.damage *
+        n.food *
+        (azione?.rank != null ? 1 + 0.12 * azione.rank : c.loadout.modifier(w.id));
+    if (azione?.kind === 'melee') {
+      this.signal({ ...ray.origin, layer: s.layer }, 7, 'spinta');
+      if (w.melee && !w.gruppo) return azioneCorpo(this, ray, w, power, s);
+      const spalla = s.momentum > 0.55 || s.slide > 0.3;
+      const contatti = this.melee(ray, w, (spalla ? 68 : 44) * n.damage, spalla ? 2.14 : 1.88, 0.704, {
+        stun: 0.39,
+        push: spalla ? 6 : 3.8,
+      });
+      if (!contatti) c.foley?.play?.('tap', null, 0.14, 0.82);
+      return contatti;
+    }
     if (w.oneUse && !c.loadout.items.includes(w.id)) return;
     if (k !== 'uvetta') this.grappolo = null;
     if (k !== 'cinghiale')

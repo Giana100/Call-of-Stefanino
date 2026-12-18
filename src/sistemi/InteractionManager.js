@@ -276,7 +276,7 @@ export class InteractionManager {
     const { under, ladders, loot } = this.c;
     this.prompt = '';
     this.near = null;
-    if (s.indoor || s.action || s.vault > 0.01) return;
+    if (s.indoor || s.action || s.rapida || s.swap > 0.001 || s.traverse || s.vault > 0.01) return;
     if (s.climbing) {
       const { binds: b, pretty: f } = this.c.gui;
       this.prompt =
@@ -358,11 +358,22 @@ export class InteractionManager {
       choose(
         { loot: loot.near },
         loot.near,
-        loot.near.open ? 'Raccogli · ' + loot.near.name : 'Apri la confezione',
+        loot.near.open
+          ? 'Raccogli · ' + loot.near.name
+          : loot.near.granata
+            ? 'Apri i lanciabili'
+            : 'Apri la confezione',
         2.27,
         -0.18,
         0.39,
       );
+    const provviste = this.c.provviste;
+    if (provviste)
+      for (const o of provviste.vicini(s, 2.3, provviste.pool)) {
+        if (o.kind !== 'scorta' || abs(o.y - s.feet) > 1.14) continue;
+        const t = o.label(s);
+        if (t) choose(o, o, t, o.reach, o.priority ?? 0.18, o.aim);
+      }
     for (const o of this.sites) {
       const point = o.anchor || o;
       if (o.layer !== s.layer || o.disabled || !o.use || abs(point.y - s.feet) > 2.1) continue;

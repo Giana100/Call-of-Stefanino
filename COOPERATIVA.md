@@ -20,21 +20,24 @@ Il download HTML è per esplorazione e gioco individuale. Per collegarsi alla sq
 | **TAB** | Apri la classifica della stanza. Vedi ping, livello e potenziamenti, regola la voce e le sagome, offri oggetti vicini o invia Stefanini. |
 | **T** | Scegli una delle cinque carte o rimanda la scelta. Più livelli accumulati restano in coda. |
 | **F** | Interagisci, raccogli o chiama aiuto da terra. Tienilo premuto presso un ferito per curarlo. |
-| **G** | Prendi in spalla o posa un compagno a terra. |
+| **X** | Prendi in spalla o posa un compagno a terra. |
 | **← / →** | Cambia compagno da seguire da spettatore. |
-| **H** | Vota per saltare una presentazione o anticipare l’ondata successiva durante la tregua. Occorre la maggioranza dei partecipanti collegati e caricati. |
-| **J** | Apri il diario. |
+| **U** | Vota per saltare una presentazione o anticipare l’ondata successiva durante la tregua. Occorre la maggioranza dei partecipanti collegati e caricati. |
+| **B** | Apri il diario e lo zaino. |
+| **1 / 2**, **Q**, **rotella** | Scegli un'arma o alterna fra le due. |
+| **G**, **H** | Lancia un prodotto o seleziona l'altro. |
+| **V**, **L** | Colpisci in mischia, accendi la torcia. |
 | **Invio** | Scrivi nella chat privata. |
 | **Tasto centrale del mouse** | Segnala il punto mirato. Tieni premuto per scegliere tra dodici messaggi. |
-| **B**, **Q**, **F** | Apri la ruota dei gesti, cambia pagina, scegli un compagno. |
+| **J**, **Q**, **F** | Apri la ruota dei gesti, cambia pagina, scegli un compagno. |
 | **Y / N** | Accetta o rifiuta un invito o uno scambio. |
-| **V** | Parla finché tieni premuto il tasto, se hai attivato il microfono. |
+| **K** | Parla finché tieni premuto il tasto, se hai attivato il microfono. |
 
-**Il tempo continua a scorrere** anche quando apri il menu, compri o scegli una carta. La chat, i gesti e i segnali funzionano senza microfono. Ci sono 18 gesti personali e cinque gesti su invito. Per un selfie riunitevi entro sei metri e scegliete il gesto con **B**. Dopo le conferme con **Y**, ciascun partecipante può scaricare l’ultimo scatto con **TAB → Salva selfie**. Il JPEG è generato nel browser e non passa dal server.
+**Il tempo continua a scorrere** anche quando apri il menu, compri o scegli una carta. La chat, i gesti e i segnali funzionano senza microfono. Ci sono 18 gesti personali e cinque gesti su invito. Per un selfie riunitevi entro sei metri e scegliete il gesto con **J**. Dopo le conferme con **Y**, ciascun partecipante può scaricare l’ultimo scatto con **TAB → Salva selfie**. Il JPEG è generato nel browser e non passa dal server.
 
 ### Voce
 
-In sala apri **Voce**. In partita usa **TAB → Audio**. Il microfono parte spento. Per trasmettere servono l’azione **Attiva microfono** e il permesso del browser. Scegli il tasto **V** o il rilevamento della voce. Puoi silenziare un singolo compagno, regolarne il volume, spegnere l’ascolto o interrompere il microfono. Dopo una perdita della connessione riattiva il microfono quando sei pronto.
+In sala apri **Voce**. In partita usa **TAB → Audio**. Il microfono parte spento. Per trasmettere servono l’azione **Attiva microfono** e il permesso del browser. Scegli il tasto **K** o il rilevamento della voce. Puoi silenziare un singolo compagno, regolarne il volume, spegnere l’ascolto o interrompere il microfono. Dopo una perdita della connessione riattiva il microfono quando sei pronto.
 
 In modalità **Squadra** senti i compagni a qualunque distanza. In **Prossimità** il volume cala con la distanza, le pareti e la separazione tra superficie e sottosuolo. Oltre 41 m il volume è zero. Questo è un effetto sul ricevitore, quindi non rende una conversazione privata rispetto al resto della squadra.
 

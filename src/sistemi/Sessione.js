@@ -1,3 +1,5 @@
+import { Torce } from '../notte/Torce.js';
+import { Provviste } from './Provviste.js';
 import { EnvironmentalEventManager } from './EnvironmentalEventManager.js';
 import { TrafficManager } from './TrafficManager.js';
 import { Parcheggio } from './Parcheggio.js';
@@ -57,6 +59,8 @@ export class Sessione {
     this.traffic = new TrafficManager(this);
     this.events = new EnvironmentalEventManager(this);
     this.stores = new Botteghe(this);
+    this.provviste = new Provviste(this);
+    this.torce = new Torce(this);
     engine.portali?.registra(
       this.props.root,
       this.parking.root,
@@ -74,6 +78,8 @@ export class Sessione {
     this.low = this.opt.quality === 0;
     this.root.visible = true;
     this.presenze.reset();
+    this.torce.reset();
+    this.player.s.torcia = false;
     this.seed = test?.seed ?? randomSeed();
     this.rng = stream(this.seed ^ 417);
     const diary = test ? null : this.diary;
@@ -87,19 +93,18 @@ export class Sessione {
     this.game.zombies.paths = this.paths;
     this.loadout = new Loadout(diary, night);
     this.loot.start();
+    this.provviste.start();
     this.parking.start();
     this.traffic.start();
     this.events.start(test);
-    this.shops = new ShopManager(run, this.radar, this.game, this.events);
+    this.shops = new ShopManager(run, this.radar, this.game, this.events, this.loadout);
     for (const i of STARTERS) diary?.add('equipment', EQUIPMENT[i].key);
-    const chosen = !night && diary?.data.dayKit;
-    const held = this.inventory().includes(chosen) ? chosen : this.loadout.items[0];
-    if (this.loadout.items.some((id) => EQUIPMENT[id].key === 'parmigiano')) run.shield = 180;
-    this.player.equip(held, true);
+    this.loadout.inizia(this);
     this.gui?.reset();
   }
   clear() {
     this.audio.parlato?.(false);
+    this.torce.reset();
     this.run?.end();
     this.stop = 0;
     this.run = null;
@@ -155,6 +160,7 @@ export class Sessione {
         break;
       case 'kill':
         d.money = r.killed(d);
+        this.provviste.premio(d);
         if (d.boss) this.loot?.prize(d, 3);
         if ([4, 8, 15, 25, 50].includes(r.combo))
           this.emit('announce', {
@@ -231,6 +237,7 @@ export class Sessione {
     this.traffic.tick(clock, s);
     this.props.tick(dt, s);
     this.loot.tick(dt, s);
+    this.provviste.tick(dt, s);
     this.interactions.tick(dt, s);
     // Dopo l'aggiornamento di ante, mobili e traffico, prima dei percorsi.
     this.passaggi?.refresh(this.interactions.local);
@@ -239,6 +246,7 @@ export class Sessione {
     return clock;
   }
   after(dt, s) {
+    this.torce.tick(dt, s);
     this.mixTeam = this.presenze.tick(this, s, dt);
     this.under.render(dt, s);
     this.ladders.draw(s);

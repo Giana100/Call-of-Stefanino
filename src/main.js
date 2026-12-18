@@ -11,6 +11,8 @@ import { createWorld } from './world.js';
 import { createAvatar } from './avatar.js';
 import { createLevel } from './level.js';
 import { GameModeManager, durata } from './modalita.js';
+import { cintura } from './dispensa/Cintura.js';
+import { FAMIGLIE, famiglia } from './dispensa/Scorte.js';
 import { mirino } from './dispensa/Mirino.js';
 import { vetrina } from './arsenale.js';
 import { ProgressionManager } from './catalogo.js';
@@ -170,13 +172,13 @@ function panel(name = '') {
       (id) => {
         const c = manager.session,
           tool = EQUIPMENT[id];
-        if (manager.night || !tool) return;
+        if (manager.night || !tool || (c.run && !c.inventory().includes(id))) return;
         if (!foodUnlocked(c.diary, id) || (tool.oneUse && !c.loadout?.items.includes(id))) return;
         if (!tool.oneUse) {
           c.diary.carry(id);
           if (progress.has(id)) progress.equip(id);
         }
-        if (c.run) player.equip(id, true);
+        if (c.run && c.inventory().includes(id)) player.equip(id, true);
         countOwned();
       },
       () => manager?.session,
@@ -550,6 +552,7 @@ function action(code, down) {
       player.equip(ids[(ids.indexOf(player.s.weapon) + 1) % ids.length]);
       return;
     }
+    if (k === 'interact' && player.s.rapida) return;
     if (k === 'interact' && manager.session.interactions?.activate(player.s)) {
       keys[k] = true;
       return;
@@ -605,6 +608,10 @@ document.addEventListener('keydown', (e) => {
   ) {
     e.preventDefault();
     if (!e.repeat) diagnosi.cambia(e.code === 'PageUp' ? -1 : 1);
+    return;
+  }
+  if (!e.repeat && view === 'settings' && editor.captureKey(e.code)) {
+    e.preventDefault();
     return;
   }
   if (online?.key(e)) return;
@@ -682,10 +689,6 @@ document.addEventListener('keydown', (e) => {
     else animationStudio();
     return;
   }
-  if (!e.repeat && view === 'settings' && editor.captureKey(e.code)) {
-    e.preventDefault();
-    return;
-  }
   if (e.code === 'Escape') {
     if (mode === 'play' || view || editing) e.preventDefault();
     if (e.repeat) return;
@@ -743,7 +746,7 @@ document.addEventListener('contextmenu', (e) => {
   if (mode === 'play' || view === 'settings') e.preventDefault();
 });
 document.addEventListener('mousedown', (e) => {
-  if (online?.radio.mouse(e, true)) {
+  if (online?.mouse(e, true)) {
     if (e.target === game || e.button === 1) e.preventDefault();
     return;
   }
@@ -757,7 +760,7 @@ document.addEventListener('mousedown', (e) => {
   action('Mouse' + e.button, true);
 });
 document.addEventListener('mouseup', (e) => {
-  if (online?.radio.mouse(e, false)) return;
+  if (online?.mouse(e, false)) return;
   if (mode === 'play') action('Mouse' + e.button, false);
 });
 document.addEventListener('mousemove', (e) => {
@@ -771,9 +774,11 @@ document.addEventListener('mousemove', (e) => {
     }
   }
 });
+let cambioRotella = 0;
 game.addEventListener(
   'wheel',
   (e) => {
+    if (e.defaultPrevented || online?.radio?.wheel?.openNow || online?.radio?.writing) return;
     if (mode === 'play' && regia.live) {
       regia.fov = Math.max(18, Math.min(87, regia.fov + 0.038 * e.deltaY));
       e.preventDefault();
@@ -788,6 +793,14 @@ game.addEventListener(
         ),
       );
       e.preventDefault();
+    } else if (mode === 'play' && e.deltaY && !e.ctrlKey && !e.metaKey) {
+      e.preventDefault();
+      const ora = performance.now();
+      if (ora >= cambioRotella) {
+        action(binds.cycle, true);
+        action(binds.cycle, false);
+        cambioRotella = ora + 241;
+      }
     }
   },
   { passive: false },
@@ -828,10 +841,14 @@ function hud(dt, s) {
   if ((lastHud -= dt) > 0) return;
   lastHud = 0.036;
   const fixed = !tool.renewable && !tool.oneUse;
+  const c = manager.session,
+    loaded = c.loadout.reserve[s.weapon] || 0;
+  const famigliaMunizioni = FAMIGLIE[famiglia(tool)]?.breve;
+  const displayLoot = cintura(c, s, binds, pretty);
   text('gearName', tool.name);
   text('ammo', guard ? String(Math.ceil(s.shield)) : fixed ? '∞' : String(s.ammo).padStart(2, '0'));
   $('total').parentElement.classList.toggle('fixedAmmo', (fixed && !guard) || tool.oneUse);
-  text('total', guard ? '180' : String(s.maxAmmo));
+  text('total', guard ? '180' : c.run?.timers.energy ? '∞' : String(loaded));
   text(
     'charge',
     s.reload >= 0
@@ -846,9 +863,11 @@ function hud(dt, s) {
           ? 'TENSIONE   ' + Math.round(s.drawPower * 100) + '%'
           : tool.oneUse
             ? 'CARICA UNICA'
-            : !fixed && s.ammo < Math.min(5, s.maxAmmo * 0.32)
-              ? pretty(binds.reload) + '  RICARICA'
-              : tool.family.toUpperCase() + (fixed ? '' : '  ·  ∞'),
+            : !fixed && !loaded && !s.ammo
+              ? 'SCORTE ESAURITE'
+              : !fixed && loaded && s.ammo < Math.min(5, s.maxAmmo * 0.32)
+                ? pretty(binds.reload) + '  RICARICA'
+                : (famigliaMunizioni || tool.family).toUpperCase() + (fixed ? '' : '   ·   ' + s.maxAmmo),
   );
   text(
     'stance',
@@ -888,9 +907,10 @@ function hud(dt, s) {
   if (manager.night && ctx !== 'Scavalca') ctx = '';
   if (manager.loot.near) ctx = 'Apri deposito';
   ctx = manager.session.interactions?.prompt || ctx;
-  const line = ctx
-    ? '<kbd>' + pretty(ctx === 'Scavalca' ? binds.jump : binds.interact) + '</kbd>' + ctx
-    : '';
+  const line =
+    ctx && !displayLoot
+      ? '<kbd>' + pretty(ctx === 'Scavalca' ? binds.jump : binds.interact) + '</kbd>' + ctx
+      : '';
   if ($('context').innerHTML !== line) $('context').innerHTML = line;
   $('score').hidden = manager.night || !level.near(s);
   text('score', 'BERSAGLI    ' + s.scores.filter(Boolean).length + ' / 5   ·   ' + s.hits + ' CENTRI');
@@ -1022,7 +1042,7 @@ function tick(t) {
     net?.input(dt, held);
     vm.update(dt, s, engine.scene.userData.atmosfera);
     if (shot) {
-      if (EQUIPMENT[s.weapon].key === 'foto')
+      if (!shot.rapida && EQUIPMENT[s.weapon].key === 'foto')
         manager.session.fx.spettacolo.cartelli.prepara((s.gruppo?.foto || 0) + 1);
       if (!net) manager.session.fire(shot, vm);
       else {
@@ -1030,7 +1050,8 @@ function tick(t) {
           .copy(vm.muzzle)
           .applyQuaternion(engine.cam.quaternion)
           .add(engine.cam.position);
-        manager.session.foley.emit('fireFood', { tool: EQUIPMENT[s.weapon] });
+        if (shot.rapida?.kind !== 'melee')
+          manager.session.foley.emit('fireFood', { tool: EQUIPMENT[shot.rapida?.id ?? s.weapon] });
       }
     }
     if (net) {
@@ -1145,6 +1166,7 @@ async function init() {
     profile,
     opt,
     binds,
+    pretty,
     vm,
     audio,
     fx,

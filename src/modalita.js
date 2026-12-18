@@ -95,7 +95,7 @@ export class GameModeManager {
       if (EQUIPMENT[test?.kit]?.food) {
         const c = this.session;
         c.loadout.pickup(EQUIPMENT[test.kit], c.player, c.run);
-        c.player.equip(test.kit, true);
+        if (c.loadout.items.includes(test.kit)) c.player.equip(test.kit, true);
       }
       if (test?.stress) {
         const c = this.session;

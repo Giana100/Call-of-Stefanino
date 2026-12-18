@@ -2,7 +2,7 @@ import { videoDati } from './video/Profili.js';
 import { pannello } from './video/Impostazioni.js';
 import { avatarDefaults } from './avatar.js';
 import { EQUIPMENT } from './sistemi/Dispensa.js';
-import { defaults } from './player.js';
+import { defaults, ripristinaComandi } from './player.js';
 const $ = (s) => document.getElementById(s),
   key = 'stefanino.1';
 let saved = {};
@@ -37,14 +37,7 @@ export const opt = {
   ...saved.opt,
   ...videoDati(saved.opt ?? {}),
 };
-export const binds = { ...defaults, ...saved.binds };
-// I comandi personalizzati dei profili precedenti hanno la precedenza.
-for (const name of ['cycle', 'inspect', 'dash', 'journal', 'discard', 'album', 'walk']) {
-  if (!saved.binds?.[name] && Object.entries(binds).some(([k, v]) => k !== name && v === binds[name]))
-    binds[name] = Array.from('VBNJKLHGUYPOZXTEASDFRWCMQI', (c) => 'Key' + c).find(
-      (v) => !Object.values(binds).includes(v),
-    );
-}
+export const binds = ripristinaComandi(saved.binds);
 const gearFields = ['cloth', 'vest', 'gloves', 'accent', 'gear'];
 const divise = Array.from({ length: 9 }, (_, i) => saved.divise?.[i] ?? null);
 const colori = [
@@ -88,15 +81,28 @@ const labels = {
   jump: 'Salto / Scavalca',
   crouch: 'Accovacciati',
   prone: 'Posizione prona',
-  reload: 'Ricarica',
-  cycle: 'Prossimo dispositivo',
+  reload: 'Rifornisci il caricatore',
+  cycle: 'Alterna armi · anche rotellina',
+  grenade: 'Usa lanciabile',
+  selectGrenade: 'Altro lanciabile',
+  melee: 'Mischia rapida',
+  torch: 'Torcia',
+  talk: 'Parla in squadra',
+  vote: 'Vota in squadra',
+  emote: 'Ruota dei gesti',
+  cards: 'Scelta carte in squadra',
+  team: 'Punteggio squadra',
+  chat: 'Scrivi in chat',
+  mark: 'Segnala · tieni per la ruota',
+  accept: 'Accetta invito',
+  decline: 'Rifiuta invito',
   inspect: 'Ispeziona',
   album: 'Album e gesto speciale',
   discard: 'Posa oggetto',
   dash: 'Scatto · carta Dash',
   journal: 'Zaino e diario',
-  one: EQUIPMENT[0].name,
-  two: EQUIPMENT[1].name,
+  one: 'Arma principale',
+  two: 'Arma secondaria',
   fire: 'Spara',
   aim: 'Mira',
   interact: 'Interagisci',
@@ -307,7 +313,7 @@ export function menu(avatar, onchange, prova) {
   }
   function captureKey(code) {
     if (!capture) return false;
-    if (!['Escape', 'F4', 'F6', 'F7', 'F8', 'F9', 'F10'].includes(code)) {
+    if (!['Escape', 'MetaLeft', 'MetaRight', 'F4', 'F5', 'F6', 'F7', 'F8', 'F9', 'F10'].includes(code)) {
       const collision = Object.keys(binds).find((k) => binds[k] === code);
       if (collision) binds[collision] = binds[capture];
       binds[capture] = code;

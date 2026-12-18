@@ -214,6 +214,7 @@ export class RadarSystem {
       }
     };
     for (const a of c.stores.stores) put(a, 4, a.spec.color, a.spec.id[0].toUpperCase());
+    if (b.reveal) for (const a of c.provviste?.vicini(s, radius, []) ?? []) put(a, 0, '#f4c566');
     if (b.reveal)
       for (const a of c.loot.all) if (!a.taken && distance2(s, a) < radius * radius) put(a, 0, '#74e4ce');
     if (this.cache.size > 192) this.cache.clear();
