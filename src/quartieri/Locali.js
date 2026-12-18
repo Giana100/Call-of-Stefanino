@@ -274,7 +274,8 @@ function ciclo(a) {
   }
   for (let j = 0; j < 12; j++) {
     const u = m + 0.48 + (j % 6) * 0.179,
-      v = z + Math.floor(j / 6) * 0.196;
+      // Due file di barattoli contro la parete, dietro il registratore di cassa.
+      v = z - 0.295 + Math.floor(j / 6) * 0.145;
     g.drum([u, 1.052, v], 0.059, 0.199, j % 2 ? ottone : 0x447875);
     g.drum([u, 1.172, v], 0.049, 0.056, ferro);
     g.drum([u, 1.035, v], 0.06, 0.062, avorio);

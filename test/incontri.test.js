@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { luoghi, ricordi, punto, sorteggio } from '../src/paese/Atlante.js';
+import { banchi, luoghi, ricordi, punto, sorteggio } from '../src/paese/Atlante.js';
 import { Incontri, cammino } from '../src/paese/Incontri.js';
 import { RoguelikeProgression } from '../src/sistemi/RoguelikeProgression.js';
 import { Campioni } from '../src/suono/Campioni.js';
@@ -208,5 +208,54 @@ test('Banca paese · 10 cue PCM finiti senza richieste di riproduzione', async (
     assert.ok(clip.duration > 0.55 && clip.duration < 5, k);
     assert.ok(pcm.every(Number.isFinite));
     assert.ok(pcm.reduce((sum, x) => sum + x * x, 0) / pcm.length > 0.003, k);
+  }
+});
+
+test('I due banchi richiedono presenza e visuale. Nessun acquisto di profilo è un ordine di partita', () => {
+  const { g, list } = squadra(2),
+    [a, b] = g.people;
+  const apribili = (peer) => peer.events.filter((e) => e.t === 'banco').map((e) => e.id);
+  a.c.run.economy.balance = 5000;
+  const kit = a.c.loadout.items.slice(),
+    somme = g.people.map((p) => p.c.run.economy.balance);
+  for (const [i, q] of banchi.entries()) {
+    const p = { ...q, spec: { alto: q.alto }, m: Math.cos(q.yaw), n: Math.sin(q.yaw) };
+    for (const d of [-0.48, 0, 0.42]) {
+      avvicina(a, p, 1.33, d);
+      assert.equal(g.world.nearby(a)?.banco, q.id);
+    }
+    avvicina(a, p, 2.7);
+    assert(!g.world.nearby(a)?.banco);
+    g.use(a);
+    assert.equal(apribili(list[0]).length, i);
+    avvicina(a, p, 1.38);
+    a.s.yaw += Math.PI;
+    assert(!g.world.nearby(a)?.banco);
+    avvicina(a, p, 1.38);
+    a.s.layer = 1;
+    assert(!g.world.nearby(a)?.banco);
+    avvicina(a, p, 1.38);
+    a.quote = 7;
+    a.shop = 'jimmy';
+    g.use(a);
+    assert.equal(a.quote, 0);
+    assert.equal(a.shop, null);
+    assert.equal(apribili(list[0])[i], q.id);
+    assert.deepEqual(apribili(list[1]), []);
+    for (const m of [
+      { do: 'buy', shop: q.id, id: 40, quote: 7, prezzo: 0 },
+      { do: 'equip', id: 40 },
+      { do: 'dotazione', id: 40 },
+      { do: 'give', to: b.id, amount: -55 },
+      { do: 'offer', item: 40, to: b.id },
+      { do: 'ritira', amount: 120 },
+    ])
+      assert.ok(g.action(a.p, m), m.do);
+    assert.deepEqual(a.c.loadout.items, kit);
+    assert(!b.c.loadout.items.includes(40));
+    assert.deepEqual(
+      g.people.map((u) => u.c.run.economy.balance),
+      somme,
+    );
   }
 });

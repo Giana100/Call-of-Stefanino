@@ -90,7 +90,7 @@ export class Assistenza {
     if (this.state !== v.life) {
       if (v.life !== 'up') {
         c.player.cancel();
-        if (['shop', 'journal', 'cards'].includes(ui.view)) c.gui.leave();
+        if (['shop', 'journal', 'cards', 'banco'].includes(ui.view)) c.gui.leave();
       } else if (this.state) c.player.s.posture = v.posture;
       this.state = v.life;
       $('hud').dataset.life = v.life;

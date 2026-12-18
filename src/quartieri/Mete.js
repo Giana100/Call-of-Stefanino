@@ -1,6 +1,6 @@
 import { pubblici } from '../notte/Piante.js';
 
-const nomi = ['Frantoio', 'Officina cicli', 'Sartoria', 'Legatoria', 'Ceramiche'];
+const nomi = ['Frantoio', 'Officina · Armeria', 'Sartoria', 'Legatoria · Cofanetto', 'Ceramiche'];
 // La carta indica l'imbocco. In esplorazione si arriva a qualche passo di
 // distanza dalla porta, con la visuale rivolta all'insegna, sul terreno libero.
 export const mete = Object.fromEntries(

@@ -2,6 +2,8 @@ import { group } from '../sistemi/Scena.js';
 import { cammino, distanza2 } from './Incontri.js';
 import { gatto, pinguino, branco } from './Fauna.js';
 import { prete, corsa, panca, tornitore, custode } from './Personaggi.js';
+import { CIMELIO } from '../sistemi/Fiorini.js';
+import { esponi } from './Banchi.js';
 import { moto } from './Moto.js';
 import { chicche } from './Chicche.js';
 import { teche } from './Ricordi.js';
@@ -59,6 +61,7 @@ export class Paese {
   async prepara() {
     // Anche il modello raro viene costruito durante il caricamento. Niente lavoro di
     // geometria, allocazione di canvas o richieste di rete al passaggio della nave.
+    this.banchi = esponi(this.root);
     let ultimo = performance.now();
     for (const o of this.c.incontri.elenco) {
       const make = modelli[o.spec.id];
@@ -148,9 +151,15 @@ export class Paese {
       recente = t - o.istante < 1.5;
     if (mio && spec.ricordo) {
       const novita = c.diary.add('ricordi', spec.id);
-      if (novita) c.diary.save();
+      const salvato = novita && c.diary.save();
+      if (salvato) c.diary.fiorini.aggiorna();
       if (recente) {
-        c.display((novita ? 'Cimelio · ' : 'Già in raccolta · ') + spec.ricordo, 2.65);
+        c.display(
+          (novita ? 'Cimelio · ' : 'Già in raccolta · ') +
+            spec.ricordo +
+            (salvato ? '   +' + CIMELIO + ' ƒ' : ''),
+          2.65,
+        );
         c.foley.chord(0.44, [1, 1.26, 1.5, 2]);
       }
     } else if (recente) {
@@ -165,6 +174,7 @@ export class Paese {
     // alle zampe. L'orologio autoritativo resta quello del server.
     const t = (this.ora = c.coop ? max(f.ora, min(f.ora + 0.16, this.ora + dt)) : f.ora);
     const ridotto = c.opt.riduci || this.riduci.matches;
+    this.banchi?.(c, s, dt, ridotto);
     if (this.sub > 0 && ((this.sub -= dt) <= 0 || !c.opt.didascalie)) {
       this.voce.hidden = true;
       this.sub = 0;

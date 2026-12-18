@@ -1,10 +1,13 @@
 // Strumenti riservati al server di sviluppo in ascolto sul loopback.
 import { PROTOCOLLO, mask } from '../src/online/Protocollo.js';
 import { EQUIPMENT } from '../src/sistemi/Dispensa.js';
+import { banchi } from '../src/paese/Atlante.js';
 import { sortilegi } from './Malefici.js';
 const { min, max, hypot, atan2 } = Math;
 function luogo(g, kind) {
   const w = g.world;
+  const banco = banchi.find((b) => b.id === kind);
+  if (banco) return { ...banco, m: Math.cos(banco.yaw), n: Math.sin(banco.yaw) };
   const q = w.interactions.all.find((o) => o.kind === kind || o.id === kind);
   if (q) return q.anchor || q;
   if (kind === 'chest') return w.loot.all[450];

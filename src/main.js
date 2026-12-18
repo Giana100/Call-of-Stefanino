@@ -163,7 +163,7 @@ function controls(on) {
 }
 function panel(name = '') {
   view = name;
-  $('survivalPanel').hidden = !['cards', 'shop', 'journal'].includes(name);
+  $('survivalPanel').hidden = !['cards', 'shop', 'journal', 'banco'].includes(name);
   if (!$('survivalPanel').hidden) manager.session.gui.open(name);
   $('overlay').hidden = !name;
   for (const k of ['pause', 'settings', 'mapBox', 'over', 'dev', 'arsenal']) $(k).hidden = name !== k;
@@ -260,7 +260,7 @@ function pause(page = 'pause') {
   mode = 'pause';
   resetInput();
   $('geoBtn').hidden = $('motionBtn').hidden = $('edit').hidden = !!manager.session.coop;
-  if (['shop', 'journal', 'cards', 'team'].includes(page)) {
+  if (['shop', 'journal', 'cards', 'team', 'banco'].includes(page)) {
     audio.unlock();
     manager.sound.stopNotes();
     manager.sound.stopSpeech();
@@ -641,7 +641,7 @@ document.addEventListener('keydown', (e) => {
     return;
   }
   if (mode === 'geo') return;
-  if (['shop', 'cards', 'journal'].includes(view)) {
+  if (['shop', 'cards', 'journal', 'banco'].includes(view)) {
     if (!e.metaKey && !e.altKey) {
       if (!e.repeat) {
         if (e.code === 'Escape' && view !== 'cards') escRelease = view;
@@ -744,7 +744,7 @@ document.addEventListener('keyup', (e) => {
       // Un lock richiesto nello stesso frame viene acquisito e subito annullato.
       setTimeout(() => {
         if (view !== v || mode !== 'pause' || document.hidden || !document.hasFocus()) return;
-        if (v === 'journal' || v === 'shop') manager.session.gui.leave(true);
+        if (v === 'journal' || v === 'shop' || v === 'banco') manager.session.gui.leave(true);
         else play(true);
       }, 36);
       return;

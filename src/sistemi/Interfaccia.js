@@ -1,3 +1,4 @@
+import { Sportello } from '../paese/Sportello.js';
 import { provino } from '../dispensa/Provino.js';
 import { EQUIPMENT, FOOD } from './Dispensa.js';
 import { SHOPS, PRODUCTS } from './ShopManager.js';
@@ -43,6 +44,7 @@ export class Interfaccia {
       return { div, v: V(), live: false };
     });
     this.pane = $('survivalPanel');
+    this.sportello = new Sportello(this);
     this.pane.addEventListener('click', (e) => {
       const b = e.target.closest('[data-do]');
       if (b && !b.disabled) this.action(b.dataset.do);
@@ -78,6 +80,7 @@ export class Interfaccia {
       this.cards();
       c.foley.chord(0.62, [1, 1.25, 1.5, 2, 2.5]);
     }
+    if (name === 'banco') this.sportello.apri(this.punto);
     if (name === 'shop') {
       this.commerce();
       c.foley.chord(this.shop.tone / 802, [1, 1.26, 1.5]);
@@ -87,6 +90,11 @@ export class Interfaccia {
       this.journal();
       c.foley.play('switch');
     }
+  }
+  banco(punto) {
+    if (!['officina', 'cofanetto'].includes(punto)) return;
+    this.punto = punto;
+    this.pause('banco');
   }
   buyAt(shop) {
     this.shop = SHOPS.find((s) => s.id === shop);
@@ -98,6 +106,7 @@ export class Interfaccia {
     this.play(esc);
   }
   key(code) {
+    if (this.page === 'banco') return this.sportello.tasto(code);
     if (this.page === 'cards') {
       if (/^(Digit|Numpad)[1-5]$/.test(code)) this.action('card' + (+code.at(-1) - 1));
       if (code === 'KeyR') this.action('reroll');
@@ -106,6 +115,7 @@ export class Interfaccia {
   }
   action(a) {
     if (this.pane.hidden) return;
+    if (this.page === 'banco' && a !== 'leave') return this.sportello.azione(a);
     if (this.ctx.coop?.host.panelAction(a)) return;
     const c = this.ctx,
       r = c.run;

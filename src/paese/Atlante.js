@@ -9,6 +9,17 @@ export function bottega(name, u, v, quota = 0, angolo = 0) {
   return [b.x + b.m * u + b.n * v, b.z - b.n * u + b.m * v, Math.atan2(b.n, b.m) + angolo, 0, b.y + quota];
 }
 
+// Il prezzo e il possesso appartengono al profilo. Il mondo condiviso conosce
+// solo la posizione dei due sportelli. Entrambi poggiano sui tavoli di Locali.
+function sportello(id, nome, banco, x, z, y, alto) {
+  const [X, Z, yaw, , Y] = bottega(banco, x, z, y);
+  return { id, nome, banco, x: X, y: Y, z: Z, yaw, alto };
+}
+export const banchi = [
+  sportello('cofanetto', 'Cofanetto dei fiorini', 'carte', 2.135, -3.373, 0.815, 0.16),
+  sportello('officina', 'Armeria DISPENSA', 'ciclo', 4.296, -4.323, 0.949, 0.314),
+];
+
 // Gli indici sono anche gli ID di rete nella versione 27.
 export const luoghi = [
   {

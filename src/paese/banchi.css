@@ -1,0 +1,481 @@
+/* Carta da legatoria, inchiostro e ottone. */
+#overlay:has(#survivalPanel[data-page='banco']:not([hidden])) {
+  background: linear-gradient(115deg, #10241ce8, #0d1814a8);
+  backdrop-filter: blur(5px);
+}
+#survivalPanel[data-page='banco'] {
+  --accent: #ffc667;
+  --carta: #f3e6c5;
+  --inchiostro: #182f29;
+  --ottone: #ffc970;
+  padding: clamp(12px, 4dvh, 56px) 0;
+  scrollbar-width: thin;
+}
+.fiera {
+  width: min(92%, 1100px, 145dvh);
+  margin: auto;
+  background: #112520;
+  box-shadow:
+    0 28px 90px #0008,
+    0 0 0 1px #cfce993d;
+  color: #fff6df;
+  overflow: hidden;
+  font-size: clamp(14px, 1.2vw, 18px);
+  --spazio: clamp(20px, 2.2vw, 36px);
+}
+.fiera .testata-banco,
+.fiera .fine-banco,
+.fiera .monete,
+.fiera .lotto,
+.fiera .spesa,
+.fiera .scontrino {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+}
+.fiera .testata-banco {
+  padding: clamp(14px, 2.6dvh, 27px) var(--spazio);
+  background: linear-gradient(115deg, #1c4337, #0f2722);
+  border-bottom: 2px solid #b58142;
+}
+#survivalPanel .fiera .testata-banco small {
+  color: var(--ottone);
+  letter-spacing: 0.14em;
+}
+#survivalPanel .fiera h2 {
+  font-size: clamp(35px, 6dvh, 68px);
+  margin-top: 0.045em;
+}
+.fiera h2 span {
+  color: #c1d7b4;
+}
+.fiera .monete {
+  margin-left: auto;
+  gap: 0.53em;
+  color: var(--ottone);
+  font: 500 0.75em var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+}
+.fiera .monete strong {
+  font: 800 2.9em/1 var(--head);
+  letter-spacing: 0.02em;
+}
+.fiera .fiorino {
+  width: 2.72em;
+  height: 2.72em;
+  stroke-width: 2.2;
+}
+.fiera .testata-banco button {
+  margin-left: 0.6em;
+  width: 44px;
+  height: 44px;
+  border: 1px solid #f5e6bc40;
+}
+.fiera .scontrino {
+  padding: 0.5em var(--spazio);
+  color: #182f29;
+  background: var(--ottone);
+  font-weight: 800;
+}
+.fiera .vendita,
+.fiera .dote {
+  display: grid;
+  grid-template-columns: 46% 54%;
+}
+.fiera .lotti {
+  display: grid;
+  grid-template-rows: repeat(8, 1fr);
+  padding: 1.1em 1.2em;
+  background: linear-gradient(90deg, #172f29, #152822);
+  gap: 1px;
+}
+.fiera .lotti button {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1.35em 1fr auto;
+  gap: 0.76em;
+  align-items: center;
+  text-align: left;
+  padding: 0.85em 0.85em;
+  border-bottom: 1px solid #e7f7ed18;
+}
+.fiera .lotti button:last-child {
+  border-color: transparent;
+}
+.fiera .lotti button span,
+.fiera .lotti button em {
+  font: 500 0.74em var(--mono);
+}
+.fiera .lotti button span {
+  color: #a7bcaa;
+}
+.fiera .lotti button b {
+  font: 600 clamp(18px, 1.74vw, 27px)/1.05 var(--head);
+}
+.fiera .lotti button em {
+  color: var(--ottone);
+  letter-spacing: 0;
+}
+.fiera .lotti button[aria-pressed='true'] {
+  background: var(--carta);
+  background-image: linear-gradient(96deg, #fff2cc, #dac18d);
+  border-color: transparent;
+  color: var(--inchiostro) !important;
+}
+.fiera .lotti button[aria-pressed='true'] :is(em, span) {
+  color: var(--inchiostro);
+}
+.fiera .lotti button:not([aria-pressed='true']):hover {
+  background: #ffffff09;
+}
+.fiera button:focus-visible {
+  outline: 2px solid var(--ottone);
+  outline-offset: 2px;
+}
+.fiera article {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  position: relative;
+  isolation: isolate;
+  background-color: var(--carta);
+  background-image:
+    repeating-linear-gradient(-47deg, #7b481004 0 1px, transparent 1px 4px),
+    radial-gradient(ellipse at 45% 36%, #fff6dc, #f0dfbb 68%, #dbbd86);
+  color: var(--inchiostro);
+  padding: 1.22em var(--spazio);
+}
+.fiera .lotto {
+  justify-content: space-between;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  font: 500 0.71em var(--mono);
+  color: #4d5343;
+}
+.fiera .lotto b {
+  font-weight: 500;
+}
+.fiera .lotto span {
+  letter-spacing: 0.04em;
+}
+.fiera .incisione {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: clamp(146px, 24dvh, 310px);
+  min-height: 0;
+  flex: 1;
+  margin: 0.45em 0;
+}
+.fiera .incisione::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, #8754231b 1px, transparent 1px), linear-gradient(#8754231b 1px, transparent 1px);
+  background-size: 22px 22px;
+  mask-image: radial-gradient(ellipse, #000 42%, transparent 81%);
+}
+.fiera .incisione canvas {
+  display: block;
+  position: absolute;
+  height: 100%;
+  width: 100%;
+  object-fit: contain;
+  filter: drop-shadow(3px 15px 9px #62411f42);
+}
+.fiera .carta {
+  border-top: 1px solid #71562b55;
+  padding-top: 0.74em;
+  min-height: 7em;
+}
+#survivalPanel .fiera article small {
+  color: #874019;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+}
+#survivalPanel .fiera h3 {
+  font-size: clamp(29px, 4.3dvh, 48px);
+  line-height: 1.02;
+  margin: 0.07em 0 0.14em;
+}
+#survivalPanel .fiera article p {
+  color: #363e30;
+  font-size: 0.94em;
+  line-height: 1.26;
+}
+.fiera .spesa {
+  gap: 0.6em;
+  margin: 0.6em 0;
+}
+.fiera .incassa,
+.fiera [data-do='annulla'] {
+  min-height: 48px;
+  text-transform: uppercase;
+  letter-spacing: 0.035em;
+  background: var(--inchiostro);
+  font: 800 clamp(18px, 1.55vw, 23px)/1 var(--head);
+  color: var(--carta);
+  padding: 0.55em 0.71em;
+  flex: 1;
+  transition: background-color 0.12s;
+}
+.fiera article button:focus-visible {
+  outline-color: #8a4218;
+}
+#survivalPanel .fiera article button:not(:disabled):hover {
+  background: #235745;
+  color: white;
+}
+#survivalPanel .fiera article button:disabled {
+  opacity: 1;
+  background: #62593421;
+  color: #524a38;
+  border: 1px solid #55452645;
+}
+.fiera [data-do='annulla'] {
+  color: var(--inchiostro);
+  border: 1px solid #40371c78;
+  background: none;
+  flex: 0.48;
+}
+#survivalPanel .fiera article .guidaF {
+  font-size: 0.79em;
+  color: #544c3c;
+}
+.fiera .fine-banco {
+  justify-content: space-between;
+  padding: 1em var(--spazio);
+  border-top: 1px solid #eee5cb22;
+}
+.fiera .fine-banco div {
+  max-width: 75%;
+  font-size: 0.84em;
+}
+.fiera .fine-banco b {
+  color: var(--ottone);
+}
+#survivalPanel .fiera .fine-banco p {
+  color: #c6d3ca;
+  margin-top: 0.15em;
+}
+.fiera .fine-banco button {
+  font: 600 1.18em var(--head);
+  text-transform: uppercase;
+  min-height: 44px;
+  white-space: nowrap;
+}
+.fiera .fine-banco kbd {
+  display: inline-block;
+  color: var(--ottone);
+  font: 500 0.7em var(--mono);
+  border: 1px solid #dfc57280;
+  padding: 3px 7px;
+  margin-right: 5px;
+}
+.fiera.legatoria {
+  max-width: 940px;
+}
+.fiera .dote {
+  grid-template-columns: 1fr 1fr;
+}
+.fiera .dote article,
+.fiera .dote aside {
+  padding: 2em var(--spazio);
+}
+.fiera .dote article div {
+  display: flex;
+  gap: 0.12em;
+  align-items: center;
+  margin: 0.16em 0;
+  font: 800 clamp(64px, 7.2vw, 96px)/1 var(--head);
+}
+.fiera .dote article div span {
+  font-size: 0.52em;
+  text-transform: uppercase;
+}
+.fiera .dote article .fiorino {
+  color: #965124;
+  width: 0.83em;
+  height: 0.83em;
+}
+.fiera .dote .incassa {
+  margin-top: 1.19em;
+  flex: none;
+}
+.fiera .dote aside small {
+  display: block;
+  color: var(--ottone);
+  margin-bottom: 1em;
+}
+.fiera .dote aside div {
+  display: flex;
+  align-items: center;
+  gap: 0.9em;
+  padding: 0.68em 0;
+  border-bottom: 1px solid #c4d5c825;
+}
+.fiera .dote aside span {
+  font: 500 0.76em var(--mono);
+  color: #9eb8a7;
+}
+.fiera .dote aside strong {
+  margin-left: auto;
+  color: var(--ottone);
+}
+#survivalPanel .fiera .dote aside p {
+  font-size: 0.88em;
+  margin-top: 1.25em;
+}
+
+@media (max-height: 765px) and (min-width: 781px) {
+  .fiera {
+    width: min(94%, 1024px);
+    font-size: 14px;
+  }
+  #survivalPanel[data-page='banco'] {
+    padding: 1.8dvh 0;
+  }
+  .fiera .lotti button {
+    padding: 0.54em 0.65em;
+  }
+  .fiera article {
+    padding: 1em var(--spazio);
+  }
+  .fiera .incisione {
+    height: clamp(106px, 20dvh, 174px);
+  }
+  .fiera .testata-banco,
+  .fiera .fine-banco {
+    padding-block: 0.64em;
+  }
+  .fiera .carta {
+    min-height: 6em;
+  }
+  .fiera .spesa {
+    margin: 0.4em 0;
+  }
+  .fiera .incassa {
+    min-height: 43px;
+  }
+}
+@media (max-width: 780px) {
+  #survivalPanel[data-page='banco'] {
+    padding: 0;
+  }
+  .fiera {
+    width: 100%;
+    --spazio: 17px;
+    font-size: 15px;
+  }
+  .fiera .testata-banco {
+    gap: 0.5em;
+    padding-block: 1em;
+  }
+  #survivalPanel .fiera h2 {
+    font-size: clamp(26px, 6vw, 37px);
+  }
+  #survivalPanel .fiera .testata-banco small {
+    letter-spacing: 0.03em;
+    font-size: 10px;
+  }
+  .fiera .testata-banco button {
+    margin: 0;
+    flex-shrink: 0;
+    width: 39px;
+    height: 39px;
+  }
+  .fiera .monete {
+    letter-spacing: 0;
+    display: grid;
+    grid-template-columns: auto auto;
+    column-gap: 0.42em;
+    row-gap: 0;
+    text-align: right;
+    font-size: 10px;
+  }
+  .fiera .monete strong {
+    font-size: 23px;
+  }
+  .fiera .monete svg {
+    grid-row: 1/3;
+  }
+  .fiera .vendita,
+  .fiera .dote {
+    grid-template-columns: 100%;
+  }
+  .fiera .lotti {
+    display: flex;
+    overflow: auto;
+    scroll-snap-type: x proximity;
+    scrollbar-width: thin;
+    padding: 0.7em 1em;
+    gap: 0.42em;
+  }
+  .fiera .lotti button {
+    flex: none;
+    scroll-snap-align: center;
+    gap: 0.24em 0.61em;
+    padding: 0.54em 0.86em;
+    border: 1px solid #e7f7ed28;
+    grid-template-columns: auto 1fr;
+  }
+  .fiera .lotti button em {
+    grid-column: 2;
+    font-size: 11px;
+  }
+  .fiera .lotti button b {
+    font-size: 18px;
+  }
+  .fiera .dote article,
+  .fiera .dote aside {
+    padding: 1.1em var(--spazio);
+  }
+  .fiera .incisione {
+    height: clamp(134px, 22dvh, 257px);
+    flex: none;
+  }
+  .fiera .lotto {
+    font-size: 10px;
+  }
+  .fiera .lotto b,
+  .fiera .fine-banco kbd {
+    display: none;
+  }
+  .fiera .fine-banco {
+    gap: 0.69em;
+  }
+  .fiera .scontrino {
+    font-size: 0.88em;
+  }
+  .fiera .carta {
+    min-height: 6em;
+  }
+  .fiera .incassa {
+    padding-inline: 6px;
+  }
+  .fiera .spesa {
+    margin: 0.58em 0;
+  }
+  .fiera .fine-banco button {
+    font-size: 16px;
+  }
+}
+@media (max-height: 560px) {
+  .fiera .testata-banco,
+  .fiera .fine-banco {
+    padding-block: 0.7em;
+  }
+  .fiera .incisione {
+    height: 108px;
+  }
+  .fiera .lotti {
+    padding-block: 0.36em;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fiera .incassa {
+    transition: none;
+  }
+}

@@ -5,9 +5,6 @@ import { M } from './Impasto.js';
 // Anteprima ortografica del modello cooperativo, solo quando si apre lo zaino.
 // Il piccolo buffer di profondità evita un secondo contesto WebGL e non interferisce
 // con il gioco in rete, che continua ad aggiornarsi anche con il diario aperto.
-const larghezza = 328,
-  altezza = 190,
-  tot = larghezza * altezza;
 const grafica = new Map();
 const { min, max, cos, sin, round, ceil, floor } = Math;
 const piatti = new Set([
@@ -33,7 +30,6 @@ const fronte = new Set([
   'anguria',
   'tornio',
   'pastina',
-  'pistacchio',
   'fagioli',
   'mortadella',
   'yogurt',
@@ -48,7 +44,10 @@ const fronte = new Set([
   'reggiano',
   'sagra',
 ]);
-export function proietta(w, stile = 0) {
+export function proietta(w, stile = 0, risoluzione = 1) {
+  const larghezza = 328 * risoluzione,
+    altezza = 190 * risoluzione,
+    tot = larghezza * altezza;
   const vista = fronte.has(w.key) ? 0.93 : w.key === 'uvetta' ? 0.69 : 0.47;
   const sopra = piatti.has(w.key) ? 0.93 : 0.354;
   const a = sin(vista),
@@ -149,10 +148,10 @@ export function proietta(w, stile = 0) {
   }
   return { buffer, larghezza, altezza };
 }
-export function provino(canvas, w, stile) {
-  const key = w.id * 10 + stile;
+export function provino(canvas, w, stile, risoluzione = 1) {
+  const key = w.id * 10 + stile + (risoluzione === 2 ? 1000 : 0);
   if (!grafica.has(key)) {
-    const { buffer, larghezza, altezza } = proietta(w, stile);
+    const { buffer, larghezza, altezza } = proietta(w, stile, risoluzione);
     grafica.set(key, new ImageData(buffer, larghezza, altezza));
     if (grafica.size > 10) grafica.delete(grafica.keys().next().value);
   }

@@ -12,7 +12,7 @@ export function schede(diary, filtro = 'Tutte', current, items) {
     (w) => filtro === 'Tutte' || (filtro === 'Disponibili' ? lista[w.id].usable : w.family === filtro),
   ).map((w) => lista[w.id]);
 }
-import { EQUIPMENT, STARTERS, FOOD, mealCards } from './sistemi/Dispensa.js';
+import { EQUIPMENT, GIORNO, FOOD, mealCards } from './sistemi/Dispensa.js';
 import { RARITIES } from './sistemi/bilanciamento.js';
 const $ = (id) => document.getElementById(id);
 export const pigmenti = ['#dddccb', '#adcca4', '#9acdf0', '#d6aff7', '#ff9e47'];
@@ -152,7 +152,7 @@ export function vetrina(progress, equip, getSession = () => null) {
     const c = getSession();
     if (c?.run) return c.player.s.weapon;
     const id = c?.diary.data.dayKit;
-    return Number.isInteger(id) && EQUIPMENT[id] ? id : STARTERS[0];
+    return Number.isInteger(id) && EQUIPMENT[id] ? id : GIORNO[0];
   };
   const foodList = () =>
     mealCards(getSession()?.diary, current(), getSession()?.run ? getSession().loadout?.items : null);
@@ -361,7 +361,16 @@ export function vetrina(progress, equip, getSession = () => null) {
       ? '«' + spec.gruppo.frase + '»'
       : 'Ispezione rara   ·   ' + maniere[spec.key][6];
     $('clue').textContent = [spec.description, spec.gruppo?.uso].filter(Boolean).join(' ');
-    $('rarity').textContent = RARITIES[spec.rarity].name + '   /   ' + (spec.oneUse ? 'Monouso' : stato);
+    const etichetta =
+      getSession()?.run || !found || spec.oneUse
+        ? stato
+        : worn
+          ? 'Equipaggiata'
+          : getSession()?.diary.fiorini?.posseduta(spec.key)
+            ? 'Posseduta'
+            : 'Sbloccata';
+    $('rarity').textContent =
+      RARITIES[spec.rarity].name + '   /   ' + (spec.oneUse ? 'Monouso' : etichetta);
     $('rarity').style.color = RARITIES[spec.rarity].color;
     $('gauges').replaceChildren();
     for (const [label, n, v] of spec.oneUse

@@ -335,6 +335,11 @@ export class Cooperativa {
         this.invoice = m.result + '  ·  −' + m.cost + ' S';
         this.redrawShop = true;
         break;
+      case 'banco':
+        this.quote = 0;
+        if (this.playing && this.ui.view !== 'cards' && this.c.coop?.me?.life === 'up')
+          this.c.gui.banco(m.id);
+        break;
       case 'shop':
         this.quote = m.quote;
         this.invoice = '';

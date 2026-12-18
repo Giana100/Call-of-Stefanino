@@ -110,10 +110,11 @@ export async function browser(origin, job, width = 1120, height = 648, misura = 
     }
   });
   let count = 0;
-  const open = async (pathname = '', w = width, h = height, saved = null) => {
+  const open = async (pathname = '', w = width, h = height, saved = null, context = null) => {
     const url = endpoint + pathname,
       serial = ++count;
-    const { browserContextId } = await command('Target.createBrowserContext', { disposeOnDetach: true });
+    const { browserContextId } =
+      context ?? (await command('Target.createBrowserContext', { disposeOnDetach: true }));
     const { targetId } = await command('Target.createTarget', {
       url: 'about:blank',
       browserContextId,

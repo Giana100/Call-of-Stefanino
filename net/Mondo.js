@@ -50,6 +50,15 @@ export class Mondo {
       notice() {},
       pretty: (v) => v,
       buyAt: (shop) => this.openShop(shop),
+      // Solo dopo use() e i controlli di distanza, vista e stato del giocatore.
+      // L'apertura non è un preventivo spendibile e non modifica mai lo zaino.
+      banco: (id) => {
+        const a = this.actor;
+        if (!a?.active) return;
+        a.shop = null;
+        a.quote = 0;
+        send(a.p.peer, 'banco', { id });
+      },
     };
     this.under = new Fogna(this);
     this.events = { gravity: 1 };

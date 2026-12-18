@@ -1,3 +1,4 @@
+import { Fiorini } from './Fiorini.js';
 import { precedenti } from '../brigata/Registro.js';
 const traduci = (key) => (Object.hasOwn(precedenti, key) ? precedenti[key] : key);
 import { EQUIPMENT, PRODUCTS_BY_ID, STARTERS, GIORNO } from './Dispensa.js';
@@ -98,6 +99,7 @@ export class Diario {
     this.data.equipment = [...presenti];
     if (this.data.equipment.some((k, i) => k !== keys[i]) || keys.length !== this.data.equipment.length)
       this.dirty = true;
+    this.fiorini = new Fiorini(this);
   }
   importa(prima) {
     const d = this.data;
@@ -185,9 +187,12 @@ export class Diario {
   }
   carry(id) {
     if (!Number.isInteger(id) || !EQUIPMENT[id] || EQUIPMENT[id].oneUse) return false;
+    const precedente = this.data.dayKit;
     this.data.dayKit = id;
     this.dirty = true;
-    this.save();
+    if (this.save()) return true;
+    this.data.dayKit = precedente;
+    return false;
   }
   inc(key, value = 1) {
     this.data[key] += value;

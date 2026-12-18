@@ -1,5 +1,5 @@
 import { Ray } from 'three';
-import { luoghi, sorteggio, punto, CURA } from './Atlante.js';
+import { luoghi, sorteggio, punto, CURA, banchi } from './Atlante.js';
 const { sin, abs, min, max, PI } = Math;
 const clamp = (t) => max(0, min(t, 1));
 export const distanza2 = (s, o) => (s.x - o.x) ** 2 + (s.z - o.z) ** 2;
@@ -146,6 +146,26 @@ export class Incontri {
   }
   cerca(c, s, choose) {
     if (s.layer || !c.run || c.run.hp <= 0 || (c.coop && c.coop.me?.life !== 'up')) return;
+    for (const b of banchi) {
+      if (!accessibile(s, b, 2.31)) continue;
+      choose(
+        {
+          kind: 'banco',
+          banco: b.id,
+          x: b.x,
+          y: b.y,
+          z: b.z,
+          use: () => {
+            if (!c.coop && !c.run.ended) c.gui.banco(b.id);
+          },
+        },
+        b,
+        b.nome,
+        2.31,
+        -0.49,
+        b.alto,
+      );
+    }
     for (const o of this.usi) {
       if (!this.pronto(o) || !accessibile(s, o, 2.14)) continue;
       const a = o.spec,
