@@ -1,3 +1,5 @@
+import { compagno } from '../suono/Presenze.js';
+import { oggetto } from '../suono/Dispensa.js';
 import { squadra } from '../moto/Meccanismi.js';
 import { Contatti } from './Contatti.js';
 import { Gesto, RegiaGesto, inCorso, fila, avvicina } from './Gesti.js';
@@ -122,6 +124,7 @@ class Sopravvissuto {
     squadra(this.model, tool, dt, s, fired);
     if (fired) {
       this.kick = 1;
+      oggetto(this.host.c.audio, tool, 'usa', { x: s.x, y: s.y + 1.4, z: s.z }, s.fire);
       if (tool.key !== 'cinghiale')
         this.host.c.foley.play(tool.index, point.set(s.x, s.y + 1.4, s.z), 0.61);
     }
@@ -223,6 +226,7 @@ class Sopravvissuto {
         : null;
     if (e) avvicina(this.host, s, p, lobby, time, e);
     s.feet = s.y;
+    if (!lobby) compagno(this, c, s, dt);
     s.climbing = s.climb;
     s.onGround = !s.air;
     if (!lobby && s.bread) {

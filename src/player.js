@@ -3,6 +3,7 @@ import { EQUIPMENT } from './sistemi/Dispensa.js';
 import { guida, interrompi } from './moto/Chiusino.js';
 import { gesto } from './moto/Repertorio.js';
 import { passo } from './moto/Appoggi.js';
+import { oggetto } from './suono/Dispensa.js';
 import { RUN } from './sistemi/bilanciamento.js';
 const { clamp, damp } = T.MathUtils;
 export const defaults = {
@@ -191,6 +192,7 @@ export function makePlayer(level, audio, catalog = EQUIPMENT, systems = {}) {
     s.reload = 0;
     s.serie = s.raffica = s.drawPower = 0;
     s.empty = s.mag[s.weapon] === 0;
+    oggetto(audio, catalog[s.weapon], 'ricarica');
     audio.play('reload', { weapon: s.weapon, empty: s.empty });
   }
   function press(key) {
@@ -224,6 +226,7 @@ export function makePlayer(level, audio, catalog = EQUIPMENT, systems = {}) {
     if (key === 'inspect' && s.reload < 0 && !s.inspect && !s.action) {
       s.rare = Math.random() < 0.03;
       s.inspect = 1;
+      oggetto(audio, catalog[s.weapon], 'ispeziona');
     }
     if (key === 'discard') systems.loot?.drop(s);
   }
@@ -250,6 +253,7 @@ export function makePlayer(level, audio, catalog = EQUIPMENT, systems = {}) {
       nextFire = 0;
       fireQueue = 0;
       next = w;
+      oggetto(audio, catalog[w], 'estrai');
       audio.play('swap', { weapon: w });
     }
   }
@@ -439,7 +443,7 @@ export function makePlayer(level, audio, catalog = EQUIPMENT, systems = {}) {
     if (step !== oldStep && moving > 0.16)
       audio.play('step', {
         material: level.surface(s.x, s.z),
-        intensity: (0.55 + 0.42 * s.sprint) * (1 - 0.51 * s.prone),
+        intensity: (0.55 + 0.42 * s.sprint) * (1 - 0.51 * s.prone) * (1 - 0.32 * s.crouch),
       });
     oldStep = step;
     s.bob = opt.bob;
@@ -503,7 +507,10 @@ export function makePlayer(level, audio, catalog = EQUIPMENT, systems = {}) {
     if (s.reload >= 0) {
       const was = s.reload;
       s.reload += (dt * (systems.run?.timers.kit ? 1.33 : 1)) / tool.duration[+s.empty];
-      if (was < 0.62 && s.reload >= 0.62) audio.play('insert', { weapon: s.weapon });
+      if (was < 0.62 && s.reload >= 0.62) {
+        oggetto(audio, tool, 'chiudi');
+        audio.play('insert', { weapon: s.weapon });
+      }
       if (s.reload >= 1) {
         s.reload = -1;
         s.ammo = s.mag[s.weapon] = tool.capacity;
@@ -600,6 +607,7 @@ export function makePlayer(level, audio, catalog = EQUIPMENT, systems = {}) {
       fireQueue = 0;
       if (!s.ammo) {
         if (lastDry <= 0) {
+          oggetto(audio, tool, 'vuoto');
           audio.play('dry');
           lastDry = 0.36;
           gesto(s, 'vuoto', 0.67);
@@ -618,6 +626,7 @@ export function makePlayer(level, audio, catalog = EQUIPMENT, systems = {}) {
         nextFire += step / (systems.run?.cadence || 1);
         if (tool.oneUse || (tool.renewable !== false && !systems.run?.timers.energy))
           s.ammo = --s.mag[s.weapon];
+        if (!s.ammo && !tool.melee) oggetto(audio, tool, 'vuoto');
         s.motionAge = 0;
         s.motionWeapon = s.weapon;
         s.shots++;

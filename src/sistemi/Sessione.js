@@ -24,6 +24,7 @@ import { Esperienza } from './Esperienza.js';
 import { group, V } from './Scena.js';
 import { EffettiDispensa } from './EffettiDispensa.js';
 import { filtraVarchi, apriVarchi } from '../brigata/Varchi.js';
+import { Presenze } from '../suono/Presenze.js';
 import { Foley } from './Foley.js';
 
 export class Sessione {
@@ -40,6 +41,7 @@ export class Sessione {
     this.fx = new EffettiDispensa(this);
     this.xp = new Esperienza(this);
     this.foley = new Foley(this);
+    this.presenze = new Presenze();
     this.under = new UndergroundSystem(this);
     this.ladders = new LadderSystem(this, this.under);
     this.traversal = new PlayerTraversalSystem(this);
@@ -71,6 +73,7 @@ export class Sessione {
     this.stop = 0;
     this.low = this.opt.quality === 0;
     this.root.visible = true;
+    this.presenze.reset();
     this.seed = test?.seed ?? randomSeed();
     this.rng = stream(this.seed ^ 417);
     const diary = test ? null : this.diary;
@@ -96,6 +99,7 @@ export class Sessione {
     this.gui?.reset();
   }
   clear() {
+    this.audio.parlato?.(false);
     this.run?.end();
     this.stop = 0;
     this.run = null;
@@ -235,6 +239,7 @@ export class Sessione {
     return clock;
   }
   after(dt, s) {
+    this.mixTeam = this.presenze.tick(this, s, dt);
     this.under.render(dt, s);
     this.ladders.draw(s);
     apriVarchi(this.engine.scene, this.game.piazza);

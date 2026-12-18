@@ -1,5 +1,6 @@
 // Partitura originale. Altezze in semitoni, pause con null. Il motivo di
 // Stefano si rovescia nel doppio. Il Campanaro ha un metro di sei ottavi.
+import { livelli, statoMusicale } from './suono/Presenze.js';
 const temi = {
   luce: [69, 'sine', [12, null, 19, 16, null, null, 14, null, 9, null, 16, null, 19, 14, null, null]],
   ombra: [69, 'triangle', [12, null, null, 13, 6, null, null, null, 0, null, 6, null, 13, null, 12, null]],
@@ -188,6 +189,9 @@ export class DynamicAudioManager {
     this.mode = null;
     this.risk = 0;
     this.hush = 0;
+    this.partitura = null;
+    this.energia = 0;
+    this.cambio = 0;
     this.musicLevel = 0;
     this.rainLevel = 0;
     this.lastCrowd = -1;
@@ -296,13 +300,14 @@ export class DynamicAudioManager {
           this.sound('groan', {
             position,
             intensity: 0.78,
+            follow: this.audio.campo?.c?.game.zombies.actors.find((a) => a.serialNo === info.serial),
             rate: info.hz
               ? Math.max(0.47, Math.min(1.93, info.hz / 107)) * rand(0.92, 1.09)
               : rand(0.72, 1.35),
           });
         break;
       case 'damage':
-        this.sound('moan', { position, rate: 1.23 });
+        this.sound('moan', { position, rate: 0.97, intensity: 0.51 });
         this.sound('heart', { intensity: 1 });
         this.risk = 1;
         break;
@@ -389,7 +394,32 @@ export class DynamicAudioManager {
       if (this.boss === 'campanaro') this.note(at, hz * 4.72, 1.85, 0.034, 'sine', 0.009);
     };
     if (menu) pulse(temi.luce, 1 - dark);
-    pulse(tema, dark);
+    const stato = this.partitura;
+    if (stato === 'fine' || stato === 'sollievo') {
+      const chord = stato === 'fine' ? [0, -2, -5, -9] : [0, 4, 7, 12];
+      if (n % 2 === 0)
+        this.note(at, base * 2 * 2 ** (chord[(n >> 1) % 4] / 12), 2.55, 0.084, 'sine', 0.133);
+    } else if (stato === 'solo' || stato === 'esplora') {
+      if (n % 8 === 0 && stato === 'solo') {
+        this.note(at, base * 0.748, 3.63, 0.083, 'triangle', 1.3);
+        this.note(at, base * 2.011, 3.77, 0.039, 'sine', 1.57);
+      }
+    } else {
+      pulse(tema, dark);
+      // Pulsazione e accenti indipendenti dalla melodia, sulla stessa griglia.
+      if (stato === 'ultimo' || stato === 'boss' || stato === 'orda' || stato === 'caccia') {
+        const peso = stato === 'caccia' ? 0.052 : 0.109;
+        if (!(n % 2)) {
+          this.note(at, base * 0.77, 0.286, peso, 'sine', 0.005);
+          this.note(at, base * 1.41, 0.071, peso * 0.53, 'triangle', 0.003);
+        }
+        if (stato === 'ultimo') this.note(at, base * 1.49, 1.31, 0.087, 'triangle', 0.22);
+        if (stato === 'boss' || stato === 'orda') {
+          this.note(at + 0.71 * dur, base * 1.87, 0.135, 0.041, 'triangle', 0.004);
+          if (n % 4 === 0) this.note(at, base * 0.56, 0.67, 0.126, 'sine', 0.015);
+        }
+      }
+    }
     if (!menu && mode !== 'over') {
       if (n % 2 === 0) this.note(at, base * 0.8, 0.47, 0.14 * tension, 'triangle');
       if (tension > 0.46) this.note(at + 0.53 * dur, base * 3, 0.13, tension * 0.037, 'triangle');
@@ -500,32 +530,42 @@ export class DynamicAudioManager {
         intensity: 0.91,
       });
     this.flash = lightning;
-    const tension =
-      menu || mode === 'intro'
-        ? unit(night)
-        : phase === 'rest'
-          ? 0.06
-          : unit(0.14 + wave * 0.022 + active * 0.017 + this.risk * 0.45 + (this.boss ? 0.34 : 0));
+    const score = statoMusicale({ ...s, boss: this.boss });
+    if (
+      this.partitura !== score &&
+      (!survival || phase === 'rest' || this.boss || this.cambio <= t || score === 'ultimo')
+    ) {
+      this.partitura = score;
+      this.cambio = t + 0.77;
+      if (score === 'fine' || score === 'sollievo' || score === 'ultimo') this.step = 0;
+    }
+    const l = livelli[this.partitura] || [unit(night), 0.25];
+    const pressione = unit(l[0] + this.risk * 0.22);
+    this.energia +=
+      (pressione - this.energia) * (1 - Math.exp(-dt * (this.energia < pressione ? 3.7 : 1.7)));
+    const tension = menu || mode === 'intro' ? unit(night) : this.energia;
     const level =
-      s.silence || this.warning || mode === 'day'
+      s.silence || this.warning || mode === 'day' || s.horrorMute
         ? 0
-        : mode === 'over'
-          ? 0.27
-          : menu || mode === 'intro'
-            ? 0.79
-            : phase === 'rest'
-              ? 0.19
-              : 0.39 + 0.52 * tension;
+        : menu || mode === 'intro'
+          ? 0.79
+          : l[1];
     if (Math.abs(this.musicLevel - level) > 0.014 || (!level && this.musicLevel)) {
       this.musicLevel = level;
       this.music.gain.setTargetAtTime(level, t, this.warning || s.silence ? 0.023 : 0.28);
     }
     if (level && !quiet) this.score(mode, night, tension);
-    if (survival && !this.warning && phase !== 'rest' && tension > 0.55 && (this.heart -= dt) <= 0) {
-      this.sound('heart', { intensity: tension * 0.47 });
-      this.heart = 1.34 - 0.74 * tension;
+    const deficit = unit(1 - (s.team?.hp ?? 1) / 0.3);
+    if (survival && deficit > 0 && !quiet && (this.heart -= dt) <= 0) {
+      this.sound('heart', { intensity: 0.31 + deficit * 0.63, rate: 0.89 + deficit * 0.29, priority: 6 });
+      this.heart = 1.04 - 0.54 * deficit;
     }
-    if ((mode === 'day' || survival) && !quiet && !this.warning && (this.nextEvent -= dt) <= 0) {
+    if (
+      (mode === 'day' || (survival && !s.director)) &&
+      !quiet &&
+      !this.warning &&
+      (this.nextEvent -= dt) <= 0
+    ) {
       this.environment(s);
       this.nextEvent = survival ? rand(3.6, 10.3) - 2.2 * tension : rand(11, 24);
     }

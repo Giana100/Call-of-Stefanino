@@ -220,3 +220,22 @@ https://www.texturecan.com/terms/
 Basis Universal · Binomial LLC · licenza Apache 2.0
 https://github.com/BinomialLLC/basis_universal
 La copia della licenza è in assets/BASIS-LICENSE.txt e nel client compilato.
+SUONO   /   EDIZIONE 14
+
+Campioni CC0 1.0, adattati per il gioco. Ritaglio, normalizzazione,
+filtraggio, transizioni, mix e codifica IMA a 24 kHz.
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Nox Sound Design, Essentials Series. Passi, voci, respiri e oggetti.
+https://nox-sound-design.itch.io/essentials-series-sfx-nox-sound
+
+Kenney, Impact Sounds e RPG Audio. Materiali, equipaggiamento e meccanismi.
+https://kenney.nl/assets/impact-sounds
+https://kenney.nl/assets/rpg-audio
+
+CaptSubtle, Micro Pack – Melon. Frutta e impatti umidi.
+https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds/tree/main/Micro%20Pack%20-%20CaptSubtle%20-%20Melon
+
+Archivio CC0 Sounds. https://cc0-sounds.exi.software/
+Percorsi e impronte dei singoli file in assets/suono/inventario.json.
+La colonna sonora e i timbri sintetizzati sono originali del gioco.

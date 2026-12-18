@@ -1,6 +1,8 @@
 // Paesaggio sonoro originale. Il sintetizzatore prepara brevi campioni
 // monofonici in memoria. Le sorgenti nello spazio sono tutte in metri Three.js.
 import * as T from 'three';
+import { Campioni, fondi, pavimento } from './suono/Campioni.js';
+import { Acustica, spazio } from './suono/Acustica.js';
 
 const TAU = Math.PI * 2,
   R = Math.random;
@@ -9,6 +11,10 @@ const unit = (n) => Math.min(1, Math.max(0, n));
 
 export function surface(material) {
   const name = String(material?.name ?? material ?? '').toLowerCase();
+  if (fondi.includes(name)) return name;
+  if (/ghiaia|ghiaietto|pietrisco|gravel/.test(name)) return 'gravel';
+  if (/tegole|coppi|cotto/.test(name)) return 'tile';
+  if (/fang|mud/.test(name)) return 'mud';
   if (/ferro|metall|acciaio|arredo|rete|vernice auto|segnali|allumin|steel|metal/.test(name))
     return 'metal';
   if (/vetro|cristall|glass|serrament|vetrin/.test(name)) return 'glass';
@@ -342,12 +348,17 @@ export function createAudio() {
     village,
     ambience,
     fx,
-    room,
-    square,
+    risposta,
+    duck,
     outdoors,
     stereoBed,
     paused = false;
   const pauseListeners = new Set();
+  const campo = new Acustica(),
+    samples = new Campioni();
+  let hrtfCount = 0,
+    lib,
+    parlano = false;
   let nocturne = false;
   function atmosphere(night, duck, silence) {
     nocturne = night;
@@ -367,7 +378,6 @@ export function createAudio() {
     nextBreath = 0,
     exertion = 0,
     foot = -1,
-    inside = 0,
     lastSpeed = 0;
   const look = new T.Vector3(),
     up = new T.Vector3(),
@@ -390,10 +400,14 @@ export function createAudio() {
       smooth(fx.gain, levels[2]);
     }
   }
-  function spatial(pos, dist = 6, rolloff = 1) {
+  function spatial(pos, dist = 6, rolloff = 1, hrtf = false) {
     const p = ctx.createPanner();
     p.distanceModel = 'inverse';
-    p.panningModel = 'equalpower';
+    try {
+      p.panningModel = hrtf ? 'HRTF' : 'equalpower';
+    } catch {
+      p.panningModel = 'equalpower';
+    }
     p.refDistance = dist;
     p.rolloffFactor = rolloff;
     if (p.positionX) {
@@ -437,6 +451,8 @@ export function createAudio() {
   // Il contesto reale viene sbloccato solo dal gesto del giocatore.
   async function prime() {
     if (typeof AudioBuffer !== 'function') return;
+    await samples.prepara(lib);
+    lib = null;
     const offline = {
       sampleRate: 32000,
       createBuffer: (numberOfChannels, length, sampleRate) =>
@@ -485,39 +501,12 @@ export function createAudio() {
     comp.release.value = 0.132;
     gate = gain(1, master);
     comp.connect(gate);
-    ambience = gain(levels[1], comp);
-    fx = gain(levels[2], comp);
+    duck = gain(parlano ? 0.59 : 1, comp);
+    ambience = gain(levels[1], duck);
+    fx = gain(levels[2], duck);
     village = gain(1, ambience);
     outdoors = gain(1, village);
-    // Riflessioni ampie fra i palazzi. Il locale ha invece una risposta stereo corta.
-    square = gain(0.205, comp);
-    room = gain(0, comp);
-    const far = ctx.createBiquadFilter();
-    far.type = 'lowpass';
-    far.frequency.value = 2130;
-    fx.connect(far);
-    for (const [ms, stereo, level] of [
-      [0.108, -0.63, 0.69],
-      [0.183, 0.51, 0.43],
-      [0.334, 0.06, 0.192],
-    ]) {
-      const delay = ctx.createDelay(1);
-      delay.delayTime.value = ms;
-      const p = ctx.createStereoPanner();
-      p.pan.value = stereo;
-      far.connect(delay);
-      delay.connect(p);
-      p.connect(gain(level, square));
-    }
-    const con = ctx.createConvolver(),
-      ir = ctx.createBuffer(2, Math.round(0.55 * ctx.sampleRate), ctx.sampleRate);
-    for (let ch = 0; ch < 2; ch++) {
-      const a = ir.getChannelData(ch);
-      for (let i = 351; i < a.length; i++) a[i] = (R() - 0.5) * Math.pow(1 - i / a.length, 5.7);
-    }
-    con.buffer = ir;
-    fx.connect(con);
-    con.connect(room);
+    risposta = spazio(ctx, fx, duck, gain);
     stereoBed = gain(0.94, outdoors);
     const f = wind(4.72, 310),
       leaves = wind(3.53, 2850);
@@ -567,69 +556,198 @@ export function createAudio() {
   function play(kind, data = {}) {
     if (!ctx || paused || ctx.state === 'closed') return;
     const ambient = data.ambient || kind === 'bird' || kind === 'insects' || kind === 'bell';
-    const feet = kind === 'land' || kind === 'step',
-      mat = feet || kind === 'hit' || kind === 'vault' ? surface(data.material) : 'stone';
-    const w = kind === 'reload' && data.empty ? 2 : 0;
+    const feet = kind === 'land' || kind === 'step';
     const intensity = Number.isFinite(data.intensity) ? unit(data.intensity) : 1;
+    const pos = data.position,
+      local = !pos || !Number.isFinite(pos.x + pos.y + pos.z);
+    const d = local ? 0 : posDistance(pos);
+    const priority =
+      data.priority ??
+      (ambient ? 1 : local ? 5 : kind === 'target' || kind === 'groan' || kind === 'jaw' ? 4 : 3);
+    const value = priority + intensity - d * 0.046;
+    if (d > (data.reference || 5) * 21 && !data.far) return;
+    // Gli impatti lontani cedono il canale a un segnale vicino.
+    const limit = campo.c?.low ? 26 : 42;
+    if (voices.size >= limit) {
+      let cut = null,
+        lowest = value;
+      for (const a of voices) {
+        const score = a.luco.value - Math.min(2, Math.max(0, ctx.currentTime - a.luco.t) * 2.2);
+        if (score <= lowest) {
+          cut = a;
+          lowest = score;
+        }
+      }
+      if (!cut) return;
+      cut.stop();
+      voices.delete(cut);
+    }
+    let mat = feet || kind === 'hit' || kind === 'vault' ? surface(data.material) : 'stone';
+    if (feet && local) mat = pavimento(campo.c, campo.c?.player?.s, mat);
+    if (mat === 'brick') mat = 'tile';
+    const preset =
+      data.take ||
+      (kind === 'step'
+        ? mat
+        : kind === 'hit'
+          ? {
+              glass: 'break',
+              metal: 'iron',
+              grass: 'damp',
+              stone: 'chip',
+              tile: 'crock',
+              wood: 'woodtap',
+              water: 'water',
+              mud: 'mud',
+            }[mat] || 'snap'
+          : kind);
+    const sample = data.buffer || (preset === 'bell' && !data.take ? null : samples.prendi(preset));
+    if (!sample && data.onlySample) return;
+    const w = kind === 'reload' && data.empty ? 2 : 0;
     const variant = ambient || kind === 'ui' ? 0 : Math.floor(R() * 3);
     const key = [kind, mat, w, variant].join('/');
-    if (!data.buffer && !pool.has(key)) pool.set(key, synth(ctx, kind, mat, w));
+    if (!sample && !pool.has(key)) pool.set(key, synth(ctx, kind, mat, w));
     const src = ctx.createBufferSource();
-    src.buffer = data.buffer || pool.get(key);
-    src.playbackRate.value =
-      kind === 'bell'
-        ? 1
-        : kind === 'breath'
-          ? 0.858 + 0.38 * intensity
-          : kind === 'bird'
-            ? range(0.82, 1.21)
-            : range(0.959, 1.049);
-    if (data.rate > 0) src.playbackRate.value = data.rate;
+    src.buffer = sample || pool.get(key);
+    let rate =
+      data.rate > 0
+        ? data.rate
+        : kind === 'bell'
+          ? 1
+          : kind === 'breath'
+            ? 0.89 + 0.21 * intensity
+            : kind === 'bird'
+              ? range(0.82, 1.21)
+              : range(0.957, 1.051);
+    if (sample) {
+      if (!data.take && kind === 'groan') rate *= 0.61;
+      if (!data.take && kind === 'moan') rate *= 0.74;
+      if (!data.take && kind === 'laugh') rate *= 0.71;
+      if (kind === 'step' && mat === 'road') rate *= 0.91;
+    }
     const strength =
       {
-        step: 0.57,
-        jump: 0.77,
+        step: 0.68,
+        jump: 0.39,
         ads: 0.69,
-        hit: 0.77,
-        target: 0.69,
-        land: 0.75,
-        swap: 0.86,
-        breath: 0.965,
-        ui: 0.64,
-        bird: 0.43,
+        hit: 0.66,
+        target: 0.71,
+        land: 0.61,
+        swap: 0.84,
+        breath: 0.51,
+        ui: 0.63,
+        bird: 0.39,
         insects: 0.32,
-        bell: 0.61,
+        bell: 0.62,
+        groan: 0.81,
       }[kind] ?? 0.74;
     const output = ambient ? outdoors : fx;
+    const record = { value, rate, t: ctx.currentTime + (data.delay || 0), kind, preset };
     let pan;
-    if (data.position && Number.isFinite(data.position.x + data.position.y + data.position.z)) {
+    if (!local) {
+      const hrtf =
+        campo.c?.opt?.hrtf !== false && d < 45 && priority >= 2 && hrtfCount < (campo.c?.low ? 6 : 13);
       pan = spatial(
-        data.position,
-        data.reference || (kind === 'bell' ? 36 : ambient ? 7 : kind === 'target' ? 13 : 5),
-        ambient ? 0.77 : 0.5,
+        pos,
+        (data.reference || (kind === 'bell' ? 36 : ambient ? 7 : kind === 'target' ? 13 : 4)) *
+          campo.profilo[7],
+        ambient ? 0.77 : 0.73,
+        hrtf,
       );
-    } else if (feet || kind === 'swap' || kind === 'reload') {
+      if (pan.panningModel === 'HRTF') {
+        ++hrtfCount;
+        record.hrtf = true;
+      }
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      if (filter.Q) filter.Q.value = -0.58;
+      record.pos = { x: pos.x, y: pos.y, z: pos.z };
+      record.follow = data.follow;
+      record.id = record.follow?.serialNo;
+      record.velocity = data.velocity;
+      record.dy = record.follow ? pos.y - record.follow.y : 0;
+      record.pan = pan;
+      record.filter = filter;
+      filter.connect(pan);
+    } else if (feet || kind === 'swap' || kind === 'reload' || Number.isFinite(data.pan)) {
       pan = ctx.createStereoPanner();
       if (feet) foot *= -1;
-      pan.pan.value = feet ? foot * 0.147 : 0.16;
+      pan.pan.value = data.pan ?? (feet ? foot * 0.145 : 0.16);
     }
     if (pan) pan.connect(output);
-    const vol = gain(strength * intensity * range(0.93, 1.03), pan || output);
+    record.g =
+      kind === 'step'
+        ? strength * intensity * range(0.875, 1.068)
+        : strength * intensity * range(0.94, 1.03);
+    const vol = gain(record.g, record.filter || pan || output);
+    record.volume = vol;
     src.connect(vol);
-    if (voices.size >= 44) {
-      const oldest = voices.values().next().value;
-      oldest.stop();
-      voices.delete(oldest);
-    }
+    src.luco = record;
+    src.playbackRate.value = rate;
+    if (record.pos) posa(src, true);
     voices.add(src);
     src.onended = () => {
       voices.delete(src);
+      if (record.hrtf) --hrtfCount;
       src.disconnect();
       vol.disconnect();
+      record.filter?.disconnect();
       pan?.disconnect();
     };
-    src.start(ctx.currentTime + (data.delay || 0));
+    src.start(record.t);
+    if (sample && feet) {
+      const f = { position: pos, reference: data.reference, delay: (data.delay || 0) + 0.018 };
+      if (kind === 'land' || mat === 'glass')
+        presa(mat === 'glass' ? 'gravel' : mat, { ...f, intensity: 0.55 * intensity, rate: 0.82 });
+      if (local) {
+        presa('cloth', { ...f, pan: foot * -0.2, intensity: intensity * 0.187, rate: range(0.83, 1.24) });
+        if (kind === 'land' || (intensity > 0.74 && foot === 1))
+          presa('belt', {
+            ...f,
+            delay: f.delay + 0.035,
+            intensity: intensity * 0.23,
+            rate: range(0.82, 1.06),
+          });
+        if (kind === 'land' && intensity > 0.51)
+          presa('weight', { delay: 0.025, intensity: 0.52 * intensity });
+      }
+    }
+    if (kind === 'jump' && sample) presa('air', { intensity: 0.33, delay: 0.019 });
     return src;
+  }
+  function posDistance(p) {
+    return Math.hypot(p.x - place.x, p.y - place.y, p.z - place.z);
+  }
+  function presa(take, data = {}) {
+    return play('campione', { ...data, take, onlySample: true });
+  }
+  function posa(src, initial) {
+    const a = src.luco,
+      p = a.pos,
+      f = a.follow;
+    if (f && a.id === f.serialNo && Number.isFinite(f.x + f.y + f.z)) {
+      p.x = f.x;
+      p.y = f.y + a.dy;
+      p.z = f.z;
+    }
+    const speed = f ? { x: f.vx, z: f.vz, y: f.vy } : a.velocity;
+    const info = campo.campiona(p, speed);
+    const put = (param, value) => {
+      if (initial) param.value = value;
+      else smooth(param, value, 0.056);
+    };
+    put(a.filter.frequency, info.hz);
+    put(a.volume.gain, a.g * info.gain);
+    put(src.playbackRate, a.rate * info.pitch);
+    a.ostacolo = info.mat;
+    if (!initial && f) {
+      if (a.pan.positionX) {
+        put(a.pan.positionX, p.x);
+        put(a.pan.positionY, p.y);
+        put(a.pan.positionZ, p.z);
+      } else a.pan.setPosition(p.x, p.y, p.z);
+    }
+    a.next = campo.t + (info.d < 11 ? 0.068 : info.d < 26 ? 0.14 : 0.29);
   }
   function listener(cam) {
     if (!ctx || paused || !cam?.getWorldPosition) return;
@@ -656,23 +774,29 @@ export function createAudio() {
     if (!ctx || paused) return;
     dt = Math.min(0.12, Math.max(0, dt));
     listener(cam);
-    const roomMix = unit(s.layer < 0 ? 1 : +s.indoor || 0),
+    const change = campo.aggiorna(s, dt, place),
       speed = unit(s.speed || 0);
-    if (Math.abs(roomMix - inside) > 0.024) {
-      inside = roomMix;
-      smooth(room.gain, 0.42 * inside, 0.12);
-      smooth(square.gain, 0.205 * (1 - inside), 0.1);
-      smooth(outdoors.gain, 1 - 0.78 * inside, 0.18);
+    if (change) {
+      risposta(change);
+      smooth(outdoors.gain, change[6], 0.23);
     }
+    let budget = 5;
+    for (const v of voices)
+      if (v.luco.pos && v.luco.next <= campo.t && v.luco.t < ctx.currentTime + 0.07) {
+        posa(v, false);
+        if (--budget <= 0) break;
+      }
     if (Math.abs(speed - lastSpeed) > 0.045) {
       lastSpeed = speed;
       smooth(stereoBed.gain, 0.94 + 0.88 * speed * speed, 0.125);
     }
-    const demand = unit(s.sprint || 0) * unit(speed * 1.85);
+    const run = campo.c?.run,
+      ferita = run ? unit(1 - (2 * run.hp) / run.maxHp) : 0;
+    const demand = Math.max(ferita, unit(s.sprint || 0) * unit(speed * 1.85));
     exertion += (demand - exertion) * (1 - Math.exp(-dt * (demand > exertion ? 0.81 : 0.35)));
     nextBreath -= dt;
     if (exertion > 0.117 && nextBreath <= 0) {
-      play('breath', { intensity: exertion * 0.82 });
+      play('breath', { take: exertion > 0.67 ? 'fatigue' : 'breath', intensity: exertion * 0.83 });
       nextBreath = 1.77 - 0.75 * exertion + range(-0.069, 0.06);
     }
     if (nocturne) return;
@@ -694,6 +818,25 @@ export function createAudio() {
     }
   }
   return {
+    prepara(session, data) {
+      campo.c = session;
+      lib = data;
+    },
+    campo,
+    samples,
+    presa,
+    get monitor() {
+      return master;
+    },
+    get canali() {
+      return { attivi: voices.size, hrtf: hrtfCount, parlano, ambiente: campo.nome };
+    },
+    parlato(v) {
+      if (!!v !== parlano) {
+        parlano = !!v;
+        if (duck) smooth(duck.gain, v ? 0.59 : 1, v ? 0.042 : 0.4);
+      }
+    },
     prime,
     unlock,
     volume,

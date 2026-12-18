@@ -448,5 +448,6 @@ export class Voce {
       const row = this.rows.get(p.id);
       if (row) row.box.classList.toggle('speaking', p.speaking);
     }
+    this.host.c.audio.parlato?.(this.host.room.players.some((p) => p.speaking));
   }
 }

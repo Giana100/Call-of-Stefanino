@@ -1,6 +1,7 @@
 // Timbri sintetizzati localmente. Gli inviluppi di meccanica, aria e risonanza
 // condividono panner, riverbero e compressore dell'audio principale.
 const { sin, cos, exp, PI, max, min, random, floor } = Math;
+import { oggetto } from '../suono/Dispensa.js';
 import { LISTINO } from '../dispensa/Ricette.js';
 // Frequenza della cassa, secondi di decadimento, quota di fruscio, articolazione.
 const voci = [
@@ -319,12 +320,16 @@ export class Foley {
     const c = this.c;
     switch (k) {
       case 'fireFood':
+        oggetto(c.audio, d.tool, 'usa', null, c.player?.s.serie);
         if (d.tool.key === 'cinghiale') return;
         this.play(d.tool.index, null, 0.87, d.tool.key === 'meganavi' ? 1 : 0.96 + 0.09 * random());
         if (d.tool.key === 'teseo' && c.player?.s.gruppo?.barca === 9) this.play('boom', null, 0.64, 0.74);
         if (d.tool.key === 'nonci') this.play('paper', null, 0.58, 0.77);
         if (d.tool.key === 'quattordici') this.play('cork', null, 0.49, 0.63);
         this.feedback(min(0.78, 0.126 + 4 * d.tool.force));
+        break;
+      case 'drop':
+        oggetto(c.audio, d.tool, 'lascia', d.pos);
         break;
       case 'impact':
         if (c.run.time - this.lastHit > 0.033 || d.critical || d.detached) {
@@ -374,10 +379,15 @@ export class Foley {
         break;
       case 'dash':
       case 'slide':
+        c.audio.presa?.('cloth', { rate: 0.56, intensity: 0.42 });
+        if (k === 'slide') c.audio.presa?.('gravel', { rate: 0.72, intensity: 0.37 });
         this.play('jet', null, 0.81, k === 'dash' ? 1.43 : 0.71);
         break;
       case 'fall':
       case 'damage':
+        c.audio.presa?.('pain', { intensity: 0.68, rate: 0.96, priority: 7 });
+        c.audio.presa?.(k === 'fall' ? 'strain' : 'hit', { intensity: 0.67, rate: 0.87, priority: 7 });
+        c.audio.presa?.('gasp', { intensity: 0.46, delay: 0.18, priority: 6 });
         this.feedback(0.82, 129);
         break;
       case 'radio':

@@ -137,6 +137,7 @@ export class GameModeManager {
       lightning: this.env.weather.serial,
       phase: s.phase,
       active: s.active,
+      team: this.session.mixTeam,
       player,
       cam: this.engine.cam,
       blackout: extra.blackout || 0,
