@@ -106,7 +106,6 @@ let geo,
   started = false,
   last = 0,
   promptTime = 0,
-  hitTime = 0,
   seenTime = 0,
   transfer = 0;
 let escRelease = null;
@@ -325,7 +324,7 @@ function resetSession() {
   fx.reset();
   resetInput();
   stats = [];
-  allFrames = allMs = nframes = windowMs = promptTime = hitTime = seenTime = 0;
+  allFrames = allMs = nframes = windowMs = promptTime = seenTime = 0;
   lastHud = 0;
   started = false;
   monitor = false;
@@ -820,9 +819,6 @@ function text(id, t) {
 function hud(dt, s) {
   if ((promptTime -= dt) <= 0) text('message', '');
   if ((seenTime -= dt) <= 0) $('discovery').style.opacity = 0;
-  hitTime = Math.max(0, hitTime - dt);
-  $('marker').style.opacity = Math.min(1, hitTime * 7);
-  if (hitTime <= 0) text('event', '');
   const cross = $('sight');
   cross.style.setProperty(
     '--gap',
@@ -1009,10 +1005,7 @@ function tick(t) {
     manager.sound.update(dt, { mode: 'over', cam: engine.cam, night: 1, player: player.s });
   if (mode === 'geo') geo.frame(dt);
   if (mode === 'squad') online.frame(dt);
-  if (!online?.playing && mode === 'play' && !mouse.attesa && manager.session.stop > 0) {
-    manager.session.stop -= dt;
-    track(ms);
-  } else if ((mode === 'play' && !mouse.attesa) || online?.playing) {
+  if ((mode === 'play' && !mouse.attesa) || online?.playing) {
     if (transfer > 0) {
       const before = transfer;
       transfer = Math.max(0, transfer - dt);
@@ -1040,7 +1033,11 @@ function tick(t) {
     net?.adjust(dt);
     const shot = player.update(dt, held, opt);
     net?.input(dt, held);
-    vm.update(dt, s, engine.scene.userData.atmosfera);
+    const pausa = Math.min(dt, manager.session.stop);
+    manager.session.stop -= pausa;
+    // Anche i gesti pilotati dal tempo assoluto si fermano sull'impatto.
+    // Nessun blocco per input, fisica, rete o per un nuovo sparo.
+    if (shot || pausa < dt * 0.66) vm.update(shot ? dt : dt - pausa, s, engine.scene.userData.atmosfera);
     if (shot) {
       if (!shot.rapida && EQUIPMENT[s.weapon].key === 'foto')
         manager.session.fx.spettacolo.cartelli.prepara((s.gruppo?.foto || 0) + 1);
@@ -1120,22 +1117,6 @@ async function init() {
   player.update(0.001, {}, opt);
   await avvio.fase(9);
   z.field.update(0, player.s);
-  session.onHit = (d) => {
-    hitTime = 0.24;
-    $('marker').dataset.hit = d.critical ? 'critical' : d.killed ? 'kill' : 'regular';
-    text(
-      'event',
-      d.killed
-        ? d.boss
-          ? 'BOSS SCONFITTO'
-          : 'ELIMINATO'
-        : d.critical
-          ? 'CRITICO'
-          : d.detached
-            ? 'DISTACCO'
-            : '',
-    );
-  };
   session.contact = (h, w) => {
     const ok = h.target !== undefined;
     if (ok) fx.hit(h.point, h.normal, h.material, ok, w.color);
@@ -1149,8 +1130,7 @@ async function init() {
       player.s.hits++;
       player.s.scores[h.target]++;
       level.ring(h.target);
-      hitTime = 0.36;
-      text('event', 'CENTRO   /   0' + (h.target + 1));
+      session.risposta.bersaglio('Centro   /   0' + (h.target + 1));
     }
   };
   $('journalBtn').onclick = () => pause('journal');

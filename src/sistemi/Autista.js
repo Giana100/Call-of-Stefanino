@@ -146,6 +146,10 @@ export class Autista {
     this.reset();
     this.rng = stream(seed ^ 82723);
     this.night = night;
+    if (night) {
+      this.onWave(1);
+      return;
+    }
     const models = [
       'panda',
       'bici',
@@ -174,28 +178,15 @@ export class Autista {
     const at = LANES[1].project({ x: 68, z: -138 });
     this.spawn('panda', 1, at - 34 - this.rng() * 23);
     this.spawn('ape', 10, LANES[10].project({ x: 68, z: -138 }) - 64 - this.rng() * 20);
-    for (let k = 2; k < (night ? cfg.earlyNight : cfg.day); k++)
-      this.randomVehicle(models[(k + 1) % models.length]);
-    this.onWave(night ? 1 : 0);
+    for (let k = 2; k < cfg.day; k++) this.randomVehicle(models[(k + 1) % models.length]);
+    this.onWave(0);
   }
   onWave(w) {
     this.wave = w;
-    this.wanted = this.night
-      ? Math.ceil(cfg.earlyNight * max(0, 1 - (w - 1) / (cfg.nightStop - 1)) ** 1.65)
-      : cfg.day;
-    let kept = 0;
-    for (const a of this.fleet) {
-      if (a.event || a.retire) continue;
-      if (++kept > this.wanted) {
-        a.retire = true;
-        if (a.type !== 'motorino' && a.type !== 'bici' && a.type !== 'camion' && a.type !== 'bus') {
-          if (a.park > 0) a.park = Infinity;
-          else this.selectStop(a, true);
-        }
-      }
-    }
+    this.wanted = this.night ? 0 : cfg.day;
   }
   randomVehicle(type) {
+    if (this.night) return;
     const keys = Object.keys(VEHICLES);
     type ??= keys[Math.floor(this.rng() * keys.length)];
     const allowed = VEHICLES[type][3];
@@ -209,6 +200,7 @@ export class Autista {
     }
   }
   passing(type, s) {
+    if (this.night) return;
     const lanes = VEHICLES[type][3];
     let nearest = null,
       d = Infinity;
@@ -250,6 +242,7 @@ export class Autista {
     }
   }
   spawn(type, j, t, event = false) {
+    if (this.night) return;
     const stats = VEHICLES[type];
     if (!stats || !stats[3].includes(j)) return;
     const a = this.pool.find((v) => !v.active);
@@ -562,6 +555,7 @@ export class Autista {
     }
   }
   tick(dt, s, obstacles = []) {
+    if (this.night) return;
     this.time += dt;
     this.listener = s;
     for (let j = this.fleet.length - 1; j >= 0; j--) {

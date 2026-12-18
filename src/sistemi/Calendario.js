@@ -12,6 +12,9 @@ const conflicts = [
   ['sunday', 'bells'],
   ['heli', 'night', 'tour', 'liner', 'balloon'],
 ];
+// Il vecchio ID "night" indica la cassa. Non fa più decollare un mezzo.
+const civili = new Set(['trattore', 'motorino', 'liner', 'tour', 'heli', 'balloon', 'window']);
+export const evacuato = (id) => !civili.has(id);
 export function compatible(a, b) {
   return a !== b && !conflicts.some((group) => group.includes(a) && group.includes(b));
 }
@@ -44,7 +47,7 @@ export class Calendario {
   event(t, air = false, extra = [], night = false) {
     const pool = air ? FLIGHTS : WORLD_EVENTS;
     const choices = pool.filter(
-      (a) => a.weight > 0 && this.allowed(a.id, t, extra) && (night || a.id !== 'night'),
+      (a) => a.weight > 0 && this.allowed(a.id, t, extra) && (night ? evacuato(a.id) : a.id !== 'night'),
     );
     return weighted(choices, bag, air ? this.air : this.world);
   }

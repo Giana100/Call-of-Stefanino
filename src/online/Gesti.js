@@ -590,7 +590,8 @@ export class RegiaGesto {
     cam.lookAt(this.focus);
     cam.updateMatrixWorld();
     c.operatore.body.mesh.visible = false;
-    const flash = e.code === 22 && now - e.at >= 2240 && now - e.at < 2400;
+    const flash =
+      !c.opt.riduci && c.opt.lampi > 0.5 && e.code === 22 && now - e.at >= 2240 && now - e.at < 2400;
     document.body.classList.toggle('flashFoto', flash);
     if (e.code === 22 && now - e.at >= 2240 && this.shutter !== e.at) {
       this.shutter = e.at;

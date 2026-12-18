@@ -25,6 +25,7 @@ export function cinema(T, renderer, coarse, ombre) {
         sunNdc: { value: new T.Vector3() },
         exposure: { value: null },
         status: { value: new T.Vector4() },
+        perdita: { value: 0 },
         enableAO: { value: 1 },
         alternanza: { value: -1 },
         grade: { value: new T.Vector3() },
@@ -57,7 +58,7 @@ export function cinema(T, renderer, coarse, ombre) {
   uniform sampler2D rgba,depth6;
   uniform float sera, enableAO, alternanza;
   uniform sampler2D exposure;
-  uniform vec4 status;
+  uniform vec4 status;uniform float perdita;
   uniform vec3 grade,lightView;
   vec3 eye(vec2 q){
    float dz=texture2D(depth6,q).x;
@@ -188,6 +189,7 @@ export function cinema(T, renderer, coarse, ombre) {
    }
    c=spalla(c);
    if(valid&&effetti.z>.5)c=persist(c,oldUV,oldView.w,motion);
+   c=mix(c,vec3(dot(c,vec3(.213,.715,.072))),clamp(perdita,0.,.88));
    gl_FragColor=vec4(c,logZ(z));
   }`,
     });
@@ -317,6 +319,7 @@ export function cinema(T, renderer, coarse, ombre) {
     u.vp.value.copy(wh);
     u.nf.value.set(cam.near, cam.far);
     const state = scene.userData.atmosfera;
+    u.perdita.value = scene.userData.perdita || 0;
     const hour = state?.night ?? +evening * 0.33;
     const dark = T.MathUtils.smoothstep(hour, 0.39, 0.88);
     u.sunNdc.value.z *= 1 - T.MathUtils.smoothstep(hour, 0.37, 0.69) * 0.91;

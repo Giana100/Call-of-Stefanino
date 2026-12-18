@@ -1,3 +1,4 @@
+import { gesto } from '../moto/Repertorio.js';
 import { Traiettorie } from './Traiettorie.js';
 import { Meteo } from './Meteo.js';
 import { Ricezione } from './Ricezione.js';
@@ -345,10 +346,10 @@ export class Replica {
     }
     if (k === 'damage' && d.to === net.me) {
       c.operatore.impulse(d.amount);
-      c.manager.pain = 1;
+      gesto(c.player.s, 'urto', 0.41);
+      c.risposta.subisci(d);
       c.sound.emit(k, d);
       c.foley.emit(k, d);
-      if (Number.isFinite(d.x)) c.gui.event(k, d);
     }
     if (k === 'impact') {
       const a = this.horde.get(d.serial)?.a;
@@ -359,10 +360,8 @@ export class Replica {
         if (d.detached) c.game.zombies.rig.detach(a, d.part, a.body.direction);
       }
       if (d.id === net.me) {
-        c.onHit?.(d);
+        c.risposta.confermaColpo(d);
         c.gui.event(k, d);
-        c.foley.emit(k, d);
-        if (d.critical || d.detached) c.fx.kick = 0.23;
       }
     }
     if (k === 'kill') {

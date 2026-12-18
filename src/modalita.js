@@ -1,4 +1,5 @@
 import { EQUIPMENT } from './sistemi/Dispensa.js';
+import { evacuato } from './sistemi/Calendario.js';
 import { MODIFIERS, WORLD_EVENTS, FLIGHTS, stream } from './sistemi/bilanciamento.js';
 import { Sessione } from './sistemi/Sessione.js';
 import { Incubo, BOSSES } from './incubo.js';
@@ -24,7 +25,7 @@ export class GameModeManager {
     for (const { name, id } of BOSSES) $('force').add(new Option(name, id));
     for (const { name, id } of MODIFIERS) $('modifier').add(new Option(name, id));
     for (const { name, id } of [...WORLD_EVENTS, ...FLIGHTS.filter((a) => a.id !== 'heli')])
-      $('incident').add(new Option(name, id));
+      if (evacuato(id)) $('incident').add(new Option(name, id));
     this.session = new Sessione(this, audio);
     this.clock = 0;
     this.mix = 0;
@@ -62,7 +63,6 @@ export class GameModeManager {
     this.env.reset();
     this.t = 0;
     this.hp = 100;
-    this.pain = 0;
     this.kills = this.bosses = 0;
     this.cool = 0;
     this.toast = null;
@@ -126,6 +126,7 @@ export class GameModeManager {
       wave: this.test?.stage || s.wave,
       time: this.clock,
       quality: +this.opt.quality,
+      lampi: this.opt.lampi * (this.opt.riduci ? 0.24 : 1),
       ...extra,
     });
     const p = this.env.state;
@@ -265,7 +266,6 @@ export class GameModeManager {
       return;
     }
     this.cool -= dt;
-    this.pain = Math.max(0, this.pain - dt * 1.64);
     if (!c.coop && r.hp > 0) this.game.update(this.game.state.phase === 'rest' ? dt : world, p);
     this.hp = r.hp;
     this.killer = r.killer || '';
@@ -277,7 +277,6 @@ export class GameModeManager {
       flicker: warning ? 1 : 0,
     });
     c.after(dt, p);
-    $('wounds').style.opacity = Math.max(this.pain * 0.83, (1 - this.hp / r.maxHp) * 0.56);
     $('bodyhp').firstElementChild.style.transform = 'scaleX(' + this.hp / r.maxHp + ')';
     $('bodyhp').firstElementChild.style.background = this.hp > r.maxHp * 0.35 ? '#c3d597' : '#ed6043';
     set($('count'), 'ONDATA ' + String(s.wave).padStart(2, '0'));

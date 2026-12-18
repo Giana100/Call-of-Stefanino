@@ -1,4 +1,5 @@
-import { Model, group, place, V, steel, lit, distance2 } from './Scena.js';
+import { abbandono, anta, accendi, sinistro } from '../notte/Fuga.js';
+import { Model, group, steel, lit, distance2, soloFisica } from './Scena.js';
 import { local, placeNear } from './InteractionManager.js';
 import { vehicle } from './Mezzi.js';
 import { location, fixtures } from './Serramenti.js';
@@ -31,7 +32,19 @@ export class Parcheggio {
       b.y = leaning(b.node, b, c.level, L * 0.64);
       b.dim = L;
       b.index = i;
-      m.mesh(b.node, steel, true);
+      b.normale = m.mesh(b.node, steel, true);
+      const perdita = (b.relitti = abbandono(i, l, w));
+      if (!soloFisica() && (perdita.urto || perdita.lato)) {
+        b.rottame = vehicle(type, (i * 5 + 3) % 9, perdita).m.mesh(b.node, steel, true);
+        b.rottame.visible = false;
+      }
+      const lampadine = new Model();
+      for (const side of [-1, 1]) {
+        lampadine.box([side * (w / 2 - 0.043), 0.726, L - 0.021], [0.064, 0.111, 0.036], 0xff9f19);
+        lampadine.box([side * (w / 2 - 0.085), 0.805, -L + 0.018], [0.131, 0.073, 0.015], 0xff8014);
+      }
+      b.segnale = lampadine.mesh(b.node, lit);
+      b.segnale.visible = false;
       const lift = lid.mesh(b.node, steel);
       lift.position.set(...hinge);
       const turn = new Model();
@@ -122,10 +135,14 @@ export class Parcheggio {
               c.game.zombies.director.signal(b, 67, 'allarme', 3.33);
             }
           }
-          if (!b.node.visible) return;
+          if (!b.node.visible) {
+            if (b.fascio) b.fascio.visible = false;
+            return;
+          }
+          accendi(c, b, d, dt);
           b.age = max(0, min(1, b.age + dt * (b.open ? 2.199 : -2.43)));
           lift.rotation.x = b.age ** 2 * (3 - 2 * b.age) * 1.358;
-          blink.visible = b.timer > 0 && b.timer % 0.491 < 0.241;
+          blink.visible = b.timer > 0 && (c.opt?.riduci || c.opt?.lampi === 0 || b.timer % 0.491 < 0.241);
           cargo.visible = b.loaded && b.age > 0.18;
           b.node.position.y = b.y + 0.012 + (b.timer > 0 ? 0.008 * sin(b.timer * 60) : 0);
         },
@@ -138,11 +155,15 @@ export class Parcheggio {
       trunk.reset();
       b.trunk = trunk;
       b.trigger = trigger;
+      b.anta = anta(c, b, perdita);
       this.cars.push(b);
     }
   }
   start() {
-    for (const b of this.cars) b.loaded = !b.index || this.c.rng() < TRAFFIC.parkingLoot;
+    for (const b of this.cars) {
+      b.loaded = !b.index || this.c.rng() < TRAFFIC.parkingLoot;
+      sinistro(this.c, b);
+    }
   }
   nearest(s) {
     let d = Infinity,

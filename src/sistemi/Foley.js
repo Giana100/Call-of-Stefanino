@@ -254,7 +254,9 @@ export class Foley {
   constructor(c) {
     this.c = c;
     this.cache = new Map();
-    this.lastHit = -1;
+    this.lastHit = this.lastKill = -1e3;
+    this.lastType = 0;
+    this.hapticPower = 0;
     this.hapticAt = 0;
   }
   prepara(id) {
@@ -300,7 +302,8 @@ export class Foley {
   }
   feedback(value, time = 65) {
     const now = performance.now();
-    if (!this.c.opt.haptic || now < this.hapticAt) return;
+    if (!this.c.opt.haptic || (now < this.hapticAt && value <= this.hapticPower)) return;
+    this.hapticPower = value;
     this.hapticAt = now + 64;
     try {
       for (const pad of navigator.getGamepads?.() || []) {
@@ -315,6 +318,47 @@ export class Foley {
         }
       }
     } catch {}
+  }
+  // Conferma centrata anche per tiri lontani. Il rumore del materiale
+  // invece percorre la stessa strada dei passi del bersaglio.
+  impatto(d) {
+    const now = performance.now();
+    const tipo = d.killed ? 4 : d.detached ? 3 : d.critical ? 2 : d.armored ? 1 : 0;
+    // Un solo accento per una rosata, ma nessuna perdita di una conferma più importante.
+    if (now - this.lastHit < 41 && tipo <= this.lastType) return;
+    this.lastType = tipo;
+    this.lastHit = now;
+    const urto =
+      { ferro: 'clang', gelo: 'break', crosta: 'chip', spora: 'squash', osso: 'knuckle', tessuto: 'melon' }[
+        d.materia
+      ] || 'hit';
+    const peso = d.boss ? 0.66 : 1;
+    if (d.point)
+      this.c.audio.presa?.(urto, {
+        position: d.point,
+        intensity: d.boss ? 0.86 : 0.71,
+        rate: peso * (0.928 + 0.161 * random()),
+        priority: 5,
+        reference: 6.5,
+      });
+    this.play(
+      d.detached ? 'shatter' : d.critical ? 'crit' : d.armored ? 'stepiron' : 'snap',
+      null,
+      d.killed ? 0.42 : 0.5,
+      peso * (d.armored ? 1.55 : 1.029),
+    );
+    if (d.killed && now - this.lastKill > 58) {
+      this.lastKill = now;
+      // Due note di vetro sopra la chiusura bassa, in quinte per il capobanda.
+      const toni = 2 ** (min(10, max(0, (d.serie || 1) - 1) * 2) / 12);
+      this.play('shield', null, d.boss ? 0.92 : 0.57, d.boss ? 0.56 : 1.24);
+      this.play('tone', null, 0.32, 0.63 * toni * peso, 1, 0.012);
+      this.play('tone', null, 0.245, (d.boss ? 0.945 : 0.826) * toni * peso, 1, 0.072);
+    } else if (d.boss) this.play('shield', null, 0.46, 0.828);
+    this.feedback(
+      d.killed ? (d.boss ? 1 : 0.796) : d.detached ? 0.69 : d.critical ? 0.616 : d.armored ? 0.49 : 0.301,
+      d.killed ? 131 : d.armored ? 77 : 48,
+    );
   }
   emit(k, d) {
     const c = this.c;
@@ -332,15 +376,7 @@ export class Foley {
         oggetto(c.audio, d.tool, 'lascia', d.pos);
         break;
       case 'impact':
-        if (c.run.time - this.lastHit > 0.033 || d.critical || d.detached) {
-          this.lastHit = c.run.time;
-          this.play(
-            d.detached ? 'shatter' : d.critical ? 'crit' : 'snap',
-            null,
-            0.55,
-            d.killed ? 0.83 : 1.03,
-          );
-        }
+        this.impatto(d);
         break;
       case 'shield':
       case 'dodge':

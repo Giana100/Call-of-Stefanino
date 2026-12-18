@@ -149,6 +149,7 @@ export class AerialEventManager {
     }));
   }
   launch(id, s, swarm = false) {
+    if (this.c.run?.night && id !== 'birds') return;
     const f = this.all.find((a) => a.id === id);
     if (!f || f.active || s.layer < 0 || s.indoor) return;
     const { rng, c } = this;

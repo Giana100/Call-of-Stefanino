@@ -388,7 +388,7 @@ export class EffettiDispensa {
     if (!t) return;
     const u = c.engine.skyMat.uniforms,
       q = min(1, (8.4 - t) * 1.75, t * 0.68),
-      flash = max(0, 1 - Math.abs(5.1 - t) * 2.1);
+      flash = (c.opt.lampi ?? 1) * (c.opt.riduci ? 0.256 : 1) * max(0, 1 - Math.abs(5.1 - t) * 2.1);
     const sky = tint.copy(rose).lerp(sugar, flash);
     u.zenith.value.lerp(sky, 0.94 * q);
     u.horizon.value.lerp(sky, 0.88 * q);
@@ -650,7 +650,7 @@ export class EffettiDispensa {
     this.rings.flush();
     if (this.kick > 0.004) {
       const cam = this.c.engine.cam,
-        amount = this.kick * this.c.opt.shake;
+        amount = this.kick * this.c.opt.shake * (this.c.opt.riduci ? 0.27 : 1);
       cam.rotation.x += sin(this.time * 93) * 0.015 * amount;
       cam.rotation.z += cos(this.time * 48) * 0.021 * amount;
       this.kick *= Math.exp(-dt * 6.7);

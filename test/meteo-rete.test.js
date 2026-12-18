@@ -18,16 +18,15 @@ test('Meteo · fotografia completa, oscuramento, consegna, temporale e orologio 
     b = parse(list[1]);
   assert.equal(a.sky.weather, 'temporale');
   assert(a.sky.serial > 0);
-  assert.equal(a.sky.air[0][0], 'night');
+  assert.equal(a.sky.air.length, 0);
+  assert(g.climate.supplies.boxes.length);
   assert.deepEqual(a.sky, b.sky);
   const other = connect();
   other.write('loaded', { round: g.room.round });
   const late = parse(other);
   assert.equal(late.time, a.time);
   assert.deepEqual(late.sky, a.sky);
-  step(328);
-  assert(g.climate.supplies.boxes.length);
-  step(230);
+  step(558);
   assert(g.world.loot.all.length > 1080);
   g.game.start(16);
   g.climate.force('power');
@@ -36,18 +35,23 @@ test('Meteo · fotografia completa, oscuramento, consegna, temporale e orologio 
   assert.equal(parse(other).sky.blackout, 1);
   assert.equal(parse(other).sky.wave, 11);
 });
-test('Meteo · eventi, traffico e tutti i modificatori funzionano con il server senza renderer', () => {
+test('Meteo · blocca civili e velivoli, conserva stormi ed eventi senza renderer', () => {
   const { g, step } = squadra(3, 3, { frequency: 0 });
   step(4);
   for (const row of [...WORLD_EVENTS, ...FLIGHTS]) {
-    g.climate.force(row.id);
+    const ok = g.climate.force(row.id);
+    if (['trattore', 'motorino', 'window', 'tour', 'heli', 'liner', 'balloon'].includes(row.id))
+      assert.equal(ok, false);
     step(4);
+    assert(g.climate.air.live().every((id) => id === 'birds'));
+    assert.equal(g.world.traffic.driver.fleet.length, 0);
   }
   for (const { id } of MODIFIERS) {
     assert(g.climate.force(id));
     assert(g.climate.has(id));
     step(6);
     assert(Number.isFinite(g.game.cadence));
+    assert.equal(g.world.traffic.driver.fleet.length, 0);
     if (id === 'gravity') assert(g.people.every((q) => q.c.events.gravity < 1));
   }
 });

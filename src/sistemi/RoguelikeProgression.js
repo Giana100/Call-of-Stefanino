@@ -215,7 +215,7 @@ export class RoguelikeProgression {
       return this.hurt((speed - RUN.hardLanding) * 6 * (1 - 0.2 * this.lv.feather), 'Caduta', true);
     return 0;
   }
-  hurt(amount, name = '', fall = false) {
+  hurt(amount, name = '', fall = false, origine = null) {
     const t = this.timers,
       lv = this.lv;
     if (!this.night || !this.hp || t.grace || (!fall && t.cool) || !(amount > 0)) return 0;
@@ -236,13 +236,27 @@ export class RoguelikeProgression {
       const presa = min(this.corazza, value);
       this.corazza -= presa;
       value -= presa;
-      this.emit('shield', { absorbed: presa, left: this.corazza });
+      this.emit('shield', {
+        absorbed: presa,
+        left: this.corazza,
+        difesa: 'corazza',
+        x: origine?.x,
+        y: origine?.y,
+        z: origine?.z,
+      });
     }
-    if (this.shieldUp && this.shield > 0 && !fall) {
+    if (value > 0 && this.shieldUp && this.shield > 0 && !fall) {
       const absorbed = min(value, this.shield);
       value -= absorbed;
       this.shield -= absorbed;
-      this.emit('shield', { absorbed, left: this.shield });
+      this.emit('shield', {
+        absorbed,
+        left: this.shield,
+        difesa: 'forma',
+        x: origine?.x,
+        y: origine?.y,
+        z: origine?.z,
+      });
     }
     this.timer('cool', RUN.damageCooldown + 0.2 * lv.iron);
     if (value <= 0) return 0;

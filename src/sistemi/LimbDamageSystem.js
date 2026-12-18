@@ -217,6 +217,19 @@ export class LimbDamageSystem {
       actor: a,
       weapon: options.weapon,
       material: 'Infetto',
+      armored: a.armor > 0,
+      materia:
+        a.armor > 0
+          ? 'ferro'
+          : a.frozen
+            ? 'gelo'
+            : a.baked
+              ? 'crosta'
+              : a.kind === 'gonfio' || a.spore
+                ? 'spora'
+                : k === 0
+                  ? 'osso'
+                  : 'tessuto',
       boss: a.boss,
       killed: a.dead,
       critical: k === 0 || !!options.critico,

@@ -121,7 +121,6 @@ export const VEHICLES = {
 };
 export const TRAFFIC = {
   day: 22,
-  earlyNight: 14,
   limit: 30,
   reaction: 17.2,
   stopTime: 1.14,
@@ -131,7 +130,6 @@ export const TRAFFIC = {
   near: 124,
   far: 182,
   distantTick: 0.126,
-  nightStop: 8,
   parkingLoot: 0.57,
 };
 // I primi dodici cambiano le regole dell'intera ondata. Gli altri hanno
@@ -161,7 +159,14 @@ export const MODIFIERS = [
     'Ritira le borse alle bancarelle segnate sulla carta.',
     'bread',
   ],
-  ['three', 'Apocalisse su tre ruote', 5, 9, 'Motocarri scatenati. Attira l’orda verso i motori.', 'bolt'],
+  [
+    'three',
+    'Triangolo d’emergenza',
+    5,
+    9,
+    'Scattano gli antifurti delle carcasse. Sfrutta il rumore per deviare l’orda.',
+    'bolt',
+  ],
   ['sunday', 'La domenica mattina', 6, 7, 'Le campane richiamano il 30% di infetti in più.', 'shock'],
 ].map(([id, name, from, weight, hint, icon]) => ({ id, name, from, weight, hint, icon }));
 export const WORLD_EVENTS = [
@@ -183,7 +188,7 @@ export const FLIGHTS = [
   ['heli', 'Elicottero', 0, 144, 43, 26, 320],
   ['birds', 'Stormo', 15, 61, 32, 13, 168],
   ['balloon', 'Mongolfiera', 4, 268, 67, 4.9, 166],
-  ['night', 'Rifornimento notturno', 10, 147, 38, 23, 281],
+  ['night', 'Cassa nella foschia', 10, 147, 38, 23, 281],
 ].map(([id, name, weight, cooldown, height, speed, span]) => ({
   id,
   name,

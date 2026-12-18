@@ -1,5 +1,5 @@
 import { RANDOM, WAVE_CONFIG, MODIFIERS, WORLD_EVENTS, FLIGHTS, stream } from './bilanciamento.js';
-import { Calendario, decay, compatible } from './Calendario.js';
+import { Calendario, decay, compatible, evacuato } from './Calendario.js';
 import { AerialEventManager } from './AerialEventManager.js';
 import { Rifornimenti } from './Rifornimenti.js';
 import { distance2 } from './Scena.js';
@@ -78,7 +78,7 @@ export class EnvironmentalEventManager {
     this.age = 0;
     this.label = choices.map((a) => a.name).join('   ·   ');
     this.nextPass = this.ring = this.flock = this.rain = this.delivery = this.spray = 0;
-    this.delivered = 0;
+    this.delivered = this.auto = 0;
     if (choices.some((a) => !compatible(a.id, 'power'))) this.dark = 0;
     if (choices.some((a) => !compatible(a.id, 'storm'))) this.storm = 0;
     for (const b of c.props.market) b.active(this.has('market'));
@@ -163,8 +163,16 @@ export class EnvironmentalEventManager {
   trigger(id, s = this.c.player.s) {
     const { c, calendar } = this;
     const row = WORLD_EVENTS.find((a) => a.id === id) || FLIGHTS.find((a) => a.id === id);
-    if (!row) return false;
+    if (!row || (c.run?.night && !evacuato(id))) return false;
     switch (id) {
+      case 'night': {
+        if (!c.run?.night || s.layer < 0 || s.indoor) return false;
+        // Conserva la consegna speciale. La cassa scende senza aeromobili.
+        const x = s.x + sin(s.yaw) * 9,
+          z = s.z - cos(s.yaw) * 9;
+        if (!this.supplies.drop(x, z, max(c.level.alt(x, z), s.feet) + 32, 3)) return false;
+        break;
+      }
       case 'trattore':
       case 'motorino':
         if (!c.traffic.driver.passing(id, s)) return false;
@@ -212,12 +220,11 @@ export class EnvironmentalEventManager {
   advance(dt, s) {
     const { c } = this;
     if (this.has('three') && (this.nextPass -= dt) <= 0) {
-      const a = c.traffic.driver.passing('ape', s);
-      if (a) {
-        a.signal = 2.4;
-        a.beep = 0.31;
-      }
-      this.nextPass = a ? 4.52 : 1.63;
+      const vicine = c.parking.cars.filter((a) => !a.timer && distance2(a, s) < 87 ** 2);
+      vicine.sort((a, b) => distance2(a, s) - distance2(b, s));
+      const a = vicine.length && vicine[this.auto++ % Math.min(3, vicine.length)];
+      if (a) a.alarm(5);
+      this.nextPass = a ? 10.9 : 3.7;
     }
     if (this.has('sunday') && (this.ring -= dt) <= 0) {
       this.ring = 13;

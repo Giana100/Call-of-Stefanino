@@ -122,10 +122,12 @@ export class TrafficManager {
     const { driver: d, c } = this;
     this.active ??= [];
     this.active.length = 0;
-    for (const b of this.obstacles) this.active.push(b);
-    for (const p of c.under.portals) if (p.open) this.active.push(p);
-    for (const a of c.game.zombies.actors) if (!a.dead && !a.layer) this.active.push(a);
-    if (!c.coop) d.tick(dt, s, this.active);
+    if (!d.night) {
+      for (const b of this.obstacles) this.active.push(b);
+      for (const p of c.under.portals) if (p.open) this.active.push(p);
+      for (const a of c.game.zombies.actors) if (!a.dead && !a.layer) this.active.push(a);
+      if (!c.coop) d.tick(dt, s, this.active);
+    }
     if (c.engine.simulation) {
       for (const car of d.fleet) car.y = c.level.alt(car.x, car.z);
       return;

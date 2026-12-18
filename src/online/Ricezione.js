@@ -69,7 +69,7 @@ export class Ricezione {
     for (const [i, ...row] of w.r || []) c.provviste.applica(i, row, m.full);
     if (w.d) this.drops(w.d[0].slice(1));
     const d = c.traffic.driver;
-    if (w.a) {
+    if (w.a && !d.night) {
       for (const [i, ...v] of w.a) {
         const a = d.pool[i];
         a.active = !!v.length;
@@ -81,7 +81,7 @@ export class Ricezione {
       }
       d.fleet = d.pool.filter((q) => q.active);
     }
-    for (const [i, ...v] of w.cars || []) {
+    for (const [i, ...v] of d.night ? [] : w.cars || []) {
       const a = d.pool[i],
         from = { x: a.x, z: a.z, n: a.n, m: a.m };
       const t = this.cars.get(i);

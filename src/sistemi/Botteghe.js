@@ -199,7 +199,11 @@ export class Botteghe {
         d: 1.54,
         h: 1.61,
         solid: true,
-        label: 'Parla con ' + spec.clerk + ' · ' + spec.name,
+        get label() {
+          return c.run?.night
+            ? 'Cassa automatica · ' + spec.name
+            : 'Parla con ' + spec.clerk + ' · ' + spec.name;
+        },
         reach: 3.28,
         aim: 1.34,
         kind: 'store',
@@ -225,7 +229,7 @@ export class Botteghe {
       if (!a.node.visible) continue;
       if (!a.body) continue;
       if (a.etichette) a.etichette.visible = dist < 32 * 32;
-      a.body.visible = dist < (this.c.low ? 43 : 90) ** 2;
+      a.body.visible = !this.c.run.night && dist < (this.c.low ? 43 : 90) ** 2;
       if (!a.body.visible) continue;
       a.wave = max(0, (a.wave || 0) - dt);
       a.presenza(t, dt, s, a, dist, this.c.engine);

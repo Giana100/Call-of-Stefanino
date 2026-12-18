@@ -630,16 +630,29 @@
 #towards {
   top: 50%;
   left: 50%;
-  width: 205px;
-  height: 205px;
+  transform: translate(-50%, -50%);
+  width: clamp(174px, 25vmin, 292px);
+  aspect-ratio: 1;
 }
-#towards i {
+#towards div {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 50%;
+}
+#towards svg {
+  stroke: none;
   display: block;
   width: 100%;
   height: 100%;
-  border-radius: 50%;
-  border-top: 7px solid #ff6951;
-  mask-image: linear-gradient(#000, transparent 23%);
+  fill: #ff553a;
+  filter: drop-shadow(0 0 3px #660708a6);
+}
+#towards div[data-fonte='shield'] svg {
+  fill: #79e6ff;
+  filter: drop-shadow(0 1px 3px #092e51);
+}
+#towards path + path {
+  fill: #ffedde;
 }
 #motion {
   opacity: 0;
@@ -647,6 +660,7 @@
   background: radial-gradient(ellipse, transparent 49%, #d0fff852);
 }
 .floating {
+  white-space: nowrap;
   top: 0;
   left: 0;
   font: 600 20px var(--head);
@@ -655,18 +669,72 @@
     0 0 6px #262115,
     0 2px 3px #000;
 }
-.floating.crit,
-#marker[data-hit='critical'] {
-  color: #ffc951;
+.floating.crit {
+  color: #ffad4f;
   font-weight: 800;
   font-size: 28px;
 }
-.floating.detach,
-#marker[data-hit='kill'] {
+.floating.detach {
   color: #a3ffec;
 }
-#marker[data-hit='regular'] {
-  color: #fafaea;
+#marker {
+  width: clamp(40px, 5.8vmin, 62px);
+  aspect-ratio: 1;
+  line-height: 0;
+  pointer-events: none;
+}
+#marker svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
+  filter: drop-shadow(0 1px 1.2px #000b);
+}
+#marker path:not(.bracci) {
+  display: none;
+}
+#marker.testa .critico,
+#marker.ferro .piastre,
+#marker.capofila .capo {
+  display: block;
+}
+#marker .critico {
+  stroke: #ff9b33;
+}
+#marker .piastre {
+  stroke: #94ddff;
+  stroke-width: 1.65;
+}
+#marker .capo {
+  stroke: #ffe7b9;
+  stroke-width: 1.71;
+}
+#marker[data-hit='kill'],
+#event[data-hit='kill'] {
+  color: #ff5048;
+}
+#marker[data-hit='critical'],
+#event[data-hit='critical'] {
+  color: #ff9117;
+}
+#marker[data-hit='metal'],
+#event[data-hit='metal'] {
+  color: #8ddfff;
+}
+#marker[data-hit='regular'],
+#event[data-hit='regular'] {
+  color: white;
+}
+#event {
+  top: calc(50% - clamp(41px, 6vmin, 70px));
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  font: 700 clamp(14px, 1.91vmin, 20px) var(--head);
+  text-shadow:
+    0 2px 3px #000,
+    0 0 5px #0008;
 }
 .fixedAmmo em,
 .fixedAmmo #total {

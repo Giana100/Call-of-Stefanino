@@ -35,7 +35,7 @@ export class Meteo {
     e.blackout = state.blackout;
     c.game.zombies.blind = e.blackout > 0.64 || e.has('mist');
     for (const f of e.air.all) {
-      const v = state.air.find((j) => j[0] === f.id);
+      const v = (!c.run?.night || f.id === 'birds') && state.air.find((j) => j[0] === f.id);
       if (!v) {
         if (f.active) {
           f.active = false;

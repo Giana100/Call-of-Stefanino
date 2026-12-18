@@ -683,6 +683,7 @@ export function makePlayer(level, audio, catalog = EQUIPMENT, systems = {}) {
     s.flash = Math.max(0, s.flash - dt * 15);
     recoil *= Math.exp(-dt * 12);
     side *= Math.exp(-dt * 13);
+    const scossa = opt.shake * (opt.riduci ? 0.25 : 1);
     const pulse = s.speed * opt.bob * (1 - 0.66 * s.ads);
     position.set(
       s.x,
@@ -690,7 +691,7 @@ export function makePlayer(level, audio, catalog = EQUIPMENT, systems = {}) {
         s.eye +
         Math.sin(s.time * 1.93) * 0.004 * opt.bob +
         Math.sin(s.phase * 2) * 0.019 * pulse -
-        0.092 * s.land * opt.shake,
+        0.092 * s.land * scossa,
       s.z,
     );
     const filmCue = s.action?.kind === 'lid' ? s.action.lean : 0;
@@ -704,13 +705,13 @@ export function makePlayer(level, audio, catalog = EQUIPMENT, systems = {}) {
       s.pitch +
         ((s.action?.pitch ?? s.pitch) - s.pitch) * filmCue +
         Math.max(0, 0.99 - s.pitch) * lookUp +
-        recoil * opt.shake -
-        0.032 * s.land * opt.shake -
+        recoil * scossa -
+        0.032 * s.land * scossa -
         (s.traverse?.entry ? 0.144 : 0.062) * s.vault * opt.bob -
         0.048 * s.mantle,
-      -s.yaw + side * opt.shake,
+      -s.yaw + side * scossa,
       (-s.strafe * 0.024 + 0.009 * pulse * Math.sin(s.phase)) * opt.bob +
-        side * 0.22 * opt.shake +
+        side * 0.22 * scossa +
         0.095 * s.slide * opt.bob,
       'YXZ',
     );

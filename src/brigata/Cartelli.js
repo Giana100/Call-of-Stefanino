@@ -214,7 +214,9 @@ export class Cartelli {
     if (!this.scatti.hidden) this.stampa(d);
     this.nebbia.hidden = !(d.accecato > 0);
     this.flash.hidden = this.lampo < 0.01;
-    if (!this.flash.hidden) this.flash.style.opacity = 0.69 * this.lampo;
+    if (!this.flash.hidden)
+      this.flash.style.opacity =
+        0.69 * this.lampo * (this.c.opt.lampi ?? 1) * (this.c.opt.riduci ? 0.256 : 1);
   }
   dici(x, y, z, line, color, scale = 1) {
     if (!this.area || this.usati >= 18) return;

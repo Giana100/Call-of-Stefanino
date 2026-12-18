@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { danni } from '../notte/Fuga.js';
 import { Model, group, place, V, Batch, lit, steel } from './Scena.js';
 import { VEHICLES } from './bilanciamento.js';
 import { motocarro, pneumatico } from './Motocarro.js';
@@ -43,7 +44,7 @@ function stripe(m, lo, hi, tint) {
     [x, y, v] = hi;
   m.quad([-w, b, a], [-v, y, x], [v, y, x], [w, b, a], tint);
 }
-function car(type, paint) {
+function car(type, paint, danno) {
   const [length, width] = VEHICLES[type],
     w = width / 2,
     L = length / 2;
@@ -121,6 +122,11 @@ function car(type, paint) {
       pt(tip, roof, top),
       pt(front, lower, bottom),
     ];
+    const aperta = danno?.lato === s;
+    if (aperta) {
+      side[2] = pt((tip + rearTop) / 2, roof, top);
+      side[3] = pt((back + front) / 2, lower, bottom);
+    }
     m.quad(...(s === 1 ? side : side.reverse()), glass);
     for (const [base, end, tint, breadth] of [
       [back, rearTop, paint, 0.119],
@@ -139,11 +145,13 @@ function car(type, paint) {
     );
     for (const q of [front - 0.11, (back + front) * 0.5, back + 0.296])
       m.box(pt(q, 0.753, w), [0.014, 0.232, 0.009], frame);
-    for (const q of old ? [(back + front) * 0.5 + 0.179] : [back + 0.466, (back + front) * 0.5 + 0.18])
-      m.box(pt(q, 0.783, w + 0.017), [0.032, 0.037, 0.163], frame);
-    m.pipe(pt(front - 0.146, 0.991, w - 0.077), pt(front - 0.188, 1.018, w + 0.066), 0.021, frame);
-    m.box(pt(front - 0.174, 1.045, w + 0.097), [0.153, 0.092, 0.129], paint);
-    m.box(pt(front - 0.24, 1.045, w + 0.098), [0.133, 0.073, 0.013], sky);
+    if (!aperta) {
+      for (const q of old ? [(back + front) * 0.5 + 0.179] : [back + 0.466, (back + front) * 0.5 + 0.18])
+        m.box(pt(q, 0.783, w + 0.017), [0.032, 0.037, 0.163], frame);
+      m.pipe(pt(front - 0.146, 0.991, w - 0.077), pt(front - 0.188, 1.018, w + 0.066), 0.021, frame);
+      m.box(pt(front - 0.174, 1.045, w + 0.097), [0.153, 0.092, 0.129], paint);
+      m.box(pt(front - 0.24, 1.045, w + 0.098), [0.133, 0.073, 0.013], sky);
+    }
     m.box(pt(L - 0.074, 0.731, w - 0.192), [0.298, 0.136, 0.095], cream);
     m.box(pt(L - 0.067, 0.724, w - 0.039), [0.056, 0.114, 0.068], amber);
     m.box(pt(-L + 0.094, 0.745, w - 0.081), [0.166, 0.387, 0.116], red);
@@ -188,6 +196,7 @@ function car(type, paint) {
   ]);
   for (const sign of [-1, 1])
     lid.beam([sign * (w - 0.118), 0, 0], [sign * (w - 0.141), lower - roof, -reach], 0.076, 0.066, paint);
+  if (danno) danni(m, danno, { paint, lower, roof, tip, front, w, L });
   return { m, lid, hinge: [0, roof, rearTop] };
 }
 
@@ -391,14 +400,14 @@ function twoWheels(type, paint) {
   }
   return { m, bike };
 }
-export function vehicle(type, index = 1) {
+export function vehicle(type, index = 1, danno) {
   const paint = paints[index % paints.length];
   if (type === 'ape') return { m: motocarro(paint) };
   if (type === 'bici' || type === 'motorino') return twoWheels(type, paint);
   if (type === 'trattore') return tractor();
   if (['furgone', 'camion', 'bus'].includes(type))
     return commercial(type, type === 'bus' ? 0xb96827 : paint);
-  return car(type, paint);
+  return car(type, paint, danno);
 }
 export function bicyclePedals(parent) {
   const legs = [];

@@ -187,7 +187,7 @@ export class EnvironmentDecayManager {
     this.weather.update(dt, p);
     this.layer.visible = !p.inside;
     this.ruins.update(p);
-    const lightning = this.weather.flash;
+    const lightning = this.weather.flash * (options.lampi ?? 1);
     const sky = skyMat.uniforms;
     paletteMix(sky.horizon.value, 0, night, p).lerp(cloud, p.clouded * 0.63);
     paletteMix(sky.zenith.value, 1, night, p).lerp(stone, p.clouded * 0.41);

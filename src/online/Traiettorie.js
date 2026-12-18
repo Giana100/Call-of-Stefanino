@@ -137,7 +137,8 @@ export class Traiettorie {
     if (['shield', 'dodge', 'dash', 'slide', 'fall', 'synergy'].includes(k)) {
       if (own) {
         c.foley.emit(k, d);
-        if (k === 'synergy') c.gui.event(k, d);
+        if (k === 'shield' || k === 'fall') c.risposta.subisci(d, k);
+        if (k === 'synergy' || k === 'shield') c.gui.event(k, d);
       }
       const q = this.rep.members.get(d.id)?.last;
       if (!q || k === 'fall') return;

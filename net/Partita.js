@@ -166,11 +166,18 @@ export class Partita {
   fire(a, ray) {
     this.shots.flight(a.c.combat.fire(ray, a.s));
   }
-  damage(a, amount, name) {
+  damage(a, amount, name, origine) {
     if (!a?.active) return;
-    const damage = a.c.run.hurt(amount, name);
+    const damage = a.c.run.hurt(amount, name, false, origine);
     if (!damage) return;
-    this.room.event('damage', { to: a.id, amount: damage, name });
+    this.room.event('damage', {
+      to: a.id,
+      amount: damage,
+      name,
+      x: origine?.x,
+      y: origine?.y,
+      z: origine?.z,
+    });
     if (a.c.run.hp <= 0) this.aid.down(a);
   }
   effect(a, k, d) {
@@ -222,6 +229,13 @@ export class Partita {
         key: d.key,
         name: d.name,
         description: d.description,
+        x: d.x,
+        y: d.y,
+        z: d.z,
+        amount: d.amount,
+        absorbed: d.absorbed,
+        left: d.left,
+        difesa: d.difesa,
         icon: d.icon,
         r: d.r,
         color: d.color,
@@ -235,7 +249,7 @@ export class Partita {
       this.room.changed = true;
     }
     if (k === 'damage') {
-      this.damage(this.actors.get(d.to), d.amount * (this.orda.factor?.damage || 1), d.name);
+      this.damage(this.actors.get(d.to), d.amount * (this.orda.factor?.damage || 1), d.name, d);
       return;
     }
     if (k === 'kill') {
@@ -287,6 +301,9 @@ export class Partita {
         serial: a.serialNo,
         amount: round(d.amount),
         part: d.part,
+        boss: !!d.boss,
+        materia: d.materia,
+        armored: d.armored,
         dir: a.body.direction.toArray(),
         critical: d.critical,
         detached: d.detached,

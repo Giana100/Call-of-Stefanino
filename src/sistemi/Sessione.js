@@ -1,3 +1,4 @@
+import { Risposta } from './Risposta.js';
 import { Torce } from '../notte/Torce.js';
 import { Provviste } from './Provviste.js';
 import { EnvironmentalEventManager } from './EnvironmentalEventManager.js';
@@ -61,6 +62,7 @@ export class Sessione {
     this.stores = new Botteghe(this);
     this.provviste = new Provviste(this);
     this.torce = new Torce(this);
+    this.risposta = new Risposta(this);
     engine.portali?.registra(
       this.props.root,
       this.parking.root,
@@ -100,11 +102,13 @@ export class Sessione {
     this.shops = new ShopManager(run, this.radar, this.game, this.events, this.loadout);
     for (const i of STARTERS) diary?.add('equipment', EQUIPMENT[i].key);
     this.loadout.inizia(this);
+    this.risposta.avvia();
     this.gui?.reset();
   }
   clear() {
     this.audio.parlato?.(false);
     this.torce.reset();
+    this.risposta.reset();
     this.run?.end();
     this.stop = 0;
     this.run = null;
@@ -181,17 +185,20 @@ export class Sessione {
         r.flush();
         break;
       case 'damage': {
-        const taken = r.hurt(d.amount, d.name);
+        const taken = r.hurt(d.amount, d.name, false, d);
         if (!taken) return;
         d.taken = taken;
         this.operatore.impulse(taken);
         gesto(s, 'urto', 0.41);
-        this.manager.pain = 1;
+        this.risposta.subisci(d, k);
         break;
       }
       case 'fall':
         this.operatore.impulse(d.amount || 13);
-        this.manager.pain = 1;
+        this.risposta.subisci(d, k);
+        break;
+      case 'shield':
+        this.risposta.subisci(d, k);
         break;
       case 'orb':
         this.xp.drop(d);
@@ -202,12 +209,9 @@ export class Sessione {
       case 'impact':
         if (d.killed && d.weapon) r.diary?.conta(PRODUCTS_BY_ID[d.weapon]?.id, 'eliminati');
         r.leech(d.amount);
-        if (d.critical || d.detached || (d.boss && d.killed)) {
-          this.stop = Math.max(this.stop, d.boss && d.killed ? 0.065 : 0.022);
-          this.fx.kick = Math.max(this.fx.kick, 0.31);
-        }
-        this.onHit?.(d);
-        break;
+        this.risposta.confermaColpo(d);
+        this.gui?.event(k, d);
+        return;
       case 'impulse':
         this.combat.blast(this.origin.set(s.x, s.feet + 0.47, s.z), d.radius, d.amount, null, {
           push: 8,
@@ -246,6 +250,7 @@ export class Sessione {
     return clock;
   }
   after(dt, s) {
+    this.risposta.tick(dt, s);
     this.torce.tick(dt, s);
     this.mixTeam = this.presenze.tick(this, s, dt);
     this.under.render(dt, s);

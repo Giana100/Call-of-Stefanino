@@ -382,8 +382,13 @@ footer {
   opacity: 0 !important;
 }
 #wounds {
-  box-shadow: inset 0 0 112px 12px #a8190cd1;
+  box-shadow: inset 0 0 12vmin 1.8vmin #b91e0be8;
+  background: radial-gradient(ellipse at center, transparent 45%, #6a081331 64%, #aa1114ce 104%);
   opacity: 0;
+}
+#wounds.protetto {
+  box-shadow: inset 0 0 9vmin 1.2vmin #1abdebbc;
+  background: radial-gradient(ellipse at center, transparent 54%, #3589c098 92%);
 }
 #survival {
   position: absolute;

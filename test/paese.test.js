@@ -150,7 +150,7 @@ test('Ogni mezzo segue corsie continue e orientate. Arresto, ripartenza, sorpass
   for (let i = 0; i < 140; i++) t.tick(0.05, s);
   assert.ok(a.progress > 224);
 });
-test('Incroci, parcheggi e diradamento del traffico di notte', () => {
+test('Incroci e parcheggi diurni, paese evacuato dalla prima ondata e ripristino a fine partita', () => {
   const t = new Autista(),
     s = { x: 68, z: -137, layer: 0 };
   t.start(3);
@@ -160,15 +160,17 @@ test('Incroci, parcheggi e diradamento del traffico di notte', () => {
   }
   assert.ok(t.brakes > 0 && t.passes > 0 && t.parked > 0);
   t.start(7, true);
-  let wanted = TRAFFIC.earlyNight;
-  for (let w = 1; w <= TRAFFIC.nightStop; w++) {
+  for (let w = 1; w <= 24; w++) {
     t.onWave(w);
-    assert.ok(t.wanted <= wanted);
-    wanted = t.wanted;
+    assert.equal(t.wanted, 0);
     for (let k = 0; k < 450; k++) t.tick(0.05, s);
+    assert.equal(t.fleet.length, 0);
+    assert(t.pool.every((a) => a.disabled && !a.active));
+    assert(!t.passing('ape', s));
+    assert(!t.randomVehicle('bus'));
+    assert(!t.spawn('camion', 1, 206));
   }
-  assert.equal(wanted, 0);
-  assert.ok(t.fleet.every((a) => a.retire));
-  assert.ok(t.fleet.some((a) => a.park === Infinity));
+  t.start(3);
+  assert.ok(t.fleet.length > 0 && t.fleet.length <= TRAFFIC.day);
   assert.ok(t.passing('ape', s)?.event);
 });

@@ -34,7 +34,7 @@ export class Fuoco {
   damage(hit, power, splash = false) {
     const b = hit.mate;
     if (!b?.active || !this.a.active) return;
-    this.a.sim.damage(b, power * (splash ? 0.19 : 0.28), 'Fuoco amico');
+    this.a.sim.damage(b, power * (splash ? 0.19 : 0.28), 'Fuoco amico', this.a.s);
   }
   area(origin, r, power, dir = null, spread = 0) {
     const ray = this.ray;

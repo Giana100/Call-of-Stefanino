@@ -56,7 +56,6 @@ export class Interfaccia {
     this.next = 0;
     this.cursor = 0;
     this.queue = [];
-    this.lastShot = -1;
     this.lastMessage = '';
     for (const a of this.floats) {
       a.live = false;
@@ -65,7 +64,6 @@ export class Interfaccia {
     for (const id of ['notices', 'roll', 'perks', 'tide', 'subtitles', 'purse']) $(id).replaceChildren();
     $('towards').hidden = $('scopeMap').hidden = true;
     $('motion').className = '';
-    this.damage = 0;
     this.cues = 0;
     this.duration = 0;
   }
@@ -228,7 +226,7 @@ export class Interfaccia {
       '</p>' +
       portrait(shop.id) +
       '<b>' +
-      shop.clerk +
+      (r.night ? 'Messaggio di ' + shop.clerk : shop.clerk) +
       '</b><q>' +
       shop.quote +
       '</q></div>' +
@@ -524,29 +522,29 @@ export class Interfaccia {
     const c = this.ctx;
     switch (k) {
       case 'impact': {
-        const t = c.run.time;
-        if (t - this.lastShot > 0.041 || t < this.lastShot) {
-          this.lastShot = t;
-          $('marker').animate?.([{ scale: 1.48 }, { scale: 0.93 }, { scale: 1 }], { duration: 198 });
-        }
         if (c.opt.numbers) {
-          const a = this.floats[this.cursor++ % this.floats.length],
-            num = a.div;
+          const serial = d.serial ?? d.actor?.serialNo;
+          let a =
+            serial != null &&
+            this.floats.find((x) => x.live && x.serial === serial && x.part === d.part && x.age < 0.103);
+          if (!a) {
+            a = this.floats[this.cursor++ % this.floats.length];
+            a.serial = serial;
+            a.part = d.part;
+            a.totale = 0;
+            a.lato = this.cursor % 2 ? 1 : -1;
+            a.riga = (this.cursor % 6) >> 1;
+          }
+          a.totale += d.amount;
           a.v.copy(d.point);
           a.age = 0;
           a.live = true;
-          a.drift = ((this.cursor % 4) - 1.5) * 14;
-          num.textContent = d.amount + (c.opt.numbers > 1 ? ' · ' + LABELS[d.part] : '');
+          const num = a.div;
+          num.textContent = a.totale + (c.opt.numbers > 1 ? ' · ' + LABELS[d.part] : '');
           num.className = 'floating' + (d.critical ? ' crit' : d.detached ? ' detach' : '');
         }
         break;
       }
-      case 'damage':
-        if (c.opt.direction) {
-          this.source = Math.atan2(d.x - c.player.s.x, c.player.s.z - d.z);
-          this.damage = 0.67;
-        }
-        break;
       case 'xp':
         this.next = 0;
         break;
@@ -564,7 +562,12 @@ export class Interfaccia {
         this.notice('Di nuovo in piedi', 'Vite di riserva  ' + d.left, 'life', true);
         break;
       case 'shield':
-        if (!d.left) this.notice('Parmigiano esaurito', 'Resta il colpo di scudo', 'shield');
+        if (d.left === 0)
+          this.notice(
+            d.difesa === 'corazza' ? 'Corazza distrutta' : 'Parmigiano esaurito',
+            d.difesa === 'corazza' ? 'Cerca riparo' : 'Resta il colpo di scudo',
+            'shield',
+          );
         break;
       case 'dodge':
         this.notice('Schivata', 'Colpo evitato', 'wind');
@@ -599,13 +602,6 @@ export class Interfaccia {
     const c = this.ctx,
       r = c.run,
       cam = c.engine.cam;
-    if (this.damage > 0) {
-      this.damage -= dt;
-      const n = $('towards');
-      n.hidden = this.damage <= 0;
-      n.style.transform = 'translate(-50%,-50%) rotate(' + (this.source - s.yaw) + 'rad)';
-      n.style.opacity = Math.min(1, this.damage * 3.2);
-    }
     if (this.duration > 0 && (this.duration -= dt) <= 0) txt($('subtitles'), '');
     if ((this.cues -= dt) <= 0) {
       const holder = $('notices');
@@ -639,13 +635,23 @@ export class Interfaccia {
         v.project(cam);
         n.hidden = v.z >= 1 || v.z <= -1;
         if (n.hidden) continue;
+        // Riserva il centro a mirino, conferma e archi. Le rosate sullo
+        // stesso arto si sommano, gli altri colpi salgono sui due lati.
+        const dx = v.x * innerWidth * 0.5;
+        const bordo = Math.min(164, Math.max(108, Math.min(innerWidth, innerHeight) * 0.132 + 13));
+        const lato = Math.abs(dx) > bordo ? Math.sign(dx) : a.lato;
+        const x = Math.round(innerWidth * 0.5 + lato * Math.max(bordo, Math.abs(dx) + 12));
+        const y = Math.round((0.5 - v.y * 0.5) * innerHeight - 24 - 22 * a.riga - a.age * 41);
+        n.style.transformOrigin = (lato === 1 ? 'left' : 'right') + ' center';
         n.style.transform =
           'translate(' +
-          Math.round((0.5 + v.x * 0.5) * innerWidth + 14 + a.drift) +
+          x +
           'px,' +
-          Math.round((0.5 - v.y * 0.5) * innerHeight - 34 - a.age * 38) +
-          'px) scale(' +
-          (1 + 0.38 * Math.exp(-10 * a.age)).toFixed(2) +
+          y +
+          'px) translateX(' +
+          (lato === 1 ? 0 : -100) +
+          '%) scale(' +
+          (1 + 0.235 * Math.exp(-10 * a.age)).toFixed(2) +
           ')';
         n.style.opacity = Math.min(1, (0.69 - a.age) * 5.7);
       }
