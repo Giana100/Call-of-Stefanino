@@ -55,14 +55,12 @@ function rigatoni(g) {
       }
   });
   g.gruppo(2, () => trafila(g, [0, -33, -243], 14, 424, 0, 0x9b4c1c));
-  fascia(g, [0, -31, -96], 76, 131);
-  for (const j of [-374, -349]) spago(g, [0, -31, j], 73.4, 1);
   g.tubo([0, -31, 11], 69, 61, 11, ORO, M.ottone);
   if (g.hi)
     for (let i = 0; i < 4; i++) {
       g.corda(
         [
-          [i * 18 - 21, 27, -18],
+          [i * 18 - 23, 19, -18],
           [i * 18 - 21, 28, 24],
           [i * 15 - 21, 27 - i * 4, 31],
         ],
@@ -174,7 +172,7 @@ function cavatappi(g) {
   g.end = -466;
   manico(g, [0, -139, 4], 153, 20);
   presa(g, -179, -124, 139, 17);
-  g.cilindro([0, -50, -113], 45, 262, 0xae7445, M.crosta, 'z', 35, 8);
+  g.cilindro([0, -50, -113], 45, 262, 0xae7445, M.sughero, 'z', 35, 8);
   g.cilindro([0, -50, -192], 49, 137, ACCIAIO, M.inox, 'z', 42, 6);
   g.gruppo(2, () => {
     g.arco(
@@ -206,7 +204,7 @@ function cavatappi(g) {
       g.cilindro([i * 61, -42, -134], 18, 26, ORO, M.ottone, 'x', 24, 3);
     }
   });
-  fascia(g, [0, -50, -43], 47, 98);
+  for(const z of [-94,2])g.anello([0,-50,z],45,3.1,CREMA,M.tessuto,'z',43,7);
 }
 function integrale(g) {
   g.end = -472;

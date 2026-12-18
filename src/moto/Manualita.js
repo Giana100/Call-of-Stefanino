@@ -399,12 +399,13 @@ export class Manualita {
         const arm = arc(inspect, 0.176, 0.295, 0.756, 0.901),
           grab = arc(inspect, 0.294, 0.477, 0.55, 0.752),
           eat = rare ? arc(inspect, 0.423, 0.523, 0.564, 0.71) : 0;
-        const pos = [-13 - grab * 90, -27 + grab * 36 - 83 * eat, -154 + grab * 72 + eat * 327];
-        fx.cookie.visible = arm > 0.51 && (!rare || inspect < 0.584);
-        fx.cookie.position.fromArray(pos);
-        fx.cookie.rotation.set(0.76 + 0.32 * grab, 1.19, -0.72 * grab);
-        fx.cookie.scale.setScalar(smooth((arm - 0.51) / 0.49));
-        move(L, arm, pos[0] - 11, pos[1] - 14, pos[2]);
+        const dolce=fx.cookie;
+        const h=dolce.userData.home;
+        const pos=[h.x-101*grab*grab,h.y+64*grab-98*eat+cell.position.y-cell.userData.home.y,h.z+50*grab*grab+eat*284];
+        dolce.position.fromArray(pos);
+        dolce.visible=!rare||inspect<.584||inspect>.928;
+        dolce.rotation.set(.59*grab,.132*grab,-.43*grab);
+        move(L,arm,pos[0]-42,pos[1]-5,pos[2]);
         params.lRot += 0.66 * arm;
         A.z += 0.463 * check;
         if (rare) {
@@ -473,10 +474,10 @@ export class Manualita {
         A.y += dance * 0.56;
         A.z += 0.488 * dance;
         P.z -= 93 * dance;
-        cell.position.z += 133 * dance;
-        cell.position.y += 28 * dance;
+        cell.position.z += 42 * dance;
+        cell.position.y += 1.2 * dance;
         cell.rotation.z += dance * 2.82;
-        move(L, dance, -52, -79, -186);
+        move(L, dance, -100, -67, -186);
         params.lRot += 0.68 * dance;
         R[1] -= 19 * dance;
         if (rare) {

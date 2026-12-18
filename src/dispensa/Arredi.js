@@ -113,7 +113,7 @@ function proloco(g) {
   for (let i = 0; i < 5; i++) g.timbro([0, -71.67, -240 + i * 61], 255, 61.5, su, 2);
   for (let x of [-1, 1]) {
     g.scatola([x * 125, -97, -118], [10, 46, 309], CREMA, M.tessuto, 4);
-    g.timbro([x * 130.3, -97, -118], 302, 44, x < 0 ? sx : dx, 2);
+    g.timbro([x * 130.2, -97, -118], 298, 37, x < 0 ? sx : dx, 2);
     for (let z of [-234, -4]) {
       const l = x === -1 && z === -4;
       g.corda(
@@ -164,7 +164,7 @@ function proloco(g) {
         x = -12 - 63 * sin(a),
         y = -33 + 65 * cos(a - 0.73);
       g.cilindro([x, y, -143], 8, 52, 0xe8b83a, M.pasta, 'z', 12, 2);
-      g.cilindro([x, y, -161], 8.4, 8, ferro, M.inox, 'z', 10);
+      g.cilindro([x, y, -161], 8.97, 8, ferro, M.inox, 'z', 10);
     }
     g.corda(
       [

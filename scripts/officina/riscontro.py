@@ -45,7 +45,7 @@ def audit(source, dest=None, numbers=None):
             F=read(part,'idx','<u%d'%part['idx'][2]).reshape(-1,3).astype('i4')
             col=read(part,'col','u1').reshape(-1,4)
             N=read(part,'n','i1').reshape(-1,3).astype('f4')/127
-            assert np.isfinite(pos).all() and np.max(F)<len(pos)
+            assert np.isfinite(pos).all() and np.abs(pos).max()<=1600 and np.max(F)<len(pos), art["chiave"]
             a,b,c=pos[F].transpose(1,0,2)
             norm=np.cross(b-a,c-a)
             area=np.linalg.norm(norm,axis=1)

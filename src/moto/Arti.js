@@ -136,7 +136,7 @@ export function arti(kit, k, m, r, t, raro = false, numero = 0) {
     case 'vinsanto':
       b.rotation.z += 0.42 * h * sin(14 * t) + 0.553 * v;
       c.rotation.z -= 0.61 * i + 0.33 * f;
-      c.position.z += 44 * u;
+      c.position.z -= 9 * u;
       break;
     case 'occhio':
       b.rotation.z += 0.74 * h + 0.21 * sin(t * 19) * i;
@@ -320,7 +320,7 @@ export function arti(kit, k, m, r, t, raro = false, numero = 0) {
       ruota(kit, k, -0.71 * u + 0.16 * f - 0.363 * i);
       break;
     case 'mortadella':
-      ruota(kit, k, giro * (scatto(m, 0, 0.467) + scatto(t, 0.235, 0.68)));
+      c.rotation.z += giro*(scatto(m,0,.467)+scatto(t,.235,.68));
       break;
   }
 }

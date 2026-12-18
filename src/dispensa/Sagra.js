@@ -1,3 +1,4 @@
+import {seme as botanica} from './Filiera.js';
 import { M, ORO, CREMA, LEGNO, ROSSO, ACCIAIO, TAU } from './Impasto.js';
 import {
   forma,
@@ -246,16 +247,16 @@ const menu = {
     g.corda(
       [
         [-59, 3, -65],
-        [-93, 73, -62],
-        [-97, 94, -58],
-        [-137, 105, -53],
+        [-69, 53, -104],
+        [-74, 86, -114],
+        [-118, 91, -118],
       ],
       6,
       menta,
       M.smalto,
       12,
     );
-    g.cilindro([-101, 45, -50], 2.6, 104, LEGNO, M.legno, 'y', 8);
+    g.cilindro([-101, 52, -50], 2.6, 87, LEGNO, M.legno, 'y', 8);
     g.giro(
       [-101, 79, -50],
       [
@@ -466,7 +467,7 @@ const menu = {
   ceci(g) {
     innesta(g, 1, () => {
       // Il cece si è preso per un pulcino.
-      g.oliva([0, 13, -66], [42, 43, 41], miele, M.crosta, 14);
+      botanica(g,'cece',[0,13,-66],[41,42,41],0xe1a14a,M.mollica,[.06,-.1,0],0);
       occhi(g, [-1, 23, -28], 10);
       for (const d of due) petalo(g, [d * 42, 4, -63], [0, 0.67 * d, 1.1 * d], 26, farina, M.foglia);
       g.corda(
@@ -763,7 +764,7 @@ const menu = {
       for (let j = 0; j < 5; j++)
         petalo(
           g,
-          [3, 22, -34 - j * 14],
+          [6-j, j===0?14:19, -41-j*11.7],
           [j * 0.085, 0.22, 0],
           15 + 7 * sin(j * 0.8),
           j % 2 ? miele : 0x60ca23,
@@ -816,7 +817,7 @@ const menu = {
     );
     g.oliva([-101, -34, -42], [10, 11, 10], rubino, M.rosso, 11);
     for (let d of due)
-      g.arco((t) => [-102 + d * (28 + 16 * sin(t * PI)), t * 40 - 19, -40], 3, 0x7eff91, M.luce, 8, 5);
+      g.arco((t) => [-101+d*(24+18*sin(t*PI)),t*35-24,-42], 3, 0x7eff91, M.luce, 8, 5);
   },
   popcorn(g) {
     // Due rotelle di pellicola e il nastro dentellato.

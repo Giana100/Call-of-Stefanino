@@ -1,6 +1,7 @@
+import { identita, incidi, avvisi } from './Identita.js';
 import { emblema } from './Emblema.js';
 import { CanvasTexture, DataTexture, SRGBColorSpace } from 'three';
-import { MARCA, PRODUTTORE, MOTTO, PESO, VARIANTI } from './Ricette.js';
+import { MARCA, MOTTO, PESO, VARIANTI } from './Ricette.js';
 
 const hex = (n) => '#' + n.toString(16).padStart(6, '0');
 const A = [
@@ -41,14 +42,15 @@ const titolo = 'barlow-condensed, Impact, sans-serif';
 const mono = 'ibm-plex-mono,monospace';
 export function disegna(w, variante = 0, n = 1024, soloStrumenti = false) {
   const c = typeof document === 'object' ? document.createElement('canvas') : new OffscreenCanvas(n * 2, n);
-  c.width = n * (soloStrumenti ? 1 : w.gruppo ? 3 : 2);
+  c.width = n * (soloStrumenti ? 1 : 3);
   c.height = n;
   const g = c.getContext('2d', { alpha: false });
   g.scale(n / 1024, n / 1024);
   const [stile, bg, fg] = VARIANTI[variante],
     rosso = hex(bg),
     avorio = hex(fg);
-  const carta = '#fff0cd',
+  const {divisione,modello,prod,avviso}=identita(w);
+  const carta = w.key==='vinsanto'?'#ead7ad':'#fff0cd',
     bruno = '#34251e',
     oro = '#ceab62',
     verde = '#23583c';
@@ -102,7 +104,7 @@ export function disegna(w, variante = 0, n = 1024, soloStrumenti = false) {
   box(36, 248, 952, 736, oro);
   box(39, 251, 946, 730, carta);
   for (const [i, a] of [verde, carta, '#b42624'].entries()) box(326 + i * 124, 258, 124, 15, a);
-  testo(PRODUTTORE.toUpperCase(), 512, 320, 40, bruno, 858);
+  testo(('DISPENSA '+divisione).toUpperCase(), 512, 320, 40, bruno, 858);
   // Una piccola xilografia del Mugello, fra i testi variabili.
   dot(516, 427, 83, '#deb45d');
   for (let k = 0; k < 3; k++) {
@@ -134,22 +136,22 @@ export function disegna(w, variante = 0, n = 1024, soloStrumenti = false) {
   }
   box(109, 502, 805, 6, verde);
   testo(label.toLocaleUpperCase('it-IT'), 512, 650, label.length > 19 ? 117 : 145, rosso, 900);
-  testo('N° ' + no + '   /   ' + w.family.toUpperCase(), 512, 718, 45, bruno, 878, 'center', mono);
+  testo('N° ' + no + '   /   ' + modello, 512, 718, 45, bruno, 878, 'center', mono);
   box(46, 748, 930, 109, rosso);
-  testo(stile.toUpperCase(), 512, 826, 68, carta, 860);
+  testo((w.key==='vinsanto'?'ANNATA 2011   •   ':w.key==='mortadella'?'IGP   /   € 18,90 al kg   •   ':'')+stile.toUpperCase(), 512, 826, 68, carta, 860);
   testo('Peso netto ' + PESO(w.grams) + '    •    ' + w.batch, 512, 914, 42, bruno, 874, 'center', mono);
-  testo(MOTTO, 512, 962, 33, verde);
+  testo(w.key==='mortadella'?'Indicazione Giocosamente Protetta':MOTTO, 512, 962, 33, verde);
   g.translate(1024, 0);
   testo(label, 50, 282, 72, rosso, 916, 'left');
   testo('Ingredienti', 50, 340, 39, bruno, 880, 'left');
   testo(w.ingredients, 50, 392, 45, bruno, 914, 'left');
   box(48, 422, 918, 4, bruno);
-  testo('Prodotto e confezionato nello stabilimento di Luco di Mugello.', 50, 472, 33, bruno, 922, 'left');
-  testo('Conservare in luogo fresco e lontano da Stefanino.', 50, 514, 33, bruno, 922, 'left');
-  testo('Può contenere tracce di glutine e conseguenze irreversibili.', 50, 556, 33, bruno, 922, 'left');
+  testo(avvisi[1],50,472,35,bruno,922,'left');
+  testo(avviso,50,514,35,bruno,922,'left');
+  testo(avvisi[(w.number*3+7)%10],50,556,35,bruno,922,'left');
   const t = w.nutrition,
     righe = [
-      ['Valori di gioco', '100 g'],
+      ['Valori nutrizionali', '100 g'],
       ['Energia', t.kcal + ' kcal'],
       ['Grassi', t.fat + ' g'],
       ['Carboidrati', t.carbs + ' g'],
@@ -164,17 +166,17 @@ export function disegna(w, variante = 0, n = 1024, soloStrumenti = false) {
   for (const [i, b] of [...ean13(w.barcode)].entries()) if (b === '1') box(560 + 4 * i, 612, 4, 162, bruno);
   testo(w.barcode, 752, 826, 41, bruno, 393, 'center', mono);
   testo('LOTTO ' + w.batch + '   •   SERIE ' + w.serial, 50, 910, 38, bruno, 919, 'left', mono);
-  testo('DA CONSUMARSI PREFERIBILMENTE ENTRO IL ' + w.date, 50, 971, 40, rosso, 923, 'left');
+  testo('Prod. '+prod+'   Scad. '+w.date,50,969,38,rosso,755,'left',mono);
+  testo('♻  PAP 22',878,969,38,verde,170);
+  g.translate(1024, 0);
   if (w.gruppo) {
-    g.translate(1024, 0);
-    emblema(w, g, box, testo, dot, mono);
-  }
+    emblema(w,g,box,testo,dot,mono);
+  } else incidi(w,g,box,testo,dot,mono);
   return c;
 }
 
 let minimal;
 export function etichetta(w, variante, n) {
-  if (!w.gruppo) return null;
   if (typeof document === 'undefined' && typeof OffscreenCanvas === 'undefined') {
     if (!minimal) {
       minimal = new DataTexture(new Uint8Array([229, 191, 133, 255]), 1, 1);
@@ -182,7 +184,7 @@ export function etichetta(w, variante, n) {
     }
     return minimal;
   }
-  const tex = new CanvasTexture(disegna(w, variante, n, true));
+  const tex = new CanvasTexture(disegna(w, variante, n));
   tex.colorSpace = SRGBColorSpace;
   tex.name = w.serial + ' · ' + VARIANTI[variante][0];
   tex.anisotropy = 4;

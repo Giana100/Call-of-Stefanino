@@ -206,7 +206,7 @@ function funeDoppia(g) {
   for (let s of [-1, 1]) {
     g.cilindro([s * 33, -56, -209], 17, 335, 0xb37c3c, M.ottone, 'z', 23, 2);
     for (let z of [-301, -224, -79]) {
-      g.scatola([0, -56, z], [107, 41, 15], ferro, M.inox, 6);
+      if(s<0)g.scatola([0, -56, z], [107, 41, 15], ferro, M.inox, 6);
       pezzo(g, 'vite', [s * 42, -35, z], su, 0.83);
     }
     g.gruppo(s < 0 ? 1 : 2, () => {

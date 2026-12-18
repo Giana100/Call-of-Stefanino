@@ -261,8 +261,11 @@ function sagra(g) {
         c = i % 2 ? ROSSO : CREMA,
         s = i % 2 ? M.rosso : M.avorio;
       for (let f of [-1, 1]) {
-        g.locale([f * 64, 112, z], [0, 0, -0.34 * f], () => g.scatola([0, 0, 0], [143, 9, 37], c, s, 2.4));
-        g.scatola([f * 129, 75, z], [9, 31, 37], c, s);
+        g.locale([f * 64, 112, z], [0, 0, -0.34 * f], () => g.scatola([0, 0, 0], [143, 9, 36.49], c, s, 2.4));
+        g.scatola([f * 129, 75, z], [9, 31, 36.52], c, s);
+        if(i!==4) {
+          g.corda([[0,134,z+18.5],[f*127,89,z+18.5],[f*129,65,z+18.5]],1.93,0xe5c098,M.tessuto,7);
+        }
         g.cilindro([f * 129, 61, z], 18.5, 9, c, s, 'x', 22, 1.1);
         if (g.mid) g.oliva([f * 129, 44, z], [5, 9, 5], i % 3 ? 0xffd16a : 0x93ffc1, M.luce, 9);
       }

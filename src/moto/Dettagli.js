@@ -225,15 +225,7 @@ export class Dettagli {
       shape(lid, new T.TorusGeometry(15, 1.82, 6, 15), 0x9c6a35).rotation.x = PI / 2;
     }
     if (k === 'cantucci') {
-      this.cookie = shape(group, new T.CapsuleGeometry(9, 35, 3, 8), 0xca7e2a);
-      for (let i = 0; i < 7; i++) {
-        const a = i * 5.21;
-        shape(this.cookie, new T.IcosahedronGeometry(3, 0), i % 2 ? 0xffdfa8 : 0x8e4f25).position.set(
-          8 * cos(a),
-          sin(i * 3.44) * 17,
-          8 * sin(a),
-        );
-      }
+      this.cookie = kit.pieces[4];
     }
     if (k === 'lambrusco') {
       this.liquid = shape(group, new T.CylinderGeometry(25, 24, 7, 20), 0x78132a, 0.094, 0.071);
@@ -248,8 +240,8 @@ export class Dettagli {
         joint.position.set(42 * sign, 44, 0);
         const disco = shape(
           joint,
-          new T.CylinderGeometry(42, 42, 4, 16, 1, false, sign < 0 ? 0 : Math.PI, Math.PI),
-          0xffbe34,
+          new T.CylinderGeometry(40,40,2.6,20,1,false,sign<0?Math.PI:0,Math.PI),
+          0xab7844,
         );
         disco.position.x = -42 * sign;
         this.flaps.push(joint);

@@ -17,6 +17,7 @@ import {
   SRGBColorSpace,
   CompressedCubeTexture,
 } from 'three';
+import {installaDettaglio} from '../dispensa/Satinatura.js';
 import { espandi } from './gzip.js';
 
 // ETC1S contiene due piani di intensità indipendenti per le normali.
@@ -243,6 +244,7 @@ export async function preparaTexture(avvio, renderer, initialLimit = 2048) {
     info.selected = Math.min(limit, size);
   }
   select(initialLimit);
+  installaDettaglio(surfaces.dispensa);
   const [panorama, volume] = await env;
   info.ms = Math.round(performance.now() - start);
   return { surfaces, panorama, volume, select, info };

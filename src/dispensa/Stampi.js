@@ -1,3 +1,7 @@
+import {pizza,schiaccio,cantucci,filone} from './Forneria.js';
+import {uvetta,vinsanto} from './Vendemmia.js';
+import {serie} from './Serie.js';
+import { mortadella } from './Salumeria.js';
 import { arricchisci } from './Sagra.js';
 import { decora } from './Montaggio.js';
 import { storiche } from './Storiche.js';
@@ -42,12 +46,18 @@ const stampi = {
   ...leggere,
   ...automatiche,
 };
+const nuovi={mortadella,uvetta,vinsanto,pizza,schiaccio,cantucci,filone};
 export function prepara(w, lod = 0, inserisci = true) {
   const g = new Impasto(w, lod);
+  if(nuovi[w.key]){
+    nuovi[w.key](g);
+    return g.finisci();
+  }
   const fn = stampi[w.key];
   if (!fn) throw Error('Stampo assente per ' + w.key);
   fn(g);
   arricchisci(g);
   if (inserisci) decora(g);
+  serie[w.key]?.(g);
   return g.finisci();
 }

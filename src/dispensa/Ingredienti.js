@@ -1,6 +1,6 @@
 import { M, ACCIAIO, ORO, CREMA, ROSSO, LEGNO, SCURO, TAU } from './Impasto.js';
 import { fascia, spago } from './Cucina.js';
-const { PI, max, min, sin, cos, sqrt } = Math;
+const { PI, max, min, sin, cos, sqrt,abs } = Math;
 
 export function seme(g, p, r = 14, c = 0x9b522f, k = 'fagiolo') {
   const y = k === 'uvetta' ? 0.78 : k === 'pinolo' ? 0.58 : k === 'riso' ? 0.39 : 0.83;
@@ -226,20 +226,23 @@ export function forma(g, p, r, h, chiara = false, stagionata = false) {
 export function tortello(g, p, r = 42, verde = false) {
   g.locale(p, [], () => {
     const c = verde ? 0xb5b54b : 0xf1bd54;
-    g.scatola([0, 0, 0], [r * 1.94, 11, r * 1.84], c, M.pasta, 4);
-    g.oliva(
-      [0, 4, 0],
-      [r * 0.793, r * 0.46, r * 0.71],
-      0xe7ab49,
-      M.pasta,
-      25,
-      (a) => 1 + 0.048 * cos(a * 4),
-    );
-    if (g.hi)
-      for (let j = 0; j < 4; j++)
-        g.locale([0, 0, 0], [0, (j * PI) / 2, 0], () => {
-          for (let i = -4; i <= 4; i++)
-            g.scatola([i * r * 0.199, 5, r * 0.834], [r * 0.128, 3, r * 0.233], 0xfadd83, M.pasta, 0.9);
-        });
+    // Sfoglia continua. Le tacche della rotella assottigliano entrambi i lembi.
+    const n=4*g.n(21,7);
+    let prev;
+    for(const [u,h,col] of [[0,-.414,0xc98924],[.43,-.37,0xda9f33],[.74,-.177,c],[.86,-.069,c],[1,-.034,0xe4ad47],[1,.043,c],[.89,.052,0xf3d378],[.77,.067,0xeac365],[.642,.275,c],[.47,.403,0xf0b851],[.25,.486,0xf4c866],[0,.522,c]]){
+      const row=[];
+      for(let j=0;j<(u?n:1);j++){
+        const a=j*TAU/n, x=cos(a), z=sin(a);
+        const b=2.46+6.81*max(0,(u-.55)/.45),p=(abs(x)**b+abs(z)**b)**(-1/b);
+        const k=u*p*(1+.014*sin(3*a)+.022*cos(4*a+.41)-(u>.8?.017:0)*cos(a*n*.5));
+        const y=h+.021*sin(4*a)*u+(u>.81?.031:.006)*cos(a*n*.5)*u;
+        row.push(g.v(r*x*k,r*y,-r*z*k*.934,verde?(j%4?0xb3b747:0xc0bf60):col,M.pasta));
+      }
+      if(prev)g.fasce(prev,row,n);
+      prev=row;
+    }
+    if(g.hi)for(let j=0;j<4;j++)g.locale([0,0,0],[0,j*PI*.5,0],()=>{
+      for(let i=-4;i<=4;i++)g.oliva([i*r*.182,.047*r,r*(j%2?.873:.82)],[r*.043,r*.035,r*.072],verde?0xadb14b:0xf9d974,M.farina,7);
+    });
   });
 }

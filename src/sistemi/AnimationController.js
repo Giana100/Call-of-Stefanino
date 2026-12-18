@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {aggiornaDosatore,creaPioggia} from '../moto/Dosatore.js';
 import { Manualita } from '../moto/Manualita.js';
 const { sin, cos, min, max, PI, exp } = Math;
 const { clamp, lerp } = T.MathUtils;
@@ -271,6 +272,7 @@ export class AnimationController {
         if (!heavy) left[1] -= 88 + wave(f, 0.2, 1) * 43;
       }
       if (k === 'uvetta') {
+        aggiornaDosatore(kit,reload,s.ammo ?? s.mag?.[tool.id]);
         this.spin += dt * (0.23 + 18 * (s.kick || 0));
         slide.rotation.z = this.spin;
         const pour = smooth(reload, 0.24, 0.48) - smooth(reload, 0.64, 0.8);
@@ -279,17 +281,13 @@ export class AnimationController {
         rig.rotation.y += raise * 0.16;
         pack.visible = reload > 0.05 && reload < 0.91;
         if (pack.visible) {
-          pack.position.set(-241 + lift * 113 + pour * 56, -388 + lift * 459 + pour * 78, -115 - lift * 11);
+          pack.position.set(-245+lift*92+pour*120,-365+lift*586+pour*3,-115-lift*11);
           pack.rotation.z = -0.22 - 2.51 * pour;
           left = [pack.position.x - 30, pack.position.y + 4, pack.position.z - 3];
           lRot = -0.42 * pour;
           open = 1 - lift;
           if (!kit.raisins) {
-            const raisins = new T.InstancedMesh(
-              new T.IcosahedronGeometry(6.6, 1),
-              new T.MeshStandardMaterial({ color: 0x963cb9, roughness: 0.26 }),
-              16,
-            );
+            const raisins=creaPioggia();
             kit.root.add(raisins);
             kit.raisins = raisins;
             raisins.frustumCulled = false;
@@ -299,9 +297,9 @@ export class AnimationController {
           raisins.visible = pour > 0.82;
           if (raisins.visible) {
             const p = kit.seed;
-            for (let i = 0; i < 16; i++) {
+            for (let i = 0; i < raisins.count; i++) {
               const t = (reload * 7 + i * 0.368) % 1;
-              p.position.set(-41 + 38 * t + sin(i * 32) * 8, 107 - 79 * t * t, -127 + cos(i * 14) * 23);
+              p.position.set(pack.position.x-43*sin(pack.rotation.z)+sin(i*32)*12+9*t,186-(193-(s.ammo||0)*1.95)*t*t,-126+cos(i*14)*16);
               p.rotation.set(i, t * 4, i + t * 6);
               p.scale.set(0.78, 1.25, 1);
               p.updateMatrix();
@@ -354,7 +352,7 @@ export class AnimationController {
             slide.position.z -= 52 * beat;
           }
         } else if (k === 'mortadella') {
-          slide.position.y -= beat * 14;
+          slide.rotation.z += beat * .155;
           cell.position.z -= 114 * arc;
           left[1] += beat * 112;
           rig.position.z += beat * 62;
@@ -376,6 +374,9 @@ export class AnimationController {
           cell.rotation.y += raise * 2;
           left[1] += 184 * raise;
           left[2] += 127 * raise;
+        } else if(k==='vinsanto'){
+          cell.position.z-=11*beat+8*raise;
+          left[1]+=82*raise;left[0]-=50*raise;
         } else if (k === 'doppi') {
           slide.position.z += arc * 31;
           slide.rotation.x += arc * 0.095;

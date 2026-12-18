@@ -1,28 +1,29 @@
 import * as T from 'three';
 import { prepara } from './Stampi.js';
 import { finisci } from './Finitura.js';
-const nomi = ['Prodotto', 'Porzione', 'Movimento', 'Ricarica', 'Timone', 'Cannocchiale'];
+const nomi = ['Prodotto', 'Porzione', 'Movimento', 'Ricarica', 'Timone', 'Cannocchiale', 'Cristallo', 'Riserva'];
 const banco = new Map();
 export function deposita(id, lod, data) {
-  banco.set(3 * id + lod, data);
+  banco.set(8 * id + lod, data);
 }
 export function stampo(w, lod) {
-  const k = 3 * w.id + lod;
+  const k = 8 * w.id + lod;
   if (!banco.has(k)) deposita(w.id, lod, prepara(w, lod));
   return banco.get(k);
 }
 export function creaScultura(rig, w, uso = 'fps', variante = 0, limite) {
-  const lod = uso === 'terra' ? 2 : uso === 'squadra' ? 1 : 0;
+  const lod={fps:0,squadra:1,terra:2,studio:3,medio:4,lontano:5,icona:6}[uso]??0;
   const { end, grip, parts } = stampo(w, lod);
   const { m, movimento, stampa } = finisci(
     w,
     lod,
     variante,
-    limite ? Math.floor(limite / (w.gruppo ? 3 : 2)) : uso === 'studio' ? 1024 : [512, 256, 128][lod],
+    limite ? Math.floor(limite / 3) : [512,192,96,1024,128,64,256][lod],
   );
   const root = new T.Group();
   root.name = 'DISPENSA™ · ' + w.name;
   rig.add(root);
+  let cristallo;
   const pieces = parts.map((b, index) => {
     let mesh;
     if (b) {
@@ -34,7 +35,17 @@ export function creaScultura(rig, w, uso = 'fps', variante = 0, limite) {
       g.setIndex(new T.BufferAttribute(b.idx, 1));
       g.computeBoundingBox();
       g.computeBoundingSphere();
-      mesh = new T.Mesh(g, m);
+      if(b.trasparente&&!cristallo){
+        cristallo=m.clone();
+        cristallo.onBeforeCompile=m.onBeforeCompile;
+        cristallo.customProgramCacheKey=m.customProgramCacheKey;
+        cristallo.transparent=true;
+        cristallo.depthWrite=false;
+        cristallo.side=T.FrontSide;
+        cristallo.name='Cristallo molato';
+      }
+      mesh = new T.Mesh(g, b.trasparente?cristallo:m);
+      if(b.dosi)mesh.userData.dosi=b.dosi;
       mesh.position.fromArray(b.pivot);
     } else mesh = new T.Group();
     mesh.userData.home = mesh.position.clone();
@@ -42,6 +53,12 @@ export function creaScultura(rig, w, uso = 'fps', variante = 0, limite) {
     root.add(mesh);
     return mesh;
   });
+  for(const [i,b] of parts.entries())if(b?.padre!=null){
+    const nodo=pieces[i],padre=pieces[b.padre];
+    padre.add(nodo);
+    nodo.position.sub(padre.position);
+    nodo.userData.home.copy(nodo.position);
+  }
   const [base, cell, slide, pack] = pieces;
   pack.visible = false;
   return {
@@ -57,6 +74,7 @@ export function creaScultura(rig, w, uso = 'fps', variante = 0, limite) {
     stampa,
     variante,
     limite,
+    lod,
     movimento,
     color: new T.Color(w.color),
   };

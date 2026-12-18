@@ -122,6 +122,7 @@ const superfici = [
   'corteccia',
   'crepe',
   'usura',
+  'dispensa',
 ];
 const { online, standalone } = archivio(page, release, [
   { name: 'livelli', format: 'lod1', url: 'assets/livelli.bin' },

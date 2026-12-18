@@ -74,7 +74,7 @@ function mimetico(g) {
     M.legno,
     22,
   );
-  fascia(g, [0, -67, -200], 35, 102);
+  fascia(g, [0, -67, -200], 32, 102);
   g.gruppo(1, () => {
     g.locale([0, -29, -66], [0.02, -2.3, 0], () => {
       pezzo(g, 'camaleonte', [0, 0, 0], [], 1.36);
@@ -87,14 +87,14 @@ function mimetico(g) {
     });
   });
   g.gruppo(2, () => {
-    g.arco((t) => [0, -67 + 3 * sin(17 * t), -352 - 12 * t], 4, 0xc55568, M.liquido, 7);
+    g.arco((t) => [0,-67+1.65*sin(PI*t),-352-12*t], 4, 0xc55568, M.liquido, 7);
     g.oliva([0, -67, -365], [9, 7, 5], 0xeb7491, M.liquido, 17);
   });
   if (g.mid)
     for (let i = 0; i < 9; i++) {
       const a = i * 0.66;
       g.oliva(
-        [33 * cos(a), -67 + 33 * sin(a), -299 + sin(a) * 5],
+        [29.04*cos(a),-67+29.04*sin(a),-299+sin(a)*5],
         [3.4, 4.2, 8],
         i % 2 ? 0xb0bc52 : 0x42633e,
         M.foglia,

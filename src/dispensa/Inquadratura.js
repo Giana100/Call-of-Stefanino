@@ -4,7 +4,6 @@
 // La camera del mondo, la direzione di tiro e la cinematica dei polsi restano indipendenti.
 const quote = {
   rigatoni: [0, 55, 70, 25],
-  pistacchio: [0, 20, 25, 10],
   dado: [0, 0, 5, 10],
   pastina: [0, 0, 20, 10],
   nonci: [0, 30, 40, 15],
@@ -20,7 +19,7 @@ const quote = {
   mortadella: [30, 65, 65, 25],
   gorgonzola: [10, 70, 40, 10],
   pala: [90, 0, 0, 0, 40, 180],
-  uvetta: [0, 15, 0],
+  uvetta: [7, 18, 115, 14, 6],
   ceci: [0, 0, 10, 25],
   cantucci: [10, 15, 10, 10],
   pecorino: [10, 20, 0],

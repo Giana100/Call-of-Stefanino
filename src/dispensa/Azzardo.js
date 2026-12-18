@@ -134,7 +134,7 @@ function nonci(g) {
         );
     pezzo(g, 'sigillo', [0, -33, -123], su, 0.99);
     pezzo(g, 'spiga', [-42, -34, -146], [-1.5, 0, -0.12], 1.38);
-    g.timbro([0, -33, -77], 87, 22, su, 1);
+    g.timbro([0,g.hi?-34.86:-39.78,-77],87,22,su,1);
   });
   g.gruppo(2, () => {
     g.corda(
@@ -165,7 +165,7 @@ function nonci(g) {
     targhetta(g, [0, 25, -90], su, 81, 32);
   });
   bollino(g, [-43, -33, 0], sx, 47, 43);
-  pezzo(g, 'fiocco', [0, -43, 35], [], 1.11);
+  pezzo(g, 'fiocco', [0, -43, 33.31], [], 1.11);
   pezzo(g, 'gancio', [-27, -66, -19], sx, 0.56);
 }
 function sondaggio(g) {

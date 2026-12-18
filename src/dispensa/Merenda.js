@@ -12,7 +12,8 @@ import {
   bottiglia,
 } from './Cucina.js';
 import { seme } from './Ingredienti.js';
-const { PI, max, min, sin, cos, sqrt } = Math;
+import {seme as inserto,nastro,avvolgi,bullone,strumento,alea,mescola,tessera} from './Filiera.js';
+const { PI, max, min, sin, cos, sqrt,abs } = Math;
 function pistacchio(g) {
   g.end = -231;
   manico(g, [0, -132, -12], 119, 22, 0x708443, M.smalto);
@@ -64,20 +65,23 @@ function ceci(g) {
   g.end = -208;
   manico(g, [0, -126, 1], 119, 23);
   g.locale([0, -65, -67], [0, -PI * 0.54, 0], () => latta(g, [0, 0, 0], 61, 105, 0xb66c37, true, true));
+  const lat=[0,-65,-67];
+  avvolgi(g,'marca',lat,63.34,65,63,-1.37);
+  avvolgi(g,'ingredienti',lat,63.34,65,63,1.37);
   g.gruppo(1, () => {
-    for (let i = 0; i < (g.hi ? 37 : g.mid ? 14 : 5); i++) {
-      const a = i * 2.4,
-        d = 45 * sqrt(i / (g.hi ? 37 : g.mid ? 14 : 5));
-      g.oliva(
-        [d * cos(a), -6 - 13 * (d / 45) ** 2, -67 + d * sin(a)],
-        [13, 12, 12.5],
-        i % 2 ? 0xb76827 : 0xe4a258,
-        M.crosta,
-        13,
-        (t, h) => 1 + 0.131 * sin(3 * t + h * 0.13),
-      );
+    const rng=alea(325);
+    for(let i=0;i<(g.hi?21:g.mid?14:8);i++){
+       const a=i*2.39996,d=i<12?45:33;
+       const r=10.3+rng()*3;
+       const p=[d*cos(a),-13.6+rng()*6,-67+d*sin(a)];
+       g.locale(p,[.32*rng(),-a,rng()*.44],()=>{
+          inserto(g,'cece',[0,0,0],[r,r*.98,r],i%3?0xd28935:0xe5b46d,M.mollica,[],g.hi?1:2,i);
+          if(g.hi)g.arco(t=>[1+r*.45*(t-.5),r*(.91-.094*cos(PI*t)),r*(t-.5)*.77],.94,0xa8591e,M.crosta,6,4);
+       });
     }
   });
+  g.cilindro([-37,-54,-157],17,14,0x553828,M.inox,'x',28,2);
+  strumento(g,[-51,-54,-157],[0,-PI*.5,0],16.42,.587);
   g.cilindro([0, -53, -161], 41, 96, ORO, M.ottone, 'z', 12, 2);
   g.tubo([0, -53, -209], 36, 27, 14, 0x774027, M.inox);
   g.gruppo(2, () => {
@@ -85,7 +89,7 @@ function ceci(g) {
     g.cilindro([0, -58, 89], 29, 27, LEGNO, M.legno, 'z', 18, 4);
     for (const j of [-1, 1]) g.oliva([j * 30, -58, 89], [18, 11, 10], LEGNO, M.legno, 14);
   });
-  if (g.mid) g.arco((t) => [65 + 27 * sin(t * PI), -68 - 50 * cos(t * PI), -65], 4, ORO, M.ottone);
+  if (g.mid) g.arco((t) => [58.2+30*sin(t*PI),-66-48*cos(t*PI),-65], 4, ORO, M.ottone);
 }
 function spicchi(g) {
   g.end = -209;
@@ -110,25 +114,35 @@ function spicchi(g) {
       54,
       (t) => 1 - 0.035 * cos(6 * t),
     );
-    g.cilindro([0, -35, 11], 76, 3, 0xfce2ad, M.mollica, 'z', 46);
-    for (let i = 0; i < 6; i++)
-      g.locale([0, -35, 14], [0, 0, (TAU * i) / 6], () => {
-        for (let n = 0; n < 6; n++) {
-          const y = 11 + n * 9.4;
-          g.oliva([0, y, 0], [Math.min(y * 0.59, 26), 10, 7], i % 2 ? 0xea7610 : 0xf6a42a, M.liquido, 14);
+    g.cilindro([0,-35,10.9],76.4,4.2,0xffdf94,M.mollica,'z',64,1.42);
+    g.anello([0,-35,12.5],73.9,2.76,0xffca6b,M.mollica,'z',62,8);
+    const rn=alea(331);
+    for(let i=0;i<6;i++)g.locale([0,-35,13],[0,0,TAU*i/6],()=>{
+      const col=i%2?0xea7713:0xf39523;
+      let last;
+      const n=g.n(14,5);
+      for(const [d,k]of [[-.5,.95],[3.1,1],[4.7,.91],[5.09,.78]]){
+        const row=[];
+        for(let j=0;j<=n;j++){
+           const a=(j/n-.5)*.976;
+           row.push(g.v(70*k*sin(a),70*cos(a)*k+38*(1-k),d,col,M.frutta));
         }
-        if (g.mid)
-          for (let j = 0; j < 14; j++) {
-            const y = 22 + (38 * (j % 5)) / 4;
-            g.oliva(
-              [y * 0.356 * (Math.floor(j / 5) - 1), y, 6.54],
-              [2.6, 7, 1.9],
-              j % 2 ? 0xfeb23c : 0xf69b20,
-              M.frutta,
-              9,
-            );
-          }
-      });
+        row.push(g.v(0,9+38*(1-k),d,0xffdb78,M.frutta));
+        if(last)g.fasce(row,last,n+2);
+        last=row;
+      }
+      g.fasce([g.v(0,39,5.77,col,M.frutta)],last,last.length);
+      if(g.mid)for(let j=0;j<24;j++){
+        const a=(rn()-.5)*.807,r=18+rn()*44;
+        inserto(g,'mandorla',[r*sin(a),r*cos(a),5.19],[1.51,3.9+rn()*3,1.88],mescola(0xe6740b,0xffcb45,rn()),M.pomodoro,[.036,0,-a],3,j);
+      }
+      g.corda([[0,5,1.23],[-17.3,30,3.25],[-34.6,59.9,1.8]],1.75,0xffe3a1,M.mollica,7);
+    });
+    // Bollini varietali applicati fra foglie e fascia di raccolta.
+    for(const s of [-1,1])tessera(g,s<0?'marca':'ingredienti',(u,v)=>{
+       const a=(s<0?PI:0)+s*v*.554,z=1-s*u*46,R=(z < -16?92+(z+16)*8/49:z>21?91-(z-21)*6/37:92-(z+16)/37)*(1-.035*cos(6*a))+.41;
+       return [R*cos(a),-35+R*sin(a),-68+z];
+    },g.n(9),g.n(13));
     g.oliva([0, -35, 20], [13, 13, 4], CREMA, M.mollica);
   });
   g.cilindro([0, -35, -197], 28, 25, 0x6b702d, M.foglia, 'z', 21, 4);
@@ -147,11 +161,8 @@ function spicchi(g) {
       g.oliva([0, 0, 0], [48, 5, 21], 0x548332, M.foglia, 23),
     );
   });
-  g.locale([-91, 23, -38], [0, -PI * 0.5, 0.18], () => sigillo(g, [0, 0, 0], [0, 0, 0.11], 65));
-  if (g.mid)
-    for (let i = 0; i < 2; i++)
-      g.anello([0, -35, -74 + i * 12], 86 + i * 2.1, 2.7, ORO, M.ottone, 'z', 52, 8);
-  g.locale([31, 73, -67], [0, 0.24, -0.56], () => g.oliva([0, 0, 0], [39, 5, 16], 0x3f6c20, M.foglia, 19));
+  g.corda([[-68,3,-49],[-99,11,-51],[-101,15,-50]],4.3,ORO,M.ottone,9);
+  g.locale([27, 52, -67], [0, 0.24, -0.56], () => g.oliva([0, 0, 0], [39, 5, 16], 0x3f6c20, M.foglia, 19));
 }
 function cannolo(g, due) {
   g.end = -261;
@@ -160,22 +171,28 @@ function cannolo(g, due) {
     g.gruppo(due && sign < 0 ? 2 : 0, () =>
       g.locale([x, -32, -96], [0.01, due ? sign * 0.097 : 0, sign * 0.032], () => {
         manico(g, [0, -101, 88], 134, 20, 0x854521, M.legno);
-        g.tubo([0, 0, 0], 55, 47, 247, 0xb16123, M.crosta, 'z', 42);
-        g.arco((t) => [54 * cos(3.1 * t), 54 * sin(3.1 * t), -118 + 231 * t], 5, 0xd3823e, M.crosta, 37, 7);
-        if (g.mid)
-          for (let i = 0; i < (g.hi ? 86 : 17); i++) {
-            const a = g.rnd() * TAU,
-              z = 231 * g.rnd() - 115,
-              r = 2 + g.rnd() * 4.5;
-            g.oliva(
-              [53 * cos(a), 53 * sin(a), z],
-              [r, r, r * 1.18],
-              i % 2 ? 0xd98438 : 0xe1a951,
-              M.crosta,
-              8,
-            );
-          }
-        fascia(g, [0, 0, 0], 60, 94);
+        const rng=alea(481+(due?sign:0));
+        const buccia=(a,z)=>55+1.13*sin(a*7+.032*z)+.86*sin(a*14-.043*z)+.65*cos(a*3+.12*z);
+        const cotto=due?(sign<0?0x94411b:0xc47329):0xac5525;
+        const profilo=[[-123,47],[-124,53],[-120,55]];
+        for(let i=1;i<18;i++)profilo.push([-120+240*i/18,55]);
+        profilo.push([120,55],[123,53],[123,47],[118,46],[-117,46],[-123,47]);
+        g.giro([0,0,0],profilo,cotto,M.crosta,'z',51,(a,z)=>buccia(a,z)/55);
+        g.arco(t=>{
+          const a=3.44*t,z=-119+236*t,r=buccia(a,z)-.43;
+          return [r*cos(a),r*sin(a),z,2.45+1.04*t];
+        },3.1,0xce7a37,M.crosta,53,7);
+        if(g.mid)for(let i=0;i<(g.hi?103:22);i++){
+          const a=rng()*TAU,z=(rng()-.5)*226;
+          if(abs(z)<36)continue;
+          const r=buccia(a,z)-.816,b=1.72+rng()*3.23;
+          inserto(g,'lardo',[r*cos(a),r*sin(a),z],[b*.617,b*1.16,b],i%5?mescola(cotto,0xf4b659,rng()):0x79350d,M.crosta,[0,0,a],3,i);
+        }
+        nastro(g,[0,0,0],57.6,66,{raggio:(a,z)=>buccia(a,z)+1.5+2.31*max(0,sin(a))**14,ang:0},sign<0);
+        if(due)for(const d of [-1,1]){
+          g.anello([0,0,35*d],56.8,2.91,ORO,M.ottone,'z',39,6);
+          bullone(g,[sign*58,0,d*35],4.46,[0,sign*PI/2,0]);
+        }
         g.gruppo(due && sign < 0 ? 2 : 1, () => {
           for (const j of [-1, 1]) {
             g.oliva(
@@ -191,13 +208,8 @@ function cannolo(g, due) {
                 const a = i * 2.39,
                   h = g.rnd() * 1.39,
                   s = 46 * sin(h);
-                g.scatola(
-                  [s * cos(a), s * sin(a), j * (117 + 47 * cos(h))],
-                  [7, 6, 7],
-                  i % 4 ? 0x809038 : 0x4e291a,
-                  M.frutta,
-                  1.76,
-                );
+                const q=46.1+2.96*sin(7*a+j*47*cos(h)*.087);
+                inserto(g,i%5?'briciola':'mandorla',[q*sin(h)*cos(a),q*sin(h)*sin(a),j*(117+46.5*cos(h))],[2.94+g.rnd()*1.23,3.67,3.41],i%4?(i%2?0x86963e:0x576d23):0x4b291e,i%4?M.frutta:M.crosta,[h,a,1.73*i],3,i);
               }
             g.oliva([0, 0, j * 161], [16, 15, 13], j === 1 ? 0xad2013 : 0xcc512a, M.frutta, 20);
           }
@@ -296,7 +308,7 @@ function pastina(g) {
       y = i * 19.1;
     const r = 8 + (i % 3) * 2;
     g.giro(
-      [x * 17, -18, -142 - y * 0.71],
+      [x * 13, -16.8, -154 - y * 0.70],
       [
         [-4, r * 0.25],
         [-3, r],
@@ -367,13 +379,14 @@ function spuma(g) {
     28,
     13,
   );
-  if (g.hi)
+  if (g.hi)g.gruppo(1,()=>{
     for (let i = 0; i < 63; i++) {
-      const z = -180 + g.rnd() * 186,
+      const z = i%2?-143+g.rnd()*19:-30+g.rnd()*62,
         theta = g.rnd() * PI,
         r = 1.14 + g.rnd() * 2.7;
-      g.oliva([65.5 * cos(theta), 65.5 * sin(theta) - 48, z], [r, r, r], 0xf2da7a, M.vetro, 8);
+      g.oliva([(64.66+(z+150)*.00664)*cos(theta),(64.66+(z+150)*.00664)*sin(theta)-48,max(z,-147)], [r, r, r], 0xf2da7a, M.vetro, 8);
     }
+ });
 }
 function compact(g) {
   g.end = -242;

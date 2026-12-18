@@ -29,6 +29,17 @@ export const M = {
   salume: 23,
   porcellana: 24,
   pruina: 25,
+  cristallo: 26,
+  mosto: 27,
+  alluminio: 28,
+  sughero: 29,
+  olio: 30,
+  etichettaOro: 31,
+  uva: 32,
+  farina: 33,
+  pomodoro: 34,
+  fiordilatte: 35,
+  spezia: 36,
 };
 export const CREMA = 0xefdfba,
   ROSSO = 0x9d2524,
@@ -83,6 +94,7 @@ class Insieme {
       b[a] = min(b[a], p[i]);
       b[a + 3] = max(b[a + 3], p[i]);
     }
+    if(!b.every(x=>Number.isFinite(x)&&abs(x)<=1600))throw new RangeError("Dimensioni di stampo fuori scala (mm) "+b.join(", "));
     const pivot = this.fulcro ?? [0, 1, 2].map((i) => (b[i] + b[i + 3]) * 0.5);
     for (let k = 0; k < idx.length; k += 3) {
       const a = 3 * idx[k],
@@ -97,7 +109,9 @@ class Insieme {
       const x = ay * bz - az * by,
         y = az * bx - ax * bz,
         z = ax * by - ay * bx;
-      const f = 1 / sqrt(max(0.00000001, x * x + y * y + z * z));
+      // Peso proporzionale alla radice dell'area, per non far prevalere
+      // i piccoli triangoli dei raccordi sui fianchi e le facce piane.
+      const f = 1 / sqrt(sqrt(max(1e-20, x * x + y * y + z * z)));
       for (let j = k; j < k + 3; j++) {
         const t = 3 * idx[j];
         N[t] += x * f;
@@ -108,7 +122,7 @@ class Insieme {
     const n = new Int8Array(p.length),
       pos = new Float32Array(p.length);
     for (let j = 0; j < N.length; j += 3) {
-      const k = 127 / sqrt(max(0.00000001, N[j] ** 2 + N[j + 1] ** 2 + N[j + 2] ** 2));
+      const k = 127 / sqrt(max(1e-20, N[j] ** 2 + N[j + 1] ** 2 + N[j + 2] ** 2));
       for (let i = 0; i < 3; i++) {
         n[j + i] = round(N[j + i] * k);
         pos[j + i] = p[j + i] - pivot[i];
@@ -120,6 +134,8 @@ class Insieme {
       n,
       col: new Uint8Array(col),
       uv: new Uint16Array(uv),
+      ...(this.dosi ? { dosi: this.dosi } : {}),
+      ...(this.trasparente ? { trasparente: true, padre:this.padre } : {}),
       idx: p.length > 65535 * 3 ? new Uint32Array(idx) : new Uint16Array(idx),
     };
   }
@@ -127,9 +143,12 @@ class Insieme {
 export class Impasto {
   constructor(w, level) {
     this.w = w;
-    this.lod = level;
-    this.hi = level === 0;
-    this.mid = level <= 1;
+    this.uso = level;
+    this.hero = level === 3;
+    this.lod = [0,1,2,0,2,2,1][level] ?? 2;
+    this.hi = this.lod === 0;
+    this.mid = this.lod <= 1;
+    this.tasso = [1,.49,.255,1.34,.36,.155,.56][level] ?? .255;
     this.seed = 2372 + w.number * 13;
     this.m = coseno;
     this.part = 0;
@@ -142,7 +161,7 @@ export class Impasto {
     return this.seed / 4294967296;
   }
   n(n, floor = 4) {
-    return max(floor, round(n * [n >= 28 ? 0.94 : 1, 0.49, 0.259][this.lod]));
+    return max(floor, round(n * this.tasso * (this.uso===0 && n >= 28 ? .91 : 1)));
   }
   locale(p, rot, fn) {
     const m = this.m;
@@ -167,7 +186,7 @@ export class Impasto {
       x * m[8] + y * m[9] + z * m[10] + m[11],
     );
     col.push((c >> 16) & 255, (c >> 8) & 255, c & 255, s);
-    uv.push(round(u * (this.w.gruppo ? 43690 : 65535)), round(v * 65535));
+    uv.push(round(u * 43690), round(v * 65535));
     return j;
   }
   fasce(a, b, n, loop = true) {
@@ -183,8 +202,12 @@ export class Impasto {
   // ellittici o dipendere dall'angolo per rappresentare torsioni e nervature.
   giro([x, y, z], P, col, s = 0, axis = 'z', sides = 32, shape) {
     const n = this.n(sides, 5);
-    let last;
+    let last,first;
+    const fine = P[P.length-1];
+    const chiuso = P[0][1] && !shape && P[0].length === fine.length &&
+      P[0].every((v,i)=>Math.abs(v-fine[i])<1e-7);
     for (let j = 0; j < P.length; j++) {
+      if(chiuso && j===P.length-1) {this.fasce(last, first,n);break}
       const [d, r, l = r, cc = col, ss = s] = P[j],
         row = [];
       for (let i = 0; i < (r || l ? n : 1); i++) {
@@ -200,6 +223,7 @@ export class Impasto {
               : this.v(x + u, y + v, z + d, cc, ss),
         );
       }
+      first ??= row;
       if (last) this.fasce(last, row, n);
       last = row;
     }
@@ -284,7 +308,7 @@ export class Impasto {
   // Scatola a raccordi continui. Gli otto spigoli hanno vertici di tangenza.
   scatola([x, y, z], [l, h, d], c, s = 0, b = 2) {
     const r = min(l * 0.44, h * 0.44, d * 0.44, max(b, 0.08)),
-      n = this.hi ? (r > 4 ? 4 : 2) : this.mid ? 1 : 0;
+      n = this.hi ? (this.hero ? (r>4?6:3) : r>4?4:2) : this.mid ? 1 : 0;
     const e = n ? min(r, d * 0.16) : 0.03,
       px = l * 0.5,
       py = h * 0.5,
@@ -324,13 +348,26 @@ export class Impasto {
   // Un riferimento trasportato lungo la curva evita capovolgimenti sulle eliche.
   corda(path, r, c, s = 0, sides = 9) {
     const n = this.n(sides, 3);
-    let a = 0,
+    const end=path[path.length-1],
+      loop=path.length>3 && path[0].slice(0,3).every((v,i)=>abs(v-end[i])<1e-5);
+    let first,a = 0,
       b = 1,
       d = 0,
       last;
     for (let j = 0; j < path.length; j++) {
+      if(loop && j===path.length-1){
+        // Le estremità di una cordatura chiusa hanno terne trasportate diverse.
+        // Scegli il primo vertice che minimizza la torsione di chiusura.
+        const p=this.parts[this.part].p;
+        let dist=Infinity,shift=0;
+        for(let i=0;i<n;i++){
+          const d=[0,1,2].reduce((s,c)=>s+(p[3*first[i]+c]-p[3*last[0]+c])**2,0);
+          if(d<dist){dist=d;shift=i}
+        }
+        this.fasce(last,first.slice(shift).concat(first.slice(0,shift)),n); break;
+      }
       const [x, y, z, R = r] = path[j],
-        u = path[max(j - 1, 0)],
+        u = path[loop && j===0 ? path.length-2 : max(j - 1, 0)],
         v = path[min(path.length - 1, j + 1)];
       let dx = v[0] - u[0],
         dy = v[1] - u[1],
@@ -363,7 +400,8 @@ export class Impasto {
           w = R * sin(t);
         row.push(this.v(x + h * a + w * rx, y + h * b + w * ry, z + h * d + w * rz, c, s));
       }
-      this.fasce(last || [this.v(x, y, z, c, s)], row, n);
+      first??=row;
+      if(last || !loop) this.fasce(last || [this.v(x, y, z, c, s)], row, n);
       last = row;
       if (j === path.length - 1) this.fasce(last, [this.v(x, y, z, c, s)], n);
     }
