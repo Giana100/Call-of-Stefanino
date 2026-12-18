@@ -1,3 +1,4 @@
+import { combinazioneOpera } from './superficie.js';
 import { videoDati } from './video/Profili.js';
 import { pannello } from './video/Impostazioni.js';
 import { avatarDefaults } from './avatar.js';
@@ -292,6 +293,14 @@ export function menu(avatar, onchange, prova) {
           save();
         };
         a.append(el);
+        if (k === 'toggle' && combinazioneOpera(window, binds)) {
+          const aiuto = document.createElement('p');
+          aiuto.textContent =
+            'Opera · Se sparando torni indietro, disattiva “Rocker gestures” nelle impostazioni di Opera. Oppure attiva “Mira con un clic” e rilascia il destro prima di sparare.';
+          aiuto.id = 'miraOpera';
+          el.setAttribute('aria-describedby', aiuto.id);
+          body.append(aiuto);
+        }
       }
     } else if (i === 3) {
       for (const [k, t] of Object.entries(labels)) {

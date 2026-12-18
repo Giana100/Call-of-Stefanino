@@ -1,6 +1,15 @@
-// Limita la protezione agli eventi diretti alla partita. Tab, Indietro,
-// scorciatoie di sistema e cronologia del browser restano nativi.
-export function proteggiPartita(canvas, stato) {
+// Opera può consumare il secondo clic come Indietro prima che arrivi al DOM.
+export function combinazioneOpera(win, binds) {
+  return (
+    binds.aim === 'Mouse2' &&
+    binds.fire === 'Mouse0' &&
+    (!!win.opr ||
+      /\b(?:OPR|Opera)\//i.test(win.navigator.userAgent) ||
+      !!win.navigator.userAgentData?.brands?.some(({ brand }) => /^Opera\b/i.test(brand)))
+  );
+}
+
+export function proteggiPartita(canvas, stato, binds) {
   const doc = canvas.ownerDocument;
   const win = doc.defaultView;
   const qui = (e) => {
@@ -23,6 +32,14 @@ export function proteggiPartita(canvas, stato) {
   };
   let mira = false,
     ignora = false;
+  // Solo mentre il destro è giù. Nessuna voce artificiale nella cronologia.
+  // Se il browser tenta di scaricare la partita, può chiedere conferma.
+  function uscita(e) {
+    if (!mira || stato() !== 'play' || doc.hidden) return;
+    e.preventDefault();
+    e.returnValue = true;
+  }
+  const disarma = () => win.removeEventListener('beforeunload', uscita);
   // Anche se il browser invia contextmenu dopo lo sgancio, la superficie
   // della pausa rimane protetta. Non cancellare pointerdown della mira.
   // In Chromium così si sopprimerebbe anche mousedown, usato per sparare.
@@ -38,7 +55,10 @@ export function proteggiPartita(canvas, stato) {
     'mousedown',
     (e) => {
       if (e.button === 0) ignora = false;
-      if (e.button === 2) mira = qui(e) && stato() === 'play';
+      if (e.button === 2) {
+        mira = qui(e) && stato() === 'play';
+        if (mira && combinazioneOpera(win, binds)) win.addEventListener('beforeunload', uscita);
+      }
       if (!qui(e)) return;
       if (e.button === 2) e.preventDefault();
       // Se il blocco cade fra i due tasti, il secondo clic di mira + tiro
@@ -57,6 +77,7 @@ export function proteggiPartita(canvas, stato) {
       if (e.button === 2) {
         if (mira || qui(e)) e.preventDefault();
         mira = false;
+        disarma();
       } else if (e.button === 0 && ignora) e.preventDefault();
     },
     true,
@@ -91,7 +112,10 @@ export function proteggiPartita(canvas, stato) {
   );
   const reset = () => {
     mira = ignora = false;
+    disarma();
   };
+  doc.addEventListener('pointercancel', reset, true);
   win.addEventListener('blur', reset);
   doc.addEventListener('visibilitychange', reset);
+  return disarma;
 }

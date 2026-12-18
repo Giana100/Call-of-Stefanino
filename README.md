@@ -107,6 +107,8 @@ Da **Personaggio** personalizza l’operatore, trascina il personaggio per ruota
 | F8, Maiusc + F8, F9 | Studio animazioni, rilievo geografico, prove di sopravvivenza |
 | F10, Pag Su / Pag Giù | Diagnostica e selezione della vista tecnica |
 
+**Opera e Opera GX**. Se il clic sinistro con il destro premuto torna alla pagina precedente, disattiva [Enable rocker gestures](https://help.opera.com/en/latest/shortcuts/#go-backward-and-forward-through-a-tabs-history-with-rocker-gestures) nelle impostazioni di Opera. In alternativa attiva **Mira con un clic** nelle opzioni del gioco e rilascia il destro prima del tiro. Con la combinazione predefinita, solo mentre tieni premuto il destro in partita, il gioco chiede al browser di confermare l’uscita. Il browser decide se mostrare la conferma, anche in caso di chiusura o ricarica della scheda.
+
 Quando il blocco del puntatore non è disponibile, le frecce consentono una rotazione continua. In Impostazioni si possono rimappare tasti e pulsanti, attivare la mira a interruttore, regolare visuale, suoni, oscillazione e qualità video. Le preferenze e l’operatore si salvano in locale per origine. L’HTML offline non richiede un server. Il browser deve supportare WebGL 2 e DecompressionStream.
 
 Sul server di gioco il modello di Luco pesa 30,8 MB. Il primo accesso mostra la percentuale ricevuta. Il browser scarica i 30 blocchi in gruppi di massimo quattro, riutilizza i blocchi già in cache e ritenta i singoli trasferimenti interrotti. È possibile personalizzare il personaggio durante il caricamento. L’HTML offline contiene già tutta la scena.

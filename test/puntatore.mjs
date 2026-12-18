@@ -100,6 +100,7 @@ await laboratorio((origin) =>
       await sleep(620);
       await tap('right', true);
       await wait('L.s.ads>0.7');
+      assert.equal(await ev("window.dispatchEvent(new Event('beforeunload',{cancelable:true}))"), true);
       const old = await ev('L.s.shots');
       await tap('left', true);
       await sleep(124);
@@ -151,6 +152,55 @@ await laboratorio((origin) =>
       });
       await wait("location.pathname==='/crediti'");
       console.log('Indietro esplicito OK');
+      // Chromium con identificazione Opera. Il secondo pulsante può non arrivare
+      // alla pagina. Simuliamo direttamente Indietro, mentre il destro è premuto.
+      const ua = await ev('navigator.userAgent');
+      await send('Network.setUserAgentOverride', { userAgent: ua + ' OPR/125.0' });
+      await send('Page.navigate', { url: origin + '/' });
+      await wait("location.pathname==='/'&&!!document.querySelector('#play')");
+      await p.ready();
+      await hit('#hub .settings');
+      await wait("!!document.querySelector('#miraOpera')");
+      await p.key('Escape');
+      await hit('#play');
+      await wait("L.mode==='play'&&!!document.pointerLockElement");
+      await sleep(530);
+      const guardia = () => ev("!window.dispatchEvent(new Event('beforeunload',{cancelable:true}))");
+      const prima = await history();
+      assert.equal(await guardia(), false);
+      await tap('right', true);
+      await wait('L.s.ads>.55');
+      assert.equal(await guardia(), true);
+      const colpi = await ev('L.s.shots');
+      await tap('left', true);
+      await wait('L.s.shots>' + colpi, 2000);
+      await tap('left', false);
+      await tap('right', false);
+      assert.equal(await guardia(), false);
+      assert.deepEqual(await history(), prima);
+      await tap('right', true);
+      await wait('L.s.ads>.55');
+      const precedente = (await send('Page.getNavigationHistory')).entries.at(-2).id;
+      const indietro = send('Page.navigateToHistoryEntry', { entryId: precedente });
+      let conferma = false;
+      for (let i = 0; i < 20 && !conferma; i++) {
+        await sleep(80);
+        conferma = await send('Page.handleJavaScriptDialog', { accept: false }).then(
+          () => true,
+          () => false,
+        );
+      }
+      await indietro;
+      assert(conferma, 'Conferma prima di perdere la partita');
+      await tap('right', false);
+      assert.deepEqual(await history(), prima);
+      assert.equal(await guardia(), false);
+      await send('Page.navigateToHistoryEntry', { entryId: precedente });
+      await wait("location.pathname==='/crediti'");
+      console.log(
+        'Opera simulato · tiro in mira, conferma di uscita, annullamento e Indietro dopo il rilascio OK',
+      );
+      await send('Network.setUserAgentOverride', { userAgent: ua });
       // Ripeti con una presa del puntatore negata dal browser. La prima pressione
       // riattiva il gioco, quelle successive devono consentire sia tiro che mira.
       await send('Page.addScriptToEvaluateOnNewDocument', {

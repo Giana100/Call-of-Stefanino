@@ -198,6 +198,7 @@ function panel(name = '') {
   }
 }
 function resetInput() {
+  disarmaUscita();
   if (regia) regia.keys = {};
   keys = {};
   arrow = {};
@@ -774,12 +775,15 @@ document.addEventListener('keyup', (e) => {
   }
   if (mode === 'play') action(e.code, false);
 });
-proteggiPartita(game, () =>
-  mode === 'play' ||
-  mode === 'intro' ||
-  (started && mode === 'pause' && view !== 'settings' && view !== 'arsenal')
-    ? mode
-    : '',
+const disarmaUscita = proteggiPartita(
+  game,
+  () =>
+    mode === 'play' ||
+    mode === 'intro' ||
+    (started && mode === 'pause' && view !== 'settings' && view !== 'arsenal')
+      ? mode
+      : '',
+  binds,
 );
 document.addEventListener('mousedown', (e) => {
   if (online?.mouse(e, true)) {
