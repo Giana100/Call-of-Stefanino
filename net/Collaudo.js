@@ -91,6 +91,18 @@ export function prova(p, m) {
     a.resetInput(true);
     a.c.engine.cam.updateMatrixWorld();
   }
+  if (m.op === 'gita') {
+    const o = g.world.incontri.attivi.find((o) => o.spec.id === m.kind);
+    if (!o || !['gatto', 'idromiele', 'coltello', 'pane', 'scheda', 'custodia'].includes(m.kind)) return;
+    for (const q of g.people) {
+      if (m.kind === 'idromiele') {
+        // Stato appena ferito. Evita che il recupero naturale cominci durante la verifica.
+        q.c.run.hp = 38;
+        q.c.run.lastDamage = 0;
+      }
+      vicino(q, { x: o.x, z: o.z, m: o.m, n: o.n }, q.slot, m.kind);
+    }
+  }
   if (m.op === 'place') {
     const o = luogo(g, m.kind);
     if (m.kind === 'chest') {

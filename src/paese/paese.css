@@ -1,0 +1,56 @@
+#meganavi,
+#vociLuco {
+  position: absolute;
+  left: 50%;
+  translate: -50% -50%;
+  color: #fff7e8;
+  z-index: 8;
+  pointer-events: none;
+  text-align: center;
+  line-height: 1;
+  white-space: nowrap;
+}
+#meganavi {
+  top: 64%;
+  font:
+    800 min(13.7vw, 17.8vh)/0.99 barlow-condensed,
+    sans-serif;
+  letter-spacing: 0.033em;
+  text-shadow:
+    0 0.01em 0 #b69965,
+    0 0.04em 0.034em #142233b8,
+    0 0 0.31em #05182cba;
+}
+#meganavi:before,
+#meganavi:after {
+  content: '';
+  display: block;
+  height: 0.028em;
+  background: linear-gradient(to right, transparent, #edb14b 22%, #fff6dd, #edb14b 78%, transparent);
+}
+#meganavi:not([hidden])[data-quieto='0'] {
+  animation: attracco 0.46s ease-out both;
+}
+@keyframes attracco {
+  from {
+    transform: translateY(9px);
+    letter-spacing: 0.015em;
+    opacity: 0;
+  }
+}
+#vociLuco {
+  top: 76%;
+  padding: 0.42em 0.9em 0.45em;
+  font:
+    600 clamp(17px, 2.68vh, 30px)/1.19 barlow,
+    sans-serif;
+  background: rgba(11, 18, 18, 0.86);
+  text-shadow: 0 1px 2px black;
+  border-radius: 3px;
+  border-inline-start: 3px solid #ffbd50;
+}
+@media (prefers-reduced-motion: reduce) {
+  #meganavi:not([hidden])[data-quieto='0'] {
+    animation: none;
+  }
+}

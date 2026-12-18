@@ -1,4 +1,6 @@
 import { Risposta } from './Risposta.js';
+import { Incontri } from '../paese/Incontri.js';
+import { Paese } from '../paese/Paese.js';
 import { LucoNotte } from '../notte/LucoNotte.js';
 import { Incontro } from '../notte/Incontro.js';
 import { HorrorDirector } from '../notte/Presagi.js';
@@ -65,6 +67,8 @@ export class Sessione {
     this.stores = new Botteghe(this);
     this.provviste = new Provviste(this);
     this.notte = new LucoNotte(this);
+    this.incontri = new Incontri(this);
+    this.paese = new Paese(this);
     this.torce = new Torce(this);
     this.terrore = new HorrorDirector(this);
     this.incontro = new Incontro(this);
@@ -104,6 +108,8 @@ export class Sessione {
     this.game.zombies.paths = this.paths;
     this.loadout = new Loadout(diary, night, !!this.manager.orePiccole && !test);
     this.notte.avvia(night);
+    this.incontri.avvia(this.seed);
+    this.paese.avvia();
     this.loot.start();
     this.provviste.start();
     this.parking.start();
@@ -133,6 +139,8 @@ export class Sessione {
     this.pumps.reset();
     this.traffic.reset();
     this.ladders.reset();
+    this.incontri.reset();
+    this.paese.reset();
     this.interactions.reset();
     this.notte.avvia(false);
     this.passaggi?.refresh(this.interactions.local);
@@ -251,6 +259,8 @@ export class Sessione {
   }
   before(dt, s) {
     this.run.tick(dt);
+    this.incontri.ora = this.run.time;
+    if (this.run.hp > 0) this.incontri.osserva(s);
     this.notte.onda(this.game.state?.wave || 1);
     const clock = dt * this.run.worldScale;
     this.under.tick(dt, s);
@@ -269,6 +279,7 @@ export class Sessione {
   }
   after(dt, s) {
     this.risposta.tick(dt, s);
+    this.paese.tick(dt, s);
     this.notte.mostra(s, this.run.time);
     this.torce.tick(dt, s);
     this.mixTeam = this.presenze.tick(this, s, dt);

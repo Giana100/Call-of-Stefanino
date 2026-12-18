@@ -250,3 +250,15 @@ https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds/tree/main/Micro%20Pac
 Archivio CC0 Sounds. https://cc0-sounds.exi.software/
 Percorsi e impronte dei singoli file in assets/suono/inventario.json.
 La colonna sonora e i timbri sintetizzati sono originali del gioco.
+
+Incontri nel paese · assets/suono/paese.bin
+Sintesi e montaggio originali di vento, miagolio, sirena, pianoforte, campanello e bottiglia.
+Battute sintetizzate localmente con Piper. Nessun estratto da video o film.
+Inglese · LJ Speech (pubblico dominio)
+https://keithito.com/LJ-Speech-Dataset/
+https://huggingface.co/rhasspy/piper-voices/blob/main/en/en_US/ljspeech/medium/MODEL_CARD
+Italiano · Paola (CC0)
+https://huggingface.co/rhasspy/piper-voices/blob/main/it/it_IT/paola/medium/MODEL_CARD
+Lo script scripts/contrappunti.py documenta la produzione e permette di sostituire la voce inglese.
+Le denominazioni di marchi, titoli e nomi appaiono come citazioni o omaggi di fantasia.
+Nessuna partecipazione o sponsorizzazione è implicita.

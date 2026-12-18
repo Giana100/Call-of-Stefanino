@@ -1,3 +1,4 @@
+import { Incontri } from '../src/paese/Incontri.js';
 import { LucoNotte } from '../src/notte/LucoNotte.js';
 import { Provviste } from '../src/sistemi/Provviste.js';
 import { Passaggi } from '../src/sistemi/Passaggi.js';
@@ -68,6 +69,7 @@ export class Mondo {
       this.provviste = new Provviste(this);
       this.notte = new LucoNotte(this);
     });
+    this.incontri = new Incontri(this);
     this.serialDrop = 0;
     this.interactions.local = this.interactions.solids;
     this.notte.avvia(true);
@@ -77,6 +79,7 @@ export class Mondo {
       ...this.level,
       blocked: (x, z) => this.engine.contorni.occupato(x, z, undefined, escludi),
     };
+    this.incontri.avvia(sim.seed);
     this.loot.start();
     this.provviste.start();
     this.parking.start();
@@ -122,6 +125,7 @@ export class Mondo {
     c.loot = Object.assign(Object.create(this.loot), { c, near: null });
     c.rng = this.rng;
     c.provviste = this.provviste;
+    c.incontri = this.incontri;
     c.loot.nuovoUid = () => ++this.serialDrop;
     c.loot.prize = (...args) => this.loot.prize(...args);
     c.loot.take = (o, s) => this.take(a, o);
@@ -143,6 +147,7 @@ export class Mondo {
       p.angle = Math.max(0, Math.min(1, p.angle + (p.open ? 2.17 : -2.47) * dt));
     }
     this.notte.onda(this.game.state?.wave || 1);
+    this.incontri.ora = this.sim.elapsed;
     this.loot.time += dt;
     this.provviste.tick(dt, s);
     for (const a of this.loot.dropped) {
@@ -156,6 +161,7 @@ export class Mondo {
       if (!a.p.peer || !a.p.loaded || a.life === 'dead') continue;
       const c = a.c;
       this.actor = a;
+      if (a.active) this.incontri.osserva(a.s);
       c.under.tick(dt, a.s);
       c.interactions.tick(dt, a.s);
     }

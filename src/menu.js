@@ -33,6 +33,7 @@ export const opt = {
   direction: true,
   haptic: true,
   voice: true,
+  didascalie: true,
   master: 0.74,
   ambience: 0.54,
   fx: 0.84,
@@ -166,7 +167,8 @@ const settings = [
     ['master', 'Volume generale', 0, 1, 0.01],
     ['ambience', 'Ambiente', 0, 1, 0.01],
     ['fx', 'Effetti e movimento', 0, 1, 0.01],
-    ['voice', 'Annunciatore e radio'],
+    ['voice', 'Annunciatore, radio e voci del paese'],
+    ['didascalie', 'Sottotitoli degli incontri'],
     ['hrtf', 'Audio binaurale · cuffie'],
   ],
 ];

@@ -347,10 +347,12 @@ export function createAudio() {
   const pauseListeners = new Set();
   const campo = new Acustica(),
     samples = new Campioni(),
-    battute = new Campioni();
+    battute = new Campioni(),
+    paese = new Campioni();
   let hrtfCount = 0,
     lib,
     libVoci,
+    libPaese,
     parlano = false;
   let nocturne = false;
   function atmosphere(night, duck, silence) {
@@ -447,6 +449,8 @@ export function createAudio() {
     await samples.prepara(lib);
     await battute.prepara(libVoci);
     libVoci = null;
+    await paese.prepara(libPaese);
+    libPaese = null;
     lib = null;
     const offline = {
       sampleRate: 32000,
@@ -809,7 +813,8 @@ export function createAudio() {
     }
   }
   return {
-    prepara(session, data, doppiaggio) {
+    prepara(session, data, doppiaggio, ricordi) {
+      libPaese = ricordi;
       libVoci = doppiaggio;
       campo.c = session;
       lib = data;
@@ -817,6 +822,7 @@ export function createAudio() {
     campo,
     samples,
     battute,
+    paese,
     presa,
     get monitor() {
       return master;

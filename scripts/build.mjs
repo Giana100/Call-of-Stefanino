@@ -49,6 +49,7 @@ const css =
     () => 'data:image/webp;base64,' + base('assets/panorama.webp'),
   ) +
   txt('src/vetrina.css') +
+  txt('src/paese/paese.css') +
   txt('src/brigata/compagnia.css') +
   txt('src/geodebug.css') +
   txt('src/survival.css') +
@@ -84,6 +85,7 @@ const decodeWorker = await build({
   legalComments: 'none',
 });
 const page = txt('src/shell.html')
+  .replace('VERSIONE_LUCO', JSON.parse(txt('package.json')).version)
   .replace(
     '>DECODER<',
     () => '>' + decodeWorker.outputFiles[0].text.replaceAll('</script', '<\\/script') + '<',
@@ -121,6 +123,7 @@ const superfici = [
 ];
 const { online, standalone } = archivio(page, release, [
   { name: 'livelli', format: 'lod1', url: 'assets/livelli.bin' },
+  { name: 'paese', format: 'ima1', url: 'assets/suono/paese.bin' },
   { name: 'battute', format: 'ima1', url: 'assets/suono/battute.bin' },
   { name: 'campioni', format: 'ima1', url: 'assets/suono/luco.bin' },
   { name: 'sonde', format: 'gi-rgba.gz', url: 'assets/sonde.bin' },

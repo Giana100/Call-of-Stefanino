@@ -13,11 +13,13 @@ export async function preparaProgrammi(avvio, manager, vm, player) {
   const old = lampade.visible,
     offscreen = new WebGLRenderTarget(8, 8);
   const session = manager.session;
-  const shown = [session.root, manager.loot.group];
+  // Anche la prima nave della serata deve avere già vertici e lettere sulla GPU.
+  const nave = session.incontri.elenco.find((o) => o.spec.id === 'nave').radice;
+  const shown = [session.root, manager.loot.group, session.paese.root, nave];
   const visible = shown.map((o) => o.visible);
   // Il passaggio per la profondità dipende anche dai colori per istanza,
   // dallo scheletro e dal numero di luci visibili.
-  const caster = [session.operatore.body.mesh];
+  const caster = [session.operatore.body.mesh, ...nave.children];
   // Il compagno può essere visibile, coperto da un ostacolo oppure ritratto
   // dalla camera della lobby. Usiamo la geometria e le ossa già in memoria.
   const source = caster[0],

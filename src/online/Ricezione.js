@@ -21,6 +21,7 @@ export class Ricezione {
   packet(m) {
     const c = this.c,
       w = m.world;
+    c.incontri.ricevi(m.time, w.e);
     if (w.catalog) {
       for (const [i, [x, z, layer, id, rank, y]] of w.catalog.entries()) {
         const item = c.loot.items[i];

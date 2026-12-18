@@ -24,6 +24,7 @@ import { BancoProva } from './video/BancoProva.js';
 import { Diagnosi } from './video/Diagnosi.js';
 let diagnosi;
 import { Regia } from './moto/Regia.js';
+import { provino } from './paese/Provino.js';
 import { makePlayer } from './player.js';
 import { createViewmodel } from './viewmodel.js';
 import { createAudio } from './audio.js';
@@ -1120,7 +1121,8 @@ async function init() {
   vm.update(0.016, player.s);
   manager = new GameModeManager(engine, level, audio, progress, profile, opt, display);
   const session = manager.session;
-  audio.prepara(session, avvio.extra.get('campioni'), avvio.extra.get('battute'));
+  audio.prepara(session, avvio.extra.get('campioni'), avvio.extra.get('battute'), avvio.extra.get('paese'));
+  avvio.extra.delete('paese');
   avvio.extra.delete('battute');
   avvio.extra.delete('campioni');
   regia = new Regia(session);
@@ -1131,6 +1133,7 @@ async function init() {
   session.operatore.start(profile);
   avvio.update(6, 1);
   await avvio.fase(7);
+  await session.paese.prepara();
   await preparaProgrammi(avvio, manager, vm, player);
   await avvio.fase(8);
   // Prima riconciliazione con le superfici del mondo e i corpi inattivi.
@@ -1229,6 +1232,7 @@ async function init() {
   avvio.finish();
   if (typeof __LUCO_LAB__ !== 'undefined' && __LUCO_LAB__ && location.hostname === '127.0.0.1')
     window.L = {
+      incontri: provino(session),
       assets: avvio.stats,
       opt,
       configure,

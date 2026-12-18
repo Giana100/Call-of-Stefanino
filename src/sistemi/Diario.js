@@ -33,6 +33,7 @@ const empty = () => ({
   achievements: [],
   places: [],
   secrets: [],
+  ricordi: [],
   bestiary: [],
 });
 export const MILESTONES = [

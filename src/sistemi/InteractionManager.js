@@ -379,6 +379,7 @@ export class InteractionManager {
         -0.18,
         0.39,
       );
+    this.c.incontri?.cerca(this.c, s, choose);
     const provviste = this.c.provviste;
     if (provviste)
       for (const o of provviste.vicini(s, 2.3, provviste.pool)) {

@@ -19,6 +19,7 @@ export class Aggiornamenti {
       const { o, keys } = this.blocks[i];
       add('b', i, values(o, keys));
     }
+    for (const o of w.incontri.attivi) if (o.contatore) add('e', o.idx, w.incontri.stato(o));
     for (const i of w.provviste.toccati) add('r', i, w.provviste.stato(i));
     for (const o of w.loot.all) {
       const initial = o.code < w.loot.items.length;
