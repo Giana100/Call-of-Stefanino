@@ -235,6 +235,7 @@ export class BancoOttico {
     const s = this.set;
     for (const p of this.parti) {
       const g = p.m.geometry;
+      p.m.userData.esploso = !!f;
       if (!p.origine) {
         g.dispose();
         p.origine = g.attributes.position;

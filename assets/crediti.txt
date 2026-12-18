@@ -262,3 +262,14 @@ https://huggingface.co/rhasspy/piper-voices/blob/main/it/it_IT/paola/medium/MODE
 Lo script scripts/contrappunti.py documenta la produzione e permette di sostituire la voce inglese.
 Le denominazioni di marchi, titoli e nomi appaiono come citazioni o omaggi di fantasia.
 Nessuna partecipazione o sponsorizzazione è implicita.
+
+DISPENSA™ · Serie 18 · assets/superfici/dispensa.bin
+Legno e metallo elaborati da tre raccolte fotografiche di Poly Haven (CC0).
+https://polyhaven.com/license
+https://polyhaven.com/a/fine_grained_wood
+https://polyhaven.com/a/oak_veneer_02
+https://polyhaven.com/a/galvanized_sheet_metal
+Sono state utilizzate le mappe diffuse, le normali OpenGL e le mappe combinate ARM da 1K.
+Il quarto settore dell'atlante, le forme alimentari di Blender, la grafica delle confezioni
+e la simulazione della tramoggia sono stati prodotti per questo gioco.
+Prodotti, pesi, stabilimento, indicazioni nutrizionali e dichiarazioni commerciali sono di fantasia.

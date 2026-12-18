@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { creaLivello, curvaVino, sezioneVertici } from './Livello.js';
 import { micro } from './Satinatura.js';
 import { filato, microSuperficie } from '../render/tessuto.js';
 import { VARIANTI } from './Ricette.js';
@@ -165,7 +166,10 @@ export function finisci(w, level, variante, dimensione) {
   m.name = 'DISPENSA™ · ' + label;
   const movimento = new T.Vector4(w.id * 0.41, 0, 0, 0);
   const stampa = etichetta(w, variante, dimensione);
+  const livello =
+    w.key === 'vinsanto' && (level === 3 || level === 0 || level === 1) ? creaLivello() : null;
   const unif = {
+    ...livello,
     ...micro,
     mollica13: { value: filato(true) },
     stampa13: { value: stampa },
@@ -178,6 +182,7 @@ export function finisci(w, level, variante, dimensione) {
     Object.assign(shader.uniforms, unif);
     shader.vertexShader =
       varying +
+      (livello ? sezioneVertici : '') +
       'attribute vec4 ricetta;uniform vec4 vivo13;\n' +
       shader.vertexShader.replace(
         '#include <begin_vertex>',
@@ -187,6 +192,7 @@ export function finisci(w, level, variante, dimensione) {
     // Le parti aderenti sono animate sul nodo di montaggio comune.
     // La sola deformazione libera è quella del menisco interno.
     float tipo=floor(ricetta.a*255.+.5);
+    ${livello ? curvaVino : ''}
     if(tipo==8.) transformed.y+=.51*sin(opP.x*.04+vivo13.x*2.71);
     `,
       );
@@ -203,11 +209,14 @@ export function finisci(w, level, variante, dimensione) {
         )
         .replace(
           '#include <normal_fragment_maps>',
-          '#include <normal_fragment_maps>\nnormal=microRilievo(normal,pq,ril*(poro.rg*2.-1.)+difNorm,vViewPosition);',
+          '#include <normal_fragment_maps>\nnormal=microRilievo(normal,pq,ril*(poro.rg*2.-1.)+difNorm,vViewPosition);' +
+            (livello
+              ? `\nvec3 macchia18=cross(dFdx(vViewPosition),dFdy(vViewPosition));if(sD==27. && dot(macchia18,macchia18)>1.e-18)normal=normalize(macchia18);`
+              : ''),
         )
         .replace('#include <opaque_fragment>', finitura);
   };
-  m.customProgramCacheKey = () => 'dispensa18.inox';
+  m.customProgramCacheKey = () => (livello ? 'dispensa18.riserva' : 'dispensa18.inox');
   m.addEventListener('dispose', () => stampa?.dispose());
-  return { m, movimento, stampa };
+  return { m, movimento, stampa, livello };
 }

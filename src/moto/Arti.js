@@ -89,8 +89,10 @@ export function arti(kit, k, m, r, t, raro = false, numero = 0) {
     case 'tortello':
       c.position.y += 15 * v + 9 * f;
       c.scale.y *= 1 - 0.19 * onda(t, 0.383, 0.549) - 0.104 * g * onda(t, 0.561, 0.68);
-      b.position.z += 28 * u - 37 * a;
-      b.rotation.z += giro * scatto(m, 0, 0.28);
+      // Il rullo è trasversale rispetto al vassoio. Gira sull'asse
+      // dei due perni laterali e ha solo un piccolo gioco nelle sedi.
+      b.position.z += 3 * u - 2 * a;
+      b.rotation.x += giro * scatto(m, 0, 0.28);
       break;
     case 'cavatappi': {
       const z = giro * (scatto(m, 0, 0.206) + u + scatto(t, 0.22, 0.69) * (g ? 3 : 1));

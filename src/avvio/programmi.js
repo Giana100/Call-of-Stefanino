@@ -124,6 +124,7 @@ export async function preparaProgrammi(avvio, manager, vm, player) {
     // compile attraversa il gruppo nascosto senza inviare i buffer alla GPU.
     team.add(ally, new Miraggio(ally), ombra(), ...bosco);
     creaScultura(team, EQUIPMENT[STARTERS[0]], 'squadra');
+    creaScultura(team, PRODUCTS_BY_ID.vinsanto, 'squadra', 0, 48);
     scene.add(team);
     step(0.1);
     const priming = audioPromise(manager);

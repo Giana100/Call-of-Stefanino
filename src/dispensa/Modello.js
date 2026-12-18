@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { contatti } from './Occlusione.js';
 import { prepara } from './Stampi.js';
+import { animaLivello } from './Livello.js';
 import { finisci } from './Finitura.js';
 const nomi = [
   'Prodotto',
@@ -37,7 +38,7 @@ export function stampo(w, lod) {
 export function creaScultura(rig, w, uso = 'fps', variante = 0, limite) {
   const lod = { fps: 0, squadra: 1, terra: 2, studio: 3, medio: 4, lontano: 5, icona: 6 }[uso] ?? 0;
   const { end, grip, parts } = stampo(w, lod);
-  const { m, movimento, stampa } = finisci(
+  const { m, movimento, stampa, livello } = finisci(
     w,
     lod,
     variante,
@@ -85,6 +86,7 @@ export function creaScultura(rig, w, uso = 'fps', variante = 0, limite) {
       nodo.userData.home.copy(nodo.position);
     }
   const [base, cell, slide, pack] = pieces;
+  if (livello) animaLivello(base, livello);
   pack.visible = false;
   return {
     root,

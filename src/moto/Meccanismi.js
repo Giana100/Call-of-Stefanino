@@ -310,7 +310,7 @@ export function meccanica(kit, item, d, dt, m, reload, alt, inspect = 0, rare = 
         cell.rotation.x -= TAU * smooth((inspect - 0.279) / 0.437);
         cell.position.y -= 33 * speciale;
       }
-      cell.position.y -= 57 * raise;
+      cell.position.y -= 47 * raise;
       break;
   }
   return mano;

@@ -3,6 +3,7 @@ import { aggiornaDosatore, creaPioggia } from '../moto/Dosatore.js';
 import { aggancio, riponi, afferraBoccone, secondaPresa, trattieni } from '../moto/Prese.js';
 import { cerniere } from '../moto/Cerniere.js';
 import { distanzaPolsi } from '../moto/Percorsi.js';
+import esposizione from '../../assets/esposizione.json' with { type: 'json' };
 import { Manualita } from '../moto/Manualita.js';
 const { sin, cos, min, max, PI, exp } = Math;
 const { clamp, lerp } = T.MathUtils;
@@ -350,7 +351,7 @@ export class AnimationController {
           slide.position.z += arc * 47 + raise * 39;
           cell.position.z += active ? -173 * wave(f, 0, 0.43) : 0;
           if (k === 'filone' && reload) {
-            const carica = smooth(reload, 0.242, 0.389) - smooth(reload, 0.636, 0.812);
+            const carica = smooth(reload, 0.242, 0.389) - smooth(reload, 0.614, 0.782);
             cell.position.y += 115 * carica;
             cell.position.x -= 171 * retreat;
             cell.rotation.z += 0.21 * carica;
@@ -434,6 +435,18 @@ export class AnimationController {
       );
       ({ open, rOpen, lRot, rRot } = state);
       cerniere(kit, k, s.motionWeapon === s.weapon ? life : 8, reload, s.inspect, s.rare);
+      // Completa il gesto portando il pezzo sopra il bordo del quadro.
+      // La correzione precede i due polsi, non sposta la camera del mondo.
+      const posa = esposizione[k];
+      if (posa && (reload > 0 || s.inspect > 0) && lean < 0.002) {
+        const indice = reload > 0 ? 0 : 2,
+          t = reload > 0 ? reload : 1 - s.inspect;
+        if (posa[indice] || posa[indice + 1]) {
+          const v = smooth(t, 0.015, indice ? 0.222 : 0.201) * (1 - smooth(t, 0.776, 0.995));
+          rig.position.y += v * posa[indice];
+          rig.position.z -= v * posa[indice + 1];
+        }
+      }
       rig.position.x *= clamp(aspect / 1.05, 0.6, 1);
     }
     if (lean > 0.002) {

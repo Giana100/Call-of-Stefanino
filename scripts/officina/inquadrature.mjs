@@ -39,7 +39,9 @@ function misura(vm, w, s) {
   const t = tan((cam.fov * PI) / 360),
     r = 0.064;
   if (!vm.rig.visible || !kit.root.visible) return null;
-  let destra = -1e3,
+  let solleva = -1e3,
+    fianco = -1e3,
+    destra = -1e3,
     lato = -1e3,
     dx = -1e3,
     sn = 1e3,
@@ -93,6 +95,8 @@ function misura(vm, w, s) {
       high = max(high, x0);
       // Spazio sufficiente per la parte alta e per il bordo laterale alto.
       abb = max(abb, v - 0.94 * d * t);
+      solleva = max(solleva, -v - 0.924 * d * t);
+      fianco = max(fianco, abs(u) / (1.6 * 0.971 * t) - d);
       arretra = max(arretra, v / (0.94 * t) - d, abs(u) / (0.95 * 1.6 * t) - d);
       sd[i] = d;
       sx[i] = x0;
@@ -124,7 +128,9 @@ function misura(vm, w, s) {
       }
     }
   }
-  return N ? [minD, minF, cons, sn, dx, gy, y, abb, arretra, copre, destra, lato].map(formatta) : null;
+  return N
+    ? [minD, minF, cons, sn, dx, gy, y, abb, arretra, copre, destra, lato, solleva, fianco].map(formatta)
+    : null;
 }
 const vm = createViewmodel(),
   audit = [];
@@ -163,7 +169,7 @@ writeFileSync(
     FOV: vm.camera.fov,
     near: vm.camera.near,
     campi:
-      'fotogramma fase profondità profonditàVisibile abbassaPerCentro sinistra destra basso alto eccedenzaSuperiore arretra attraversamenti destra lato',
+      'fotogramma fase profondità profonditàVisibile abbassaPerCentro sinistra destra basso alto eccedenzaSuperiore arretra attraversamenti destra lato solleva fianco',
     audit,
   }),
 );

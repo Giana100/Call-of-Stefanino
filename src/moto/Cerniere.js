@@ -123,9 +123,6 @@ export function cerniere(kit, key, tempo, ricarica = 0, ispezione = 0, raro = fa
     case 'guidato':
       if (!uso) vincola(c, -34, -10, -220);
       break;
-    case 'tortello':
-      corsa(b, 1, 1, 0.6);
-      break;
     case 'panettone':
       c.position.y = c.userData.home.y + (c.scale.y - 1) * 92;
       break;
@@ -177,6 +174,9 @@ export function cerniere(kit, key, tempo, ricarica = 0, ispezione = 0, raro = fa
       break;
     case 'teseo':
       if (!p.visible) {
+        // Lo sportello rettangolare di Teseo resta nella guida. Ruotarlo
+        // di un giro completo scollava la testa a metà della manovra.
+        if (u) c.rotation.z = 0.126 * Math.sin(c.rotation.z);
         corsa(c, 0.016, 0.013, 0.018);
         corsa(b, 0.08, 0.07, 0.09);
         corsa(pieces[4], 0.05, 0.1, 0.1);

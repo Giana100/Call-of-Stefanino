@@ -75,7 +75,12 @@ test('Le varianti per il caricamento restano separate dai kit e dalla scena anch
   assert.equal(campioni.visible, false);
   assert.deepEqual(vm.kits, iniziali);
   const firme = new Set(campioni.children.map(firmaMateriale));
-  assert.equal(firme.size, 7);
+  const riserva = campioni.children.filter((m) =>
+    m.material.customProgramCacheKey().includes('dispensa18.riserva'),
+  );
+  // La Riserva aggiunge una coppia opaca/trasparente col livello variabile.
+  assert.deepEqual(riserva.map((m) => m.material.transparent).sort(), [false, true]);
+  assert.equal(firme.size, 9);
   const smontati = [];
   for (const mesh of campioni.children)
     mesh.material.addEventListener('dispose', () => smontati.push(mesh.name));

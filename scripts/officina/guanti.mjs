@@ -2,7 +2,7 @@
 // viene skinnata con le matrici del fotogramma, poi riportata nelle coordinate
 // locali dei singoli pezzi animati. Distanze indicative in mm, segno negativo
 // dentro un solido. Le zone di scarto sotto il passo sono da verificare a vista.
-import { correggi, traccia, rifinisci } from './correttore.mjs';
+import { correggi, traccia, rifinisci, avvicina } from './correttore.mjs';
 import { Vector3, Matrix4 } from 'three';
 import { campo } from './campo.mjs';
 import { createViewmodel } from '../../src/viewmodel.js';
@@ -18,7 +18,8 @@ const passo = Number(process.env.PASSO || 9),
   densita = Number(process.env.PUNTI || 8);
 const rapporto = [],
   taratura = !!process.env.TARA,
-  rifinitura = process.env.TARA === '2',
+  contatto = process.env.TARA === '3',
+  rifinitura = contatto || process.env.TARA === '2',
   profili = {};
 const arrotonda = (n) => round(n * 10) / 10;
 vm.resize(16 / 9);
@@ -196,7 +197,7 @@ for (const w of FOOD.filter((w) => !numeri.length || numeri.includes(String(w.nu
     }
     if (taratura) {
       const a = [0, 1].map((i) =>
-        (rifinitura ? rifinisci : correggi)(
+        (contatto ? avvicina : rifinitura ? rifinisci : correggi)(
           fasi.map((o) => o[i]),
           i,
           g.mode,

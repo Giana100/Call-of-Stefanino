@@ -69,8 +69,8 @@ function foto(weapon, anim, ammo) {
     zc = anim.distanza || 2.52;
   const ox = x + t * Math.sin(Math.PI - s.yaw),
     oz = z + t * Math.cos(Math.PI - s.yaw);
-  c.position.set(ox + Math.sin(yaw) * zc, y + 1.64, oz + Math.cos(yaw) * zc);
-  c.lookAt(ox, y + 1.355, oz);
+  c.position.set(ox + Math.sin(yaw) * zc, y + (anim.altezza ?? 1.64), oz + Math.cos(yaw) * zc);
+  c.lookAt(ox, y + (anim.centra ?? 1.355), oz);
   c.fov = anim.fov || 23;
   c.updateProjectionMatrix();
   c.updateMatrixWorld(true);

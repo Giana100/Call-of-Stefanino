@@ -494,6 +494,7 @@ export function createViewmodel(variante = () => 0) {
     const pizza = prepara(PRODUCTS_BY_ID.pizza);
     const tortello = prepara(PRODUCTS_BY_ID.quattordici);
     const vetro = prepara(PRODUCTS_BY_ID.uvetta);
+    const riserva = prepara(PRODUCTS_BY_ID.vinsanto);
     campioni = new T.Group();
     campioni.visible = false;
     campioni.add(
@@ -503,6 +504,8 @@ export function createViewmodel(variante = () => 0) {
       pizza.fx.crumb,
       tortello.fx.mist,
       vetro.kit.pieces[6],
+      riserva.kit.base,
+      riserva.kit.pieces[6],
       creaPioggia(),
     );
     return campioni;

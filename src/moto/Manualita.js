@@ -655,7 +655,8 @@ export class Manualita {
         slide.position.y += 41 * raise;
         slide.rotation.z -= 0.299 * raise;
         P.z += 22 * raise;
-        move(L, raise, -127, 24, -68);
+        // La sinistra accompagna la calotta dal lato del taglio.
+        move(L, raise, -124.8, 24, -68);
         fx.steam([-43, 10, -49], now * 1.31, raise * 0.84);
         if (rare) {
           P.x += 39 * sin(inspect * 41) * check;

@@ -296,7 +296,16 @@ export const profiloRiserva = [
   [-25, 54.4],
   [-21, 51.5],
 ];
-const asse = -40;
+export const asseRiserva = -40;
+export const profiloVino = [
+  [-565, 0],
+  ...profiloRiserva.slice(1, -3).map(([z, x]) => [z, x - 4.18]),
+  [-34, 49],
+  [-32, 46],
+  [-34.3, 40],
+  [-38, 0],
+];
+const asse = asseRiserva;
 function bottiglia(g) {
   const p = [0, asse, 0],
     r = profiloRiserva;
@@ -334,14 +343,7 @@ function bottiglia(g) {
   const n = g.n(51, 12);
   let last;
   // La sezione chiusa comprende il segmento di corda che forma lo specchio.
-  for (const [z, raggio] of [
-    [-565, 0],
-    ...r.slice(1, -3).map(([z, x]) => [z, x - 4.18]),
-    [-34, 49],
-    [-32, 46],
-    [-34.3, 40],
-    [-38, 0],
-  ]) {
+  for (const [z, raggio] of profiloVino) {
     const beta = Math.asin(14 / max(16, raggio)),
       row = [];
     for (let i = 0; i < (raggio ? n : 1); i++) {

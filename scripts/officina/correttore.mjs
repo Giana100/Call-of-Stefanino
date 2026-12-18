@@ -252,3 +252,73 @@ export function rifinisci(fasi, i, mode, key) {
   if (!p.some((q) => hypot(...q) > 0.78)) return src;
   return distilla(base.map((a, j) => a.map((u, k) => u + p[j][k])));
 }
+
+// Punti di appoggio della sinistra durante la fase centrale dei gesti.
+// Ogni vettore indica una direzione di avvicinamento nello spazio del rig.
+// La distanza è limitata dalla prima superficie toccata dalla mano.
+const carica = {
+  teseo: [76, 73, -22],
+  lasagna: [10, -100, 0],
+  pinguino: [81, -109, -24],
+  viola: [11, 98, 102],
+  divano: [139, -36, 0],
+  nofly: [50, 116, 0],
+  lambrusco: [125, 102, -21],
+  mucca: [91, 60, 0],
+  forno: [38, 73, 0],
+  sagra: [48, 78, 0],
+  cinta: [57, 79, 0],
+  balestra: [23, -138, 106],
+};
+const esame = {
+  pastina: [44, -27, 0],
+  lasagna: [10, -76, 0],
+  grissini: [185, 8, 0],
+  pane: [32, 0, 0],
+  pala: [19, 137, 0],
+  pinguino: [22, -36, 0],
+  viola: [31, -8, 32],
+  brodo: [25, -68, 0],
+  uvetta: [21, 0, 0],
+};
+function arco(u) {
+  const v = max(0, min(1, u));
+  return v * v * (3 - 2 * v);
+}
+export function avvicina(fasi, i, mode, key) {
+  const src = percorsi[key]?.[mode]?.[i] ?? null;
+  const v = mode === 'ricarica' ? carica[key] : esame[key];
+  if (i !== 1 || !v) return src;
+  const n = fasi.length - 1,
+    base = fasi.map((_, j) => leggi(src, (j * 10000) / n));
+  const asse = unit(v),
+    lunghezza = hypot(...v);
+  const sposta = (x) => asse.map((z) => x * z);
+  // Campi a distanza firmata, quindi il passo può essere lungo solo
+  // quanto la distanza misurata. Il bordo dei voxel si raffina in mm.
+  const corretta = fasi.map((misura, j) => {
+    const t = j / n;
+    const peso = arco((t - 0.14) / 0.19) * arco((0.851 - t) / 0.17);
+    let x = 0;
+    if (!peso) return 0;
+    for (let k = 0; k < 80; k++) {
+      const d = misura(...sposta(x));
+      if (d < 0.26) return peso * x;
+      x += min(7, max(0.35, d * 0.83));
+      if (x >= lunghezza) return peso * lunghezza;
+    }
+    return peso * x;
+  });
+  // Limite di velocità sia nell'entrata che nel ritorno. Un contatto che
+  // cambia direzione non può mai spostare il polso in un solo fotogramma.
+  const passo = 1950 / Number(process.env.HZ || 90),
+    p = corretta.slice();
+  for (let j = 1; j <= n; j++) p[j] = min(p[j], p[j - 1] + passo);
+  for (let j = n - 1; j >= 0; j--) p[j] = min(p[j], p[j + 1] + passo);
+  for (let k = 0; k < 8; k++) {
+    const q = p.slice();
+    for (let j = 1; j < n; j++) p[j] = min(corretta[j] + 0.36, (q[j - 1] + 2 * q[j] + q[j + 1]) * 0.25);
+  }
+  if (max(...p) < 0.75) return src;
+  return distilla(base.map((a, j) => a.map((z, k) => z + p[j] * asse[k])));
+}
