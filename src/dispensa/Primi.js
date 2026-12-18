@@ -1,5 +1,6 @@
 import { M, ACCIAIO, ORO, CREMA, ROSSO, LEGNO, SCURO, TAU } from './Impasto.js';
 import { fascia, manico, spago, bollo, latta, marchio, presa, sigillo, bottiglia } from './Cucina.js';
+import { seme as frutto, nastro, alea, mescola } from './Filiera.js';
 import { uvetta } from './Vendemmia.js';
 import { seme, pane, tortello, salume } from './Ingredienti.js';
 const { PI, max, min, sin, cos, sqrt } = Math;
@@ -204,7 +205,7 @@ function cavatappi(g) {
       g.cilindro([i * 61, -42, -134], 18, 26, ORO, M.ottone, 'x', 24, 3);
     }
   });
-  for(const z of [-94,2])g.anello([0,-50,z],45,3.1,CREMA,M.tessuto,'z',43,7);
+  for (const z of [-94, 2]) g.anello([0, -50, z], 45, 3.1, CREMA, M.tessuto, 'z', 43, 7);
 }
 function integrale(g) {
   g.end = -472;
@@ -230,8 +231,8 @@ function mulino(g) {
   g.end = -474;
   telaio(g, -154, 435, -138);
   presa(g, -218, -152, 174);
-  g.cilindro([0, -48, -243], 68, 401, 0xa97041, M.legno, 'z', 16, 8);
-  for (const z of [-150, -422]) g.anello([0, -48, z], 68, 4.75, SCURO, M.inox, 'z', 28);
+  g.cilindro([0, -48, -243], 68, 401, 0x995931, M.legno, 'z', 48, 8);
+  for (const z of [-178, -422]) g.anello([0, -48, z], 68, 4.75, SCURO, M.inox, 'z', 28);
   g.gruppo(1, () => {
     g.giro(
       [0, 19, -301],
@@ -265,7 +266,7 @@ function mulino(g) {
       });
     bollo(g, [0, -42, 59], 31);
   });
-  fascia(g, [0, -48, -119], 73, 123);
+  nastro(g, [0, -48, -116], 68.3, 100, { filo: 0x8b3021 });
 }
 function pepe(g) {
   g.end = -479;
@@ -280,8 +281,9 @@ function pepe(g) {
       [-237, 57],
       [-218, 48],
       [-153, 36],
-      [-92, 43],
-      [-36, 56],
+      [-99, 31],
+      [-40, 33],
+      [-30, 55],
       [41, 61],
       [142, 64],
       [164, 67],
@@ -299,20 +301,31 @@ function pepe(g) {
     g.anello([0, -48, -29], 65, 6, ACCIAIO, M.inox);
   });
   g.gruppo(1, () => {
-    g.cilindro([0, -48, -286], 45, 114, 0x33281b, M.vetro);
-    for (let i = 0; i < (g.hi ? 85 : g.mid ? 16 : 4); i++) {
-      const a = i * 2.4;
-      g.oliva(
-        [45 * cos(a), -48 + 45 * sin(a), -334 + g.rnd() * 87],
-        [7, 7, 7],
-        i % 5 ? 0x37281e : 0xa73927,
-        M.frutta,
-        10,
-      );
+    g.cilindro([0, -48, -294], 43.6, 117, 0x281913, M.gomma);
+    for (let j = 0; j < (g.mid ? 6 : 3); j++) {
+      const n = g.hi ? 16 : g.mid ? 10 : 8;
+      for (let i = 0; i < n; i++) {
+        const a = ((i + 0.473 * (j % 2)) * TAU) / n;
+        const k = g.rnd();
+        frutto(
+          g,
+          'uva',
+          [43.4 * cos(a), -48 + 43.4 * sin(a), -337 + 17 * j + (g.rnd() - 0.5) * 2],
+          [7.9, 7.86, 7 + k],
+          k < 0.139 ? 0xaf3b24 : k > 0.888 ? 0xe7c69c : mescola(0x21160f, 0x553c30, k),
+          M.spezia,
+          [i, 0.44, a],
+          g.hero ? 3 : g.hi ? 3 : 4,
+          1 + j * i,
+        );
+      }
     }
   });
-  for (let j = 0; j < 3; j++) g.anello([0, -48, -242 - 49 * j], 48, 3.17, ORO, M.ottone);
-  fascia(g, [0, -48, -107], 65, 121);
+  for (const z of [-350, -235]) g.anello([0, -48, z], 43, 5.7, ORO, M.ottone, 'z', 38, 8);
+  nastro(g, [0, -48, -139], 62, 106, {
+    filo: 0xc99b58,
+    raggio: (a, z) => 61.29 + (Math.min(0, z + 19) * 5) / 71 + (Math.max(0, z + 19) * 3) / 101,
+  });
 }
 function fagioli(g) {
   g.end = -433;
@@ -336,14 +349,46 @@ function fagioli(g) {
       );
     for (let j = 0; j < 2; j++) g.anello([0, -71, -351 - j * 61], 55, 5.15, ORO, M.ottone, 'z', 28, 7);
   });
-  g.oliva([0, 74, -66], [80, 27, 80], 0xad4e22, M.carne, 24);
-  for (let i = 0; i < (g.hi ? 58 : g.mid ? 19 : 6); i++) {
-    const a = i * 2.4,
-      r = 74 * sqrt(g.rnd());
-    g.locale([r * sin(a), 87 + sqrt(1 - (r / 76) ** 2) * 22, -66 + r * cos(a)], [0, a, 0.51], () =>
-      seme(g, [0, 0, 0], 12.3, i % 5 ? 0x934126 : 0xe6be8c),
-    );
-  }
+  // Il contenuto è solidale al barattolo, incluso durante l'assaggio.
+  g.gruppo(1, () => {
+    g.parts[1].fulcro = [0, -21, -66];
+    g.oliva([0, 78, -66], [85, 26, 85], 0xae3919, M.pomodoro, 35);
+    const rand = alea(1202);
+    const n = g.hi ? 48 : g.mid ? 28 : 11;
+    for (let i = 0; i < n; i++) {
+      const a = 2.399963 * i,
+        r = 74 * sqrt((i + 0.7) / n),
+        t = rand(),
+        d = rand();
+      const p = [r * sin(a), 78 + 25.15 * sqrt(1 - (r / 85) ** 2), -66 + r * cos(a)];
+      const c = i % 4 ? mescola(0x82301a, 0xd46229, t) : mescola(0xd1965f, 0xf6dec1, t);
+      g.locale(p, [r * cos(a) * 0.006, a + 0.54 * d, -r * sin(a) * 0.008], () => {
+        frutto(
+          g,
+          'fagiolo',
+          [0, 0, 0],
+          [8 + d, 7 + t, 11.3 + d],
+          c,
+          M.frutta,
+          [0, 0, 0.21 * sin(i)],
+          2,
+          i + 1,
+        );
+        if (g.hi)
+          g.corda(
+            [
+              [-2.4, 5.94, -3.4],
+              [-3.1, 6.3, 0],
+              [-2.5, 5.96, 3.55],
+            ],
+            0.99,
+            0xf6d2a0,
+            M.mollica,
+            5,
+          );
+      });
+    }
+  });
   g.gruppo(3, () => latta(g, [-133, -85, -99], 46, 112, ORO, true, true));
 }
 function lasagna(g) {
@@ -371,14 +416,38 @@ function lasagna(g) {
             5,
           );
     });
-  for (let j = 0; j < (g.hi ? 54 : g.mid ? 19 : 4); j++)
-    g.oliva(
-      [(g.rnd() - 0.5) * 123, 35, -177 + (g.rnd() - 0.5) * 412],
-      [6 + g.rnd() * 15, 2 + g.rnd() * 3, 8 + g.rnd() * 16],
-      j % 3 ? 0xb94921 : CREMA,
-      M.formaggio,
-      11,
-    );
+  g.gruppo(2, () => {
+    g.parts[2].fulcro = [0, 26, -175];
+    const r = alea(854);
+    for (let i = 0; i < (g.hero ? 97 : g.hi ? 72 : g.mid ? 31 : 10); i++) {
+      const x = (r() - 0.5) * 128,
+        z = -175 + (r() - 0.5) * 395,
+        olio = r();
+      frutto(
+        g,
+        i % 5 ? 'fiordilatte' : 'pomodoro',
+        [x, 37, z],
+        [6 + 9 * olio, 1.8 + 4 * r(), 10 + 10 * r()],
+        i % 5 ? mescola(0xf7e7af, 0xdb7c29, olio) : 0xa92d0d,
+        i % 5 ? M.fiordilatte : M.pomodoro,
+        [0, r() * 3, 0],
+        2,
+        i,
+      );
+      if (g.hi && i % 4 === 1)
+        frutto(
+          g,
+          'briciola',
+          [x, 39.5, z],
+          [4 + r() * 5, 1.43, 2 + r() * 3],
+          mescola(0x793108, 0xc65c17, r()),
+          M.crosta,
+          [0, r() * 3, 0],
+          3,
+          i,
+        );
+    }
+  });
   g.scatola([0, -72, 50], [172, 17, 14], ROSSO, M.rosso, 4);
 }
 export const dispensaGrande = { uvetta, mulino, pepe, fagioli, lasagna };

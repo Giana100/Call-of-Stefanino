@@ -1,3 +1,6 @@
+import { bisCotto } from './Forneria.js';
+import { nastro } from './Filiera.js';
+import { focacciaLunga, denti } from './Gratin.js';
 import { M, ACCIAIO, ORO, CREMA, ROSSO, LEGNO, SCURO, TAU } from './Impasto.js';
 import {
   fascia,
@@ -148,16 +151,10 @@ function reggiano(g) {
       g.locale([0, -7, 0], [0, 0, -PI / 2 + (j * PI) / 2], () => {
         const h = j === 1 ? 74 : 64;
         g.scatola([0, h, 0], [j === 1 ? 118 : 142, 4, 291], ACCIAIO, M.inox, 1.7);
-        if (g.mid)
-          for (let i = 0; i < (g.hi ? 60 : 18); i++) {
-            const x = ((i % (g.hi ? 5 : 3)) - (g.hi ? 2 : 1)) * 22,
-              z = -113 + Math.floor(i / (g.hi ? 5 : 3)) * 20;
-            g.oliva([x, h + 2.23, z], [6.5, 1.1, 7.2], 0x2e3130, M.gomma, 8);
-            if (g.hi) g.oliva([x, h + 3, z + 4], [7.6, 4.2, 4.5], 0xe1dbca, M.inox, 8);
-          }
+        denti(g, h, j === 1);
       });
   });
-  g.gruppo(1, () => forma(g, [0, 65, -115], 48, 58, false, true));
+  g.gruppo(1, () => forma(g, [0, 89.3, -115], 48, 58, false, true));
   g.gruppo(2, () => {
     g.cilindro([0, -22, -302], 61, 35, ORO, M.ottone, 'z', 21, 4);
     g.anello([0, -22, -318], 57, 6.8, ACCIAIO, M.inox);
@@ -168,26 +165,10 @@ function olio(g) {
   telaio(g, -148, 354, -129);
   presa(g, -227, -145);
   g.gruppo(1, () => {
-    g.scatola([0, -23, -139], [152, 63, 361], 0xd89040, M.crosta, 18);
-    for (let i = 0; i < (g.hi ? 79 : g.mid ? 29 : 9); i++) {
-      const x = 135 * (g.rnd() - 0.5),
-        z = -133 + 317 * (g.rnd() - 0.5),
-        r = 2 + g.rnd() * 6;
-      g.oliva(
-        [x, 8, z],
-        [1.2 * r, 2, 1.63 * r],
-        i % 5 ? 0xe2ac41 : 0x935022,
-        i % 5 ? M.liquido : M.crosta,
-        11,
-      );
-      if (g.hi)
-        g.locale([x, 11, z], [0, i * 1.41, 0], () =>
-          g.scatola([0, 0, 0], [1.71, 1.7, 14], 0x63632b, M.foglia, 0.6),
-        );
-    }
+    focacciaLunga(g);
   });
   g.scatola([0, -70, -138], [165, 21, 385], LEGNO, M.legno, 9);
-  g.gruppo(2, () => bottiglia(g, [76, -34, -166], 366, 32, 0x686819, false));
+  g.gruppo(2, () => bottiglia(g, [115, -34, -166], 366, 32, 0x686819, false));
   g.scatola([0, -61, 47], [162, 20, 12], LEGNO, M.legno, 5);
 }
 export const rosate = { cantucci, sfilatini: paneDoppio, crostino, briciole, reggiano, olio };
@@ -271,11 +252,29 @@ function bue(g) {
   g.gruppo(1, () => {
     for (let i = 0; i < 10; i++) {
       const z = -446 + i * 23;
-      g.tubo([0, -45, z], 54, 41, 18, 0xdf993b, M.crosta);
+      g.giro(
+        [0, -45, z],
+        [
+          [-9, 45],
+          [-9, 50],
+          [-7.5, 53],
+          [-4, 54],
+          [4, 54],
+          [7, 53],
+          [9, 50],
+          [9, 45],
+          [-9, 45],
+        ],
+        0xd79639 + i * 0x020100,
+        M.crosta,
+        'z',
+        41,
+        (a, z) => 1 + 0.031 * cos(a * 16 + i * 0.13) + 0.014 * sin(a * 5 + i + z * 0.1),
+      );
       g.anello([0, -45, z + 11], 48, 4, 0xbb2b14, M.crema);
     }
   });
-  fascia(g, [0, -45, -112], 51, 136);
+  nastro(g, [0, -45, -132], 47.21, 125, { filo: 0x922017 });
   g.scatola([0, 8, -8], [24, 31, 71], ORO, M.ottone, 7);
   g.gruppo(2, () => occhio(g, [0, 42, 44], 45, 'occhio'));
   g.oliva([0, -45, 41], [31, 31, 7], 0xbf401c, M.crema);
@@ -303,8 +302,7 @@ function grissini(g) {
       );
     }
   });
-  for (const z of [-84, -339, -495]) spago(g, [0, -49, z], 47, 2);
-  fascia(g, [0, -49, -177], 52, 124);
+  // Legature e carta seguono i cinque grissini mobili in Serie.
   g.cilindro([0, 18, -36], 19, 142, 0x775027, M.legno);
   g.scatola([0, -6, -22], [28, 31, 71], ORO, M.ottone, 5);
   g.gruppo(2, () => occhio(g, [0, 18, 47], 29, 'grissini'));
@@ -315,16 +313,18 @@ function magnum(g) {
   presa(g, -258, -151);
   g.gruppo(1, () => {
     for (let i = 0; i < 7; i++)
-      g.locale([0, -55, 22 - i * 83], [0, 0, i % 2 ? 0.098 : -0.045], () => biscotto(g, [0, 0, 0], 1.78));
+      g.locale([0, -55, 22 - i * 83], [0, 0, i % 2 ? 0.098 : -0.045], () =>
+        bisCotto(g, 22 + i, 1.595, 1.78),
+      );
   });
-  g.scatola([0, -26, -215], [73, 22, 512], 0x63371c, M.legno, 8);
+  g.scatola([0, -21, -215], [73, 13, 512], 0x63371c, M.legno, 8);
   for (let j of [1, -1]) {
     g.scatola([j * 79, -76, -215], [10, 48, 544], ORO, M.ottone, 3);
     if (g.mid)
       for (let i = 0; i < 7; i++) g.cilindro([j * 86, -75, 22 - i * 83], 7, 4, ACCIAIO, M.inox, 'x', 11);
   }
   g.tubo([0, -49, -503], 51, 32, 102, 0x6a422b, M.legno);
-  g.cilindro([0, 16, -117], 29, 231, ORO, M.ottone);
+  g.cilindro([0, 16, -117], 29, 231, 0x674026, M.legno);
   g.gruppo(2, () => occhio(g, [0, 22, 32], 42, 'magnum'));
   g.scatola([0, -97, 58], [148, 14, 17], LEGNO, M.legno, 4);
 }
@@ -333,10 +333,51 @@ function balsamico(g) {
   telaio(g, -122, 377, -142);
   presa(g, -232, -166);
   g.gruppo(1, () => {
-    g.oliva([0, -31, -117], [105, 99, 181], 0x452018, M.vetro, 43);
-    fascia(g, [0, -31, -123], 107, 143);
+    g.parts[1].fulcro = [0, -31, -117];
+    const p = [0, -31, -117],
+      q = [0, -31, -123];
+    const sezione = (a, z) => Math.sqrt(1 - (z / 181) ** 2) / Math.hypot(cos(a) / 105, sin(a) / 99);
+    g.gruppo(6, () => {
+      g.parts[6].trasparente = true;
+      g.parts[6].padre = 1;
+      // Boccione: doppia superficie ottenuta per rivoluzione di archi ellittici.
+      const n = g.n(28, 9),
+        ellisse = [];
+      for (const [ra, verso] of [
+        [0, 1],
+        [3.9, -1],
+      ])
+        for (let i = 0; i <= n; i++) {
+          const a = ((verso > 0 ? i : n - i) * PI) / n,
+            s = i && i < n ? sin(a) : 0;
+          ellisse.push([-(181 - ra) * cos(a), s * (105 - ra), s * (99 - ra)]);
+        }
+      g.giro(p, ellisse.slice(0, n + 1), 0x955120, M.cristallo, 'z', 54);
+      g.giro(p, ellisse.slice(n + 1), 0x955120, M.cristallo, 'z', 54);
+    });
+    const prof = [[-94.4, 0]];
+    for (let j = 0; j <= 19; j++) {
+      const y = -93 + j * 8.11,
+        k = sqrt(1 - (y / 94.4) ** 2);
+      prof.push([y, 100.4 * k, 176.35 * k]);
+    }
+    prof.push([60.2, 74.1, 129.5], [59, 66, 119], [59, 0]);
+    g.giro(p, prof, 0x481313, M.mosto, 'y', 51);
+    nastro(g, q, 102, 112, { filo: 0xca943d, raggio: (a, z) => sezione(a, z - 6) + 0.27 });
+    for (const z of [-44, -207])
+      g.arco(
+        (t) => {
+          const a = TAU * t,
+            r = sezione(a, z + 117);
+          return [r * cos(a), -31 + r * sin(a), z];
+        },
+        4.73,
+        ORO,
+        M.ottone,
+        48,
+        8,
+      );
   });
-  for (const z of [-44, -207]) g.anello([0, -31, z], 95, 5.62, ORO, M.ottone);
   g.cilindro([0, -31, -335], 29, 372, 0x421b14, M.vetro, 'z', 27, 5);
   for (let j = 0; j < 5; j++)
     g.anello([0, -31, -490 - 7 * j], 31, 4.8, j % 2 ? ORO : 0x922322, j % 2 ? M.ottone : M.rosso);

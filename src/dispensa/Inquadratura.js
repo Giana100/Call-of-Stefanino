@@ -73,7 +73,7 @@ const quote = {
   fionda: [10, 65, 0],
   chianti: [0, 15, 110, 45, 30],
   balestra: [0, 5, 0, 25],
-  brodo: [30, 45, 35, 45],
+  brodo: [30, 45, 68, 45],
 };
 export function inquadra(camera, key, aim, libero) {
   const a = quote[key];

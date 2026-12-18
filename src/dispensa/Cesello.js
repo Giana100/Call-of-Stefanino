@@ -109,9 +109,9 @@ export function lente(g, p, r, accent = 0x355657) {
     g.anello([0, 0, 5.48], r + 1, 1.72, ORO, M.ottone, 'z', 43);
     g.oliva([0, 0, -5], [r, r, 9.6], accent, M.vetro, 35);
     if (g.hi) {
-      g.anello([0, 0, 3.81], r * 0.69, 0.57, 0xa2bc97, M.vetro, 'z', 39, 5);
+      g.anello([0, 0, 1.89], r * 0.69, 0.57, 0xa2bc97, M.vetro, 'z', 39, 5);
       g.arco(
-        (t) => [r * 0.81 * cos(1.78 + 1.11 * t), r * 0.81 * sin(1.78 + 1.11 * t), 2.66],
+        (t) => [r * 0.81 * cos(1.78 + 1.11 * t), r * 0.81 * sin(1.78 + 1.11 * t), 0.91],
         1.12,
         0xb7e3d9,
         M.vetro,

@@ -458,7 +458,7 @@ export function createViewmodel(variante = () => 0) {
   const left = arm(scene, rig, -1, usura.tracce),
     right = arm(scene, rig, 1, usura.tracce);
   // Quando esce dalla cache l'ultimo kit che usa un materiale, Three
-  // libera anche il programma. Questi cinque campioni restano fuori dalla
+  // libera anche il programma. Questi campioni restano fuori dalla
   // scena e mantengono i programmi per la vita della visuale in soggettiva.
   let campioni;
   function campioniArmi() {
@@ -472,9 +472,17 @@ export function createViewmodel(variante = () => 0) {
     };
     const pizza = prepara(PRODUCTS_BY_ID.pizza);
     const tortello = prepara(PRODUCTS_BY_ID.quattordici);
+    const vetro = prepara(PRODUCTS_BY_ID.uvetta);
     campioni = new T.Group();
     campioni.visible = false;
-    campioni.add(tortello.kit.base, pizza.kit.cell, pizza.fx.slice, pizza.fx.crumb, tortello.fx.mist);
+    campioni.add(
+      tortello.kit.base,
+      pizza.kit.cell,
+      pizza.fx.slice,
+      pizza.fx.crumb,
+      tortello.fx.mist,
+      vetro.kit.pieces[6],
+    );
     return campioni;
   }
   function customize(profile = {}) {

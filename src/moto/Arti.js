@@ -112,8 +112,8 @@ export function arti(kit, k, m, r, t, raro = false, numero = 0) {
     case 'lasagna': {
       const alza = (g ? 0.4 * sin(t * 42) + 1 : 1) * i;
       c.position.y += 16 * alza + 74 * v;
-      b.position.y += 48 * alza + 37 * v;
-      b.rotation.x -= 0.21 * alza;
+      b.position.y += 48 * alza + 86 * v;
+      b.rotation.x -= 0.137 * alza;
       b.scale.y *= 1 + 0.19 * f;
       b.position.z -= min(numero % 6, 5) * 2 * f;
       break;
@@ -124,7 +124,7 @@ export function arti(kit, k, m, r, t, raro = false, numero = 0) {
         k,
         giro * (scatto(t, 0.217, 0.705) * (1 + g) + scatto(m, 0, 0.27) + scatto(r, 0.19, 0.64)),
       );
-      c.position.y += 60 * v - 19 * i - 11 * f;
+      c.position.y += 60 * v - 1.6 * i - 0.92 * f;
       c.rotation.y += 1.21 * i + giro * scatto(r, 0.21, 0.81);
       b.rotation.z += giro * scatto(m, 0, 0.27);
       break;
@@ -253,7 +253,7 @@ export function arti(kit, k, m, r, t, raro = false, numero = 0) {
       b.position.y += 13 * i;
       break;
     case 'mucca':
-      b.rotation.x += sin(t * 23) * h * (g ? 1.21 : 0.51);
+      b.rotation.x += sin(t * 23) * h * (g ? 0.398 : 0.284);
       ruota(kit, k, 0.38 * sin(t * 23) * h + 0.61 * sin(m * 32) * f);
       break;
     case 'forno':
@@ -297,8 +297,8 @@ export function arti(kit, k, m, r, t, raro = false, numero = 0) {
       c.scale.setScalar(max(0.018, 1 - onda(m, 0.053, 0.47)));
       break;
     case 'balestra':
-      b.position.z += 41 * i;
-      b.scale.z += 0.173 * i;
+      // La corda si estende a partire dagli alloggiamenti laterali.
+      b.scale.z += 0.181 * i;
       c.rotation.z += 1.15 * i;
       c.position.z += 24 * i;
       break;
@@ -320,7 +320,7 @@ export function arti(kit, k, m, r, t, raro = false, numero = 0) {
       ruota(kit, k, -0.71 * u + 0.16 * f - 0.363 * i);
       break;
     case 'mortadella':
-      c.rotation.z += giro*(scatto(m,0,.467)+scatto(t,.235,.68));
+      c.rotation.z += giro * (scatto(m, 0, 0.467) + scatto(t, 0.235, 0.68));
       break;
   }
 }

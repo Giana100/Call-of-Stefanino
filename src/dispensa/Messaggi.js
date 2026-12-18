@@ -109,8 +109,8 @@ function foto(g) {
   }
   for (let i = 0; i < 5; i++) {
     const c = [0xba3229, 0xe27b22, 0xf1c745, 0x36915c, 0x3868af][i];
-    g.scatola([i * 7 - 14, -55, 31.7], [7, 78, 1.8], c, M.smalto, 0.5);
-    g.scatola([i * 7 - 14, -6, -12], [7, 2, 78], c, M.smalto, 0.5);
+    g.scatola([i * 7 - 14, -55, 31.7], [6.88, 78, 1.8], c, M.smalto, 0.5);
+    g.scatola([i * 7 - 14, -6, -12], [6.88, 2, 78], c, M.smalto, 0.5);
   }
   g.locale([0, -44, -87], fronte, () => {
     g.cilindro([0, 0, 27], 36, 54, grafite, M.gomma, 'z', 36, 4);

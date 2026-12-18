@@ -5,7 +5,9 @@ import { FOOD, EQUIPMENT } from '../src/sistemi/Dispensa.js';
 import { proietta } from '../src/dispensa/Provino.js';
 import { inquadra } from '../src/dispensa/Inquadratura.js';
 import { stampo, creaScultura } from '../src/dispensa/Modello.js';
-import { M } from '../src/dispensa/Impasto.js';
+import { aggiornaDosatore } from '../src/moto/Dosatore.js';
+import { tramoggia } from '../src/dispensa/Vendemmia.js';
+import { Impasto, M } from '../src/dispensa/Impasto.js';
 import { createViewmodel } from '../src/viewmodel.js';
 import sagome from '../assets/sagra.json' with { type: 'json' };
 
@@ -28,24 +30,46 @@ test('La sagra · matrici Blender chiuse anche dopo la quantizzazione', () => {
     }
   }
 });
-test('Sparauvetta · dosatore, manovella e frusta. Identità, snodi e costi', () => {
+test('Sparauvetta · acini nel vetro anche a distanza, 48 dosi, perno di ricarica e snodi', () => {
   const w = EQUIPMENT[22];
   assert.equal(w.key, 'uvetta');
   const a = creaScultura(new T.Group(), w);
-  assert.equal(a.stampa, null);
+  assert.ok(a.stampa?.isTexture);
   assert.equal(a.pack.visible, false);
   assert.equal(a.end, -463);
   assert.equal(a.grip, -235);
   assert.ok(a.pieces[4].isMesh);
-  for (const lod of [0, 1, 2]) {
+
+  for (let lod = 0; lod < 7; lod++) {
     const { parts } = stampo(w, lod);
     assert.deepEqual(parts[2].pivot, [0, -47, -405]);
-    const tipi = parts.map((b) => new Set(b.col.filter((c, i) => i % 4 === 3)));
-    assert.ok(tipi[1].has(M.pruina) && tipi[1].has(M.foglia));
-    assert.ok(!tipi.some((t) => t.has(M.carta) || t.has(M.etichetta)));
-    assert.ok(tipi[3].has(M.ottone));
-    assert.ok(parts.reduce((n, b) => n + b.idx.length / 3, 0) < [25025, 6500, 2350][lod]);
+    assert.deepEqual(parts[5].pivot, tramoggia.perno);
+    assert.ok(parts[6].trasparente);
+    const { pos, pivot, dosi, idx, col } = parts[1];
+    assert.equal(dosi.length, w.capacity + 1);
+    assert.equal(dosi[0], 0);
+    for (let j = 1; j < dosi.length; j++) assert.ok(dosi[j] > dosi[j - 1] && dosi[j] % 3 === 0);
+    assert.equal(dosi.at(-1), idx.length);
+    // Apotema del vetro poligonale, più restrittivo del raggio nominale.
+    const r = tramoggia.r * Math.cos(Math.PI / new Impasto(w, lod).n(61, 5));
+    for (let i = 0; i < pos.length; i += 3) {
+      const y = pos[i + 1] + pivot[1];
+      assert.equal(col[(i * 4) / 3 + 3], M.uva);
+      assert.ok(y > tramoggia.base && y < tramoggia.top);
+      assert.ok(Math.hypot(pos[i] + pivot[0], pos[i + 2] + pivot[2] - tramoggia.z) < r);
+    }
+    const n = parts.reduce((sum, b) => sum + (b?.idx.length || 0) / 3, 0);
+    assert.ok(n < [39000, 9000, 3100, 88000, 4600, 2700, 9700][lod], lod + ' · ' + n);
   }
+  for (let j = w.capacity; j >= 0; j--) {
+    aggiornaDosatore(a, 0, j);
+    assert.equal(a.cell.geometry.drawRange.count, a.cell.userData.dosi[j]);
+  }
+  aggiornaDosatore(a, 0.72, 0);
+  assert.equal(a.cell.geometry.drawRange.count, a.cell.geometry.index.count);
+  assert.ok(a.pieces[5].rotation.z < -1);
+  aggiornaDosatore(a, 0, w.capacity);
+  assert.ok(!a.pieces[5].rotation.z);
 });
 test('Zaino · 84 miniature distinte a margine libero, compresa la variante', () => {
   const impronte = new Set();

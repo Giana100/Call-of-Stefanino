@@ -75,7 +75,7 @@ test('Le varianti per il caricamento restano separate dai kit e dalla scena anch
   assert.equal(campioni.visible, false);
   assert.deepEqual(vm.kits, iniziali);
   const firme = new Set(campioni.children.map(firmaMateriale));
-  assert.equal(firme.size, 5);
+  assert.equal(firme.size, 6);
   const smontati = [];
   for (const mesh of campioni.children)
     mesh.material.addEventListener('dispose', () => smontati.push(mesh.name));

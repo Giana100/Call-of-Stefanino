@@ -21,7 +21,7 @@ function nduja(g) {
   presa(g, -214, -149);
   g.gruppo(1, () => {
     salume(g, [0, -51, -92], 66, 266, 0xb32817, false, false, false);
-    fascia(g, [0, -51, -63], 70, 104);
+    // La carta aderisce alla pelle irregolare in Serie.
   });
   g.cilindro([0, -55, -199], 58, 38, 0xb14e27, M.ottone, 'z', 22, 4);
   g.gruppo(2, () =>
@@ -69,7 +69,12 @@ function gelato(g) {
         g.arco(
           (t) => {
             const a = (TAU * i) / 9 + sign * t * 2.72,
-              r = 16 + 54 * t;
+              r =
+                t * 222 < 102
+                  ? 14.6 + 0.2 * t * 222
+                  : t * 222 < 185
+                    ? 35 + (25 * (222 * t - 102)) / 83
+                    : 60 + (12 * (t * 222 - 185)) / 43;
             return [r * cos(a), -206 + t * 222, r * sin(a) - 47];
           },
           1.71,
@@ -109,14 +114,7 @@ function gelato(g) {
     });
   });
   g.anello([0, -37, -47], 57, 3.4, ROSSO, M.rosso, 'y');
-  if (g.hi)
-    for (let j = 0; j < 83; j++) {
-      const a = g.rnd() * TAU,
-        t = g.rnd() * 1.66;
-      g.locale([47 * cos(a) * sin(t), 85 + 46 * cos(t), -51 + 48 * sin(a) * sin(t)], [j, a, -a], () =>
-        g.cilindro([0, 0, 0], 1.7, 7.36, [CREMA, 0x9abc56, 0xff587c, 0xffae31][j % 4], M.pasta, 'y', 6),
-      );
-    }
+  // Granelle ancorate alla terza pallina in Serie.
 }
 function zuppa(g) {
   g.end = -353;
@@ -154,32 +152,15 @@ function caffe(g) {
   }
   manico(g, [0, -150, 27], 114, 21, 0x332720, M.gomma);
   g.gruppo(1, () => {
-    g.giro(
-      [0, 65, -91],
-      [
-        [-15, 0],
-        [-15, 41],
-        [25, 54],
-        [45, 58],
-        [47, 58],
-        [47, 0],
-      ],
-      0x43281d,
-      M.vetro,
-      'y',
-      32,
-    );
+    g.parts[1].fulcro = [0, 83, -91];
     g.cilindro([0, 114, -91], 63, 12, 0x29211e, M.gomma, 'y', 36, 3);
-    for (let j = 0; j < (g.hi ? 67 : g.mid ? 17 : 6); j++) {
-      const a = j * 2.4;
-      seme(g, [47 * cos(a), 80 + 15 * sin(a * 7), -91 + 47 * sin(a)], 7, 0x502818, 'uvetta');
-    }
+    g.cilindro([0, 62, -91], 48, 10, 0x27211e, M.gomma, 'y', 36, 2);
   });
   g.cilindro([0, -16, 45], 47, 14, ORO, M.ottone, 'z', 36, 3);
   g.cilindro([0, -16, 54], 39, 5, CREMA, M.porcellana, 'z', 34, 1);
   if (g.mid)
     for (let j = 0; j < 17; j++)
-      g.locale([0, -16, 58], [0, 0, (j - 8) * 0.267], () =>
+      g.locale([0, -16, 56.73], [0, 0, (j - 8) * 0.267], () =>
         g.scatola([0, 31, 0], [2, 6, 1], j < 4 ? ROSSO : SCURO, M.pelle, 0.38),
       );
   g.gruppo(2, () => {
@@ -229,15 +210,15 @@ function gorgonzola(g) {
   manico(g, [0, -146, -13], 113, 21, 0x315d4b, M.smalto);
   forma(g, [0, -39, -94], 101, 122, true, false);
   g.gruppo(1, () => {
-    for (let i = 0; i < (g.hi ? 143 : g.mid ? 28 : 8); i++) {
+    for (let i = 0; i < (g.hi ? 53 : g.mid ? 16 : 6); i++) {
       const a = i * 2.4,
         d = 94 * sqrt(g.rnd()),
         q = g.rnd();
       g.oliva(
-        [cos(a) * d, 21 + q, sin(a) * d - 94],
-        [3 + 3 * q, 4.74, 8.6],
-        i % 3 ? 0x356556 : 0x99b775,
-        M.foglia,
+        [cos(a) * d, 25.6 + q, sin(a) * d - 94],
+        [1.6 + 2 * q, 2.3, 3.6],
+        i % 3 ? 0x356556 : 0x809f66,
+        M.formaggio,
         9,
       );
     }
@@ -251,7 +232,7 @@ function gorgonzola(g) {
 }
 function prosecco(g) {
   g.end = -466;
-  g.gruppo(1, () => bottiglia(g, [0, -46, -195], 495, 63, 0x425d25, true, true));
+  g.gruppo(1, () => bottiglia(g, [0, -46, -195], 495, 63, 0x708a36, false, true, true));
   manico(g, [0, -145, -13], 134, 23, 0x56683a, M.smalto);
   g.gruppo(2, () => {
     g.giro(
@@ -292,7 +273,7 @@ function prosecco(g) {
     M.ottone,
     14,
   );
-  marchio(g, [0, -46, 56], 80);
+  g.gruppo(1, () => marchio(g, [0, -46, 47.6], 80));
 }
 function miele(g) {
   g.end = -383;
@@ -309,12 +290,12 @@ function miele(g) {
       [115, 72],
       [115, 0],
     ],
-    0xa7610c,
+    0xb76b0e,
     M.vetro,
     'z',
-    8,
+    40,
   );
-  fascia(g, [0, -25, -73], 82, 114);
+  // Foglio di carta e favo circondano il barattolo in Serie.
   g.cilindro([0, -25, 36], 81, 21, 0xe2a348, M.ottone, 'z', 38, 5);
   bollo(g, [0, -25, 47], 61);
   g.gruppo(1, () => {
@@ -336,7 +317,7 @@ function miele(g) {
 }
 function lambrusco(g) {
   g.end = -405;
-  g.gruppo(1, () => bottiglia(g, [0, -42, -173], 452, 69, 0x472042));
+  g.gruppo(1, () => bottiglia(g, [0, -42, -173], 452, 69, 0x65335e, false, false, true));
   manico(g, [0, -152, 15], 132, 23, 0x562841, M.pelle);
   g.gruppo(2, () => {
     for (const side of [-1, 1]) {

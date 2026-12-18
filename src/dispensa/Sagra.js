@@ -1,4 +1,4 @@
-import {seme as botanica} from './Filiera.js';
+import { seme as botanica } from './Filiera.js';
 import { M, ORO, CREMA, LEGNO, ROSSO, ACCIAIO, TAU } from './Impasto.js';
 import {
   forma,
@@ -325,8 +325,10 @@ const menu = {
         i === 2 ? 0xb9240b : 0xffc84a,
         M.formaggio,
       );
-    for (let d of due) petalo(g, [d * 20, 43, 5], [-0.76, 0.4, -d * 1.3], 40, basilico, M.foglia);
-    ciliegia(g, [28, 49, 12], 18);
+    innesta(g, 2, () => {
+      for (let d of due) petalo(g, [d * 20, 43, 5], [-0.76, 0.4, -d * 1.3], 40, basilico, M.foglia);
+      ciliegia(g, [28, 49, 12], 18);
+    });
   },
   teseo(g) {
     // Salvagente e vela cucita al bompresso.
@@ -345,7 +347,17 @@ const menu = {
       // Miccia con scintilla di peperoncino, inconfondibile anche a terra.
       for (const d of due)
         g.arco(
-          (t) => [d * 54 * sin(PI * t), -76 + 72 * cos(PI * t), -53 + 87 * sin(PI * t)],
+          (t) => {
+            const a = PI * t,
+              x = d * 43.8 * sin(a),
+              y = 75 * cos(a),
+              z = 66.33 * sin(a);
+            const b = Math.atan2(y, x),
+              u = -Math.asin(z / 81);
+            const k =
+              1 + 0.025 * cos(b * 7 + u * 4) + 0.019 * sin(b * 3 + u * 6) + 0.018 * cos(b * 9 + u * 7);
+            return [x * k, -74 + Math.max(-70, y * k), -53 + z];
+          },
           4.9,
           rubino,
           M.rosso,
@@ -450,24 +462,12 @@ const menu = {
       );
   },
   pala(g) {
-    g.locale([0, -154, 34], [0.455, 0, 0], () => {
-      g.oliva([-28, 14, -496], [82, 18, 101], 0xc8872b, M.crosta, 21);
-      g.oliva([-29, 25, -490], [67, 14, 71], 0xd43416, M.crema, 14);
-      for (let j = 0; j < 6; j++)
-        g.oliva(
-          [-28 + 43 * cos(j * 2.5), 33, -490 + 43 * sin(j * 2.5)],
-          [17, 7, 15],
-          panna,
-          M.formaggio,
-          10,
-        );
-      petalo(g, [-30, 39, -476], su, 24, basilico, M.foglia);
-    });
+    // La pizza da banco condivide lo stampo della Pizzetta, senza cartoccio.
   },
   ceci(g) {
     innesta(g, 1, () => {
       // Il cece si è preso per un pulcino.
-      botanica(g,'cece',[0,13,-66],[41,42,41],0xe1a14a,M.mollica,[.06,-.1,0],0);
+      botanica(g, 'cece', [0, 13, -66], [41, 42, 41], 0xe1a14a, M.mollica, [0.06, -0.1, 0], 0);
       occhi(g, [-1, 23, -28], 10);
       for (const d of due) petalo(g, [d * 42, 4, -63], [0, 0.67 * d, 1.1 * d], 26, farina, M.foglia);
       g.corda(
@@ -764,7 +764,7 @@ const menu = {
       for (let j = 0; j < 5; j++)
         petalo(
           g,
-          [6-j, j===0?14:19, -41-j*11.7],
+          [6 - j, j === 0 ? 14 : 19, -41 - j * 11.7],
           [j * 0.085, 0.22, 0],
           15 + 7 * sin(j * 0.8),
           j % 2 ? miele : 0x60ca23,
@@ -817,7 +817,7 @@ const menu = {
     );
     g.oliva([-101, -34, -42], [10, 11, 10], rubino, M.rosso, 11);
     for (let d of due)
-      g.arco((t) => [-101+d*(24+18*sin(t*PI)),t*35-24,-42], 3, 0x7eff91, M.luce, 8, 5);
+      g.arco((t) => [-101 + d * (24 + 18 * sin(t * PI)), t * 35 - 24, -42], 3, 0x7eff91, M.luce, 8, 5);
   },
   popcorn(g) {
     // Due rotelle di pellicola e il nastro dentellato.
@@ -946,8 +946,26 @@ const menu = {
   },
   yogurt(g) {
     innesta(g, 1, () => {
-      for (let i = 0; i < 3; i++)
-        goccia(g, [-53 + i * 38, 14 - i * 6, i === 0 ? -3 : 20 - i], 13, 27 + i * 6, 0xfaf4e6);
+      for (const [a, h] of [
+        [-0.79, 46],
+        [0.05, 31],
+        [0.49, 40],
+      ]) {
+        g.arco(
+          (t) => [
+            (73 + t * 2.1) * sin(a),
+            45 - t * h,
+            -56 + (73 + t * 2.1) * cos(a),
+            5 + 2.4 * cos(t * 6.2),
+          ],
+          5,
+          0xfff3d6,
+          M.crema,
+          11,
+          9,
+        );
+        g.oliva([75 * sin(a), 45 - h, -56 + 75 * cos(a)], [7.71, 9.64, 7.52], 0xfff5da, M.crema, 13);
+      }
       g.corda(
         [
           [41, 38, -62],
@@ -960,7 +978,7 @@ const menu = {
         8,
       );
       petalo(g, [99, 113, -28], [0, 0.25, -0.64], 25, ACCIAIO, M.inox);
-      ciliegia(g, [-29, 57, -19], 18, mosto);
+      ciliegia(g, [-27, 45, -21], 18, mosto);
     });
   },
   reggiano(g) {
@@ -1002,9 +1020,10 @@ const menu = {
     });
   },
   balsamico(g) {
-    for (let i = 0; i < 3; i++)
-      goccia(g, [-60 + i * 34, -50 - i * 11, 57], 11 + i * 3, 28 + i * 6, 0x461431, M.liquido);
-    for (let d of due) g.anello([0, -34, -122 + d * 78], 97, 6, miele, M.ottone, 'z', 26, 6);
+    innesta(g, 2, () => {
+      for (let i = 0; i < 3; i++)
+        goccia(g, [-40 + i * 23, -58 - i * 9, 62], 9 + i * 2, 26 + i * 6, 0x54182a, M.liquido);
+    });
   },
 
   retro(g) {
@@ -1281,7 +1300,7 @@ const menu = {
       // La polpa a vista è un quadrante con i semi come numeri.
       g.locale([-24, -42, 20], [0.02, -0.256, -0.18], () => {
         g.cilindro([0, 0, -5], 59, 14, panna, M.mollica, 'z', 22, 2);
-        g.cilindro([0, 0, 3], 51, 6, 0xed343e, M.frutta, 'z', 23);
+        g.cilindro([0, 0, 3], 51, 6, 0xe53233, M.pomodoro, 'z', 52);
         for (let i = 0; i < 12; i++)
           g.locale([0, 0, 6], [0, 0, (i * TAU) / 12], () =>
             g.oliva([0, 42, 0], [3.8, 7, 2.3], nero, M.gomma, 7),
@@ -1495,18 +1514,22 @@ const menu = {
   },
   chianti(g) {
     for (let d of due) spiga(g, [d * 65, -53, -81], 68, [0.15, 0.22, -d * 0.47]);
-    fiocco(g, [0, 32, -36], [-0.13, -0.28, -0.18], 54, rubino);
-    g.corda(
-      [
-        [-43, 27, -59],
-        [0, 39, -39],
-        [43, 24, -57],
-      ],
-      4,
-      panna,
-      M.tessuto,
-      7,
-    );
+    g.locale([0, -99, -84], [-0.38, 0, 0], () => {
+      g.anello([0, 140, 0], 22.73, 2.41, panna, M.tessuto, 'y', 22, 6);
+      fiocco(g, [0, 141, 25], [0, 0, -0.14], 42, rubino);
+      for (const d of due)
+        g.corda(
+          [
+            [0, 141, 20],
+            [d * 19, 118, 23],
+            [d * 36, 88, 19],
+          ],
+          3,
+          panna,
+          M.tessuto,
+          7,
+        );
+    });
   },
   balestra(g) {
     // Spaghetto arrotolato e pomodorini alla cintura.
@@ -1529,7 +1552,7 @@ const menu = {
     );
   },
   brodo(g) {
-    // Due alette sull'aureola galleggiante.
+    // Due alette sulla corona del coperchio.
     innesta(g, 2, () => {
       for (let d of due)
         forma(g, 'pinna', [d * 92, 62, -79], [19, 34, 50], miele, M.smalto, [0, 0.05, -d * 0.95], true);

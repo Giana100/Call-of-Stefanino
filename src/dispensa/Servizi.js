@@ -165,7 +165,7 @@ function nofly(g) {
     const r = z === -147 || z === -33 ? 63 : z <= -427 ? 47 : 53;
     g.tubo([0, -66, z], r + 1, r - 4, 10, z <= -427 || z === -208 ? ocra : ferro, M.smalto, 'z', 36);
   }
-  fascia(g, [0, -66, -90], 64, 97);
+  // La fascia conica è solidale alla carenatura.
   if (g.mid)
     for (let i = 0; i < 4; i++) collare(g, [0, -66, -293 - i * 27], 34, 12, ferro, M.inox, i === 0);
   g.gruppo(1, () => {

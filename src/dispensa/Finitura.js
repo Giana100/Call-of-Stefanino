@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {micro} from './Satinatura.js';
+import { micro } from './Satinatura.js';
 import { filato, microSuperficie } from '../render/tessuto.js';
 import { VARIANTI } from './Ricette.js';
 import { etichetta } from './Etichetta.js';

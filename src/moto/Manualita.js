@@ -399,13 +399,17 @@ export class Manualita {
         const arm = arc(inspect, 0.176, 0.295, 0.756, 0.901),
           grab = arc(inspect, 0.294, 0.477, 0.55, 0.752),
           eat = rare ? arc(inspect, 0.423, 0.523, 0.564, 0.71) : 0;
-        const dolce=fx.cookie;
-        const h=dolce.userData.home;
-        const pos=[h.x-101*grab*grab,h.y+64*grab-98*eat+cell.position.y-cell.userData.home.y,h.z+50*grab*grab+eat*284];
+        const dolce = fx.cookie;
+        const h = dolce.userData.home;
+        const pos = [
+          h.x - 101 * grab * grab,
+          h.y + 64 * grab - 98 * eat + cell.position.y - cell.userData.home.y,
+          h.z + 50 * grab * grab + eat * 284,
+        ];
         dolce.position.fromArray(pos);
-        dolce.visible=!rare||inspect<.584||inspect>.928;
-        dolce.rotation.set(.59*grab,.132*grab,-.43*grab);
-        move(L,arm,pos[0]-42,pos[1]-5,pos[2]);
+        dolce.visible = !rare || inspect < 0.584 || inspect > 0.928;
+        dolce.rotation.set(0.59 * grab, 0.132 * grab, -0.43 * grab);
+        move(L, arm, pos[0] - 42, pos[1] - 5, pos[2]);
         params.lRot += 0.66 * arm;
         A.z += 0.463 * check;
         if (rare) {

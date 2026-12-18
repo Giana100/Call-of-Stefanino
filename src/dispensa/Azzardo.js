@@ -64,7 +64,12 @@ export function venti(g, r) {
     }
   }
   // Rinforzi in ottone posati dopo la numerazione.
-  for (let k of linee) g.corda([punti[floor(k / 12)], punti[k % 12]], r * 0.022, ORO, M.ottone, 6);
+  for (let k of linee) {
+    const a = punti[floor(k / 12)],
+      b = punti[k % 12];
+    const riduci = (p, q) => p.map((x, i) => x + 0.021 * (q[i] - x));
+    g.corda([riduci(a, b), riduci(b, a)], r * 0.022, ORO, M.ottone, 6);
+  }
 }
 function dado(g) {
   g.end = -261;
@@ -118,23 +123,39 @@ function nonci(g) {
   for (let s of [-1, 1]) g.cilindro([s * 41, -33, 0], 20, 5, ORO, M.ottone, 'x', 28, 2);
   g.gruppo(1, () => {
     for (let j = 0; j < (g.hi ? 6 : 2); j++)
-      g.locale([0, -46 + j * 2, -125 + j * 0.86], [0, cos(5 * j) * 0.041, 0], () =>
-        g.scatola([0, 0, 0], [105, g.hi ? 2 : 8, 149], j % 2 ? CREMA : osso, M.carta, 0.91),
+      g.locale([0, g.hi ? -46 + j * 2 : -44 + j * 6, -125 + j * 0.86], [0, cos(5 * j) * 0.041, 0], () =>
+        g.scatola([0, 0, 0], [105, g.hi ? 1.94 : 5.94, 149], j % 2 ? CREMA : osso, M.carta, 0.91),
       );
     if (g.mid)
       for (let j of [-1, 1])
         g.corda(
           [
             [j * 52, -34, -188],
-            [0, -34, -118],
+            [j * 1.25, -34, -118],
           ],
           1.18,
           0x985b3b,
           M.carta,
         );
+    // Dorso pinzato. I sei fogli devono restare solidali al gesto della mano.
+    for (const s of [-1, 1])
+      g.corda(
+        [
+          [s * 39, -44, -152],
+          [s * 39, -47, -152],
+          [s * 39, -47, -169],
+          [s * 39, -35, -169],
+          [s * 39, -35, -152],
+          [s * 39, -38, -152],
+        ],
+        1.19,
+        0x9c854c,
+        M.inox,
+        6,
+      );
     pezzo(g, 'sigillo', [0, -33, -123], su, 0.99);
     pezzo(g, 'spiga', [-42, -34, -146], [-1.5, 0, -0.12], 1.38);
-    g.timbro([0,g.hi?-34.86:-39.78,-77],87,22,su,1);
+    g.timbro([0, -34.86, -77], 87, 22, su, 1);
   });
   g.gruppo(2, () => {
     g.corda(
@@ -154,9 +175,13 @@ function nonci(g) {
     g.arco(
       (t) => {
         const u = TAU * t;
-        return [16 * sin(u) ** 3, 25 + 13 * cos(u) - 5 * cos(2 * u) - 2 * cos(3 * u) - cos(4 * u), -176];
+        return [
+          11 * sin(u) ** 3 + 5 * sin(u),
+          25 + 13 * cos(u) - 5 * cos(2 * u) - 2 * cos(3 * u) - cos(4 * u),
+          -176,
+        ];
       },
-      2.51,
+      1.85,
       ORO,
       M.ottone,
       34,

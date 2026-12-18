@@ -87,14 +87,14 @@ function mimetico(g) {
     });
   });
   g.gruppo(2, () => {
-    g.arco((t) => [0,-67+1.65*sin(PI*t),-352-12*t], 4, 0xc55568, M.liquido, 7);
+    g.arco((t) => [0, -67 + 1.65 * sin(PI * t), -352 - 12 * t], 4, 0xc55568, M.liquido, 7);
     g.oliva([0, -67, -365], [9, 7, 5], 0xeb7491, M.liquido, 17);
   });
   if (g.mid)
     for (let i = 0; i < 9; i++) {
       const a = i * 0.66;
       g.oliva(
-        [29.04*cos(a),-67+29.04*sin(a),-299+sin(a)*5],
+        [29.04 * cos(a), -67 + 29.04 * sin(a), -299 + sin(a) * 5],
         [3.4, 4.2, 8],
         i % 2 ? 0xb0bc52 : 0x42633e,
         M.foglia,
@@ -195,7 +195,7 @@ function cinghiale(g) {
       pezzo(g, 'medaglia', [37, 68, 42], dx, 0.53);
     });
   });
-  pezzo(g, 'sfiato', [0, -1, -112], su, 0.98);
+  pezzo(g, 'sfiato', [0, 10.69, -112], su, 0.98);
   pezzo(g, 'rubinetto', [-61, -45, -155], sx, 0.88);
 }
 // Una piccola slitta con bicchiere termico e scarponi di gomma.

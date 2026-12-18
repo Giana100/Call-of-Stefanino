@@ -10,7 +10,7 @@ const folder = 'assets/superfici/';
 
 test('Le tre texture KTX2 di ogni materiale hanno le dimensioni previste e la catena completa di mip', () => {
   const files = readdirSync(folder).filter((f) => f.endsWith('.bin'));
-  assert.equal(files.length, 15);
+  assert.equal(files.length, 16);
   for (const name of files) {
     const body = readFileSync(folder + name);
     assert.equal(body.toString('ascii', 0, 4), 'PBR1');
@@ -20,7 +20,8 @@ test('Le tre texture KTX2 di ogni materiale hanno le dimensioni previste e la ca
       const plane = body.subarray(offset, offset + len);
       assert.equal(plane.subarray(0, 12).toString('hex'), 'ab4b5458203230bb0d0a1a0a', name);
       const w = plane.readUInt32LE(20);
-      if (!p) assert.ok([1024, 2048].includes(w));
+      if (name === 'dispensa.bin') assert.equal(w, 1024);
+      else if (!p) assert.ok([1024, 2048].includes(w));
       else assert.equal(w, p === 1 ? 1024 : 512);
       assert.equal(plane.readUInt32LE(24), w);
       assert.equal(plane.readUInt32LE(40), Math.log2(w) + 1);

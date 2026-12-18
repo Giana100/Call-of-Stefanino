@@ -77,6 +77,7 @@ function matrice(m, [x, y, z], [a = 0, b = 0, c = 0]) {
     );
   });
 }
+import { rifinisci } from './Cuciture.js';
 class Insieme {
   constructor() {
     this.p = [];
@@ -94,7 +95,8 @@ class Insieme {
       b[a] = min(b[a], p[i]);
       b[a + 3] = max(b[a + 3], p[i]);
     }
-    if(!b.every(x=>Number.isFinite(x)&&abs(x)<=1600))throw new RangeError("Dimensioni di stampo fuori scala (mm) "+b.join(", "));
+    if (!b.every((x) => Number.isFinite(x) && abs(x) <= 1600))
+      throw new RangeError('Dimensioni di stampo fuori scala (mm) ' + b.join(', '));
     const pivot = this.fulcro ?? [0, 1, 2].map((i) => (b[i] + b[i + 3]) * 0.5);
     for (let k = 0; k < idx.length; k += 3) {
       const a = 3 * idx[k],
@@ -128,15 +130,15 @@ class Insieme {
         pos[j + i] = p[j + i] - pivot[i];
       }
     }
+    const fine = rifinisci(this, pos, n);
     return {
       pivot,
-      pos,
-      n,
+      ...fine,
       col: new Uint8Array(col),
       uv: new Uint16Array(uv),
       ...(this.dosi ? { dosi: this.dosi } : {}),
-      ...(this.trasparente ? { trasparente: true, padre:this.padre } : {}),
-      idx: p.length > 65535 * 3 ? new Uint32Array(idx) : new Uint16Array(idx),
+      ...(this.trasparente ? { trasparente: true, padre: this.padre } : {}),
+      idx: fine.pos.length > 65535 * 3 ? new Uint32Array(idx) : new Uint16Array(idx),
     };
   }
 }
@@ -145,10 +147,10 @@ export class Impasto {
     this.w = w;
     this.uso = level;
     this.hero = level === 3;
-    this.lod = [0,1,2,0,2,2,1][level] ?? 2;
+    this.lod = [0, 1, 2, 0, 2, 2, 1][level] ?? 2;
     this.hi = this.lod === 0;
     this.mid = this.lod <= 1;
-    this.tasso = [1,.49,.255,1.34,.36,.155,.56][level] ?? .255;
+    this.tasso = [0.902, 0.438, 0.195, 1.34, 0.321, 0.138, 0.56][level] ?? 0.255;
     this.seed = 2372 + w.number * 13;
     this.m = coseno;
     this.part = 0;
@@ -161,7 +163,7 @@ export class Impasto {
     return this.seed / 4294967296;
   }
   n(n, floor = 4) {
-    return max(floor, round(n * this.tasso * (this.uso===0 && n >= 28 ? .91 : 1)));
+    return max(floor, round(n * this.tasso * (this.uso === 0 && n >= 28 ? 0.91 : 1)));
   }
   locale(p, rot, fn) {
     const m = this.m;
@@ -202,12 +204,18 @@ export class Impasto {
   // ellittici o dipendere dall'angolo per rappresentare torsioni e nervature.
   giro([x, y, z], P, col, s = 0, axis = 'z', sides = 32, shape) {
     const n = this.n(sides, 5);
-    let last,first;
-    const fine = P[P.length-1];
-    const chiuso = P[0][1] && !shape && P[0].length === fine.length &&
-      P[0].every((v,i)=>Math.abs(v-fine[i])<1e-7);
+    let last, first;
+    const fine = P[P.length - 1];
+    const chiuso =
+      P[0][1] &&
+      !shape &&
+      P[0].length === fine.length &&
+      P[0].every((v, i) => Math.abs(v - fine[i]) < 1e-7);
     for (let j = 0; j < P.length; j++) {
-      if(chiuso && j===P.length-1) {this.fasce(last, first,n);break}
+      if (chiuso && j === P.length - 1) {
+        this.fasce(last, first, n);
+        break;
+      }
       const [d, r, l = r, cc = col, ss = s] = P[j],
         row = [];
       for (let i = 0; i < (r || l ? n : 1); i++) {
@@ -229,6 +237,7 @@ export class Impasto {
     }
   }
   cilindro(p, r, h, c, s = 0, axis = 'z', n = 28, b = 0) {
+    if (this.lod === 2 && r < (this.uso === 5 ? 4.9 : 2.38) && h < 16) return;
     const d = h / 2,
       l = min(b, r * 0.41, d * 0.89);
     const P =
@@ -251,12 +260,13 @@ export class Impasto {
             [d, r],
             [d, 0],
           ];
-    if (!this.hi && n < 21) {
+    if ((!this.hi && (n < 24 || this.lod === 2)) || (!this.hero && !l && h < 3)) {
       P.splice(2, 2);
     }
     this.giro(p, P, c, s, axis, n);
   }
   oliva(p, [a, b, d], c, s = 0, n = 20, forma) {
+    if (this.lod === 2 && max(a, b, d) < (this.uso === 5 ? 6.5 : 3.5)) return;
     const m = this.n(round(n * 0.55), 3),
       P = [[-d, 0]];
     for (let j = 1; j < m; j++) {
@@ -267,6 +277,7 @@ export class Impasto {
     this.giro(p, P, c, s, 'z', n, forma);
   }
   anello(p, r, t, c, s = 0, axis = 'z', n = 30, m = 8) {
+    if ((this.uso === 5 && t < 2.95 && r <= 50) || (this.uso === 2 && t < 1.78 && r < 23)) return;
     const P = [],
       k = this.n(m - (this.hi && m >= 6 ? 1 : 0), 3);
     for (let j = 0; j <= k; j++) {
@@ -308,7 +319,19 @@ export class Impasto {
   // Scatola a raccordi continui. Gli otto spigoli hanno vertici di tangenza.
   scatola([x, y, z], [l, h, d], c, s = 0, b = 2) {
     const r = min(l * 0.44, h * 0.44, d * 0.44, max(b, 0.08)),
-      n = this.hi ? (this.hero ? (r>4?6:3) : r>4?4:2) : this.mid ? 1 : 0;
+      n = this.hi
+        ? this.hero
+          ? r > 4
+            ? 6
+            : 3
+          : r > 4
+            ? 3
+            : r > 1
+              ? 2
+              : 1
+        : this.mid && r >= 1.61
+          ? 1
+          : 0;
     const e = n ? min(r, d * 0.16) : 0.03,
       px = l * 0.5,
       py = h * 0.5,
@@ -326,6 +349,10 @@ export class Impasto {
           [-pz, 0],
           [pz, 0],
         ];
+    if (n && !this.hi) {
+      prof.splice(4, 1);
+      prof.splice(1, 1);
+    }
     let last, first;
     for (const [k, q] of prof) {
       const row = [];
@@ -347,27 +374,34 @@ export class Impasto {
 
   // Un riferimento trasportato lungo la curva evita capovolgimenti sulle eliche.
   corda(path, r, c, s = 0, sides = 9) {
+    if (this.uso === 5 && r <= 2.17 && path.length < 14 && !path[0][3]) return;
     const n = this.n(sides, 3);
-    const end=path[path.length-1],
-      loop=path.length>3 && path[0].slice(0,3).every((v,i)=>abs(v-end[i])<1e-5);
-    let first,a = 0,
+    const end = path[path.length - 1],
+      loop = path.length > 3 && path[0].slice(0, 3).every((v, i) => abs(v - end[i]) < 1e-5);
+    let first,
+      a = 0,
       b = 1,
       d = 0,
       last;
     for (let j = 0; j < path.length; j++) {
-      if(loop && j===path.length-1){
+      if (loop && j === path.length - 1) {
         // Le estremità di una cordatura chiusa hanno terne trasportate diverse.
         // Scegli il primo vertice che minimizza la torsione di chiusura.
-        const p=this.parts[this.part].p;
-        let dist=Infinity,shift=0;
-        for(let i=0;i<n;i++){
-          const d=[0,1,2].reduce((s,c)=>s+(p[3*first[i]+c]-p[3*last[0]+c])**2,0);
-          if(d<dist){dist=d;shift=i}
+        const p = this.parts[this.part].p;
+        let dist = Infinity,
+          shift = 0;
+        for (let i = 0; i < n; i++) {
+          const d = [0, 1, 2].reduce((s, c) => s + (p[3 * first[i] + c] - p[3 * last[0] + c]) ** 2, 0);
+          if (d < dist) {
+            dist = d;
+            shift = i;
+          }
         }
-        this.fasce(last,first.slice(shift).concat(first.slice(0,shift)),n); break;
+        this.fasce(last, first.slice(shift).concat(first.slice(0, shift)), n);
+        break;
       }
       const [x, y, z, R = r] = path[j],
-        u = path[loop && j===0 ? path.length-2 : max(j - 1, 0)],
+        u = path[loop && j === 0 ? path.length - 2 : max(j - 1, 0)],
         v = path[min(path.length - 1, j + 1)];
       let dx = v[0] - u[0],
         dy = v[1] - u[1],
@@ -400,8 +434,8 @@ export class Impasto {
           w = R * sin(t);
         row.push(this.v(x + h * a + w * rx, y + h * b + w * ry, z + h * d + w * rz, c, s));
       }
-      first??=row;
-      if(last || !loop) this.fasce(last || [this.v(x, y, z, c, s)], row, n);
+      first ??= row;
+      if (last || !loop) this.fasce(last || [this.v(x, y, z, c, s)], row, n);
       last = row;
       if (j === path.length - 1) this.fasce(last, [this.v(x, y, z, c, s)], n);
     }
@@ -473,6 +507,10 @@ export class Impasto {
       this.giro(
         [0, 0, 0],
         [
+          [r * 0.23, 0],
+          [r * 0.23, r * 0.36],
+          [-r * 0.65, r * 0.72],
+          [-r, r * 0.86],
           [-r, r],
           [-r * 0.8, r * 0.96],
           [0, 0.66 * r],
@@ -484,6 +522,7 @@ export class Impasto {
         'y',
         15,
       );
+      this.cilindro([0, -r * 0.36, 0], r * 0.096, r * 1.31, 0x674026, M.ottone, 'y', 8);
       this.oliva([0, -r, 0], [r * 0.36, r * 0.41, r * 0.36], ROSSO, M.rosso, 9);
     });
   }
@@ -492,7 +531,7 @@ export class Impasto {
       end: this.end,
       grip: this.grip,
       inserti: this.inserzioni || 0,
-      parts: this.parts.map((b) => b.finisci()),
+      parts: this.parts.map((b, i) => (i === 3 && [2, 5, 6].includes(this.uso) ? null : b.finisci())),
     };
   }
 }

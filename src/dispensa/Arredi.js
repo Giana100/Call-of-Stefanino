@@ -84,9 +84,10 @@ function divano(g) {
     g.campana([-74, -23, -152], [0, -1.57, -0.17], 86);
     g.corda(
       [
-        [-74, 4, -145],
-        [-84, 9, -142],
-        [-50, 1, -131],
+        [-74, 4, -147],
+        [-71, 7, -145],
+        [-60, 3, -139],
+        [-48, -4.12, -131],
       ],
       2,
       canapa,
@@ -146,7 +147,7 @@ function proloco(g) {
   g.scatola([0, -116, -185], [47, 51, 126], ferro, M.inox, 6);
   g.gruppo(3, () => {
     for (let j = 0; j < 4; j++)
-      g.scatola([-114, -188 + j * 4, -4], [41, 4, 56], j % 2 ? 0x203e65 : osso, M.carta, 1);
+      g.scatola([-114, -188 + j * 4, -4], [41, 3.94, 56], j % 2 ? 0x203e65 : osso, M.carta, 1);
     g.timbro([-135, -182, -4], 52, 15, sx, 1);
     g.timbro([-114, -173, -2], 39, 34, su, 1);
   });
@@ -161,7 +162,7 @@ function proloco(g) {
     bollino(g, [-103, -33, -152], sx, 83, 64);
     for (let j = 0; j < (g.mid ? 9 : 4); j++) {
       const a = j * 0.28,
-        x = -12 - 63 * sin(a),
+        x = -10.25 - 63 * sin(a),
         y = -33 + 65 * cos(a - 0.73);
       g.cilindro([x, y, -143], 8, 52, 0xe8b83a, M.pasta, 'z', 12, 2);
       g.cilindro([x, y, -161], 8.97, 8, ferro, M.inox, 'z', 10);

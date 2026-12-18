@@ -1,7 +1,16 @@
 import * as T from 'three';
 import { prepara } from './Stampi.js';
 import { finisci } from './Finitura.js';
-const nomi = ['Prodotto', 'Porzione', 'Movimento', 'Ricarica', 'Timone', 'Cannocchiale', 'Cristallo', 'Riserva'];
+const nomi = [
+  'Prodotto',
+  'Porzione',
+  'Movimento',
+  'Ricarica',
+  'Timone',
+  'Cannocchiale',
+  'Cristallo',
+  'Riserva',
+];
 const banco = new Map();
 export function deposita(id, lod, data) {
   banco.set(8 * id + lod, data);
@@ -12,13 +21,13 @@ export function stampo(w, lod) {
   return banco.get(k);
 }
 export function creaScultura(rig, w, uso = 'fps', variante = 0, limite) {
-  const lod={fps:0,squadra:1,terra:2,studio:3,medio:4,lontano:5,icona:6}[uso]??0;
+  const lod = { fps: 0, squadra: 1, terra: 2, studio: 3, medio: 4, lontano: 5, icona: 6 }[uso] ?? 0;
   const { end, grip, parts } = stampo(w, lod);
   const { m, movimento, stampa } = finisci(
     w,
     lod,
     variante,
-    limite ? Math.floor(limite / 3) : [512,192,96,1024,128,64,256][lod],
+    limite ? Math.floor(limite / 3) : [512, 192, 96, 1024, 128, 64, 256][lod],
   );
   const root = new T.Group();
   root.name = 'DISPENSA™ · ' + w.name;
@@ -35,17 +44,17 @@ export function creaScultura(rig, w, uso = 'fps', variante = 0, limite) {
       g.setIndex(new T.BufferAttribute(b.idx, 1));
       g.computeBoundingBox();
       g.computeBoundingSphere();
-      if(b.trasparente&&!cristallo){
-        cristallo=m.clone();
-        cristallo.onBeforeCompile=m.onBeforeCompile;
-        cristallo.customProgramCacheKey=m.customProgramCacheKey;
-        cristallo.transparent=true;
-        cristallo.depthWrite=false;
-        cristallo.side=T.FrontSide;
-        cristallo.name='Cristallo molato';
+      if (b.trasparente && !cristallo) {
+        cristallo = m.clone();
+        cristallo.onBeforeCompile = m.onBeforeCompile;
+        cristallo.customProgramCacheKey = m.customProgramCacheKey;
+        cristallo.transparent = true;
+        cristallo.depthWrite = false;
+        cristallo.side = T.FrontSide;
+        cristallo.name = 'Cristallo molato';
       }
-      mesh = new T.Mesh(g, b.trasparente?cristallo:m);
-      if(b.dosi)mesh.userData.dosi=b.dosi;
+      mesh = new T.Mesh(g, b.trasparente ? cristallo : m);
+      if (b.dosi) mesh.userData.dosi = b.dosi;
       mesh.position.fromArray(b.pivot);
     } else mesh = new T.Group();
     mesh.userData.home = mesh.position.clone();
@@ -53,12 +62,14 @@ export function creaScultura(rig, w, uso = 'fps', variante = 0, limite) {
     root.add(mesh);
     return mesh;
   });
-  for(const [i,b] of parts.entries())if(b?.padre!=null){
-    const nodo=pieces[i],padre=pieces[b.padre];
-    padre.add(nodo);
-    nodo.position.sub(padre.position);
-    nodo.userData.home.copy(nodo.position);
-  }
+  for (const [i, b] of parts.entries())
+    if (b?.padre != null) {
+      const nodo = pieces[i],
+        padre = pieces[b.padre];
+      padre.add(nodo);
+      nodo.position.sub(padre.position);
+      nodo.userData.home.copy(nodo.position);
+    }
   const [base, cell, slide, pack] = pieces;
   pack.visible = false;
   return {

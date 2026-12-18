@@ -240,7 +240,7 @@ export class Dettagli {
         joint.position.set(42 * sign, 44, 0);
         const disco = shape(
           joint,
-          new T.CylinderGeometry(40,40,2.6,20,1,false,sign<0?Math.PI:0,Math.PI),
+          new T.CylinderGeometry(40, 40, 2.6, 20, 1, false, sign < 0 ? Math.PI : 0, Math.PI),
           0xab7844,
         );
         disco.position.x = -42 * sign;

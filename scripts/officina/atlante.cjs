@@ -8,9 +8,11 @@ const { M } = req('./src/dispensa/Impasto.js');
 const { LISTINO, VARIANTI } = req('./src/dispensa/Ricette.js');
 const { prepara } = req('./src/dispensa/Stampi.js');
 const out = resolve(process.argv[2] || 'dist/Dispensa/Dati');
-const { chromium } = process.env.SENZA_INCHIOSTRO ? {} : process.env.LUCO_PLAYWRIGHT
-  ? require(resolve(process.env.LUCO_PLAYWRIGHT))
-  : req('playwright');
+const { chromium } = process.env.SENZA_INCHIOSTRO
+  ? {}
+  : process.env.LUCO_PLAYWRIGHT
+    ? require(resolve(process.env.LUCO_PLAYWRIGHT))
+    : req('playwright');
 const dir = join(out, 'etichette');
 mkdirSync(dir, { recursive: true });
 const fd = openSync(join(out, 'geometrie.bin'), 'w');
@@ -27,9 +29,9 @@ function part(b, i) {
   total += b.idx.length / 3;
   return info;
 }
-const filtro=process.env.NUMERI?.split(",").map(Number);
-const modelli = LISTINO.filter(w=>!filtro||filtro.includes(w.number)).map((w) => {
-  const { parts, end, grip } = prepara(w, Number(process.env.PROFILO||0));
+const filtro = process.env.NUMERI?.split(',').map(Number);
+const modelli = LISTINO.filter((w) => !filtro || filtro.includes(w.number)).map((w) => {
+  const { parts, end, grip } = prepara(w, Number(process.env.PROFILO || 0));
   return {
     id: w.id,
     numero: w.number,
@@ -49,7 +51,7 @@ writeFileSync(
   JSON.stringify({ modelli, total, M, lacca: VARIANTI[0].slice(1) }),
 );
 console.log(modelli.length, offset, total);
-if(process.env.SENZA_INCHIOSTRO)process.exit(0);
+if (process.env.SENZA_INCHIOSTRO) process.exit(0);
 const js = buildSync({
   stdin: {
     contents: `import {disegna} from './src/dispensa/Etichetta.js';

@@ -171,36 +171,63 @@ export function pacco(g, p, [a, b, c], tipo = 0) {
     }
   });
 }
-export function bottiglia(g, p, l, r, c = 0x506037, label = true, stappata = false) {
+export function bottiglia(g, p, l, r, c = 0x506037, label = true, stappata = false, doppio = false) {
   g.locale(p, [], () => {
     const a = l * 0.5;
-    g.giro(
-      [0, 0, 0],
-      [
-        [-a + 3, 0],
-        [-a + 3, 0.16 * r],
-        [-a, 0.21 * r],
-        [-a, 0.43 * r],
-        [-a + 11, 0.45 * r],
-        [-a + 15, 0.36 * r],
-        [-a + 0.255 * l, r * 0.415],
-        [-a + 0.31 * l, r * 0.5],
-        [-a + 0.355 * l, r * 0.89],
-        [-a + 0.4 * l, r * 0.98],
-        [a - 16, r],
-        [a - 5, r * 0.995],
-        [a, r * 0.907],
-        [a, r * 0.79],
-        [a - 3, r * 0.74],
-        [a - 5, r * 0.63],
-        [a - 11, r * 0.41],
-        [a - 13, 0],
-      ],
-      c,
-      M.vetro,
-      'z',
-      52,
-    );
+    const ampolla = () =>
+      g.giro(
+        [0, 0, 0],
+        [
+          [-a + 3, 0],
+          [-a + 3, 0.16 * r],
+          [-a, 0.21 * r],
+          [-a, 0.43 * r],
+          [-a + 11, 0.45 * r],
+          [-a + 15, 0.36 * r],
+          [-a + 0.255 * l, r * 0.415],
+          [-a + 0.31 * l, r * 0.5],
+          [-a + 0.355 * l, r * 0.89],
+          [-a + 0.4 * l, r * 0.98],
+          [a - 16, r],
+          [a - 5, r * 0.995],
+          [a, r * 0.907],
+          [a, r * 0.79],
+          [a - 3, r * 0.74],
+          [a - 5, r * 0.63],
+          [a - 11, r * 0.41],
+          [a - 13, 0],
+        ],
+        c,
+        doppio ? M.cristallo : M.vetro,
+        'z',
+        52,
+      );
+    if (doppio) {
+      const padre = g.part;
+      g.gruppo(6, () => {
+        g.parts[6].padre = padre;
+        g.parts[6].trasparente = true;
+        ampolla();
+        g.giro(
+          [0, 0, 0],
+          [
+            [a - 16, 0],
+            [a - 13, 0.78 * r],
+            [a - 17, 0.946 * r],
+            [-0.1 * l, 0.923 * r],
+            [-0.145 * l, 0.81 * r],
+            [-0.19 * l, 0.438 * r],
+            [-0.245 * l, 0.362 * r],
+            [-a + 16, 0.302 * r],
+            [-a + 15, 0],
+          ],
+          c,
+          M.cristallo,
+          'z',
+          52,
+        );
+      });
+    } else ampolla();
     for (const i of [0, 1])
       g.anello([0, 0, -a + 6 + 9 * i], r * 0.428, r * 0.043, ORO, M.ottone, 'z', 36, 6);
     if (!stappata)
@@ -223,9 +250,9 @@ export function spago(g, p, r, n = 1) {
     if (g.hi)
       g.arco(
         (t) => [
-          (r + 1.4) * cos(TAU * t) + p[0],
-          (r + 1.4) * sin(TAU * t) + p[1],
-          p[2] + j * 3.29 + 0.94 * sin(t * 124),
+          (r + 1.5) * cos(TAU * t) + p[0],
+          (r + 1.5) * sin(TAU * t) + p[1],
+          p[2] + j * 3.29 + 0.78 * sin(t * TAU * Math.min(18, Math.max(4, Math.round(r * 0.72)))),
         ],
         0.91,
         0xccac84,

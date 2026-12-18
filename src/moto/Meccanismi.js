@@ -1,4 +1,4 @@
-import {aggiornaDosatore} from './Dosatore.js';
+import { aggiornaDosatore } from './Dosatore.js';
 import { arti } from './Arti.js';
 import { BufferAttribute, MathUtils, Vector3, Matrix4, Quaternion } from 'three';
 import { configura } from '../brigata/Aspetto.js';
@@ -333,7 +333,7 @@ export function squadra(kit, tool, dt, s, fired) {
   risistema(kit);
   kit.dalColpo = fired ? 0 : min(9, (kit.dalColpo ?? 9) + dt);
   if (!tool.gruppo) {
-    if(item==='uvetta')aggiornaDosatore(kit,s.reload||0,s.ammo);
+    if (item === 'uvetta') aggiornaDosatore(kit, s.reload || 0, s.ammo);
     arti(
       kit,
       item,
@@ -421,7 +421,7 @@ export function dimostra(kit, tool, dt, u) {
       break;
     case 'cantucci':
       c.position.y += 32 * i;
-      if(kit.pieces[4])kit.pieces[4].position.y+=32*i;
+      if (kit.pieces[4]) kit.pieces[4].position.y += 32 * i;
       break;
     case 'pecorino':
       c.rotation.x += TAU * smooth(u);

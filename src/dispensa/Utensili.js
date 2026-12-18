@@ -41,17 +41,17 @@ function tornio(g, a, b, r = 22, c = LEGNO, s = M.legno) {
 function lungo(g, rosa) {
   const r = rosa ? 80 : 39,
     d = rosa ? 347 : 358;
-  g.gruppo(1, () => salume(g, [0, 0, -216], r, d, rosa ? 0xd8966e : 0x873a29, rosa, true, true));
+  g.gruppo(1, () => salume(g, [0, 0, -216], r, d, rosa ? 0xd8966e : 0x873a29, rosa, true, false));
   if (rosa) tornio(g, -104, 92, 22, 0x89422a, M.legno);
   else {
     salume(g, [0, 0, -5], 25, 141, 0x9c422f, false, false, false);
     if (g.mid) spago(g, [0, 0, 57], 21, 2);
   }
-  fascia(g, [0, 0, -208], r + 6, rosa ? 149 : 95);
+  // Le legature vengono applicate nello stesso gruppo della carne.
   g.gruppo(2, () => {
     const z = -d * 0.5 - 212;
     g.arco(
-      (t) => [31 * sin(TAU * t), 13 * sin(3.142 * t), z - 67 * sin(PI * t) ** 2],
+      (t) => [31 * sin(TAU * t), 13 * sin(PI * t) ** 2, z - 67 * sin(PI * t) ** 2],
       3.39,
       CREMA,
       M.tessuto,
@@ -61,8 +61,8 @@ function lungo(g, rosa) {
     if (g.hi)
       g.arco(
         (t) => [
-          31 * sin(TAU * t) + 1.88 * cos(100 * t),
-          13 * sin(3.142 * t) + 1.77 * sin(100 * t),
+          31 * sin(TAU * t) + 1.76 * cos(11 * TAU * t),
+          13 * sin(PI * t) ** 2 + 1.77 * sin(11 * TAU * t),
           z - 67 * sin(PI * t) ** 2,
         ],
         1.83,
@@ -231,13 +231,23 @@ export const utensili = {
               for (let i = 0; i < 49; i++) {
                 const a = g.rnd() * TAU,
                   r = 55 + g.rnd() * 23;
-                g.oliva([cos(a) * r, sin(a) * r, 6], [1.37, 1.73, 1.5], SCURO, M.crosta, 6);
+                g.oliva(
+                  [
+                    cos(a) * r,
+                    sin(a) * r,
+                    7.45 * sqrt(max(0.16, 1 - (((cos(a) * r) / 108) ** 2 + ((sin(a) * r) / 86) ** 2))),
+                  ],
+                  [1.37, 1.73, 1.5],
+                  SCURO,
+                  M.crosta,
+                  6,
+                );
               }
           }),
         );
         g.locale([0, -33, 0], [PI / 2, 0, -0.18], () => bollo(g, [0, 0, 0], 59));
       });
-      sigillo(g, [-13, 0, 105], [0.16, -0.67, 0.065], 55);
+      sigillo(g, [0, -22, 105], [0.12, -0.13, 0.065], 55);
     },
     0.315,
   ),
@@ -274,7 +284,7 @@ export const utensili = {
       if (g.hi)
         for (let i = 0; i < 7; i++)
           g.scatola([(i - 3) * 35, 4.4, -581], [3.25, 3, 229], 0xb0a798, M.inox, 1.19);
-      fascia(g, [0, 0, -121], 20, 85);
+      // Fascia nello stampo di finitura.
     },
     0.455,
     -154,
@@ -394,7 +404,7 @@ export const utensili = {
               8,
             );
       });
-      fascia(g, [0, 0, -121], 20.2, 69);
+      // Fascetta sagomata sul profilo in Serie.
     },
     0.38,
   ),

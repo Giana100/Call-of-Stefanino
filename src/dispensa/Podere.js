@@ -151,9 +151,15 @@ function undici(g) {
       if (g.mid)
         for (let s of [-1, 1])
           for (let k = 0; k < (g.hi ? 42 : 11); k++) {
-            const z = a + 31 + g.rnd() * 175,
-              y = (g.rnd() - 0.5) * (i ? 77 : 91),
-              x = s * 21 * sqrt(1 - (y / 59) ** 2);
+            const z = a + 52 + g.rnd() * 146,
+              y = (g.rnd() - 0.5) * 78;
+            if (!i && z > -274 && z < -165) continue;
+            const q = Math.atan2(y / 58, s * sqrt(1 - (y / 58) ** 2));
+            const x =
+              s *
+              (20.71 + 0.51 * Math.sin(0.021 * (z - a)) - (i ? Math.max(0, 98 - z + a) * 0.058 : 0)) *
+              (1 + 0.047 * sin(4 * q + z * 0.01) + 0.028 * sin(11 * q + z * 0.09)) *
+              sqrt(1 - (y / 58) ** 2);
             const colore = k % 5 === 0 ? osso : k % 4 ? 0x974b20 : 0xf1b24c;
             g.oliva(
               [x, -127 + y, z],
@@ -191,7 +197,7 @@ function undici(g) {
     g.oliva([0, -170 + j * 17, -344], [17, 11, 6 + (j % 2) * 7], 0xf0bd6e, M.mollica, 12);
   g.gruppo(3, () => pezzo(g, 'dente', [0, -71, -241], [], 0.75));
   g.locale([0, -127, -220], [0, 0, 0.01], () => {
-    g.scatola([0, 0, 0], [48, 125, 97], 0xe3bd7e, M.carta, 11);
+    g.scatola([0, 0, 0], [53.6, 129, 97], 0xe3bd7e, M.carta, 11);
     bollino(g, [-24, 0, 0], sx, 88, 92);
     targhetta(g, [0, 62, 0], [-PI / 2, 0, 1.57], 79, 19, 1);
   });
@@ -206,7 +212,7 @@ function funeDoppia(g) {
   for (let s of [-1, 1]) {
     g.cilindro([s * 33, -56, -209], 17, 335, 0xb37c3c, M.ottone, 'z', 23, 2);
     for (let z of [-301, -224, -79]) {
-      if(s<0)g.scatola([0, -56, z], [107, 41, 15], ferro, M.inox, 6);
+      if (s < 0) g.scatola([0, -56, z], [107, 41, 15], ferro, M.inox, 6);
       pezzo(g, 'vite', [s * 42, -35, z], su, 0.83);
     }
     g.gruppo(s < 0 ? 1 : 2, () => {

@@ -1,3 +1,5 @@
+import { calco } from './Calco.js';
+import { seme, alea, mescola } from './Filiera.js';
 import { M, ACCIAIO, ORO, CREMA, ROSSO, LEGNO, SCURO, TAU } from './Impasto.js';
 import { bollo, marchio, fascia, bottiglia, pacco, sigillo, spago } from './Cucina.js';
 import { forma, pane } from './Ingredienti.js';
@@ -73,138 +75,68 @@ function fiocco(g, h, r) {
 }
 export const lanciabili = {
   pane: lancio([0, -74, -53], (g) => {
-    pane(g, [0, 0, 0], 75, 167, 0xc9762a, 4);
+    // Pagnotta toscana con tre incisioni che aprono il profilo cotto.
+    const n = 4 * g.n(15, 4),
+      m = 2 * g.n(16, 5);
+    let last;
+    function superficie(a, u) {
+      const t = sin(u),
+        k = cos(u),
+        x = 75 * k * cos(a);
+      let z = -81 * t,
+        y = 75 * k * sin(a);
+      const q = 1 + 0.025 * cos(a * 7 + u * 4) + 0.019 * sin(a * 3 + u * 6) + 0.018 * cos(a * 9 + u * 7);
+      y *= q;
+      const j = Math.round((z + x * 0.26) / 37),
+        l = z + x * 0.26 - 37 * j;
+      const incisione = abs(j) < 2 && y > 26 ? Math.exp((-l * l) / 71) * max(0, 1 - (abs(x) / 65) ** 4) : 0;
+      return [x * q, max(-69, y) - 13.5 * incisione, z - (z / 81) * 0.5 * cos(a * 3) * k, incisione];
+    }
+    for (let j = 0; j <= m; j++) {
+      const row = [];
+      for (let i = 0; i < (!j || j === m ? 1 : n); i++) {
+        const a = (TAU * i) / n,
+          [x, y, z, q] = superficie(a, PI * (0.5 - j / m));
+        const colore = mescola(0xa24a0b, 0xd68331, 0.52 + 0.22 * sin(a * 8) + 0.18 * cos(0.28 * z));
+        row.push(g.v(x, y, z, mescola(colore, 0xffdf91, min(1, q * 1.45)), M.crosta));
+      }
+      if (last) g.fasce(last, row, n);
+      last = row;
+    }
+    const f = alea(1229);
+    if (g.mid)
+      for (let j = 0; j < (g.hi ? 73 : 12); j++) {
+        const a = 0.085 + f() * 3.03,
+          u = f() * 1.64 - 0.82;
+        const [x, y, z, q] = superficie(a, u);
+        if (q > 0.1) continue;
+        const l = 2 + f() * 3;
+        seme(
+          g,
+          'briciola',
+          [x * 0.981, y * 0.986, z * 0.987],
+          [l, l * 0.6, l * 1.27],
+          j % 3 ? 0xd58d44 : 0xfbe4b6,
+          j % 3 ? M.crosta : M.farina,
+          [0, u, a],
+          3,
+          j,
+        );
+      }
+    for (const d of [-1, 1])
+      calco(g, d < 0 ? 'marca' : 'ingredienti', [0, -97, -53], d < 0 ? 0.08 : PI, 60, 56);
     stoppino(g, 81);
-  }),
-  schiaccio: lancio([0, -83, -51], (g) => {
-    const f = (a) => 0.91 + 0.39 * max(0, cos(a * 6)) ** 1.75 + 0.033 * sin(a * 13);
-    g.giro(
-      [0, 0, 0],
-      [
-        [-11, 0],
-        [-11, 56],
-        [-9, 75],
-        [-5, 83],
-        [3, 83],
-        [9, 74],
-        [11, 57],
-        [10, 0],
-      ],
-      0xc77428,
-      M.crosta,
-      'y',
-      78,
-      f,
-    );
-    g.anello([0, 8, 0], 21, 6, 0xdb973e, M.mollica, 'y', 31, 8);
-    for (let i = 0; i < 6; i++)
-      g.locale([0, 0, 0], [0, (i * PI) / 3, 0], () => {
-        if (g.mid)
-          for (let j = 0; j < 3; j++)
-            g.oliva([36 + 16 * j, 10, -7 + 6 * j], [7.5, 1.4, 5.8], 0x8b3c19, M.crosta, 11);
-        if (g.hi)
-          for (let k = 0; k < 14; k++) {
-            const x = 26 + g.rnd() * 47,
-              z = (g.rnd() - 0.5) * 23;
-            g.locale([x, 11, z], [0, g.rnd() * TAU, 0.07], () =>
-              g.oliva(
-                [0, 0, 0],
-                k % 3 ? [1.9, 1.4, 1] : [0.94, 1.3, 6.5],
-                k % 3 ? CREMA : 0x627031,
-                k % 3 ? M.mollica : M.foglia,
-                7,
-              ),
-            );
-          }
-      });
-  }),
-  pizza: lancio([0, -88, -52], (g) => {
-    const f = (a, d) => 1 + 0.033 * sin(8 * a + d * 0.06) + 0.021 * cos(5 * a);
-    g.giro(
-      [0, 0, 0],
-      [
-        [-11, 0],
-        [-11, 66],
-        [-10, 87],
-        [-8, 96],
-        [-2, 100],
-        [5, 99],
-        [11, 96],
-        [13, 90],
-        [9, 82],
-        [3, 78],
-        [3, 0],
-      ],
-      0xcd7933,
-      M.crosta,
-      'y',
-      64,
-      f,
-    );
-    g.giro(
-      [0, 0, 0],
-      [
-        [1, 0],
-        [1, 84],
-        [5, 85],
-        [6, 0],
-      ],
-      0xb8210e,
-      M.liquido,
-      'y',
-      48,
-      f,
-    );
-    for (let i = 0; i < 12; i++) {
-      const a = i * 2.4,
-        p = 18 * sqrt(i + 1);
-      g.oliva(
-        [p * cos(a), 6, p * sin(a)],
-        [18 + (i % 3), 3.8, 14 + (i % 4)],
-        i % 3 === 0 ? 0xffd388 : 0xffecb1,
-        M.crema,
-        18,
-        (a, d) => 1 + 0.13 * sin(4 * a + 0.05 * d) + 0.11 * cos(3 * a - 0.09 * d),
-      );
-      if (i % 2)
-        g.cilindro([p * 1.13 * cos(a), 10, p * 1.13 * sin(a)], 13, 3.2, 0xb73817, M.carne, 'y', 18, 1);
-      if (g.hi)
-        for (let k = 0; k < 11; k++) {
-          const b = g.rnd() * TAU,
-            r0 = k % 2 ? 88 + g.rnd() * 7 : 16 + g.rnd() * 59;
-          g.oliva(
-            [r0 * cos(b), k % 2 ? 11.9 : 9.5, r0 * sin(b)],
-            k % 2 ? [1 + g.rnd() * 4, 1.5, 2.7] : [1.3, 0.54, 1.92],
-            k % 2 ? 0x704022 : 0xbb6117,
-            M.crosta,
-            7,
-          );
-        }
-    }
-    for (let i = 0; i < 4; i++) {
-      const a = 1.571 * i + 0.4;
-      foglia(g, [40 * cos(a), 13, 44 * sin(a)], [0.08, a, 0.15]);
-    }
-    g.corda(
-      [
-        [0, 5, -77],
-        [-3, 36, -75],
-      ],
-      1.68,
-      LEGNO,
-      M.legno,
-    );
-    g.campana([-3, 42, -75], [-0.22, -0.45, 0.065], 45);
   }),
   mozzarella: lancio([0, -71, -47], (g) => {
     g.oliva(
       [0, 0, 0],
       [61, 58, 64],
-      0xfff7d9,
-      M.crema,
+      0xfff7e1,
+      M.fiordilatte,
       42,
       (a, d) => 1 + 0.039 * cos(a * 3 - 0.02 * d) + 0.016 * sin(a * 7 - 0.04 * d),
     );
+    for (const d of [-1, 1]) calco(g, d < 0 ? 'marca' : 'ingredienti', [0, -76, -47], d * PI * 0.5, 39, 40);
     if (g.mid)
       for (let i = 0; i < 5; i++) {
         const a = i * 2.4;
@@ -233,6 +165,7 @@ export const lanciabili = {
       'y',
       39,
     );
+    for (const d of [-1, 1]) calco(g, d < 0 ? 'marca' : 'ingredienti', [0, -96, -32], d * 2.13, 36, 34);
     // Smalto rotto, albume e alone verdastro.
     g.oliva([0, 62, 2], [21, 8, 16], 0x718425, M.liquido, 19, (a) => 1 + 0.14 * sin(4 * a));
     g.corda(
@@ -269,6 +202,8 @@ export const lanciabili = {
   }),
   farina: lancio([0, -75, -49], (g) => {
     pacco(g, [0, 0, 0], [129, 184, 87], 1);
+    calco(g, 'marca', [0, -110, -49], 0, 65, 65);
+    calco(g, 'ingredienti', [0, -79, -49], PI, 91, 102);
     g.corda(
       [
         [-60, 84, 0],
@@ -315,18 +250,19 @@ export const lanciabili = {
         [86, 10],
         [85, 0],
       ],
-      0xffefd0,
-      M.crema,
+      0xfff2d6,
+      M.fiordilatte,
       'y',
       56,
       (a, d) => 1 + (0.013 + 0.000021 * (d + 25) ** 2) * cos(7 * a + 0.026 * d) + 0.023 * sin(a * 4),
     );
+    for (const d of [-1, 1]) calco(g, d < 0 ? 'marca' : 'ingredienti', [0, -95, -57], d * 2.48, 46, 51);
     fiocco(g, 60, 13);
     sigillo(g, [-28, 38, 64], [-0.39, -0.37, 0.16], 53);
   }),
   gazzosa: lancio([0, -48, -42], (g) => {
     g.locale([0, 0, 0], [PI / 2, 0, 0], () => {
-      bottiglia(g, [0, 0, 0], 236, 43, 0x79bea1, true, true);
+      bottiglia(g, [0, 0, 0], 236, 43, 0x79bea1, false, true, true);
       g.cilindro([0, 0, -119], 21, 10, ROSSO, M.rosso, 'z', 24, 2);
       if (g.mid)
         for (let i = 0; i < 21; i++)
@@ -377,7 +313,7 @@ export const lanciabili = {
     );
     g.locale([-8, 65, 1], [-0.168, 0, 0], () => {
       g.cilindro([0, 0, 0], 84, 76, 0xb65736, M.salume, 'z', 32, 12);
-      fascia(g, [0, 0, 0], 85, 79);
+      // Carta e spago sull'inserto di cotenna in Serie.
     });
     if (g.mid) spago(g, [0, -13, 132], 23, 2);
   }),
@@ -407,6 +343,8 @@ export const lanciabili = {
         if (k) g.fasce([j - 3, j - 2, j - 1], [j, j + 1, j + 2], 2, false);
       }
     }
+    for (const d of [-1, 1])
+      calco(g, d < 0 ? 'marca' : 'ingredienti', [0, -79, -75], d * 2.66, 58, 65, { gap: 0.87, n: 20 });
     stoppino(g, 111);
   }),
 };

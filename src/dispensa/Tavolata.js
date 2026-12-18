@@ -58,7 +58,7 @@ function yogurt(g) {
       for (let i = 0; i < 4; i++)
         pezzo(g, 'panna', [29 * cos(i * 1.68), 29, -56 + 29 * sin(i * 1.68)], [-1.57, 0, i * 1.28], 0.87);
     g.tubo([0, -6, -56], 72, 66, 83, blu, M.smalto, 'y', 48);
-    g.timbro([-73, -8, -56], 79, 53, sx);
+    // L'etichetta viene calandrata sul vasetto in Serie.
     for (let y of [45, 36, -49]) g.anello([0, y, -56], y > 0 ? 73 : 69, 3.41, blu, M.smalto, 'y', 44, 6);
     for (let x of [-74, 74]) g.cilindro([x, 32, -56], 8, 7, blu, M.smalto, 'x', 14);
     g.arco(
@@ -77,8 +77,10 @@ function yogurt(g) {
       g.scatola([0, 18, 0], [47, 7, 70], [0xe3c16f, 0xb87334, 0x862a35][i], M.crema, 3);
       if (i === 0 && g.mid)
         for (let j = 0; j < 22; j++)
-          g.locale([g.rnd() * 41 - 20, 23 + 3 * g.rnd(), g.rnd() * 60 - 30], [0, g.rnd() * PI, 0], () =>
-            g.oliva([0, 0, 0], [3.1, 3.4, 6.1], j % 2 ? osso : 0xe9c486, M.mollica, 9),
+          g.locale(
+            [g.rnd() * 41 - 20, 21.5 + 1.67 * g.rnd(), g.rnd() * 60 - 30],
+            [0, g.rnd() * PI, 0],
+            () => g.oliva([0, 0, 0], [3.1, 3.4, 6.1], j % 2 ? osso : 0xe9c486, M.mollica, 9),
           );
       if (i === 1) pezzo(g, 'panna', [0, 20, 0], su, 0.74, { [0xfff3dc]: 0xb87734 });
       if (i === 2) {
@@ -151,7 +153,7 @@ function quattordici(g) {
     );
     g.tubo([0, 0, -166], 68, 61, 22, 0x77341e, M.inox, 'z', 42);
     g.cilindro([0, 0, -155], 62, 4, 0x5b261b, M.smalto);
-    fascia(g, [0, 0, -34], 54, 108);
+    // Cartiglio sulla parete rastremata del mortaio in Serie.
     collare(g, [0, 0, -126], 57, 17, noce, M.pelle, true);
     g.gruppo(1, () => {
       g.locale([0, 0, -174], [-PI / 2, 0, 0.21], () => {

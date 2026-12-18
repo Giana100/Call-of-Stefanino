@@ -65,7 +65,7 @@ def audit(source, dest=None, numbers=None):
             centro=lambda v:fmt((v.min(0)+v.max(0))/2)
             dettaglio=dict(gruppo=indice,pivot=fmt(part['pivot']),min=fmt(pos.min(0)),max=fmt(pos.max(0)),vertici=len(pos),triangoli=len(F),degeneri=len(dopp),normaliNulle=int((np.linalg.norm(N,axis=1)<.75).sum()),versoOpposto=int((orient<-.01*area).sum()),facceRipetute=int(sum(rep-1)),verticiIdentici=int(sum(same-1)),verticiInCucitura=int(sum(count-1)),bordiAperti=int((cnt==1).sum()),bordiMultipli=int((cnt>2).sum()),materiali=[styles[t] for t in np.unique(col[:,3])])
             registro.append(dettaglio)
-            for subset in groups(F,len(pos)):
+            for subset in groups(FF,len(count)):
                 sub=F[subset]
                 unique,reverse=np.unique(sub,return_inverse=True)
                 vertices=pos[unique]
@@ -73,8 +73,12 @@ def audit(source, dest=None, numbers=None):
                 iso=len(isole)
                 style=styles[int(col[unique[0],3])]
                 mid=vertices.mean(axis=0)
+                # Il volume con segno ha significato solo sulle superfici chiuse.
+                ranks=np.sort(edges(FF[subset]),axis=1)
+                bars=ranks[:,0].astype('i8')*len(pos)+ranks[:,1]
+                closed=bool((np.unique(bars,return_counts=True)[1]==2).all())
                 volume=float(np.einsum('ij,ij->i',norm[subset],a[subset]-mid).sum()/6)
-                isole.append(dict(id=iso,i=indice,min=vertices.min(0),max=vertices.max(0),v=vertices,f=tri,style=style,centro=centro(vertices),tree=None,volume=volume,primo=int(unique[0])))
+                isole.append(dict(id=iso,i=indice,min=vertices.min(0),max=vertices.max(0),v=vertices,f=tri,style=style,centro=centro(vertices),tree=None,volume=volume,chiusa=closed,primo=int(unique[0])))
         low=np.min([v[0] for v in bounds],axis=0)
         high=np.max([v[1] for v in bounds],axis=0)
         parent=list(range(len(isole)))
@@ -94,10 +98,14 @@ def audit(source, dest=None, numbers=None):
                 if point is not None and dist<best:
                     best=dist;pts=[fmt(p),fmt(point)]
             return best,pts
-        def distanza(x,y,lim=10000):
+        def distanza(x,y,lim=10000,bidirezionale=False):
             if len(x['v'])>len(y['v']):
                 a,b=near(y,x,lim);b=b[::-1]
             else:a,b=near(x,y,lim)
+            if bidirezionale or (.4199<=a and lim==.42):
+                if len(x['v'])>len(y['v']):d,v=near(x,y,a)
+                else:d,v=near(y,x,a);v=v[::-1]
+                if v:return d,v
             return a,b
         minimo=np.array([s['min'] for s in isole])
         massimo=np.array([s['max'] for s in isole])
@@ -133,12 +141,12 @@ def audit(source, dest=None, numbers=None):
             for st,i,j in sorted(coppie):
                 if st>limit:break
                 x,y=isole[i],isole[j]
-                d,v=distanza(x,y,limit)
+                d,v=distanza(x,y,limit,True)
                 if v and d<limit:
                     limit=d;migliore=[i,j,*v]
             if migliore:
                 separati.append(dict(isole=g,mm=round(float(limit),3),punti=migliore))
-        pezzi=[dict(id=o['id'],i=o['i'],v=o['primo'],materiale=o['style'],min=fmt(o['min']),max=fmt(o['max']),volume=round(o['volume'],3),triangoli=len(o['f'])) for o in isole]
+        pezzi=[dict(id=o['id'],i=o['i'],v=o['primo'],materiale=o['style'],min=fmt(o['min']),max=fmt(o['max']),volume=round(o['volume'],3),chiusa=o['chiusa'],triangoli=len(o['f'])) for o in isole]
         out.append(dict(id=art['id'],numero=art['numero'],nome=art['nome'],chiave=art['chiave'],dimensioni=fmt(high-low),min=fmt(low),max=fmt(high),origine=[0,0,0],impugnatura=art['grip'],uscita=art['end'],parti=registro,componenti=pezzi,incastri=incroci,traGruppi=movimenti,adiacenti=adesioni,duplicati=medesimo,distacchi=separati))
         print(art['numero'],art['chiave'],len(isole),len(incroci),len(separati),medesimo,flush=True)
     if dest: Path(dest).write_text(json.dumps(out,separators=(',',':')))

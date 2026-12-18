@@ -17,7 +17,7 @@ import {
   SRGBColorSpace,
   CompressedCubeTexture,
 } from 'three';
-import {installaDettaglio} from '../dispensa/Satinatura.js';
+import { installaDettaglio } from '../dispensa/Satinatura.js';
 import { espandi } from './gzip.js';
 
 // ETC1S contiene due piani di intensità indipendenti per le normali.

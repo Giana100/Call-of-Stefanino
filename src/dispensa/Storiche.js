@@ -32,7 +32,7 @@ function viola(g) {
       'y',
       48,
     );
-    g.anello([0, -115, z], 44, 4, 0xda61be, M.smalto, 'y', 32, 7);
+    g.anello([0, -153, z], 44, 3, 0xda61be, M.smalto, 'y', 32, 7);
     for (const y of [-198, -158, -72, -44])
       g.anello([0, y, z], y === -44 ? 42 : 44, 2.74, y === -198 ? ACCIAIO : ORO, M.ottone, 'y', 46, 7);
     if (g.hi)
@@ -182,7 +182,7 @@ function fionda(g) {
     [
       [-22, -64, -27],
       [-53, -75, -14],
-      [-62, -93, 1],
+      [-62.1, -93.7, 5.1],
     ],
     1.75,
     0xdab16b,
@@ -228,7 +228,7 @@ function chianti(g) {
     );
     g.cilindro([0, 210, 0], 15, 13, 0x842641, M.liquido, 'y', 25);
     g.gruppo(2, () => {
-      g.cilindro([0, 228, 0], 15.6, 43, 0xba8a56, M.pelle, 'y', 28, 2);
+      g.cilindro([0, 228, 0], 15.6, 43, 0xba8a56, M.sughero, 'y', 28, 2);
       g.cilindro([0, 244, 0], 18, 12, 0xaa2529, M.rosso, 'y', 32, 1.6);
       pezzo(g, 'sigillo', [0, 249, 0], su, 0.84);
     });
@@ -273,7 +273,7 @@ function chianti(g) {
     }
     g.cilindro([0, 155, 0], 22, 68, 0x8e1932, M.rosso, 'y', 32, 1);
     for (let h of [115, 126, 183, 196])
-      g.anello([0, h, 0], 22.1, 2.1, h === 115 ? paglia : ORO, M.ottone, 'y', 32, 6);
+      g.anello([0, h, 0], h === 196 ? 20.18 : 22.1, 2.1, h === 115 ? paglia : ORO, M.ottone, 'y', 32, 6);
     g.arco(
       (t) => [-16 - 82 * t - 33 * sin(PI * t), 116 - 112 * t + 35 * sin(PI * t), -4 + 6 * sin(PI * t)],
       6.3,
@@ -341,10 +341,24 @@ function balestra(g) {
     }
   }
   g.gruppo(2, () => {
-    for(const y of [-22,-16])g.corda([
-        [-273,-17+y,-213],[-267,-5+y,-207],[-12,y,12],[0,y,14],[12,y,12],[267,-5+y,-207],[273,-17+y,-213],
-      ],2.35,paglia,M.tessuto,8);
-    g.cilindro([0,-34,13],11,47,SCURO,M.inox,'y',16,1.6);
+    g.parts[2].fulcro = [0, -39, -213];
+    for (const y of [-22, -16])
+      g.corda(
+        [
+          [-273, -17 + y, -213],
+          [-267, -5 + y, -207],
+          [-12, y, 12],
+          [0, y, 14],
+          [12, y, 12],
+          [267, -5 + y, -207],
+          [273, -17 + y, -213],
+        ],
+        2.35,
+        paglia,
+        M.tessuto,
+        8,
+      );
+    g.cilindro([0, -34, 13], 11, 47, SCURO, M.inox, 'y', 16, 1.6);
   });
   g.scatola([0, -42, -355], [92, 35, 56], 0x67361d, M.legno, 8);
   pezzo(g, 'mirino', [0, -16, -354], [], 1.44);
@@ -476,6 +490,7 @@ function brodo(g) {
         }
     });
     g.gruppo(2, () => {
+      g.parts[2].fulcro = [0, 57, -79];
       g.anello([0, 132, 0], 78, 3.86, 0xf3b62e, M.ottone, 'y', 54);
       if (g.mid) g.anello([0, 134, 0], 70, 1.46, 0xffc92d, M.luce, 'y', 51);
       for (let j = 0; j < 9; j++) {

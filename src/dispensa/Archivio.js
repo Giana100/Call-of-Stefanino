@@ -122,6 +122,7 @@ function retro(g) {
   g.giro(
     [0, -60, 0],
     [
+      [-521, 14],
       [-521, 21],
       [-489, 21],
       [-461, 14],
@@ -183,7 +184,7 @@ function retro(g) {
         63,
         7,
       );
-  g.cilindro([0, -60, -521], 15, 7, nero, M.gomma, 'z', 27);
+  g.cilindro([0, -60, -521], 18.13, 7, nero, M.gomma, 'z', 27);
   g.cilindro([0, -60, -525], 8, 2, rosa, M.luce);
   ottica(g, 32, -102, true);
   g.scatola([0, -2, -96], [27, 33, 130], ORO, M.ottone, 6);

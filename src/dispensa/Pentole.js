@@ -73,7 +73,7 @@ function guidato(g) {
   g.end = -464;
   telaio(g, -162, 418, -136);
   presa(g, -212, -162);
-  g.cilindro([0, -67, -183], 56, 435, 0xd5bc86, M.ottone, 'z', 12, 11);
+  g.cilindro([0, -67, -183], 56, 435, 0xc79856, M.ottone, 'z', 42, 11);
   g.gruppo(1, () =>
     g.locale([0, 2, -260], [0, PI / 4, 0.026], () => {
       tortello(g, [0, 0, 0], 122);
@@ -145,36 +145,8 @@ function raviolo(g) {
   });
   g.scatola([0, -53, 59], [178, 110, 21], LEGNO, M.legno, 7);
 }
-export function dolce(g, p, r) {
-  g.locale(p, [], () => {
-    g.cilindro([0, 0, 0], r, r * 1.29, 0x9b4e29, M.carta, 'y', 44);
-    g.oliva(
-      [0, r * 0.53, 0],
-      [r * 0.987, r * 0.786, r * 0.987],
-      0xb95d27,
-      M.crosta,
-      37,
-      (a, d) => 1 + 0.036 * sin(5 * a + d * 0.027),
-    );
-    if (g.mid)
-      for (let i = 0; i < 32; i++)
-        g.locale([0, 0, 0], [0, (TAU * i) / 32, 0], () =>
-          g.scatola([0, 0, r], [2.11, r * 1.13, 2.14], 0xb97542, M.carta, 0.6),
-        );
-    for (let i = 0; i < (g.hi ? 135 : g.mid ? 34 : 6); i++) {
-      const theta = g.rnd() * TAU,
-        d = g.rnd() * 1.43,
-        f = r * 0.974 * sin(d);
-      g.oliva(
-        [f * cos(theta), r * (0.54 + 0.785 * cos(d)), f * sin(theta)],
-        [r * 0.058, r * 0.062, r * 0.059],
-        i % 4 === 0 ? 0xed9735 : i % 4 === 1 ? 0xffd679 : 0x4b2821,
-        M.frutta,
-        8,
-      );
-    }
-  });
-}
+export { dolce } from './Lievito.js';
+import { dolce } from './Lievito.js';
 function panettone(g) {
   g.end = -383;
   telaio(g, -142, 389, -157);
@@ -253,7 +225,7 @@ export function tegame(g, c = 0x9b4328, r = 116, verde = false) {
       s = 3 + g.rnd() * 8;
     g.oliva(
       [sin(a) * d, 23, cos(a) * d - 116],
-      [s, s * 0.71, s * 1.7],
+      [s, s * 0.71, s * 1.28],
       verde
         ? [0xa8934b, 0x596328, CREMA, 0xb9531d][j % 4]
         : [0xe6672b, 0xf7ce84, 0x708328, 0xe5aa83][j % 4],
@@ -263,7 +235,7 @@ export function tegame(g, c = 0x9b4328, r = 116, verde = false) {
   }
   for (let j of [-1, 1])
     g.arco(
-      (t) => [(r - 1 + 54 * sin(t * PI)) * j, -41, -116 + 52 * cos(t * PI)],
+      (t) => [(sqrt(r * r - 52 * 52) + 64 * sin(t * PI)) * j, -41, -116 + 52 * cos(t * PI)],
       10,
       0x634124,
       M.legno,

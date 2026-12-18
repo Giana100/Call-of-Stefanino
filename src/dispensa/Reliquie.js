@@ -122,16 +122,16 @@ function mucca(g) {
   g.giro(
     [0, -49, -71],
     [
-      [-113, 108, 84],
-      [-77, 91, 78],
-      [46, 72, 61],
-      [88, 59, 44],
       [89, 0],
+      [88, 59, 44],
+      [46, 72, 61],
+      [-77, 91, 78],
+      [-113, 108, 84],
     ],
     0x6e401c,
     M.inox,
     'y',
-    31,
+    38,
     (a, d) => 1 - 0.091 * cos(4 * a),
   );
   g.locale([0, -49, -71], [], () => {
@@ -161,7 +161,8 @@ function mucca(g) {
       });
   });
   g.gruppo(2, () => {
-    g.cilindro([0, -117, -71], 10, 171, 0x49271f, M.inox, 'y');
+    g.parts[2].fulcro = [0, 18, -71];
+    g.cilindro([0, -86, -71], 10, 214, 0x49271f, M.inox, 'y');
     g.oliva([0, -187, -71], [27, 33, 27], ORO, M.ottone, 21);
     g.anello([0, -195, -71], 25, 3.82, ambra, M.luce, 'y');
   });
@@ -261,12 +262,24 @@ function sagra(g) {
         c = i % 2 ? ROSSO : CREMA,
         s = i % 2 ? M.rosso : M.avorio;
       for (let f of [-1, 1]) {
-        g.locale([f * 64, 112, z], [0, 0, -0.34 * f], () => g.scatola([0, 0, 0], [143, 9, 36.49], c, s, 2.4));
+        g.locale([f * 64, 112, z], [0, 0, -0.34 * f], () =>
+          g.scatola([0, 0, 0], [143, 9, 36.49], c, s, 2.4),
+        );
         g.scatola([f * 129, 75, z], [9, 31, 36.52], c, s);
-        if(i!==4) {
-          g.corda([[0,134,z+18.5],[f*127,89,z+18.5],[f*129,65,z+18.5]],1.93,0xe5c098,M.tessuto,7);
+        if (i !== 4) {
+          g.corda(
+            [
+              [0, 134, z + 18.5],
+              [f * 127, 89, z + 18.5],
+              [f * 129, 65, z + 18.5],
+            ],
+            1.93,
+            0xe5c098,
+            M.tessuto,
+            7,
+          );
         }
-        g.cilindro([f * 129, 61, z], 18.5, 9, c, s, 'x', 22, 1.1);
+        g.cilindro([f * 129, 61, z], 18.3, 9, c, s, 'x', 22, 1.1);
         if (g.mid) g.oliva([f * 129, 44, z], [5, 9, 5], i % 3 ? 0xffd16a : 0x93ffc1, M.luce, 9);
       }
     }
@@ -277,7 +290,7 @@ function sagra(g) {
   for (let s of [-1, 1])
     g.locale([0, -50, s > 0 ? 32 : -253], [0, s === 1 ? 0 : PI, 0], () => {
       g.scatola([0, 0, 0], [235, 81, 11], 0x713829, M.legno, 5);
-      for (let j of [-1, 1]) g.cilindro([j * 98, 0, 8], 12, 3, ORO, M.ottone);
+      for (let j of [-1, 1]) g.cilindro([j * 98, 0, 6.71], 12, 3, ORO, M.ottone);
     });
 }
 function lampredotto(g) {
@@ -307,8 +320,8 @@ function lampredotto(g) {
         g.arco(
           (t) => {
             const q = TAU * t,
-              r = 69 + 16 * cos(7 * q + k * 2);
-            return [r * cos(q), k * 13 + 8 * sin(q * 4 + 2 * k), r * sin(q), 15 + 3 * cos(q * 8 + k)];
+              r = 69 + 10.43 * cos(5 * q + k * 2);
+            return [r * cos(q), k * 13 + 8 * sin(q * 4 + 2 * k), r * sin(q), 13.56 + 2.32 * cos(q * 8 + k)];
           },
           16,
           [0x733522, 0xb97643, 0x853f23][k],
@@ -361,13 +374,19 @@ function lampredotto(g) {
         53,
         (a) => 1 + 0.029 * sin(7 * a),
       );
-      g.cilindro([0, 64, 0], 2, 43, LEGNO, M.legno, 'y', 10);
+      g.cilindro([0, 75, 0], 2.56, 51, LEGNO, M.legno, 'y', 10);
       g.campana([0, 97, 0], [-0.17, -0.48, 0.02], 54);
       if (g.hi)
         for (let i = 0; i < 85; i++) {
           const a = g.rnd() * TAU,
             r = g.rnd() * 76;
-          g.oliva([cos(a) * r, 60 - 0.00254 * r * r, sin(a) * r], [1.83, 1.46, 3.6], CREMA, M.mollica, 7);
+          g.oliva(
+            [cos(a) * r, r < 51 ? 60.8 - r * 0.095 : 55.8 - 0.39 * (r - 51), sin(a) * r],
+            [1.83, 1.96, 3.6],
+            CREMA,
+            M.mollica,
+            7,
+          );
         }
     }),
   );
@@ -441,7 +460,20 @@ function cinta(g) {
       7,
     ),
   );
-  for (let z of [-178, -68]) g.anello([0, -17, z], 103, 3.4, giada, M.luce, 'z', 46);
+  for (const z of [-178, -68])
+    g.arco(
+      (t) => {
+        const a = t * TAU,
+          x = z === -178 ? 103 : 91.91,
+          y = z === -178 ? 91 : 81.63;
+        return [x * cos(a), -17 + y * sin(a), z];
+      },
+      3.41,
+      giada,
+      M.luce,
+      46,
+      7,
+    );
   for (let s of [-1, 1]) g.locale([s * 108, -6, -121], [0, (s * PI) / 2, 0], () => bollo(g, [0, 0, 0], 48));
 }
 export const leggende = { mortadella, mucca, forno, sagra, lampredotto, cinta };

@@ -7,20 +7,20 @@ import { stampo } from '../src/dispensa/Modello.js';
 import { VARIANTI } from '../src/dispensa/Ricette.js';
 import { GRIPS } from '../src/sistemi/AnimationController.js';
 
-test('DISPENSA · 252 sculture a tre distanze con indici e normali valide e senza etichette commerciali', () => {
-  const tot = [0, 0, 0];
+test('DISPENSA · 588 sculture, sette livelli, UV di marca e ingredienti, normali e budget separati', () => {
+  const tot = Array(7).fill(0);
   for (const w of FOOD) {
     assert.ok(GRIPS[w.key].flat().every(Number.isFinite));
-    let costo = Infinity;
-    for (let lod = 0; lod < 3; lod++) {
+    const costi = [];
+    for (let lod = 0; lod < tot.length; lod++) {
       const data = stampo(w, lod);
       assert.ok(Number.isFinite(data.end + data.grip));
       assert.ok(
-        lod === 0 ? data.inserti >= 2 : data.inserti === 0,
+        lod === 0 || lod === 3 ? data.inserti > 0 : data.inserti === 0,
         w.key + ' · inserti della matrice Blender',
       );
       let n = 0,
-        etichetta = 0;
+        pagine = [0, 0, 0];
       for (const b of data.parts.filter(Boolean)) {
         assert.ok(b.pivot.every(Number.isFinite) && b.pos.every(Number.isFinite));
         assert.equal(b.idx.length % 3, 0);
@@ -29,21 +29,31 @@ test('DISPENSA · 252 sculture a tre distanze con indici e normali valide e senz
         assert.equal(b.n.length, b.pos.length);
         assert.equal(b.col.length * 3, b.pos.length * 4);
         assert.equal(b.uv.length * 3, b.pos.length * 2);
-        for (let i = 3; i < b.col.length; i += 4)
-          if (b.col[i] === 15) {
-            etichetta++;
-            // I primi due terzi dell'atlante contengono la vecchia scatola.
-            assert.ok(w.gruppo && b.uv[(i - 3) / 2] >= 43690, w.key + ' · stampa sulla scultura');
-          }
+        for (let i = 0; i < b.n.length; i += 3) {
+          const d = b.n[i] ** 2 + b.n[i + 1] ** 2 + b.n[i + 2] ** 2;
+          if (d < 126 ** 2 || d > 128 ** 2) assert.fail(w.key + ' · normale fuori scala ' + lod + ' ' + i);
+          const s = b.col[(4 * i) / 3 + 3];
+          if (s !== 15 && s !== 31) continue;
+          const pagina = Math.min(2, Math.floor(b.uv[(2 * i) / 3] / 21845));
+          pagine[pagina]++;
+        }
         n += b.idx.length / 3;
       }
-      assert.ok(n < costo, w.name);
-      assert.equal(etichetta > 0, Boolean(w.gruppo), w.key + ' · strumenti, non marchi');
-      costo = n;
+      assert.ok(
+        pagine[0] >= 4 && pagine[1] >= 4 && (!w.gruppo || pagine[2] >= 4),
+        w.key + ' · pagine ' + pagine.join('/') + ' · ' + lod,
+      );
+      costi.push(n);
       tot[lod] += n;
       if (w.throwable) assert.ok(data.parts[1]);
     }
+    const [fps, vicino, terra, hero, medio, lontano] = costi;
+    assert.ok(
+      hero > fps && fps > vicino && vicino > medio && medio > lontano && terra < vicino,
+      w.key + ' · ' + costi.join('/'),
+    );
   }
+  assert.ok(tot[3] < 3900000 && tot[4] < 190000 && tot[5] < 110000 && tot[6] < 540000);
   assert.ok(tot[0] < 2100000 && tot[1] < 440000 && tot[2] < 125000);
 });
 test('DISPENSA · stessa matrice dello stampo, trasformazioni e materiale indipendenti', () => {
