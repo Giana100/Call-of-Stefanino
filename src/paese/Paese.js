@@ -5,7 +5,7 @@ import { prete, corsa, panca, tornitore, custode } from './Personaggi.js';
 import { moto } from './Moto.js';
 import { chicche } from './Chicche.js';
 import { teche } from './Ricordi.js';
-import { transatlantico, rotta } from './Transatlantico.js';
+import { transatlantico, rotta, vedetta } from './Transatlantico.js';
 const { sin, cos, abs, min, max, atan2 } = Math;
 const modelli = {
   ...teche,
@@ -66,6 +66,7 @@ export class Paese {
       const nod = group(this.root, 'Luco · ' + o.spec.id);
       o.anima = make(nod);
       o.radice = nod;
+      if (o.spec.id === 'nave') this.vedetta = vedetta(o, this.c.engine);
       nod.visible = false;
       o.pos = {};
       if (performance.now() - ultimo > 7) {
@@ -77,6 +78,7 @@ export class Paese {
   reset() {
     this.root.visible = false;
     clearTimeout(this.titolo);
+    this.vedetta?.reset();
     this.ora = this.sub = 0;
     this.segnale.hidden = true;
     this.voce.hidden = true;
@@ -173,8 +175,9 @@ export class Paese {
         id = spec.id;
       if (!r) continue;
       if (id === 'nave') {
+        o.inVista = false;
         r.visible = rotta(o, t, s, c, r);
-        if (o.inVista && !o.annunciata) {
+        if (!o.annunciata && (this.vedetta?.visibile(o.inVista) ?? o.inVista)) {
           o.annunciata = true;
           // Cinque secondi reali anche quando la simulazione limita dt sui dispositivi lenti.
           this.titolo = setTimeout(() => {

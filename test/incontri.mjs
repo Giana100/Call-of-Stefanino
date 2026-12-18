@@ -153,6 +153,13 @@ await laboratorio((origin) =>
     assert.equal(await ev('L.c.run.hp'), 68);
     console.log('Fuga, raccolta senza armi aggiunte, idromiele +25');
 
+    // La facciata e la chioma fra il giocatore e il cielo non devono consumare il titolo.
+    await ev(
+      "L.opt.fov=53; L.incontri.prepara('nave'); L.incontri.guarda(80,-64,68,39,-245);L.incontri.prendi('nave').partenza=L.c.run.time-43.2;true",
+    );
+    await sleep(666);
+    console.log('Chioma reale', await ev("[L.incontri.prendi('nave').annunciata,!!L.c.paese.vedetta]"));
+    assert.equal(await ev(obj('nave') + '.annunciata'), false);
     await ev('L.opt.riduci=true; L.incontri.visita("nave",0,undefined,0,undefined,64);true');
     await sleep(1343);
     assert.equal(await ev(obj('nave') + '.radice.visible'), false);

@@ -219,3 +219,50 @@ export function rotta(o, t, s, c, root) {
   }
   return true;
 }
+
+// Il catasto non contiene ogni singola foglia. La domanda alla GPU è asincrona
+// e usa il normale disegno dello scafo, dopo le superfici opache del paese.
+export function vedetta(o, engine) {
+  const gl = engine.renderer.getContext();
+  const scafo = o.radice.children[0];
+  if (!gl.beginQuery || !gl.ANY_SAMPLES_PASSED) return null;
+  const target = gl.ANY_SAMPLES_PASSED;
+  o.radice.renderOrder = 520;
+  let query = null,
+    inCorso = false,
+    attesa = false,
+    misura = false;
+  function reset() {
+    if (query) gl.deleteQuery(query);
+    query = null;
+    attesa = inCorso = misura = false;
+  }
+  scafo.onBeforeRender = (renderer, scene, cam) => {
+    if (!misura || attesa || cam !== engine.cam || gl.isContextLost()) return;
+    query ??= gl.createQuery();
+    if (!query) return;
+    gl.beginQuery(target, query);
+    inCorso = true;
+  };
+  scafo.onAfterRender = () => {
+    if (!inCorso) return;
+    gl.endQuery(target);
+    inCorso = false;
+    attesa = true;
+  };
+  return {
+    reset,
+    visibile(prova) {
+      misura = prova;
+      if (!prova) {
+        if (query) reset();
+        return false;
+      }
+      if (!attesa || !gl.getQueryParameter(query, gl.QUERY_RESULT_AVAILABLE)) return false;
+      attesa = false;
+      if (!gl.getQueryParameter(query, gl.QUERY_RESULT)) return false;
+      reset();
+      return true;
+    },
+  };
+}
