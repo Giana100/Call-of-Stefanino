@@ -38,7 +38,7 @@ function misura(vm, w, s) {
   cam.updateMatrixWorld(true);
   const t = tan((cam.fov * PI) / 360),
     r = 0.064;
-  if (!vm.rig.visible) return null;
+  if (!vm.rig.visible || !kit.root.visible) return null;
   let destra = -1e3,
     lato = -1e3,
     dx = -1e3,

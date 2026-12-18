@@ -38,7 +38,8 @@ export function compagnia(dt, s, kit, tool, params, fx, P, A, check, inspect, m,
       A.x -= 0.03 * r;
       A.z += 0.13 * sin(t * 76) * a * 0.21;
       mano(h, -22 - 19 * sin(29 * reload), -56 - 29 * digita, 88, 0.81);
-      vai(R, h * 0.7, 37, -72 - 23 * cos(reload * 49), 70);
+      // La destra sostiene il gruppo motore mentre la sinistra digita.
+      R[2] += 1.43 * h;
       params.lRot += 0.51 * h;
       A.y -= 0.51 * check;
       A.x -= 0.26 * check;

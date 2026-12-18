@@ -18,7 +18,11 @@ assert sorted(m.frame for m in scena.timeline_markers) == sorted(ricette)
 assert (scena.frame_start, scena.frame_end) == (min(ricette), max(ricette))
 assert len(mesh) == sum(len(art['parti']) for art in ricette.values())
 assert sum(len(o.data.polygons) for o in mesh) == catalogo['total']
+for img in bpy.data.images:
+    if img.source=='FILE' and img.type=='IMAGE':assert img.packed_file and img.size[0]>0,img.name
 for o in mesh:
+    assert o.data.uv_layers.active and o.data.color_attributes.get('Pigmento')
+    assert o.data.attributes.get('Occlusione') and o.data.has_custom_normals
     assert not o.data.validate(verbose=False, clean_customdata=False), o.name
 for n, art in ricette.items():
     r = radici[n]

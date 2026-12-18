@@ -129,6 +129,7 @@ export class SetFotografico {
     if (this.kit) rilasciaOggetto(this.kit.root);
     const kit = (this.kit = creaScultura(this.tenda, w, uso, stile));
     this.w = w;
+    this.tenda.rotation.set(0, 0, 0);
     this.tenda.position.setScalar(0);
     this.tenda.scale.setScalar(0.001);
     this.tenda.updateMatrixWorld(true);
@@ -165,7 +166,12 @@ export class SetFotografico {
       .applyQuaternion(q);
     this.lato.position.set(2.25, 1.39, -2.25).applyQuaternion(q);
   }
-  vista(direzione = 7, orto = typeof direzione === 'number' && direzione < 6, margine = 1.13) {
+  vista(
+    direzione = 7,
+    orto = typeof direzione === 'number' && direzione < 6,
+    margine = 1.13,
+    verticale = margine,
+  ) {
     const dir = Array.isArray(direzione) ? direzione : ANGOLI[direzione].slice(1);
     const c = (this.cam = orto ? this.ortho : this.camera);
     const z = new T.Vector3(...dir).normalize(),
@@ -184,7 +190,7 @@ export class SetFotografico {
       const attr = m.geometry.attributes.position;
       for (let i = 0; i < attr.count; i++) {
         v.fromBufferAttribute(attr, i).applyMatrix4(m.matrixWorld);
-        const t = max(Math.abs(v.dot(x)) / this.aspect, Math.abs(v.dot(y))) * margine;
+        const t = max((Math.abs(v.dot(x)) * margine) / this.aspect, Math.abs(v.dot(y)) * verticale);
         r = max(r, t);
         d = max(d, v.dot(z) + t / tanf);
       }
@@ -194,6 +200,9 @@ export class SetFotografico {
     c.lookAt(0, 0, 0);
     c.updateProjectionMatrix();
     if (this.controlli) {
+      // L'asse verticale resta quello del mondo mentre si orbita. Ai poli
+      // il limite sferico di OrbitControls conserva l'orientamento della tavola.
+      c.up.set(0, 1, 0);
       this.controlli.object = c;
       this.controlli.target.set(0, 0, 0);
       this.controlli.update();
@@ -221,6 +230,8 @@ export class SetFotografico {
   }
   disegna() {
     this.luciCamera();
+    if (this.interattivo)
+      this.fondo.visible = this.cam.isPerspectiveCamera && this.cam.position.y > 0 && !this.nascondiOmbra;
     this.r.render(this.scene, this.cam);
     const { triangles, calls } = this.r.info.render;
     return { triangles, calls };

@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { aggiornaDosatore, creaPioggia } from '../moto/Dosatore.js';
-import { aggancio, afferraBoccone, secondaPresa, trattieni } from '../moto/Prese.js';
+import { aggancio, riponi, afferraBoccone, secondaPresa, trattieni } from '../moto/Prese.js';
 import { cerniere } from '../moto/Cerniere.js';
 import { distanzaPolsi } from '../moto/Percorsi.js';
 import { Manualita } from '../moto/Manualita.js';
@@ -416,7 +416,7 @@ export class AnimationController {
           rig.rotation.z += 0.31 * raise;
         }
       } else if (toss && raise) {
-        cell.position.y -= 132 * raise;
+        cell.position.y -= 47 * raise;
         // Le due prese viaggiano con il cartoccio, anche in manutenzione.
       }
       if (k === 'salame') {
@@ -536,6 +536,19 @@ export class AnimationController {
       if (lean < 0.002) {
         vs = trattieni(k, 1, vs, left, kit, reload, s.inspect > 0 ? 1 - s.inspect : 0, s.rare);
         if (k === 'doppi') vd = trattieni(k, 0, vd, right, kit, reload, 0, false);
+      }
+      kit.root.visible = true;
+      if (lean > 0.002 && !grab && !ladder) {
+        // Prima del distacco l'intero utensile ha oltrepassato il bordo
+        // inferiore, anche nel caso della pala. Ora è riposto.
+        kit.root.visible = lean < 0.54;
+        this.inverse.copy(rig.quaternion).invert();
+        kit.root.rotation.set(0, 0, 0);
+        kit.root.position
+          .set(0, -912 * T.MathUtils.smoothstep(lean, 0, 0.67), 0)
+          .applyQuaternion(this.inverse);
+        vs = riponi(tool, 1, left, ll, vs, kit.root, lean);
+        vd = riponi(tool, 0, right, rr, vd, kit.root, lean);
       }
       if (lean < 0.002 && !s.taratura) distanzaPolsi(s, tool, reload, left, right);
       L.pose(...left, open, lean, s.kick || 0, s.sprint || 0, this.time, lRot, vs);

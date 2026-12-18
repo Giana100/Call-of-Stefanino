@@ -10,7 +10,7 @@ import { Corpo } from '../moto/Corpo.js';
 import { Locomozione } from '../moto/Locomozione.js';
 import { creaScultura } from '../officina.js';
 import { EQUIPMENT } from '../sistemi/Dispensa.js';
-import { GRIPS } from '../sistemi/AnimationController.js';
+import { PresaIntera } from '../moto/PresaIntera.js';
 import { colori } from './Protocollo.js';
 const { PI, cos, sin, hypot, abs, max, min } = Math;
 const target = new Vector3(),
@@ -62,6 +62,7 @@ class Sopravvissuto {
     this.root.add(this.pivot);
     this.host.c.engine.scene.add(this.root);
     this.motion = new Locomozione();
+    this.guanti = new PresaIntera();
     this.contacts = new Contatti();
     this.gesto = new Gesto(this.root);
     this.arrival = host.net.now();
@@ -155,8 +156,7 @@ class Sopravvissuto {
         this.host.c.foley.play(tool.index, point.set(s.x, s.y + 1.4, s.z), 0.61);
     }
     this.kick = MathUtils.damp(this.kick, 0, 19, dt);
-    const reload = sin(PI * max(0, s.reload)),
-      hold = GRIPS[tool.key];
+    const reload = sin(PI * max(0, s.reload));
     const base = p.v[1],
       object = this.pivot;
     object.position.copy(p.v[0]).add(base);
@@ -191,22 +191,7 @@ class Sopravvissuto {
       fx.piece(point, tool.color, 0.2, 0.084, 0.071, 'glow', 0);
       fx.piece(point, 0xffedc2, 0.05, 0.052, 0.046, 'glow', 0);
     }
-    for (let k = 0; k < 2; k++) {
-      const a = hold[k];
-      target
-        .set(-a[0], a[1], -a[2])
-        .multiplyScalar(0.001)
-        .applyQuaternion(object.quaternion)
-        .add(object.position)
-        .sub(p.v[0]);
-      target.z -= 0.052;
-      if (k) {
-        target.x += 0.02 + reload * 0.092;
-        target.y -= reload * 0.165;
-      }
-      if (k && lancio && t < 0.806) target.set(0.21, 0.155 - 0.11 * tiro, 0.29 - 0.096 * carica);
-      p.arto(k, false, target, pole.set(k ? 0.73 : -0.7, -0.27, 0.125));
-    }
+    this.guanti.applica(p, object, this.model, tool.key, reload, lancio && t < 0.806 ? 1 : 0);
   }
   illusion(time, v, p, boss) {
     const angle = p.slot * 2.4 + time * 0.00075,
@@ -342,7 +327,8 @@ class Sopravvissuto {
         simple: lod,
         emotion: s.downed ? 'dolore' : s.sprint > 0.5 ? 'sforzo' : s.ads > 0.6 ? 'attesa' : 'riposo',
         reach: armed ? 0.91 : 0,
-        fingers: armed ? [0.9, 0.76] : null,
+        fingers: armed ? this.guanti.dita : null,
+        wrists: armed ? this.guanti.polsi : null,
       });
     const cam = c.engine.cam;
     point.set(s.x, s.y + (lobby ? 2.06 : s.eye + 0.43), s.z);

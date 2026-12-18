@@ -112,6 +112,7 @@ export function inquadra(camera, key, aim, libero, s = {}, fase = 1) {
     camera.position.z += u * (key === 'foto' ? 218 : 151);
     camera.position.y += u * (key === 'foto' ? 14 : 59);
   }
+  if (key === 'pala' && s.vault) camera.position.z += 4 * MathUtils.smoothstep(s.vault, 0, 0.076);
   if (key === 'sondaggio' && s.inspect) camera.position.z += 39 * Math.sin(Math.PI * s.inspect);
   const azione = s.gesture?.kind;
   const d = s.gesture?.duration || 1;
@@ -120,6 +121,15 @@ export function inquadra(camera, key, aim, libero, s = {}, fase = 1) {
       (azione === 'urto' ? 63 : 112) * smooth(Math.sin(Math.PI * Math.min(1, s.gesture.t / d)));
   if (key === 'grissini' || key === 'mucca' || key === 'sagra' || key === 'guidato')
     camera.position.y += Math.min(1, Math.max(0, s.kick || 0)) * hip * libero * (key === 'sagra' ? 38 : 26);
+  // Sei estremi del ciclo si avvicinavano al bordo in 16:10.
+  if (key === 'yogurt' || key === 'occhio')
+    camera.position.z += (key === 'occhio' ? 62 : 43) * smooth(s.swap || 0);
+  if (azione === 'vesti' && (key === 'yogurt' || key === 'gelato'))
+    camera.position.z += 33 * smooth(Math.sin(Math.PI * Math.min(1, s.gesture.t / d)));
+  if (azione === 'annulla' && key === 'proloco')
+    camera.position.z += 23 * smooth(Math.sin(Math.PI * Math.min(1, s.gesture.t / d)));
+  if (key === 'teseo' && s.empty && s.reload > 0)
+    camera.position.z += 21 * smooth(Math.sin(Math.PI * s.reload));
   const b = margini[key];
   if (!b) return;
   const p = camera.position;

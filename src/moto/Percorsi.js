@@ -32,7 +32,7 @@ export function distanzaPolsi(s, tool, reload, left, right) {
     g = r.uso;
     t = s.motionAge / (tool.key === 'prosciutto' ? 1.58 : 0.91);
   }
-  if (!g || !(t >= 0 && t < 1)) return;
+  if (!g || !(t >= 0 && t <= 1.000001)) return;
   interpola(right, t * 10000, g[0]);
   interpola(left, t * 10000, g[1]);
 }

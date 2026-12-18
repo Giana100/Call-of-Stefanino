@@ -39,6 +39,18 @@ export function aggancio(tool, i, pos, riposo, lean, apri) {
   return { p, peso, libera };
 }
 
+// Abbassare la scultura e i guanti come un solo pezzo prima di aprire
+// le mani sul bordo. La direzione della discesa è verticale in camera.
+export function riponi(tool, i, mano, base, vincolo, root, lean) {
+  const p = profili[tool.key]?.[i];
+  const su = smoothstep(lean, 0.546, 0.924);
+  if (su >= 1) return vincolo;
+  const appoggio = p || base;
+  for (let j = 0; j < 3; j++)
+    mano[j] = MathUtils.lerp(appoggio[j] + root.position.getComponent(j), mano[j], su);
+  return p ? { p, peso: 1 - su } : vincolo;
+}
+
 // Durante il distacco il pollice si oppone all'indice. Il percorso esterno
 // porta prima le dita oltre il cornicione, poi sopra la crosta.
 const pinza = [
@@ -122,7 +134,13 @@ export function secondaPresa(vs, mano, k, kit, reload, esame) {
   p[4] = e.y;
   p[5] = e.z;
   for (let j = 0; j < 3; j++) mano[j] = MathUtils.lerp(mano[j], punto.getComponent(j), t);
-  mano[0] -= (scatola ? 45 : 130) * Math.sin(Math.PI * t);
+  // La mano esce da sotto la traversa prima di salire sul cestello.
+  // Stesso percorso inverso quando lascia il biscotto o il filone.
+  if (!scatola) {
+    const esci = smoothstep(t, 0, 0.143) - smoothstep(t, 0.158, 0.52);
+    mano[1] -= (pane ? 129 : 124) * esci;
+    mano[0] -= 131 * Math.sin(Math.PI * t) * smoothstep(t, 0.067, 0.31);
+  } else mano[0] -= 45 * Math.sin(Math.PI * t);
   return { p, peso: 1 };
 }
 

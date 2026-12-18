@@ -1,0 +1,691 @@
+#dev .visoriDev {
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+}
+#dev #dispensaDev {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  color: var(--amber);
+  padding: 7px 10px;
+  border: 1px solid #ffc34666;
+}
+#dev #dispensaDev span {
+  font: 700 12px var(--mono);
+  color: #1d2927;
+  padding: 2px 5px;
+  background: var(--amber);
+}
+#dev #dispensaDev:hover {
+  color: #fff;
+  background: #ffbc4225;
+}
+
+#dso {
+  --dc: #f7b555;
+  --ds: #91aaa9;
+  --dl: #fff3;
+  --db: #0f1b1b;
+  --dp: #182726;
+  --dsb: clamp(265px, 22vw, 336px);
+  --gap: clamp(15px, 1.35vw, 24px);
+  --aire: clamp(16px, 2.25vw, 46px);
+  --font: clamp(14px, 0.45vw + 8.6px, 17px);
+  --et: clamp(11px, 0.4vw + 6px, 13px);
+  --micro: 600 var(--et)/1.35 var(--mono);
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  max-width: none;
+  max-height: none;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: none;
+  font:
+    600 var(--font)/1.35 barlow,
+    Arial,
+    sans-serif;
+  color: #f0f3ec;
+  background: var(--db);
+  text-align: left;
+  letter-spacing: 0;
+  color-scheme: dark;
+  overflow: hidden;
+}
+#dso[open] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--dsb);
+  grid-template-rows: clamp(56px, 8.2vh, 80px) minmax(0, 1fr) clamp(56px, 8vh, 80px);
+}
+#dso::backdrop {
+  background: #101819;
+}
+#dso
+  :is(header, aside, nav, section, footer, h3, label, h2, select, button, input, p, output, small, canvas) {
+  margin: 0;
+  border: none;
+  background: none;
+  position: static;
+  text-transform: none;
+  font: inherit;
+  text-align: inherit;
+  color: inherit;
+  box-shadow: none;
+  letter-spacing: 0;
+  opacity: 1;
+  width: auto;
+  height: auto;
+  max-width: none;
+  min-width: 0;
+}
+#dso :is(button, select) {
+  border-radius: 5px;
+  background: #253434;
+  border: 1px solid #41504f;
+  min-height: 35px;
+  cursor: pointer;
+  transition:
+    background-color 0.12s,
+    border-color 0.12s,
+    color 0.12s;
+}
+#dso button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  white-space: nowrap;
+}
+#dso :is(button, select):hover {
+  color: white;
+  background-color: #344848;
+  border-color: #7a908e;
+}
+#dso button[aria-pressed='true'] {
+  background: #493c2b;
+  border-color: #bd914e;
+  color: #ffc478;
+}
+#dso :is(button, select, input):focus-visible {
+  outline: 2px solid var(--dc);
+  outline-offset: 1px;
+}
+#dso :is(button, input, select):disabled,
+#dso [inert] {
+  opacity: 0.45;
+  cursor: default;
+}
+#dso svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  pointer-events: none;
+}
+#dso select {
+  padding: 4px 26px 4px 10px;
+  appearance: none;
+  line-height: 1.15;
+  text-overflow: ellipsis;
+  background: #0e1a1a
+    url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="12" height="9" viewBox="0 0 12 9"%3E%3Cpath d="M1 1l5 5 5-5" stroke="%23c4cfca" stroke-width="1.7" fill="none"/%3E%3C/svg%3E')
+    no-repeat right 10px center;
+}
+#dso option {
+  color: #f1f7ef;
+  background: var(--db);
+  font: inherit;
+}
+#dso input[type='range'] {
+  cursor: pointer;
+  accent-color: var(--dc);
+  appearance: auto;
+  padding: 0;
+  min-width: 0;
+  width: 100%;
+  height: 16px;
+  flex: 1;
+}
+#dso header {
+  grid-column: span 2;
+  border-bottom: 1px solid var(--dl);
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1fr minmax(320px, 36%) 1fr;
+  gap: 14px;
+  padding: 0 var(--gap) 0 var(--aire);
+}
+#dso .dsTitolo,
+#dso .dsEsci,
+#dso .dsSfoglia {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+#dso .dsTitolo strong {
+  color: #fff4db;
+  font: 800 clamp(23px, 2vw + 5px, 41px)/1 var(--head);
+  letter-spacing: 0.01em;
+}
+#dso .dsTitolo sup {
+  font: 700 0.5em var(--mono);
+  color: var(--dc);
+}
+#dso .dsTitolo small,
+#dso .dsEsci small,
+#dso footer small {
+  font: var(--micro);
+  color: var(--ds);
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+}
+#dso .dsEsci {
+  justify-content: flex-end;
+}
+#dso .dsSfoglia {
+  gap: 5px;
+}
+#dso [data-k='articolo'] {
+  flex: 1;
+  font-size: 1.08em;
+  border-color: #42504f;
+  background-color: #1b2928;
+}
+#dso .dsPiano {
+  position: relative;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+  background: #1f282b;
+}
+#dso [data-k='canvas'] {
+  display: block;
+  width: 100%;
+  height: 100%;
+  outline: none;
+  cursor: grab;
+}
+#dso [data-k='canvas']:active {
+  cursor: grabbing;
+}
+#dso .primaPersona [data-k='canvas'] {
+  cursor: default;
+}
+#dso .dsMisure,
+#dso .dsScala,
+#dso .dsRiepilogo {
+  position: absolute;
+  pointer-events: none;
+  left: var(--aire);
+  color: #fff6e5;
+  line-height: 1;
+  text-shadow: 0 1px 4px #13131188;
+}
+#dso .dsMisure {
+  top: clamp(15px, 3.1vh, 40px);
+  max-width: 85%;
+}
+#dso .dsMisure small {
+  color: #ffd387;
+  font: var(--micro);
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+#dso .dsMisure h2 {
+  font: 700 clamp(27px, 2.6vw + 5px, 57px)/1 var(--head);
+  margin: 0.1em 0 0.18em;
+}
+#dso .dsMisure span,
+#dso .dsScala,
+#dso .dsRiepilogo {
+  font: var(--micro);
+  color: #d1dcd9;
+  white-space: pre;
+}
+#dso .dsScala,
+#dso .dsRiepilogo {
+  bottom: clamp(10px, 1.8vh, 24px);
+  display: flex;
+  gap: 7px;
+  align-items: center;
+}
+#dso .dsScala span {
+  height: 6px;
+  border: solid currentColor;
+  border-width: 0 1px 1px;
+}
+#dso .dsRiepilogo {
+  right: var(--aire);
+  left: auto;
+}
+#dso .dsRiepilogo b {
+  font-size: 1.07em;
+  color: white;
+}
+#dso .dsRiepilogo em {
+  width: 2px;
+  height: 10px;
+  background: #82918c;
+}
+#dso .chiaro :is(.dsMisure, .dsMisure small, .dsMisure span, .dsRiepilogo, .dsRiepilogo b, .dsScala) {
+  color: #173032;
+  text-shadow: 0 1px 3px #ffffff6e;
+}
+#dso .dsNav {
+  position: absolute;
+  bottom: clamp(40px, 6vh, 60px);
+  left: 50%;
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid #ffffff30;
+  background: #0c1716dc;
+  border-radius: 9px;
+  transform: translateX(-50%);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 4px 16px #090b0a24;
+}
+#dso [data-k='angoli'] {
+  display: flex;
+  gap: 2px;
+  padding-right: 4px;
+  border-right: 1px solid var(--dl);
+}
+#dso .dsNav button {
+  padding: 0 clamp(6px, 0.68vw, 15px);
+  min-height: 32px;
+  font-size: 0.94em;
+  border-color: transparent;
+  background-color: transparent;
+}
+#dso .dsNav button:hover {
+  background: #ffffff1c;
+}
+#dso .dsNav button[aria-pressed='true'] {
+  color: #091818;
+  background: var(--dc);
+}
+#dso .dsVelo {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: #293635;
+  touch-action: none;
+  cursor: grab;
+}
+#dso .dsVelo:active {
+  cursor: grabbing;
+}
+#dso .dsVelo canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  box-shadow: 0 9px 36px #09130f61;
+}
+
+#dso aside {
+  grid-row: 2/4;
+  grid-column: 2;
+  display: grid;
+  grid-template-rows: 48px minmax(0, 1fr);
+  background: var(--dp);
+  border-left: 1px solid var(--dl);
+  min-height: 0;
+}
+#dso nav {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 3px;
+  padding-inline: calc(var(--gap) - 4px);
+  border-bottom: 1px solid var(--dl);
+}
+#dso nav button {
+  font:
+    600 1.04em barlow,
+    sans-serif;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: none;
+  color: var(--ds);
+  padding: 0;
+}
+#dso nav button[aria-pressed='true'] {
+  color: var(--dc);
+  border-color: var(--dc);
+}
+#dso nav button:hover {
+  background-color: #ffffff0b;
+  color: #fff;
+}
+#dso section {
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0 var(--gap) 16px;
+  scrollbar-width: thin;
+  scrollbar-color: #82908b transparent;
+}
+#dso .dsModulo {
+  padding: clamp(11px, 2.1vh, 25px) 0;
+  border-bottom: 1px solid #405050;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(9px, 1.45vh, 16px);
+}
+#dso .dsCampo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 7px;
+}
+#dso .dsCampo > span,
+#dso .dsModulo h3 {
+  display: flex;
+  justify-content: space-between;
+  font: var(--micro);
+  text-transform: uppercase;
+  color: #b2c4c2;
+  letter-spacing: 0.068em;
+}
+#dso output {
+  color: var(--dc);
+  letter-spacing: 0;
+  text-transform: none;
+  font: var(--micro);
+}
+#dso .dsLuci {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 7px;
+  margin: 0 1px 6px;
+}
+#dso .dsLuci button {
+  padding: 0;
+  aspect-ratio: 1;
+  min-height: 0;
+  border-color: #ffffff2b;
+  border-radius: 50%;
+}
+#dso .dsLuci button:hover,
+#dso .dsLuci button[aria-pressed='true'] {
+  outline: solid 2px var(--dc);
+  outline-offset: 2px;
+}
+#dso .dsCoppia,
+#dso .dsGriglia {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 5px;
+}
+#dso .dsGriglia {
+  gap: 12px;
+}
+#dso .dsCoppia button {
+  font-size: 0.96em;
+  padding: 0 4px;
+}
+#dso button.dsSpunta {
+  justify-content: flex-start;
+  padding: 0;
+  border: none;
+  background: none;
+  min-height: 21px;
+}
+#dso button.dsSpunta i {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  border-radius: 3px;
+  border: 1px solid #778887;
+  background: #111f1f;
+  flex-shrink: 0;
+}
+#dso button.dsSpunta[aria-pressed='true'] i {
+  background: var(--dc);
+  border-color: var(--dc);
+  box-shadow: inset 0 0 0 3px #162223;
+}
+#dso .dsInfo,
+#dso [data-k='risposta'] {
+  font-size: max(0.94em, 13px);
+  color: #a2b6b5;
+  line-height: 1.42;
+}
+#dso section > .dsInfo {
+  padding: 14px 0;
+}
+#dso .dsElenco {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+#dso .dsElenco button {
+  min-height: 29px;
+  padding: 5px 8px;
+  font-size: 0.92em;
+  display: flex;
+  justify-content: space-between;
+  white-space: normal;
+}
+#dso .dsElenco button.sospetto {
+  border-color: #e79774;
+  color: #ffc7ad;
+}
+#dso :is([data-k='risposta'], .dsElenco):empty {
+  display: none;
+}
+#dso .dsSelezione {
+  font-weight: 600;
+  text-transform: capitalize;
+}
+#dso .dsArancio,
+#dso [data-k='avvia'] {
+  color: var(--db);
+  background: var(--dc);
+  border-color: var(--dc);
+}
+#dso .dsArancio:hover,
+#dso [data-k='avvia']:hover {
+  background: #ffce88;
+}
+#dso .dsProd dl {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 9px;
+}
+#dso .dsProd dt {
+  color: var(--ds);
+}
+#dso .dsProd dd {
+  margin: 0;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+#dso [data-k='avviso'] {
+  color: var(--dc);
+  border-left: 2px solid;
+  padding-left: 10px;
+  margin: 10px 0;
+}
+#dso footer {
+  display: flex;
+  align-items: center;
+  gap: clamp(6px, 0.82vw, 16px);
+  padding: 0 var(--aire);
+  border-top: 1px solid var(--dl);
+}
+#dso footer small {
+  letter-spacing: 0;
+}
+#dso [data-k='gesto'] {
+  width: clamp(128px, 16vw, 312px);
+}
+#dso [data-k='velocita'] {
+  min-width: 71px;
+}
+#dso [data-k='visore'] {
+  border-color: #5d736e;
+}
+#dso [data-k='tempo'] {
+  min-width: 42px;
+}
+@media (max-width: 1060px) {
+  #dso {
+    --aire: 14px;
+    --dsb: 248px;
+  }
+  #dso .dsTitolo small,
+  #dso [data-k='visore'] span {
+    display: none;
+  }
+  #dso header {
+    grid-template-columns: 1fr 45% 1fr;
+  }
+  #dso .dsNav button {
+    padding-inline: 5px;
+    font-size: 13px;
+  }
+  #dso footer {
+    gap: 6px;
+  }
+}
+@media (max-width: 856px) {
+  #dso {
+    --aire: 10px;
+    --gap: 11px;
+    --dsb: 220px;
+    --font: 13px;
+  }
+  #dso .dsNav {
+    max-width: 97%;
+    overflow: auto;
+    bottom: 29px;
+    scrollbar-width: none;
+    gap: 1px;
+  }
+  #dso .dsNav button {
+    font-size: 12px;
+    padding: 0 3px;
+    min-height: 27px;
+  }
+  #dso footer small,
+  #dso .dsEsci small {
+    display: none;
+  }
+  #dso .dsScala,
+  #dso .dsRiepilogo {
+    font-size: 10px;
+    bottom: 7px;
+  }
+  #dso header {
+    grid-template-columns: 1fr minmax(0, 60%) auto;
+  }
+  #dso .dsLuci {
+    gap: 5px;
+  }
+  #dso aside {
+    grid-template-rows: 38px minmax(0, 1fr);
+  }
+  #dso button {
+    padding: 0 7px;
+    min-height: 29px;
+  }
+  #dso .dsGriglia {
+    gap: 6px;
+  }
+  #dso .dsMisure {
+    top: 10px;
+  }
+  #dso [data-k='angoli'] {
+    gap: 0;
+  }
+}
+@media (max-height: 570px) {
+  #dso[open] {
+    grid-template-rows: 44px minmax(0, 1fr) 45px;
+  }
+  #dso .dsMisure h2 {
+    font-size: 20px;
+  }
+  #dso .dsMisure span,
+  #dso .dsMisure small {
+    font-size: 10px;
+  }
+  #dso .dsMisure span {
+    display: none;
+  }
+}
+@media (max-width: 690px) and (min-height: 540px) {
+  #dso[open] {
+    grid-template-columns: 100%;
+    grid-template-rows: 52px minmax(0, 1fr) 47px min(37vh, 342px);
+  }
+  #dso aside {
+    grid-row: 4;
+    grid-column: 1;
+    border-top: 1px solid var(--dl);
+    border-left: 0;
+  }
+  #dso header {
+    grid-column: 1;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  #dso .dsTitolo {
+    display: none;
+  }
+  #dso .dsLuci button {
+    aspect-ratio: 2/1;
+    border-radius: 3px;
+    min-height: 23px;
+    max-height: 34px;
+  }
+  #dso .dsNav {
+    max-width: 98%;
+    overflow: auto;
+  }
+  #dso .dsNav button {
+    padding: 0 4px;
+  }
+}
+@media (max-width: 690px) {
+  #dso [data-k='gesto'] {
+    max-width: 28vw;
+  }
+  #dso .dsScala {
+    display: none;
+  }
+  #dso .dsMisure h2 {
+    font-size: 22px;
+  }
+  #dso .dsRiepilogo {
+    left: var(--aire);
+    right: auto;
+  }
+  #dso footer {
+    gap: 3px;
+  }
+  #dso footer button {
+    padding: 0 5px;
+  }
+  #dso [data-k='velocita'] {
+    min-width: 63px;
+    padding-left: 5px;
+  }
+}
+#dso .dsPiano {
+  container-type: size;
+}
+#dso .dsPiano .dsOttica {
+  width: min(89cqh, 89cqw);
+}
+#dso .dsPiano .dsOttica svg {
+  height: 100%;
+  width: 100%;
+}

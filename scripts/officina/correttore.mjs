@@ -1,6 +1,7 @@
 // Si conserva una sola correzione nel riferimento del rig. Il guanto e il
 // polso restano articolati. Le traiettorie si calcolano fuori dal gioco.
 import { Vector3, Matrix4 } from 'three';
+import percorsi from '../../assets/percorsi.json' with { type: 'json' };
 const { min, max, sqrt, abs, round, hypot } = Math;
 const mat = new Matrix4(),
   v = new Vector3(),
@@ -14,7 +15,7 @@ function punti(h) {
     usati = new Set();
   const { position, superficie13 } = h.geometry.attributes;
   for (let j = 0; j < position.count; j++) {
-    const d = superficie13.getX(j) > 0.69 ? 4.1 : 6.7;
+    const d = process.env.TARA === '2' ? 2.28 : superficie13.getX(j) > 0.69 ? 4.1 : 6.7;
     const k =
       (Math.floor(position.getX(j) / d) + 40) * 16384 +
       (Math.floor(position.getY(j) / d) + 40) * 128 +
@@ -189,7 +190,65 @@ export function correggi(fasi, i, mode, key) {
   if (p.every((v) => hypot(...v) < 0.44)) return null;
   if (mode !== 'lascia' && mode !== 'vesti') {
     if (fasi[last](0, 0, 0) > -3) p[last] = zero();
-    if (mode !== 'uso') p[0] = zero();
+    if (mode !== 'uso' && mode !== 'estrae') p[0] = zero();
   }
   return distilla(p);
+}
+
+// Seconda passata dopo che i vincoli sono stati applicati al guanto.
+// Il ristretto intorno di ricerca evita di portare una falange sul lato
+// opposto della guardia o di allontanare le mani durante la presa salda.
+const direzioni = [];
+for (let x = -1; x <= 1; x++)
+  for (let y = -1; y <= 1; y++)
+    for (let z = -1; z <= 1; z++) {
+      if (x || y || z) direzioni.push(unit([x, y, z]));
+    }
+function leggi(c, u) {
+  if (!c) return zero();
+  let i = 0;
+  while (i + 8 < c.length && c[i + 4] < u) i += 4;
+  const t = max(0, min(1, (u - c[i]) / (c[i + 4] - c[i])));
+  return [1, 2, 3].map((k) => 0.25 * (c[i + k] + t * (c[i + k + 4] - c[i + k])));
+}
+export function rifinisci(fasi, i, mode, key) {
+  const src = percorsi[key]?.[mode]?.[i] ?? null,
+    n = fasi.length - 1;
+  const base = fasi.map((_, j) => leggi(src, (j * 10000) / n));
+  const valori = fasi.map((m) => m(0, 0, 0));
+  if (min(...valori) > -4.35) return src;
+  let p = fasi.map(zero);
+  const fermi = (j) =>
+    (j === n && mode !== 'lascia') || (j === 0 && !['uso', 'estrae', 'vesti'].includes(mode));
+  for (let t = 0; t < 2; t++) {
+    for (let j = 0; j <= n; j++) {
+      if (fermi(j)) continue;
+      const v = p[j],
+        m = fasi[j],
+        d = m(...v);
+      if (d > -3.18) continue;
+      let sol = v,
+        score = d;
+      for (const r of [2.41, 4.2, 6.6, 9.4])
+        for (const a of direzioni) {
+          const q = v.map((x, k) => x + r * a[k]);
+          if (hypot(...q) > 10.4) continue;
+          const cal = min(-0.95, m(...q)) - 0.164 * r - 0.064 * dist(q, p[j - 1] || v);
+          if (cal > score) {
+            sol = q;
+            score = cal;
+          }
+        }
+      if (sol === v) continue;
+      for (let k = max(0, j - 5); k <= min(n, j + 5); k++) {
+        if (fermi(k)) continue;
+        const coeff = Math.exp(-0.148 * (k - j) ** 2);
+        const q = p[k].map((a, h) => a + coeff * (sol[h] - v[h]));
+        if (k === j || fasi[k](...q) >= min(valori[k], -2.48) - 0.6) p[k] = q;
+      }
+    }
+    p = p.map((v, j) => (fermi(j) ? v : mix(v, mix(p[max(0, j - 1)], p[min(j + 1, n)], 0.5), 0.52)));
+  }
+  if (!p.some((q) => hypot(...q) > 0.78)) return src;
+  return distilla(base.map((a, j) => a.map((u, k) => u + p[j][k])));
 }

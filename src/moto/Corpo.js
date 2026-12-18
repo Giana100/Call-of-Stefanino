@@ -94,6 +94,17 @@ function material(fp, banco) {
   return m;
 }
 
+// Stesse pose per la taratura dei guanti sull'avatar a figura intera.
+export function fletti(prima, seconda, j, g, amount) {
+  const thumb = j === 4;
+  prima.rotation.set(
+    thumb ? -0.6 - 0.27 * amount : 0.031 * (j - 1),
+    thumb ? g * 0.59 : 0,
+    g * (thumb ? -0.32 - amount * 0.43 : -0.99 * amount),
+    'YXZ',
+  );
+  seconda.rotation.set(thumb ? 0.32 : 0, 0, -g * (thumb ? 0.57 : 1.41) * amount);
+}
 export class Corpo {
   constructor(profile = {}, seed = 0) {
     this.profile = { ...avatarDefaults, ...profile };
@@ -222,14 +233,7 @@ export class Corpo {
           0,
           1.1,
         );
-        const thumb = j === 4;
-        b[base].rotation.set(
-          thumb ? -0.6 - 0.27 * amount : 0.031 * (j - 1),
-          thumb ? g * 0.59 : 0,
-          g * (thumb ? -0.32 - amount * 0.43 : -0.99 * amount),
-          'YXZ',
-        );
-        b[base + 1].rotation.set(thumb ? 0.32 : 0, 0, -g * (thumb ? 0.57 : 1.41) * amount);
+        fletti(b[base], b[base + 1], j, g, amount);
       }
     }
     if (simple === 0) this.face.update(b, dt, time, args);

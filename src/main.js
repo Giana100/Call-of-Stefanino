@@ -20,6 +20,7 @@ import { mirino } from './dispensa/Mirino.js';
 import { vetrina } from './arsenale.js';
 import { ProgressionManager } from './catalogo.js';
 import { Studio } from './moto/Studio.js';
+import { Officina } from './dispensa/Officina.js';
 import { Cadenza, Regolatore } from './video/Regolatore.js';
 import { BancoProva } from './video/BancoProva.js';
 import { Diagnosi } from './video/Diagnosi.js';
@@ -99,6 +100,7 @@ let geo,
   regia,
   studio,
   restoreStudio,
+  officina,
   engine,
   level,
   player,
@@ -482,6 +484,20 @@ function animationStudio() {
   last = 0;
 }
 $('motionBtn').onclick = $('motionDev').onclick = animationStudio;
+$('dispensaDev').onclick = () => {
+  if (!manager || editing || officina) return;
+  const prev = mode;
+  const esci = () => {
+    officina?.chiudi();
+    officina = null;
+    mode = prev;
+    last = 0;
+    $('dispensaDev').focus({ preventScroll: true });
+  };
+  officina = new Officina(profile, esci);
+  mode = 'officina';
+  last = 0;
+};
 function survey() {
   if (!engine || !started || mode === 'geo') return;
   if (mode === 'play') pause();
@@ -598,6 +614,7 @@ function action(code, down) {
   keys[k] = down;
 }
 document.addEventListener('keydown', (e) => {
+  if (officina) return;
   if (frontespizio.tasto(e)) return;
   if (banco.acceso) {
     if (e.code === 'Escape') banco.fine(false);
@@ -734,6 +751,7 @@ document.addEventListener('keydown', (e) => {
   }
 });
 document.addEventListener('keyup', (e) => {
+  if (officina) return;
   if (online?.radio.up(e)) return;
   if (mode === 'play' && regia.free) {
     regia.keys[e.code] = false;
@@ -1008,6 +1026,11 @@ function tick(t) {
   const ms = last ? t - last : 0;
   last = t;
   const dt = Math.min(0.06, Math.max(0.001, (ms || 16.67) * 0.001));
+  if (officina) {
+    officina.frame(dt);
+    requestAnimationFrame(tick);
+    return;
+  }
   if (mode === 'studio') {
     studio.frame(dt);
     requestAnimationFrame(tick);
@@ -1242,6 +1265,9 @@ async function init() {
   avvio.finish();
   if (typeof __LUCO_LAB__ !== 'undefined' && __LUCO_LAB__ && location.hostname === '127.0.0.1')
     window.L = {
+      get officina() {
+        return officina;
+      },
       incontri: provino(session),
       assets: avvio.stats,
       opt,

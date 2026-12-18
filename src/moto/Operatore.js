@@ -2,6 +2,8 @@ import { MathUtils, Group, Quaternion, Ray } from 'three';
 import { V } from './Appoggi.js';
 import { warpa } from './Passaggi.js';
 import { Locomozione } from './Locomozione.js';
+import { PresaIntera } from './PresaIntera.js';
+import { EQUIPMENT } from '../sistemi/Dispensa.js';
 import { Corpo } from './Corpo.js';
 import { Posa, smooth, windowed, angle, ossa } from './Archivio.js';
 const { clamp, damp, lerp } = MathUtils;
@@ -17,6 +19,7 @@ export class Operatore {
     this.c = c;
     this.loco = new Locomozione();
     this.action = new Posa();
+    this.guanti = new PresaIntera();
     this.hand = [V(), V()];
     this.fingers = [0.73, 0.65];
     this.correct = (p, s) => {
@@ -134,41 +137,58 @@ export class Operatore {
     this.prop.quaternion.multiplyQuaternions(q, vm.rig.quaternion);
     this.prop.visible = !!(this.external && !s.climbing && s.vault < 0.35 && active < 0.41);
 
-    for (let k = 0; k < 2; k++) {
-      const g = k ? 1 : -1,
-        arm = vm.arms[k];
-      const hand = this.hand[k].copy(arm.wrist).multiplyScalar(0.001).applyQuaternion(q).add(w);
-      this.fingers[k] = 0.71;
-      if (s.rungs) {
-        const r = s.rungs;
-        v.copy(r.hands[k]).sub(l.origin).applyAxisAngle(up, -yaw);
-        v.z -= 0.068;
-        if (r.ladder) v.y -= 0.024;
-        hand.lerp(v, r.on);
-        this.fingers[k] = 0.97 - 0.78 * r.air[k];
+    const kit = vm.kits[s.weapon];
+    const corpoIntero =
+      kit &&
+      this.prop.visible &&
+      !ref &&
+      !s.rungs &&
+      !s.inspect &&
+      !s.maintenance &&
+      this.guanti.applica(
+        p,
+        this.prop,
+        kit,
+        EQUIPMENT[s.weapon].key,
+        s.reload > 0 ? sin(PI * s.reload) : 0,
+      );
+    if (!corpoIntero)
+      for (let k = 0; k < 2; k++) {
+        const g = k ? 1 : -1,
+          arm = vm.arms[k];
+        const hand = this.hand[k].copy(arm.wrist).multiplyScalar(0.001).applyQuaternion(q).add(w);
+        this.fingers[k] = 0.71;
+        if (s.rungs) {
+          const r = s.rungs;
+          v.copy(r.hands[k]).sub(l.origin).applyAxisAngle(up, -yaw);
+          v.z -= 0.068;
+          if (r.ladder) v.y -= 0.024;
+          hand.lerp(v, r.on);
+          this.fingers[k] = 0.97 - 0.78 * r.air[k];
+        }
+        if (ref?.world && (ref.kind === 'lid' || k === (ref.hand ?? 1))) {
+          v.copy(ref.world).sub(l.origin).applyAxisAngle(up, -yaw);
+          v.z -= 0.069;
+          if (ref.kind === 'lid') v.x += g * 0.09;
+          hand.lerp(v, active);
+          this.fingers[k] = lerp(0.25, 0.81, windowed(ref.t / ref.duration, 0.29, 0.46, 0.67, 0.92));
+        }
+        pole.set(g * (0.397 + 0.23 * s.sprint), -0.715, -0.255).applyAxisAngle(up, 0.1 * s.strafe);
+        v.copy(hand).sub(a[0]);
+        // L'assetto della spalla segue la mira. L'avambraccio conserva la lunghezza anatomica.
+        const extension = v.distanceTo(a[4 + k]);
+        if (extension > 0.55) {
+          const follow = clamp((extension - 0.543) / extension, 0, 0.15);
+          a[4 + k].lerp(v, follow);
+        }
+        p.arto(k, false, v, pole);
+        if (k === 0) this.prop.position.add(v.copy(a[8]).add(a[0]).sub(hand));
       }
-      if (ref?.world && (ref.kind === 'lid' || k === (ref.hand ?? 1))) {
-        v.copy(ref.world).sub(l.origin).applyAxisAngle(up, -yaw);
-        v.z -= 0.069;
-        if (ref.kind === 'lid') v.x += g * 0.09;
-        hand.lerp(v, active);
-        this.fingers[k] = lerp(0.25, 0.81, windowed(ref.t / ref.duration, 0.29, 0.46, 0.67, 0.92));
-      }
-      pole.set(g * (0.397 + 0.23 * s.sprint), -0.715, -0.255).applyAxisAngle(up, 0.1 * s.strafe);
-      v.copy(hand).sub(a[0]);
-      // L'assetto della spalla segue la mira. L'avambraccio conserva la lunghezza anatomica.
-      const extension = v.distanceTo(a[4 + k]);
-      if (extension > 0.55) {
-        const follow = clamp((extension - 0.543) / extension, 0, 0.15);
-        a[4 + k].lerp(v, follow);
-      }
-      p.arto(k, false, v, pole);
-      if (k === 0) this.prop.position.add(v.copy(a[8]).add(a[0]).sub(hand));
-    }
     body.place(s.x, s.feet, s.z, yaw);
     body.pose(p, dt, s.time, {
       object: true,
-      fingers: this.fingers,
+      fingers: corpoIntero ? this.guanti.dita : this.fingers,
+      wrists: corpoIntero ? this.guanti.polsi : null,
       emotion:
         this.pain > 0.18
           ? 'dolore'

@@ -63,6 +63,33 @@ const presentazione = {
   mortadella: [167, 7, -607, 0.029, 0.611, 0.064],
 };
 const carica = {
+  // Il rifornimento espone di lato il contenitore. Il piano delle mani
+  // resta solidale al telaio, anche se si ruota un pezzo nel suo alloggio.
+  mortadella: [177, 63, -653, 0.09, 0.16, -0.161],
+  comune: [94, -12, -491, 0.23, 0.58, 0.092],
+  proloco: [106, -2, -524, 0.22, 0.54, -0.17],
+  tornio: [143, 35, -559, 0.111, 0.52, -0.141],
+  mattarello: [125, -24, -601, 0.32, 0.52, -0.169],
+  cucchiaio: [131, -19, -627, 0.151, 0.56, -0.174],
+  cinque: [133, 23, -588, 0.117, 0.52, -0.104],
+  pala: [147, -81, -691, 0.099, 0.614, -0.185],
+  padella: [88, 51, -469, 0.389, 0.25, 0.149],
+  parmigiano: [24, 35, -532, 0.242, 0.43, 0.22],
+  salame: [113, -21, -558, 0.272, 0.53, 0.176],
+  undici: [143, 46, -593, 0.06, 0.5, 0.152],
+  mucca: [128, 3, -665, 0.183, 0.584, -0.091],
+  sagra: [134, 63, -667, 0.28, 0.56, -0.066],
+  forno: [142, 25, -675, 0.174, 0.55, 0.063],
+  cinta: [146, 26, -665, 0.218, 0.45, 0.132],
+  yogurt: [194, -2, -518, 0.204, 0.43, 1.23],
+  sondaggio: [82, -20, -513, 0.284, 0.41, 0.152],
+  chianti: [155, -63, -581, 0.127, 0.41, 0.23],
+  brodo: [119, -37, -571, 0.143, 0.37, 0.21],
+  retro: [162, 125, -609, 0.131, 0.512, -0.251],
+  usucapione: [174, 103, -620, 0.169, 0.522, -0.093],
+  teseo: [178, 115, -624, 0.112, 0.474, -0.103],
+  gorgonzola: [157, 109, -536, 0.203, 0.481, 0.045],
+  lambrusco: [182, 72, -556, 0.17, 0.46, 0.059],
   caffe: [81, -58, -556, 0.277, 0.33, 0.064],
   filone: [149, 8, -537, 0.11, 0.521, 0.021],
   uvetta: [128, -106, -533, 0.072, 0.421, 0.021],
@@ -92,10 +119,26 @@ export class Manualita {
     const { cell, slide } = kit,
       P = rig.position,
       A = rig.rotation;
+    // Queste impugnature hanno una guardia chiusa. Il contraccolpo
+    // muove il telaio con la mano e la presa parte già dal lato interno.
+    const avvolta =
+      item === 'divano' ||
+      item === 'nonci' ||
+      item === 'comune' ||
+      item === 'quattordici' ||
+      item === 'nofly' ||
+      item === 'fune' ||
+      item === 'meganavi' ||
+      item === 'undici' ||
+      item === 'pinguino' ||
+      item === 'pastina' ||
+      item === 'usucapione' ||
+      item === 'caffe' ||
+      item === 'panettone';
     const preview = ricetta(s),
       event = preview?.kind,
       t = preview ? saturate(preview.t / preview.duration) : 0;
-    const reload = s.reload > 0 ? s.reload : 0,
+    const reload = s.maintenance > 0 ? 1 - s.maintenance : s.reload > 0 ? s.reload : 0,
       m = s.motionWeapon === s.weapon ? (s.motionAge ?? 5) : 5;
     const inspect = s.inspect > 0 ? 1 - s.inspect : 0;
     const check = arc(inspect, 0.012, 0.238, 0.742, 0.984) * (1 - lean) * (1 - (s.ads || 0));
@@ -160,6 +203,8 @@ export class Manualita {
     const b = sin(PI * t),
       arcUp = arc(t, 0, 0.29, 0.56, 1);
     if (event) {
+      // Il parmigiano poggia con tutto il suo peso sulla sinistra.
+      const sostiene = item === 'parmigiano';
       switch (event) {
         case 'vesti': {
           const h = 1 - smooth(t / 0.78);
@@ -168,8 +213,16 @@ export class Manualita {
           P.z += h * 75;
           A.z += 0.74 * side * h;
           A.x += h * (0.38 - 0.22 * turn) + 0.11 * pulse(t, 0.62, 0.94);
-          L[1] -= 111 * pulse(t, 0.32, 0.84);
-          params.open = max(params.open, 1 - smooth(t * 2));
+          if (
+            !sostiene &&
+            item !== 'undici' &&
+            item !== 'foto' &&
+            item !== 'proloco' &&
+            item !== 'fagioli'
+          ) {
+            L[1] -= 111 * pulse(t, 0.32, 0.84);
+            params.open = max(params.open, 1 - smooth(t * 2));
+          }
           break;
         }
         case 'estrae': {
@@ -179,7 +232,7 @@ export class Manualita {
           P.z += b * 48;
           A.z -= h * turn * 0.764;
           A.x += 0.134 * mass * b;
-          L[2] += handle * h * 0.61;
+          if (!sostiene) L[2] += handle * h * 0.61;
           break;
         }
         case 'assetto':
@@ -187,8 +240,10 @@ export class Manualita {
           P.x -= b * mass * 17;
           A.y += 0.29 * side * b;
           A.z += 0.174 * b;
-          L[1] -= handle * 0.35 * b;
-          params.open = max(params.open, 0.74 * b);
+          if (!sostiene) {
+            L[1] -= handle * 0.35 * b;
+            params.open = max(params.open, 0.74 * b);
+          }
           break;
         case 'urto':
           A.z += sin(t * 7) * b * rebound * 0.55 * side;
@@ -196,16 +251,18 @@ export class Manualita {
           P.x += side * 53 * b;
           P.z += 0.47 * handle * arcUp;
           P.y -= b * 21 * mass;
-          R[0] += 10 * b;
+          R[0] += (avvolta ? 1.2 : 10) * b;
           break;
         case 'vuoto':
           A.y -= 0.53 * turn * b;
           A.z += side * b * 0.416;
           P.y += b * 35;
-          L[0] -= b * 81;
-          L[1] -= 52 * b;
-          params.open = max(params.open, b);
-          params.lRot += 0.46 * b;
+          if (!sostiene) {
+            L[0] -= b * 81;
+            L[1] -= 52 * b;
+            params.open = max(params.open, b);
+            params.lRot += 0.46 * b;
+          }
           break;
         case 'raccogli':
           A.y += b * 0.218 * turn;
@@ -214,8 +271,8 @@ export class Manualita {
           P.z -= handle * 0.34 * b;
           P.y -= b * 123;
           P.x -= b * 82;
-          R[0] += b * 32;
-          params.rOpen = b;
+          R[0] += b * (avvolta ? 1.6 : 32);
+          params.rOpen = (avvolta ? 0.18 : 1) * b;
           break;
         case 'lascia': {
           const h = smooth(t / 0.718);
@@ -262,7 +319,14 @@ export class Manualita {
         ],
         check * 0.887,
       );
-    if (carica[item] && reload > 0) mira(P, A, carica[item], arc(reload, 0, 0.211, 0.771, 1));
+    if (reload > 0) {
+      const salita = arc(reload, 0, 0.231, 0.748, 1);
+      if (carica[item]) mira(P, A, carica[item], salita);
+      if (tool.throwable || item === 'lampredotto') {
+        mira(P, A, presentazione[item] || [68, 31, -443, 0.39, 0.25, -0.131], salita * 0.89);
+        A.z += 0.23 * sin(PI * reload * 2) * salita;
+      }
+    }
     const tap = (a, b) => pulse(inspect, a, a + 0.086) + 0.83 * pulse(inspect, b, b + 0.097);
     const maintenance = reload ? sin(reload * PI) : 0;
     switch (item) {
@@ -579,7 +643,8 @@ export class Manualita {
         if (rare) fx.crumbs([-117, -27, -126], (inspect - 0.533) * 2.472);
         if (reload) {
           A.x += 0.51 * maintenance;
-          L[0] -= 66 * maintenance;
+          // La sinistra resta chiusa sul manico mentre inclina la forma.
+          L[0] -= 1.6 * maintenance;
         }
         cue('tap', 0.58, 0.568, 0, 0.319);
         cue('tap', 0.63, 0.574, 0, 0.577);

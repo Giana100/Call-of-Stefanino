@@ -143,6 +143,9 @@ export function cucina(s, kit, tool, params, fx, P, A, h, t, m, r, raro, cue) {
     case 'tortello': {
       const schiaccia = onda(t, 0.366, 0.607);
       mano(h, -27, 36 - 36 * schiaccia, -129 - 47 * i, 0.88);
+      // Il piano del ripieno sporge dal supporto su entrambi i lati.
+      L[0] -= 131 * sin(h * PI);
+      L[1] -= 65 * sin(h * PI) * (1 - h);
       A.x += 0.31 * h;
       A.z += 0.28 * h;
       A.y += 0.17 * u;
@@ -202,7 +205,13 @@ export function cucina(s, kit, tool, params, fx, P, A, h, t, m, r, raro, cue) {
       A.z += 0.26 * i;
       P.y -= 24 * h;
       P.z -= 44 * i;
-      prendi(max(sali, h), b, -74, 4, 17);
+      // Passare all'esterno della vaschetta, anche prima del rilascio.
+      {
+        const v = max(sali, h);
+        prendi(v, b, -74, 4, 17);
+        L[0] -= 138 * sin(PI * v);
+        L[1] -= 118 * sin(PI * v) * (1 - v);
+      }
       fumo([0, 18, -176], max(u * 0.45, i * 0.91, f * 0.63));
       briciole([0, 26, -339], m * 2.61, 1.23);
       A.y += 0.026 * f * min(4, (s.serie || 0) / 6);

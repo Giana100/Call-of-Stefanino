@@ -46,12 +46,15 @@ export function mirino(tool, s, libero) {
     lente.id = 'vetro13';
     document.getElementById('hud').prepend(lente);
   }
+  impostaLente(lente, tool, s.magnification, a);
+}
+export function impostaLente(lente, tool, ingrandimento, a) {
   lente.hidden = false;
   if (lente.dataset.tipo !== tool.key) {
     lente.innerHTML = vetro(tool.number - 31);
     lente.dataset.tipo = tool.key;
   }
-  const valore = s.magnification.toFixed(1) + '×   /   ' + tool.zoom + '×';
+  const valore = ingrandimento.toFixed(1) + '×   /   ' + tool.zoom + '×';
   if (lente.lastChild.textContent !== valore) lente.lastChild.textContent = valore;
   lente.style.opacity = a;
   lente.style.transform = 'translate(-50%,-50%) scale(' + (0.72 + 0.28 * a) + ')';

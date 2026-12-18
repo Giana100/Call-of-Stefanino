@@ -46,6 +46,7 @@
     "test:scenari": "node scripts/build.mjs --fast --lab && node test/scenari.mjs",
     "test:online": "node scripts/build.mjs --fast --lab && node test/durata.mjs",
     "test:durata": "node scripts/build.mjs --fast --lab && node test/durata.mjs 1820",
+    "test:studio": "node scripts/build.mjs --fast --lab && node test/bancoOttico.mjs",
     "test:capacita": "node scripts/build.mjs --fast --lab && node test/capacita.mjs",
     "dev": "npm run build && npm start",
     "start": "node server.mjs",

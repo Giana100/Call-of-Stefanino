@@ -122,7 +122,13 @@ export const repertorio = FOOD.flatMap((tool) =>
           ? 'Manutenzione'
           : title;
     const seconds =
-      mode === 'ricarica' ? tool.duration[0] || sec : mode === 'uso' && k === 'prosciutto' ? 1.58 : sec;
+      mode === 'ricarica'
+        ? tool.renewable
+          ? tool.duration[0] || sec
+          : 1.85
+        : mode === 'uso' && k === 'prosciutto'
+          ? 1.58
+          : sec;
     return {
       id: 'mano.' + k + '.' + mode,
       name: tool.name + ' · ' + name,
