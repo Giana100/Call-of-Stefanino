@@ -76,3 +76,19 @@ Preparazione, anticipo, movimento, contatto, recupero e rientro condividono l'or
 - `npm run test:assalto` attende due gesti consecutivi nel gioco. Il primo toglie 15 punti sulla battuta, il secondo manca il bersaglio dopo il passo laterale con D. Fotogrammi in `dist/assalto`.
 - Prove di cooperativa superate con quattro browser, trasporto, rianimazione, rientro a 30,8 secondi e rivincita. Lo scenario a otto partecipanti usa due sessioni WebGL e sei connessioni simulate, 100 infetti, boss, temporale, salita sul tetto, mira e Lanciamortadelle.
 - Build autonoma verificata in Chrome con F9 a 1920 × 1080. Misurati 60,0 FPS su 600 intervalli e P95 di 18,3 ms, 108 NPC. Questo valore si riferisce alla prova locale F9.
+
+## 0.10.5 · Luco dopo l'evacuazione
+
+La variante notturna condivide il rilievo e le quote del paese. Gli interni e i percorsi di fuga sono ambientazioni di fantasia. Le tre botteghe dispongono di una cassa interna oltre al banco esterno. Al Valeri e all'Edicola si può aprire la porta con F, da Jimmy si alza la serranda. La vetrina si apre o si rompe e si oltrepassa con Spazio. Se si conduce l'orda all'interno conviene lasciare libera anche la seconda uscita.
+
+Si aggiungono 21 collegamenti fra corti, con dispense rifornibili. Sette sono subito accessibili. Le saracinesche degli altri indicano l'ondata di apertura. Le 37 nuove scale e impalcature e le 18 passerelle si aggiungono ai percorsi esistenti. Si aprono progressivamente 35 brecce. Gli spezzoni rimangono a terra e 11 lampioni vicini si spengono. Tre paratie delle cantine si sollevano per effetto della pressione alle ondate 4, 8 e 12, con la possibilità di intervenire prima a mano.
+
+Le porte, il passaggio nel vetro, la discesa dalla gronda, le cadute e l'atterraggio hanno contatti e pose specifici. Il protocollo 25 conserva i 32 byte per infetto. La simulazione usa la stessa pianta sul server e nel browser. Le modifiche alla geometria sono locali alla partita. Il renderer conserva le facciate originali e gli indici per la mappa diurna. La preparazione interessa 204 celle e 10.096 vertici aggiuntivi, con attributi interpolati. I cedimenti visivi rispettano i tetti percorribili.
+
+### Come verificare il checkpoint
+
+- `npm run test:botteghe` usa Chrome, F, W e Spazio in ciascuno dei tre locali. Il test posiziona la camera all'esterno e controlla l'ingresso dopo le due azioni. Fotogrammi in `dist/botteghe`.
+- `npm run test:scale` guida un infetto fino all'altro lato di ciascuno dei 174 collegamenti fra i livelli. 348 percorsi completati in entrambi i sensi con avvicinamento da 4,01 m. Zero contatti rilevati con le pareti durante la salita e la discesa delle scale di superficie.
+- `npm run test:vie` verifica i cambi strutturali su 19 ondate campione. 399 sorteggi di comparsa con catena di celle libere fino al bersaglio su 21 posizioni. La componente raggiungibile dallo spawn comprende 3.958.160 celle da mezzo metro alla prima ondata, 3.959.323 alla decima e 3.959.741 alla ventunesima. La misura copre il rettangolo di test di 1.024 × 1.050 m, con infissi forzabili.
+- `test/fondi.test.js` percorre gli assi dei nuovi ingressi nei due sensi ogni 4 cm, verifica il passaggio dei colpi, l'indipendenza di due partite e il ritorno al giorno. Le prove geometriche deterministiche integrano le sessioni nel browser. Restano possibili contatti fuori asse fra personaggi simultanei, arredi mobili e spigoli.
+- 356 test Node superati, controlli di produzione, Chrome da file e prova in squadra con due browser e sei partecipanti simulati. La prova cooperativa comprende lancio, salita, mira, boss e temporale alla ventesima ondata. La prova F9 separata a 1920 × 1080 ha registrato 60,0 FPS e P95 di 18,4 ms su 600 intervalli.

@@ -48,6 +48,10 @@ export class Traccia {
     for (const key of z ? nemici : coordinate) v[key] = a[key] + (b[key] - a[key]) * t;
     if (z) {
       // Il primo campione di un attacco scende da uno verso zero.
+      if (v.salto && a.salto && b.salto && b.salto.t >= a.salto.t) {
+        v.salto = { ...v.salto, t: v.animazioneVarco };
+        for (const k of ['altezza', 'appoggio']) v.salto[k] = a.salto[k] + (b.salto[k] - a.salto[k]) * t;
+      }
       if (!a.swing && b.swing) {
         v.swing = Math.min(1, b.swing + (b.at - time) / (1000 * durataAttacco(this.a || {}, b.assalto)));
         v.assalto = b.assalto;
@@ -289,6 +293,7 @@ export class Replica {
     this.reconcile(this.me, m);
     if (this.me) this.host.aid.reconcile(this.me);
     if (m.piazza) c.game.piazza?.applica(m.piazza);
+    c.notte.onda(m.wave);
     this.scene.packet(m);
     let missing = false;
     for (const data of m.spawn) {

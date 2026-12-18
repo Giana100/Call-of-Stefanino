@@ -486,7 +486,13 @@ export class ZombieManager {
     const range = distanzaAssalto(a),
       near = d < range + 0.286;
     attacca(this, a, p, dt);
-    const reachable = near && a.sees && a.layer === (p.layer || 0) && !a.sleep && !a.wake;
+    const reachable =
+      near &&
+      a.sees &&
+      Math.abs(a.y - (p.feet ?? a.y)) < 1.15 &&
+      a.layer === (p.layer || 0) &&
+      !a.sleep &&
+      !a.wake;
     dx = a.tx - a.x;
     dz = a.tz - a.z;
     const r = hypot(dx, dz);

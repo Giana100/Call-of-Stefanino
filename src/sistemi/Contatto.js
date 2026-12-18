@@ -75,6 +75,7 @@ function incapace(a) {
   return (
     a.sleep ||
     a.dormiente ||
+    a.atterrato > 0 ||
     a.attesa > 0 ||
     a.wake ||
     a.stun ||
@@ -118,7 +119,7 @@ function libero(z, a, p, scala) {
   if (scala) {
     if (!p.climbing || !a.edge?.ladder) return false;
     const b = a.edge.ladder,
-      d = p.climbing.ladder || p.climbing;
+      d = z.paths?.c?.ladders?.active || p.climbing.ladder || p.climbing;
     if (Number.isFinite(d.x + d.z) && hypot(d.x - b.x, d.z - b.z) > 0.66) return false;
     return !z.paths?.c?.interactions?.between?.(a, p);
   }

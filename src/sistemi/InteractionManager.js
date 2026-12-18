@@ -48,6 +48,11 @@ export function boxHit(o, ray, limit) {
   if (dir[axis] > 0) normal.negate();
   return { point: ray.at(lo, V()), normal, material: o.material || 'Arredo', interaction: o, distance: lo };
 }
+// La griglia di terra rappresenta il volume che un infetto in piedi occupa.
+// Travetti e architravi lasciano passare. Un'anta aperta di lato rimane
+// un ostacolo nella posizione ruotata, una porta chiusa si può forzare.
+export const percorribile = (o) => o.sospesoNav || o.gradinoNav || (o.force && !o.open && !o.blocco);
+
 export class InteractionManager {
   constructor(c) {
     this.c = c;
@@ -81,6 +86,11 @@ export class InteractionManager {
     o.layer ??= 0;
     o.y ??= this.c.level.alt(o.x, o.z);
     o.radius = hypot(o.hw, o.hd);
+    if (o.layer === 0 && o.solid) {
+      const terra = this.c.level.alt(o.x, o.z);
+      o.sospesoNav ??= o.y > terra + 1.86;
+      o.gradinoNav ??= !!o.step && o.y + o.h <= terra + 0.29;
+    }
     this.all.push(o);
     if (o.solid || o.hit) this.solids.push(o);
     if (o.use) this.actions.push(o);
@@ -109,7 +119,7 @@ export class InteractionManager {
   refreshPaths() {
     let count = 0;
     for (const o of this.ostacoli(this.local)) {
-      if (!o.solid || o.disabled || o.ghost || o.force) continue;
+      if (!o.solid || o.disabled || o.ghost || percorribile(o)) continue;
       count++;
       if (
         !o.pathStamp ||
@@ -133,7 +143,7 @@ export class InteractionManager {
   obstacles(mask, ox, oz, n, layer) {
     for (const o of this.ostacoli(this.local)) {
       // Gli infetti possono forzare porte e saracinesche.
-      if (o.layer !== layer || !o.solid || o.disabled || o.ghost || o.force) continue;
+      if (o.layer !== layer || !o.solid || o.disabled || o.ghost || percorribile(o)) continue;
       const pad = o.pad ?? 0.21,
         r = o.radius + pad * 1.42;
       const xa = max(0, Math.floor((o.x - r) * 2) - ox),
@@ -152,7 +162,7 @@ export class InteractionManager {
         o.solid &&
         !o.disabled &&
         !o.ghost &&
-        !o.force &&
+        !percorribile(o) &&
         inside(o, x, z, o.pad ?? 0.21)
       )
         return true;
@@ -170,6 +180,7 @@ export class InteractionManager {
         o.ghost ||
         o.disabled ||
         o.h < 0.9 ||
+        o.sospesoNav ||
         distance2(o, a) > (o.radius + d + 0.01) ** 2
       )
         continue;
@@ -311,7 +322,8 @@ export class InteractionManager {
       const reach = dir.length() - 0.26;
       dir.normalize();
       if (reach > 0.25) {
-        if (this.c.level.hit(this.ray, reach)) return;
+        if (this.c.notte?.attiva ? this.c.notte.raggio(this.ray, reach) : this.c.level.hit(this.ray, reach))
+          return;
         for (const a of this.local) {
           if (
             a === o ||

@@ -99,6 +99,14 @@ export function horde(list) {
       u8(round(clamp(q.x * 480 + 128, 255)));
       u8(round(clamp(q.h * 145, 255)));
       u8(round(clamp(q.z * 147 + 66, 255)));
+    } else if (a.edge?.arco || a.edge?.caduta || a.atterrato > 0) {
+      const e = a.edge,
+        modo = a.atterrato ? 7 : e.caduta ? 3 : e.vetro ? 2 : 1;
+      u8(max(0, stati.indexOf(a.stato)) | 128 | (modo << 4));
+      u8(round(255 * clamp(a.atterrato ? a.atterrato / 0.69 : e.t, 1)));
+      const h = round(15 * clamp(((e?.altezza || 0) + 0.36) / 2.53, 1));
+      const d = round(15 * clamp(((e?.appoggio || 0) + 1.04) / 2.37, 1));
+      u8((h << 4) | d);
     } else {
       // Riusa i tre byte del contatto per la posa quando le mani sono libere.
       u8(max(0, stati.indexOf(a.stato)) | ((a.riposo || 0) << 4) | (a.dormiente ? 128 : 0));
@@ -220,17 +228,30 @@ export function unpack(buffer) {
     const pose = z.assalto ? 6 : view.getUint8(o + 29);
     z.stato = stati[pose & 15] || stati[0];
     z.intent = z.sees ? 'chase' : 'track';
-    z.riposo = (pose >> 4) & 7;
-    z.dormiente = !!(pose & 128);
+    const speciale = (z.vault && !!(pose & 128)) || (pose & 240) === 240;
+    z.riposo = speciale ? 0 : (pose >> 4) & 7;
+    z.dormiente = !speciale && !!(pose & 128);
     const alpha = z.assalto ? 0 : view.getUint8(o + 30) / 255;
     z.pesoRiposo = z.riposo ? alpha : 0;
     z.animazioneVarco = z.vault || z.climbing ? alpha : 0;
     const h = z.assalto ? 0 : view.getUint8(o + 31),
       v = (h & 63) / 63;
-    z.tripped = h >> 6 === 1 ? v * 0.39 : 0;
-    z.wake = h >> 6 === 2 ? v * 0.66 : 0;
+    const modo = speciale ? (pose >> 4) & 7 : 0;
+    z.salto =
+      modo > 0 && modo < 4
+        ? {
+            vetro: modo === 2,
+            caduta: modo === 3,
+            t: alpha,
+            altezza: ((h >> 4) * 2.53) / 15 - 0.36,
+            appoggio: ((h & 15) * 2.37) / 15 - 1.04,
+          }
+        : null;
+    z.atterrato = modo === 7 ? alpha * 0.69 : 0;
+    z.tripped = !speciale && h >> 6 === 1 ? v * 0.39 : 0;
+    z.wake = !speciale && h >> 6 === 2 ? v * 0.66 : 0;
     z.riparo = h < 64 ? v * 0.5 : 0;
-    z.leap = h >> 6 === 3 ? v * 0.68 : 0;
+    z.leap = !speciale && h >> 6 === 3 ? v * 0.68 : 0;
     list.push(z);
     o += stride;
   }

@@ -117,7 +117,7 @@ export function fixtures(c, base) {
             name +
             (window && door.open ? '  ·  ' + c.gui.pretty(c.gui.binds.jump) + ' per passare' : ''),
       use(s) {
-        if (door.broken || (door.t > 0 && door.t < 1)) return;
+        if (door.broken || (door.t > 0 && door.t < 1) || door.passaggio > c.run.time) return;
         const [u, v] = local(anchor, s.x, s.z);
         if (door.open && abs(u) < w / 2 + 0.24 && abs(v) < 0.34) {
           c.emit('subtitle', { line: 'Lascia libero il passaggio.' });
@@ -148,7 +148,7 @@ export function fixtures(c, base) {
       },
       reset() {
         door.broken = door.open = door.ghost = false;
-        door.hitCount = door.damage = door.t = 0;
+        door.hitCount = door.damage = door.t = door.passaggio = 0;
         door.turn = 1;
         if (pane) pane.visible = true;
         node.visible = true;

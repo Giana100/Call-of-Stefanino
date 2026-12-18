@@ -113,13 +113,13 @@ export class Scambi {
   buy(a, m) {
     const { sim } = this;
     if (!a.shop || a.shop !== m.shop || !a.quote || a.quote !== m.quote) return 'unavailable';
-    const store = sim.world.stores.stores.find((o) => o.id === a.shop);
     const s = a.s;
+    const vicino = (o) =>
+      o.id === a.shop && !o.disabled && hypot(o.x - s.x, o.y - s.feet, o.z - s.z) <= o.reach + 0.26;
     if (
-      !store ||
       s.layer ||
-      hypot(store.x - s.x, store.y - s.feet, store.z - s.z) > store.reach + 0.26 ||
-      s.climbing
+      s.climbing ||
+      !(sim.world.stores.stores.some(vicino) || sim.world.notte?.casse.some(vicino))
     )
       return 'range';
     const x = a.c.shops.list(a.shop).find((i) => i.id === m.id);

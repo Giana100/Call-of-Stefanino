@@ -50,6 +50,7 @@ export function indole(a) {
   a.dormiente = k === 3 && !a.boss && ![3, 5].includes(a.type);
   a.riposo = a.sleep ? 6 : a.dormiente ? 1 + (a.gait % 4) : 0;
   a.pesoRiposo = a.riposo ? 1 : 0;
+  a.atterrato = a.discesaDopo = a.tentativo = 0;
   a.indizio = a.visto = a.sentito = null;
   a.attesa = a.tempoStato = 0;
   a.attivoDa = a.ultimoContatto = -20;
@@ -94,7 +95,15 @@ export function ricorda(a, p, fonte, durata, scarto = 0) {
 // SAT segmento/scatola orientata. Anche una persiana sottile ripara dalla
 // vista. Si trasforma la quota per le pareti lungo strade in pendenza.
 function chiude(o, q, c) {
-  if (!o.solid || o.ghost || o.disabled || o.layer < 0 || o.h < 0.045 || o.material === 'Rete')
+  if (
+    !o.solid ||
+    o.ghost ||
+    o.disabled ||
+    o.layer < 0 ||
+    o.h < 0.045 ||
+    o.material === 'Rete' ||
+    (q.vista && o.window && o.material === 'Vetro')
+  )
     return false;
   const x = q.x - o.x,
     z = q.z - o.z;
@@ -145,7 +154,7 @@ export class Sensi {
     this.sezione = {};
     this.celle = new Set();
   }
-  ostacolo(a, p, y = occhi(a), h = testa(p)) {
+  ostacolo(a, p, y = occhi(a), h = testa(p), vista = true) {
     const z = this.z,
       c = z.paths?.c,
       m = c?.engine?.contorni || z.engine?.contorni;
@@ -153,6 +162,7 @@ export class Sensi {
     if (a.layer < 0 || !m || !c)
       return (z.paths?.line(a, p) ?? z.field.clearLine(a.x, a.z, p.x, p.z)) ? '' : 'parete';
     const q = this.sezione;
+    q.vista = vista;
     q.dx = (p.x - a.x) * 0.5;
     q.dz = (p.z - a.z) * 0.5;
     q.dy = (h - y) * 0.5;
@@ -222,7 +232,7 @@ export class Sensi {
         return 0;
       return max(0, r * 0.63 - l);
     }
-    const m = this.ostacolo(a, p, y, h);
+    const m = this.ostacolo(a, p, y, h, false);
     return max(0, r * (!m ? 1 : /vetro|porta|siepe|foglie|legno/i.test(m) ? 0.68 : 0.38) - l);
   }
   passi(a, p, d, ghost) {

@@ -1,3 +1,4 @@
+import { LucoNotte } from '../src/notte/LucoNotte.js';
 import { Provviste } from '../src/sistemi/Provviste.js';
 import { Passaggi } from '../src/sistemi/Passaggi.js';
 import { Aggiornamenti } from './Aggiornamenti.js';
@@ -65,9 +66,17 @@ export class Mondo {
       this.traffic = new TrafficManager(this);
       this.stores = new Botteghe(this);
       this.provviste = new Provviste(this);
+      this.notte = new LucoNotte(this);
     });
     this.serialDrop = 0;
     this.interactions.local = this.interactions.solids;
+    this.notte.avvia(true);
+    // L'indice catastale è condiviso fra stanze, lo stato delle aperture è locale.
+    const escludi = (o, x, z) => this.notte.taglio(o, x, z);
+    this.level = {
+      ...this.level,
+      blocked: (x, z) => this.engine.contorni.occupato(x, z, undefined, escludi),
+    };
     this.loot.start();
     this.provviste.start();
     this.parking.start();
@@ -120,9 +129,9 @@ export class Mondo {
   }
   hit(c, r, d) {
     const underground = r.origin.y < this.level.alt(r.origin.x, r.origin.z) - 1.5;
-    let wall = underground ? this.under.hit(r, d) : this.level.hit(r, d);
+    let wall = underground ? this.under.hit(r, d) : this.notte.raggio(r, d);
     if (!underground && this.game.piazza?.sfondati.size)
-      wall = filtraVarchi(this.game.piazza, r, d, wall, (u, d) => this.level.hit(u, d));
+      wall = filtraVarchi(this.game.piazza, r, d, wall, (u, d) => this.notte.raggio(u, d));
     return this.interactions.raycast(r, wall?.distance ?? d) || wall;
   }
   advance(dt) {
@@ -133,6 +142,7 @@ export class Mondo {
       if (this.sim.people.some((a) => a.s.action?.portal === p && !a.s.action.releasing)) continue;
       p.angle = Math.max(0, Math.min(1, p.angle + (p.open ? 2.17 : -2.47) * dt));
     }
+    this.notte.onda(this.game.state?.wave || 1);
     this.loot.time += dt;
     this.provviste.tick(dt, s);
     for (const a of this.loot.dropped) {

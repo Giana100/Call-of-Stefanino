@@ -334,7 +334,11 @@ export class Provviste {
       ray.direction.set(o.x, o.y + 0.16, o.z).sub(ray.origin);
       const dist = ray.direction.length() - 0.11;
       ray.direction.normalize();
-      if (c.interactions.between(s, o) || (!s.layer && c.level.hit(ray, dist))) continue;
+      if (
+        c.interactions.between(s, o) ||
+        (!s.layer && (c.notte?.attiva ? c.notte.raggio(ray, dist) : c.level.hit(ray, dist)))
+      )
+        continue;
       this.ritira(o, c);
     }
   }

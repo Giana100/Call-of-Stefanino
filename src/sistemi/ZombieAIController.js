@@ -143,7 +143,7 @@ export class ZombieAIController {
     if (!a.dormiente || a.riposo !== 2) return;
     // La spalla si appoggia soltanto a una parete realmente presente.
     a.riposo = 1;
-    const m = this.z.engine?.contorni;
+    const m = this.z.paths?.c?.engine?.contorni || this.z.engine?.contorni;
     if (!m || a.layer !== 0) return;
     let best = sposta ? 1.95 : 0.427,
       posizione;
@@ -199,9 +199,15 @@ export class ZombieAIController {
     a.tz = a.z;
     return true;
   }
+  scala(a, gate, sale, fonte) {
+    const fine = sale ? gate.hi : gate.lo;
+    const q = ricorda(a, fine, fonte, a.tenacia + 1.67 + gate.height * 0.31);
+    q.scala = gate;
+    return q;
+  }
   muovi(a, p, vivo = false) {
     const z = this.z;
-    if (a.edge) return true;
+    if (a.edge || a.atterrato) return true;
     if (vivo) {
       if (z.paths?.steer(a, p, z)) return true;
       if (z.field.clearLine(a.x, a.z, p.x, p.z)) {
@@ -316,7 +322,13 @@ export class ZombieAIController {
         if (a.carattere === 'opportunista' && a.berserk) a.attesa = 0.034;
         a.attivoDa = a.age;
       }
-      ricorda(a, p, 'vista', a.tenacia + 0.65);
+      const vista = ricorda(a, p, 'vista', a.tenacia + 0.65);
+      const scale = z.paths?.c?.ladders;
+      if (p.climbing && scale?.active) {
+        const su = scale.mode === 'hold' ? scale.move > 0 : scale.up;
+        this.scala(a, scale.active, su, 'vista');
+        a.visto = vista;
+      }
       a.distracted = 0;
       a.pista = null;
       a.intent = 'chase';
@@ -331,15 +343,22 @@ export class ZombieAIController {
         a.ultimoSegnale = a.age;
         a.impeto = z.director.neighbors(a).some((b) => b.sees && b.intent === 'chase') ? 0.86 : 0;
       }
+      if (a.indizio.scala && a.layer !== a.indizio.layer) return this.muovi(a, a.indizio);
       return this.muovi(a, p, true);
     }
     a.attesa = 0;
     if (vedeva && a.persoDa < 0) {
       a.persoDa = a.age;
     }
-    if (!lascia && passi > 0 && (!sound || sound.loudness < 16)) {
+    if (!lascia && sound?.scala) {
+      this.scala(a, sound.scala, sound.sale, 'scala');
+      a.ultimoSegnale = a.age;
+    } else if (!lascia && passi > 0 && (!sound || sound.loudness < 16)) {
       if (a.age - a.ultimoSegnale > 0.37 || a.indizio?.fonte !== 'passi') {
-        ricorda(a, p, 'passi', a.tenacia * 0.68, min(1.02, d * 0.106));
+        const scala = z.paths?.c?.ladders;
+        if (p.climbing && scala?.active)
+          this.scala(a, scala.active, scala.mode === 'hold' ? scala.move > 0 : scala.up, 'scala');
+        else ricorda(a, p, 'passi', a.tenacia * 0.68, min(1.02, d * 0.106));
         a.ultimoSegnale = a.age;
       }
     } else if (
@@ -528,7 +547,7 @@ export class ZombieAIController {
     if (!a.espropriato && a.boss && a.mutation === 'crust') a.armor = sin(a.age * 1.6) > 0.54 ? 0.5 : 0;
     let speed =
       a.sleep || a.wake || a.stun || a.chant ? 0 : a.rush ? 2.14 : a.leap ? 2.9 : a.berserk ? 1.49 : 1;
-    if (a.dormiente || a.attesa || a.stato === 'inattivo') speed = 0;
+    if (a.atterrato || a.dormiente || a.attesa || a.stato === 'inattivo') speed = 0;
     if (!a.boss && !a.rush && !a.leap && !a.berserk) {
       const onda = sin(a.seed + a.age * (1.67 + a.volition));
       let v =
@@ -566,6 +585,7 @@ export class ZombieAIController {
   }
 }
 const cooldowns = [
+  'atterrato',
   'attesa',
   'impeto',
   'honey',

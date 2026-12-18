@@ -108,13 +108,43 @@ function muro(o, extra) {
 // Coordinate in metri. La griglia indicizza le sagome, non decide il contatto.
 // La posizione finale si misura sul bordo effettivo, incluse le estremità tonde.
 export class Contorni {
-  constructor(alt, crea = true) {
+  constructor(alt, crea = true, tetti = null) {
     this.alt = alt;
     this.celle = new Map();
     this.immobili = new Map();
     this.elenco = [];
     this.automobili = [];
     if (crea) this.luco();
+    if (tetti) this.gronde(tetti);
+  }
+  gronde(tetti) {
+    // La quota massima catastale può appartenere a un altro corpo di
+    // fabbrica. Accetta una gronda solo dove la superficie in cotto è
+    // continua e la retta campionata descrive tutta la facciata.
+    let tot = 0;
+    for (const o of this.elenco) {
+      if (o.kind !== 'facciata' || o.w < 0.86) continue;
+      const quota = (u) => tetti.tile(o.x + u * o.m, o.z - u * o.n);
+      const t = o.hw - 0.12;
+      const a = quota(-t),
+        b = quota(t),
+        h = (a + b) * 0.5;
+      if (!Number.isFinite(h) || h < o.y + 1.97 || h > o.y + o.h + 0.26 || abs(a - b) > 1.88) continue;
+      const p = (b - a) / (2 * t);
+      let ok = true;
+      for (let u = -t + 0.47; u < t; u += 0.47)
+        if (!(abs(quota(u) - h - p * u) < 0.092)) {
+          ok = false;
+          break;
+        }
+      if (!ok) continue;
+      const base = min(o.y, o.y - abs(o.pendenza - p) * o.hw);
+      o.y = base;
+      o.pendenza = p;
+      o.h = h - base;
+      tot++;
+    }
+    this.grondeMisurate = tot;
   }
   aggiungi(o) {
     const l = hypot(o.n || 0, o.m ?? 1) || 1;
@@ -311,7 +341,7 @@ export class Contorni {
     const row = this.immobili.get(chiave(x, z));
     if (row) for (const o of row) if (interno(o.p, x, z)) return o;
   }
-  occupato(x, z, r = RAGGIO) {
+  occupato(x, z, r = RAGGIO, escludi = null) {
     if (fuori(x, z, r)) return true;
     const accesso = passaggio(x, z);
     if (accesso !== undefined) return accesso;
@@ -321,10 +351,12 @@ export class Contorni {
       if (
         o.h > 0.3 &&
         profilo(o, x, z, r) &&
+        !(escludi && escludi(o, x, z)) &&
         !(o.kind === 'pedana' && quota(o, x, z) <= this.alt(x, z) + 0.3)
       )
         return true;
     }
-    return !!this.edificio(x, z);
+    const b = this.edificio(x, z);
+    return !!b && !(escludi && escludi(b, x, z));
   }
 }

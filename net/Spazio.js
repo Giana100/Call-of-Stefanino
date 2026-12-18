@@ -102,7 +102,7 @@ export function spazio() {
   }
   const engine = {
     simulation: true,
-    contorni: new Contorni(alt),
+    contorni: new Contorni(alt, true, roofs),
     scene: new T.Scene(),
     cam: new T.PerspectiveCamera(),
     alt,

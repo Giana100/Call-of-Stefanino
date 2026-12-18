@@ -1,8 +1,31 @@
+import { scavalca, superamento, stacco, atterra } from './Soglie.js';
 import { attacca, ruotaVerso, interrompi } from './Contatto.js';
+import { profilo, quota } from '../fisica/Contorni.js';
 import { FlowField } from '../infettiNav.js';
 import { distance2 } from './Scena.js';
 const { min, max, sin, cos, hypot, abs, atan2, PI } = Math;
 const mix = (a, b, t) => a + (b - a) * t;
+const morbido = (x) => {
+  const u = min(1, max(0, x));
+  return u * u * (3 - 2 * u);
+};
+function valico(c, gate, e) {
+  const apice = e.y > e.to.y ? e : e.to;
+  const mappa = c.engine.contorni;
+  if (!mappa) return 0.26;
+  let h = 0.25;
+  for (let i = 1; i <= 25; i++) {
+    const u = i / 25;
+    const x = mix(gate.x + gate.n * 0.41, apice.x, u),
+      z = mix(gate.z + gate.m * 0.41, apice.z, u);
+    for (const o of mappa.zona(x, z)) {
+      if (o.h < 1.6 || o.y > apice.y + 1.33 || !profilo(o, x, z, 0.238)) continue;
+      const delta = quota(o, x, z) - apice.y;
+      if (delta < 1.86) h = max(h, delta + 0.12);
+    }
+  }
+  return h;
+}
 export class PercorsiOrda {
   constructor(c, passaggi = null) {
     this.passaggi = passaggi;
@@ -20,6 +43,7 @@ export class PercorsiOrda {
     if (passaggi) {
       this.street.blocked = (x, z) => passaggi.blocked(x, z);
       this.street.clearLine = passaggi.clear;
+      this.street.struttura = () => passaggi.revisione;
     }
     this.sewer = walkable(-1, (x, z) => this.under.blocked(x, z, 0.26));
     this.spare = new FlowField(this.street);
@@ -196,6 +220,7 @@ export class PercorsiOrda {
       t: 0,
       duration: dt || (0.48 + abs(to.y - a.y) / speed) * (0.87 + 0.23 * a.volition),
     };
+    if (ladder && !ladder.portal) a.edge.alzo = valico(this.c, ladder, a.edge);
     a.vx = a.vz = a.swing = a.above = a.leap = 0;
     a.climbing = mode !== 'vault';
     a.vault = mode === 'vault' ? 1 : 0;
@@ -207,7 +232,14 @@ export class PercorsiOrda {
     const from = up ? gate.lo : gate.hi,
       to = up ? gate.hi : gate.lo;
     const d = distance2(a, from);
-    if (d < 1.42 ** 2) {
+    if (
+      d < 1.42 ** 2 &&
+      (a.layer === 0
+        ? !this.passaggi || this.passaggi.line(a.x, a.z, from.x, from.z)
+        : a.layer === 1
+          ? this.roofLine(a.x, a.z, from.x, from.z)
+          : this.under.line(a, from))
+    ) {
       // Un intervallo minimo lascia libero l'imbocco per il compagno che precede.
       const gap = gate.wild ? 0.25 : 0.67;
       if ((gate.next ?? -1) <= this.c.run.time) {
@@ -223,16 +255,21 @@ export class PercorsiOrda {
       }
       return true;
     }
+    if (!field) return false;
     if (field.steer(a, from)) return true;
     a.tx = from.x;
     a.tz = from.z;
     return true;
   }
   indaga(a, p, tracce) {
+    if (stacco(this, a, p)) return true;
     if (a.edge) return true;
-    let gate;
+    let gate = p.scala;
     const up = a.layer < 0 || (a.layer === 0 && p.layer === 1);
-    if (a.layer === 1) {
+    if (gate) {
+      const start = up ? gate.lo : gate.hi;
+      if (start.layer !== a.layer) return false;
+    } else if (a.layer === 1) {
       gate = a.access;
       if (!gate)
         for (const b of this.c.ladders.outdoor) {
@@ -262,10 +299,11 @@ export class PercorsiOrda {
       return false;
     }
     const from = up ? gate.lo : gate.hi;
-    if (distance2(a, from) < 1.42 ** 2) return this.seekGate(a, p, gate, up, null);
+    if (distance2(a, from) < 1.42 ** 2 && this.seekGate(a, p, gate, up, null)) return true;
     return tracce.segue(a, from);
   }
   steer(a, p, z) {
+    if (stacco(this, a, p)) return true;
     if (a.edge) return true;
     const active = this.c.ladders.active;
     if (a.layer === p.layer && p.layer === 1) {
@@ -300,17 +338,7 @@ export class PercorsiOrda {
     return this.salta(a, p);
   }
   salta(a, p) {
-    const d = hypot(a.x - p.x, a.z - p.z);
-    if (!a.layer && !p.layer && a.stuck > 0.46 && a.volition > 0.23 && !a.crawl && d > 2 && a.age > 1.1) {
-      const dx = (p.x - a.x) / d,
-        dz = (p.z - a.z) / d;
-      const hop = this.c.level.vault?.(a.x, a.z, dx, dz);
-      if (hop && !this.c.interactions.blocked(hop.x, hop.z, 0, a.y, a)) {
-        this.begin(a, a, { ...hop, y: this.c.level.alt(hop.x, hop.z), layer: 0 }, null, 'vault', 0.64);
-        return true;
-      }
-    }
-    return false;
+    return scavalca(this, a, p);
   }
   advance(a, p, dt, z) {
     const e = a.edge;
@@ -324,14 +352,29 @@ export class PercorsiOrda {
       const lane = ladder.portal ? 0.45 : ladder.wild ? 0.23 : 0.41;
       const midX = ladder.x + lane * ladder.n,
         midZ = ladder.z + lane * ladder.m;
-      const first = min(1, u * 5),
-        last = max(0, (u - 0.8) * 5);
-      a.x = mix(mix(e.x, midX, first), b.x, last);
-      a.z = mix(mix(e.z, midZ, first), b.z, last);
-      a.y = mix(e.y, b.y, v) + sin(u * PI) * 0.22;
+      if (ladder.portal) {
+        const first = morbido(u * 5),
+          last = morbido((u - 0.8) * 5);
+        a.x = mix(mix(e.x, midX, first), b.x, last);
+        a.z = mix(mix(e.z, midZ, first), b.z, last);
+        a.y = mix(e.y, b.y, v) + sin(u * PI) * 0.22;
+      } else {
+        const sale = e.y < b.y,
+          lo = sale ? e : b,
+          hi = sale ? b : e;
+        const f = sale ? u : 1 - u;
+        const primo = morbido(f / 0.18),
+          ultimo = morbido((f - 0.8) / 0.174);
+        a.x = mix(mix(lo.x, midX, primo), hi.x, ultimo);
+        a.z = mix(mix(lo.z, midZ, primo), hi.z, ultimo);
+        const cima = morbido((f - 0.617) / 0.186) * (1 - morbido((f - 0.948) / 0.052));
+        a.y = mix(lo.y, hi.y, morbido(f / 0.829)) + cima * e.alzo;
+      }
       ruotaVerso(a, atan2(-ladder.n, -ladder.m), dt);
       if (a.swing || p.climbing) attacca(z, a, p, dt, true);
-    } else {
+    } else if (e.caduta) atterra(a, e, u, dt);
+    else if (e.arco) superamento(a, e, u, dt);
+    else {
       ruotaVerso(a, atan2(b.x - e.x, b.z - e.z), dt);
       a.x = mix(e.x, b.x, v);
       a.z = mix(e.z, b.z, v);

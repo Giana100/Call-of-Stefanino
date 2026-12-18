@@ -1,4 +1,5 @@
 import { Risposta } from './Risposta.js';
+import { LucoNotte } from '../notte/LucoNotte.js';
 import { Torce } from '../notte/Torce.js';
 import { Provviste } from './Provviste.js';
 import { EnvironmentalEventManager } from './EnvironmentalEventManager.js';
@@ -61,6 +62,7 @@ export class Sessione {
     this.events = new EnvironmentalEventManager(this);
     this.stores = new Botteghe(this);
     this.provviste = new Provviste(this);
+    this.notte = new LucoNotte(this);
     this.torce = new Torce(this);
     this.risposta = new Risposta(this);
     engine.portali?.registra(
@@ -94,6 +96,7 @@ export class Sessione {
     this.game.zombies.effects = run;
     this.game.zombies.paths = this.paths;
     this.loadout = new Loadout(diary, night);
+    this.notte.avvia(night);
     this.loot.start();
     this.provviste.start();
     this.parking.start();
@@ -122,12 +125,13 @@ export class Sessione {
     this.traffic.reset();
     this.ladders.reset();
     this.interactions.reset();
+    this.notte.avvia(false);
     this.passaggi?.refresh(this.interactions.local);
     this.loot.reset();
     this.root.visible = false;
     this.combat.reset();
     this.game.piazza.pulisci();
-    apriVarchi(this.engine.scene, this.game.piazza);
+    apriVarchi(this.engine.bins, this.game.piazza);
     this.fx.reset();
     this.xp.reset();
     this.gui?.reset();
@@ -234,6 +238,7 @@ export class Sessione {
   }
   before(dt, s) {
     this.run.tick(dt);
+    this.notte.onda(this.game.state?.wave || 1);
     const clock = dt * this.run.worldScale;
     this.under.tick(dt, s);
     this.pumps.tick(dt, s);
@@ -251,11 +256,12 @@ export class Sessione {
   }
   after(dt, s) {
     this.risposta.tick(dt, s);
+    this.notte.mostra(s, this.run.time);
     this.torce.tick(dt, s);
     this.mixTeam = this.presenze.tick(this, s, dt);
     this.under.render(dt, s);
     this.ladders.draw(s);
-    apriVarchi(this.engine.scene, this.game.piazza);
+    apriVarchi(this.engine.bins, this.game.piazza);
     this.fx.tick(dt, s);
     this.stores.tick(dt, s);
     this.radar.tick(dt, s);

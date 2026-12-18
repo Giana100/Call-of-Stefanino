@@ -53,6 +53,7 @@ export class Partecipante {
       foley: DRY,
       emit,
       under: world.under,
+      notte: world.notte,
       props: world.props,
       events: world.events,
       run: new RoguelikeProgression({ emit, random: stream(sim.room.seed ^ (27819 * p.id)) }),

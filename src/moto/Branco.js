@@ -475,6 +475,90 @@ function recover(p, n, t) {
   reach(p, n % 2, push, 0.361 * d, n === 2 ? 0.628 : 0.045, push * 0.31 + 0.289);
   if (n === 3 || n === 5) reach(p, 1 - (n % 2), push, -0.29 * d, -0.29, 0.396);
 }
+// Lo scavalco conserva il piano del davanzale nello spazio del corpo.
+// Il contatto delle mani anticipa la rotazione delle gambe.
+function davanzale(p, a, e) {
+  const t = e?.t ?? 0,
+    f = a.atterrato ? 1 - a.atterrato / 0.69 : t;
+  const w = a.atterrato
+    ? windowed(f, -0.25, 0.05, 0.19, 1)
+    : e.caduta
+      ? windowed(t, 0, 0.18, 0.877, 1.2)
+      : windowed(t, 0.04, 0.343, 0.666, 0.949);
+  if (w < 0.003) return;
+  ref.copia(p);
+  const q = p.v,
+    r = p.root;
+  if (a.atterrato) {
+    r.set(0.034, 0.382 + 0.11 * f, 0.045);
+    q[1].set(-0.057, 0.245, 0.331);
+    q[2].set(-0.053, 0.359, 0.488);
+    q[3].set(-0.069, 0.274, 0.61);
+    for (let i = 0; i < 2; i++) {
+      const d = i ? 1 : -1;
+      q[10 + i].set(d * 0.092, 0, 0);
+      q[4 + i].copy(q[1]).add(v.set(d * 0.19, 0.034 * d, 0));
+      step(p, i, d * 0.243, 0.096 - r.y, d * 0.212, 0.45, 1.15);
+      reach(p, i, 1, d * 0.317, -r.y + 0.088, 0.564, 1, -0.37, -0.62);
+    }
+  } else if (e.caduta) {
+    const b = sin(t * PI);
+    shift(p, 0.044 * b, -0.11 * b, 0.078, -0.2 * b);
+    for (let i = 0; i < 2; i++) {
+      const d = i ? 1 : -1;
+      reach(
+        p,
+        i,
+        1,
+        d * (0.365 + 0.4 * b),
+        0.39 + 0.41 * sin(t * PI + 0.42 * d),
+        0.384 - 0.188 * b,
+        1,
+        0.19,
+        -0.62,
+      );
+      step(p, i, d * (0.216 + b * 0.13), -0.775 + 0.241 * b, 0.237 * d, 0.6, 0.8);
+    }
+  } else {
+    const s = e.appoggio / a.scale,
+      h = e.altezza / a.scale;
+    const alza = sin(PI * t),
+      roll = sin((t - 0.27) * PI) * 0.16;
+    const cap = e.vetro ? 0.29 : 0.392;
+    r.set(roll * 0.25, cap + 0.058 * (1 - alza), -0.127);
+    q[1].set(-roll * 0.168, 0.162, 0.436);
+    q[2].set(0.038, 0.206, 0.632);
+    q[3].set(0.041, 0.128, 0.757);
+    for (let i = 0; i < 2; i++) {
+      const d = i ? 1 : -1;
+      q[4 + i].copy(q[1]).add(v.set(d * 0.19, 0.026 * d, -d * 0.03));
+      q[10 + i].set(d * 0.095, 0, 0);
+      const lato = d * (0.106 + 0.053 * alza);
+      // I talloni si sollevano in successione fino a superare il davanzale.
+      p.arto(
+        i,
+        true,
+        target.set(lato, 0.113 - r.y + 0.084 * sin(PI * t + d * 0.43), -0.479 + 0.193 * d + 0.318 * t),
+        pole.set(d * 1.45, 0.94, 1.1),
+      );
+      q[16 + i].copy(q[14 + i]).add(v.set(d * 0.04, -0.064, 0.16));
+      const contact = windowed(t, 0.09, 0.297, 0.54, 0.716);
+      reach(
+        p,
+        i,
+        1,
+        d * 0.296,
+        (h + 0.063) * contact - r.y + 0.206 * (1 - contact),
+        (0.143 + s - r.z) * contact + 0.61 * (1 - contact) + 0.11 * d * (1 - contact),
+        1,
+        0.86,
+        -0.42,
+      );
+    }
+  }
+  p.interpola(ref, 1 - w).ricomponi();
+}
+
 function obstacle(p, g, t, a) {
   const n = g.n,
     side = n % 2 ? 1 : -1;
@@ -985,6 +1069,14 @@ export class Branco {
       this.support.tick(p, dt, a.x, a.y, a.z, a.yaw, lab ? 0 : m.dx, lab ? speed : m.dz, phase, o);
     } else this.support.reset();
     if (!lab && !down && !edge && !crawling && !aggancio && !a.dead && a.pesoRiposo) riposo(p, a, m);
+    const passaggio = a.edge || a.salto;
+    if (
+      !lab &&
+      !a.dead &&
+      !aggancio &&
+      (a.atterrato || (passaggio && (passaggio.arco || passaggio.caduta || passaggio === a.salto)))
+    )
+      davanzale(p, a, passaggio);
     if (crawling || down || level > 2 || a.pesoRiposo > 0.08) {
       let deficit = 0;
       for (let i = 0; i < 2; i++) {

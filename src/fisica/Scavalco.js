@@ -78,7 +78,7 @@ export function scavalco(fisica, s, dx, dz, boost = 0) {
   dx /= l;
   dz /= l;
   const c = fisica.c,
-    base = s.feet,
+    base = !s.layer && !s.indoor ? max(s.feet, c.notte?.dentro(s.x, s.z)?.y ?? -Infinity) : s.feet,
     conf = fisica.cfg;
   const near = fisica.vicini(s, 5),
     hits = [];
@@ -97,6 +97,12 @@ export function scavalco(fisica, s, dx, dz, boost = 0) {
     if (aperta) {
       if (abs((x - o.x) * o.m - (z - o.z) * o.n) > o.hw - R - 0.04 || abs(dx * o.n + dz * o.m) < 0.5)
         return;
+      // Negli spessi muri dei negozi il davanzale si prolunga dietro il vetro.
+      const bordo = o.davanzale && spessore(o.davanzale, s, dx, dz);
+      if (bordo) {
+        line.a = min(line.a, bordo.a);
+        line.b = max(line.b, bordo.b);
+      }
       window = { ...line, y: o.y, o };
       continue;
     }

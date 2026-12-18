@@ -87,6 +87,8 @@ export class HordeDirector {
       y: point.feet ?? point.y,
       z: point.z,
       layer: point.layer || 0,
+      scala: point.scala,
+      sale: point.sale,
       loudness,
       kind,
       ttl,

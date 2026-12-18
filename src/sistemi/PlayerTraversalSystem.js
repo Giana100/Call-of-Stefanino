@@ -32,7 +32,11 @@ export class PlayerTraversalSystem {
   }
   ground(x, z) {
     const h = this.c.level.alt(x, z);
-    return max(h, this.c.interactions?.floor(x, z) ?? -Infinity);
+    return max(
+      h,
+      this.c.notte?.dentro(x, z)?.y ?? -Infinity,
+      this.c.interactions?.floor(x, z) ?? -Infinity,
+    );
   }
   blocked(s, x, z) {
     const c = this.c;
@@ -186,7 +190,7 @@ export class PlayerTraversalSystem {
   }
   raycast(ray, reach) {
     const well = this.under.vis.hole.value;
-    let hit = this.c.level.hit(ray, reach);
+    let hit = this.c.notte?.attiva ? this.c.notte.raggio(ray, reach) : this.c.level.hit(ray, reach);
     if (
       hit &&
       well.z > 0 &&

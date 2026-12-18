@@ -40,6 +40,9 @@ class Cedimenti {
         !/^Borgo|^Finiture|^Centro.storico/.test(o.name)
       )
         return;
+      // I tetti calpestabili fanno parte della simulazione. In partita possono
+      // cedere insegne e persiane. Le falde e gli appoggi restano alle quote del server.
+      if (this.engine.roofs && !/Persiane|Insegne/.test(o.name)) return;
       seen.add(o.geometry);
       const a = o.geometry.attributes.position,
         original = [],

@@ -79,36 +79,75 @@ export function filtraVarchi(m, ray, limite, wall, next) {
   if (d && wall) wall.distance += d;
   return wall;
 }
-export function apriVarchi(scene, m) {
-  const a = (scene.userData.squarci ??= new Map());
-  if (a.size === m.sfondati.size && [...a.keys()].every((i) => m.sfondati.has(i))) return;
-  for (const righe of a.values())
-    for (const [ix, j, y, z] of righe) {
-      ix.array[j + 1] = y;
-      ix.array[j + 2] = z;
-      ix.needsUpdate = true;
-    }
-  a.clear();
-  for (const i of m.sfondati) {
-    const v = steccati[i],
-      righe = [];
-    scene.traverse((o) => {
-      if (!o.isMesh || o.isInstancedMesh || !o.name?.startsWith('Muri_') || !o.geometry?.index) return;
-      const ix = o.geometry.index,
-        attr = o.geometry.attributes.position;
-      for (let j = 0; j < ix.count; j += 3) {
-        let x = 0,
-          z = 0;
-        for (let l = j; l < j + 3; l++) {
-          x += attr.getX(ix.array[l]);
-          z += attr.getZ(ix.array[l]);
-        }
-        if (!dentro(v, x / 3, z / 3, 0.129, 0.012)) continue;
-        righe.push([ix, j, ix.array[j + 1], ix.array[j + 2]]);
-        ix.array[j + 1] = ix.array[j + 2] = ix.array[j];
+// La griglia può riscrivere l'indice GPU ogni fotogramma. Filtra invece le
+// celle sorgenti a tutti i livelli e conserva intatti gli indici del BVH.
+const squarci = new WeakMap();
+export function apriVarchi(bins, m) {
+  if (!bins) return;
+  let stato = squarci.get(bins);
+  if (!stato) {
+    stato = {
+      aperti: new Set(),
+      salvati: [],
+      muri: bins.buckets.filter((b) => b.o.name.startsWith('Muri_')),
+    };
+    squarci.set(bins, stato);
+  }
+  if (stato.aperti.size === m.sfondati.size) {
+    let uguali = true;
+    for (const id of m.sfondati)
+      if (!stato.aperti.has(id)) {
+        uguali = false;
+        break;
       }
-      if (righe.length) ix.needsUpdate = true;
-    });
-    a.set(i, righe);
+    if (uguali) return;
+  }
+  const nuovi = [];
+  for (const id of m.sfondati) if (!stato.aperti.has(id)) nuovi.push(steccati[id]);
+  if (nuovi.length !== m.sfondati.size - stato.aperti.size) {
+    for (const { k, b, levels } of stato.salvati) {
+      k.levels = levels;
+      b.dirty = true;
+    }
+    stato.salvati.length = 0;
+    nuovi.length = 0;
+    for (const id of m.sfondati) nuovi.push(steccati[id]);
+  }
+  stato.aperti = new Set(m.sfondati);
+  if (!nuovi.length) return;
+  for (const b of stato.muri) {
+    for (const k of b.items) {
+      const { min, max } = k.box;
+      const vicino = nuovi.filter(
+        (v) =>
+          v &&
+          v.x + v.r + 0.4 > min.x &&
+          v.x - v.r - 0.4 < max.x &&
+          v.z + v.r + 0.4 > min.z &&
+          v.z - v.r - 0.4 < max.z,
+      );
+      if (!vicino.length) continue;
+      const p = k.p,
+        levels = k.levels;
+      const varianti = levels.map((ids) => {
+        let a = null,
+          da = 0;
+        for (let i = 0; i < ids.length; i += 3) {
+          const x = (p.getX(ids[i]) + p.getX(ids[i + 1]) + p.getX(ids[i + 2])) / 3;
+          const z = (p.getZ(ids[i]) + p.getZ(ids[i + 1]) + p.getZ(ids[i + 2])) / 3;
+          if (!vicino.some((v) => dentro(v, x, z, 0.138, 0.016))) continue;
+          a ??= [];
+          for (let j = da; j < i; j++) a.push(ids[j]);
+          da = i + 3;
+        }
+        if (!a) return ids;
+        for (let j = da; j < ids.length; j++) a.push(ids[j]);
+        return new ids.constructor(a);
+      });
+      if (varianti.every((v, i) => v === levels[i])) continue;
+      if (!stato.salvati.some((r) => r.k === k)) stato.salvati.push({ b, k, levels });
+      k.levels = varianti;
+      b.dirty = true;
+    }
   }
 }

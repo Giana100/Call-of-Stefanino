@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { profilo, quota } from '../fisica/Contorni.js';
 import { pinza, puntiScala, calata } from '../moto/Passaggi.js';
 import access from './accessi.json' with { type: 'json' };
 import { Batch, V, group, Model, distance2, matte, lit } from './Scena.js';
@@ -104,12 +105,24 @@ export class LadderSystem {
       );
       this.balcony = new Batch(this.root, walk(), 40);
       this.staging = new Batch(this.root, frame(), 77);
-      this.bridge = new Batch(this.root, bridge(), 20);
+      this.bridge = new Batch(this.root, bridge(), 32);
     }
     this.bridges = [];
     this.hands = grip();
     this.plants = pinza();
-    for (const [x, z, n, m, type, id] of access.scale) {
+    this.monta(ctx, access.scale, access.ponti);
+    for (const a of underground.portals) {
+      const { x, z, y, top, id } = a;
+      const lo = { x, z: z + 0.78, y, layer: -1 },
+        hi = { x, z: z + 1.23, y: ctx.level.alt(x, z + 1.23), layer: 0 };
+      const ladder = this.make(id, 4, 0, 1, x, z - 0.44, lo, hi, top);
+      ladder.portal = a;
+      a.ladder = ladder;
+      this.lids.push(ladder);
+    }
+  }
+  monta(ctx, scale, ponti) {
+    for (const [x, z, n, m, type, id] of scale) {
       const len = hypot(n, m),
         nx = n / len,
         nz = m / len;
@@ -118,6 +131,27 @@ export class LadderSystem {
       lo.y = ctx.level.alt(lo.x, lo.z);
       hi.y = this.roofs.tile(hi.x, hi.z) + 0.04;
       if (!Number.isFinite(hi.y) || hi.y - lo.y < 1.85) continue;
+      // Lascia libero un appoggio intero anche sulle falde a ridosso
+      // della parete laterale del corpo adiacente.
+      const mappa = ctx.engine.contorni;
+      if (mappa) {
+        for (const d of [0, 0.28, -0.28, 0.455, -0.455, 0.708, -0.708]) {
+          const u = hi.x + d * nz,
+            v = hi.z - d * nx,
+            Y = this.roofs.tile(u, v) + 0.04;
+          if (!(abs(Y - hi.y) < 0.395)) continue;
+          if (
+            mappa
+              .zona(u, v)
+              .some((o) => profilo(o, u, v, 0.236) && quota(o, u, v) > Y + 0.088 && o.y < Y + 1.67)
+          )
+            continue;
+          hi.x = u;
+          hi.z = v;
+          hi.y = Y;
+          break;
+        }
+      }
       const a = this.make(id, type, nx, nz, x + nx * 0.55, z + nz * 0.55, lo, hi);
       this.outdoor.push(a);
       if (type === 2 || type === 3) {
@@ -138,7 +172,7 @@ export class LadderSystem {
         }
       }
     }
-    for (const [x, z, ex, ez] of access.ponti) {
+    for (const [x, z, ex, ez] of ponti) {
       const dx = ex - x,
         dz = ez - z,
         d = hypot(dx, dz),
@@ -156,15 +190,6 @@ export class LadderSystem {
         (end - h) / d,
       );
       this.bridges.push(deck);
-    }
-    for (const a of underground.portals) {
-      const { x, z, y, top, id } = a;
-      const lo = { x, z: z + 0.78, y, layer: -1 },
-        hi = { x, z: z + 1.23, y: ctx.level.alt(x, z + 1.23), layer: 0 };
-      const ladder = this.make(id, 4, 0, 1, x, z - 0.44, lo, hi, top);
-      ladder.portal = a;
-      a.ladder = ladder;
-      this.lids.push(ladder);
     }
   }
   make(id, type, n, m, x, z, lo, hi, cap = hi.y) {
@@ -297,7 +322,12 @@ export class LadderSystem {
       if (this.past !== beat) {
         this.past = beat;
         c.foley.play(a.type === 1 ? 'creak' : 'stepiron', null, 0.36, 0.86 + 0.18 * (beat % 2));
-        c.game.zombies.director.signal(s, 8, 'scala', 0.53);
+        c.game.zombies.director.signal(
+          { x: s.x, z: s.z, feet: s.feet, layer: s.layer, scala: a, sale: f > 0 },
+          11,
+          'scala',
+          0.67,
+        );
       }
       s.x = this.holdX + a.m * 0.018 * sin((PI * this.height) / a.gap);
       s.z = this.holdZ - a.n * 0.018 * sin((PI * this.height) / a.gap);

@@ -37,6 +37,7 @@ import { ferramenta } from './render/parti.js';
 import { caffe } from './render/caffe.js';
 import { cascata } from './render/cascate.js';
 import { sonde } from './render/sonde.js';
+import { sezioni } from './render/Sezioni.js';
 import { rivesti } from './render/materia.js';
 import { preparaTexture } from './avvio/texture.js';
 import { istanze } from './render/istanze.js';
@@ -329,6 +330,7 @@ export async function createWorld(canvas, avvio, opzioni) {
   avvio.stats.ripuliti = pota(ripetuti, sopra);
   const bins = cells(model, visibility(alt), input.livelli);
   avvio.stats.gerarchia = bins.stats;
+  const ingressi = sezioni(bins);
   caffe(kit, alt);
   avvio.stats.finiture = kit.chiudi();
   const pratoVicino = prato(model, sopra, blocked, wind);
@@ -501,6 +503,7 @@ export async function createWorld(canvas, avvio, opzioni) {
     gi,
     wind,
     bins,
+    ingressi,
     portali: gates,
     field,
     hdr: !!sulPosto,
@@ -528,7 +531,7 @@ export async function createWorld(canvas, avvio, opzioni) {
     },
     alt,
     blocked,
-    contorni: new Contorni(alt),
+    contorni: new Contorni(alt, true, roofs),
     strade: (level) => indiceStrada(nav, extra, level),
     hit,
     tune,

@@ -1,3 +1,5 @@
+import { percorribile } from './InteractionManager.js';
+import { varco } from '../brigata/Varchi.js';
 import geo from '../geo.json' with { type: 'json' };
 const { floor, abs, min, max, hypot, ceil } = Math;
 // Un solo indice di celle libere per l'intero processo. Celle ai margini,
@@ -45,11 +47,18 @@ export class Passaggi {
     this.world = world;
     this.cells = new Map();
     this.used = [];
-    this.fixed = world.engine.street;
+    const ignora = (o, x, z) =>
+      (o.cede && varco(world.game?.piazza, x, z)) || world.notte?.taglio?.(o, x, z);
+    const base = world.engine.street;
+    this.fixed = (x, z) =>
+      this.aperture ? world.engine.contorni.occupato(x, z, undefined, ignora) : base(x, z);
     this.refresh();
     this.clear = (x, z, u, v) => this.line(x, z, u, v);
   }
   refresh(objects = this.world.interactions.solids) {
+    const n = this.world.game?.piazza?.sfondati?.size || 0;
+    this.aperture = !!(this.world.engine.contorni && (n || this.world.notte?.attiva));
+    this.revisione = n + 65536 * (this.world.notte?.revisione || 0);
     for (const list of this.used) list.length = 0;
     this.used.length = 0;
     for (const o of objects) {
@@ -79,7 +88,7 @@ export class Passaggi {
           v = z - o.z,
           pad = o.pad ?? (actor ? 0.22 : 0.21);
         if (o.ghost || o.disabled || !o.solid) continue;
-        if (actor ? o.y + o.h < actor.y + 0.1 || o.y > actor.y + 1.72 : !!o.force) continue;
+        if (actor ? o.y + o.h < actor.y + 0.1 || o.y > actor.y + 1.72 : percorribile(o)) continue;
         if (abs(u * o.m - v * o.n) < o.hw + pad && abs(u * o.n + v * o.m) < o.hd + pad) {
           if (actor && o.force) o.force(actor);
           if (!o.ghost) return true;

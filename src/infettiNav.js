@@ -51,6 +51,13 @@ export class FlowField {
       dz = oz - this.oz;
     this.time -= dt;
     const revision = this.level.revision?.() ?? 0;
+    const muri = this.level.struttura?.() ?? 0;
+    if (muri !== this.struttura) {
+      this.struttura = muri;
+      this.time = 0;
+      this.length = 0;
+      this.mask.fill(0);
+    }
     if (
       this.length &&
       ((!dx && !dz && revision === this.revision) || (this.time > 0 && Math.abs(dx) + Math.abs(dz) < 5))
