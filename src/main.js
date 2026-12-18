@@ -5,6 +5,7 @@ import { EQUIPMENT, FOOD, foodUnlocked } from './sistemi/Dispensa.js';
 import { Atlante } from './sistemi/Atlante.js';
 import { Interfaccia } from './sistemi/Interfaccia.js';
 import { gestisciPuntatore } from './puntatore.js';
+import { rilievo } from './fisica/Rilievo.js';
 import { createGeo } from './geodebug.js';
 import { createWorld } from './world.js';
 import { createAvatar } from './avatar.js';
@@ -248,7 +249,9 @@ function play(daEsc = false) {
   transfer = 0;
   $('fade').style.opacity = 0;
 }
+let sagome;
 function pause(page = 'pause') {
+  sagome?.toggle(false);
   if (!started || mode === 'menu' || mode === 'squad') return;
   mode = 'pause';
   resetInput();
@@ -349,6 +352,7 @@ function toMenu() {
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
 }
 function start(night, test = null, skip = false) {
+  sagome?.toggle(false);
   if (!manager || $('play').disabled) return;
   resetSession();
   audio.unlock();
@@ -649,6 +653,11 @@ document.addEventListener('keydown', (e) => {
     if (view === 'dev') closePanel();
     else if (mode === 'menu') panel('dev');
     else pause('dev');
+    return;
+  }
+  if (mode === 'play' && e.code === 'F4' && !e.altKey && !e.metaKey) {
+    e.preventDefault();
+    if (!e.repeat) (sagome ??= rilievo(engine)).toggle();
     return;
   }
   if (mode === 'play' && ['F6', 'F7'].includes(e.code)) {
@@ -1031,6 +1040,7 @@ function tick(t) {
     fx.update(dt, s, engine.cam);
     audio.update(dt, s, engine.cam);
     manager.step(dt, s);
+    sagome?.tick(manager.session, s, dt);
     manager.session.operatore.tick(dt, s, vm);
     if (regia.live) regia.draw(dt, s, vm);
     else

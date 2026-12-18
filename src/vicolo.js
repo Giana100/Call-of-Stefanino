@@ -15,6 +15,12 @@ const punti = [
   [9.297661, 2.804947],
 ];
 const tratti = ['RT0202090200096869', 'RT0202090200096880'];
+export const paretiVicolo = tratti.map((id, i) => ({
+  id,
+  grade: 'C',
+  h: 2.16,
+  p: punti.slice(i, i + 2).map((p) => mondo(...p)),
+}));
 const bordo = (s) => {
   const i = s < punti[1][0] ? 0 : 1;
   const [u, v] = punti[i],
@@ -111,8 +117,7 @@ export function correggiVicolo(T, model, alt, ripetuti = []) {
     const id = tratti[i],
       a = punti[i][0],
       b = punti[i + 1][0];
-    if (!geo.walls.some((w) => w.id === id))
-      geo.walls.push({ id, grade: 'C', h: 2.16, p: punti.slice(i, i + 2).map((p) => mondo(...p)) });
+    if (!geo.walls.some((w) => w.id === id)) geo.walls.push(paretiVicolo[i]);
     const start = i ? a : a - 0.035,
       end = i ? b + 0.035 : b;
     blocco('Sasso', start, end, 0.145, 0.33, -0.28, 0.77, 0xd6caba, true);

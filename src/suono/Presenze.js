@@ -180,7 +180,7 @@ export class Presenze {
         else feriti = true;
         if (p !== r.me && p.life === 'up') {
           dist = min(dist, hypot(p.x - s.x, p.z - s.z));
-          if (p.hp < 26) feriti = true;
+          if (p.health < 0.26 * (p.max || 100)) feriti = true;
         }
       }
     return Object.assign(out, {

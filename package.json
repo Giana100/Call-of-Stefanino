@@ -15,6 +15,7 @@
     "livelli": "node scripts/livelli.mjs",
     "pretest": "node scripts/fisica.mjs",
     "test": "node --test test/*.test.js",
+    "test:contorni": "node scripts/fisica.mjs --rilievo && node scripts/sonda.mjs && node --test test/parkour.test.js",
     "test:produzione": "npm run build && node test/produzione.mjs",
     "test:browser": "node test/browser.mjs",
     "benchmark": "node scripts/build.mjs --fast --lab && node test/misure/avvia.mjs",
@@ -36,7 +37,7 @@
   "private": true,
   "name": "call-of-stefanino",
   "type": "module",
-  "version": "0.10.0",
+  "version": "0.10.1",
   "devDependencies": {
     "@gpu-tex-enc/basis": "1.16.4",
     "gltf-validator": "^2.0.0-dev.3.10",

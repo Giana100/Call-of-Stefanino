@@ -91,15 +91,21 @@ export function configPasso(s, end, x, z) {
   const near = end.contact ?? max(0.24, d - 0.96);
   const type = end.window
     ? 'davanzale'
-    : end.fence
-      ? 'rete'
-      : end.balcony
-        ? 'balcone'
-        : end.y > s.feet + 0.38
-          ? 'cornice'
-          : rise < 0.55
-            ? 'stacco'
-            : 'basso';
+    : end.fascia === 'presa'
+      ? 'balcone'
+      : end.fascia === 'salita'
+        ? 'cornice'
+        : end.fence
+          ? 'rete'
+          : end.balcony
+            ? 'balcone'
+            : end.fascia === 'rapido'
+              ? 'stacco'
+              : end.y > s.feet + 0.38
+                ? 'cornice'
+                : rise < 0.55
+                  ? 'stacco'
+                  : 'basso';
   const g = gruppi[type],
     index =
       s.sprint > 0.6
@@ -116,11 +122,11 @@ export function configPasso(s, end, x, z) {
   return {
     ...end,
     entry,
-    duration: entry.seconds,
+    duration: end.duration ?? entry.seconds,
     arc: clamp(end.window ? 0.949 : end.y > s.feet + 0.37 ? 0.43 + 0.24 * rise : rise + 0.111, 0.46, 1.28),
     focus: V(s.x + x * spot, s.feet + rise, s.z + z * spot),
     axis: Math.atan2(x, z),
-    at: clamp(at - 0.086, 0.175, 0.58),
+    at: end.up ? end.up * (end.fascia === 'presa' ? 0.31 : 0.53) : clamp(at - 0.086, 0.175, 0.58),
     height: rise,
   };
 }
@@ -190,8 +196,8 @@ export function cornice(buf, e) {
     t,
     0.03,
     max(0.126, e.at - 0.03),
-    min(0.69, e.at + (h ? 0.15 : 0.09)),
-    min(0.97, e.at + (h ? 0.37 : 0.296)),
+    min(0.72, e.up ? e.up + 0.025 : e.at + (h ? 0.15 : 0.09)),
+    min(0.97, e.up ? e.up + 0.24 : e.at + (h ? 0.37 : 0.296)),
   );
   const side = cos(e.axis),
     front = sin(e.axis);

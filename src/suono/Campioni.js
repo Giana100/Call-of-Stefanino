@@ -97,12 +97,26 @@ export const fondi = [
   'mud',
   'glass',
 ];
+const appoggi = {
+  Metallo: 'metal',
+  Ferro: 'metal',
+  Rete: 'metal',
+  Arredo: 'wood',
+  Legno: 'wood',
+  Pietra: 'stone',
+  Pietre: 'stone',
+  Siepe: 'grass',
+  Muratura: 'stone',
+  Intonaco: 'stone',
+  Vetro: 'glass',
+};
 export function pavimento(c, s, material) {
   if (s?.climbing) return 'metal';
   if (s?.indoor) return 'stone';
-  if (s?.layer > 0) return s.appoggio?.material || 'tile';
+  const supporto = appoggi[s?.appoggio?.material] ?? s?.appoggio?.material;
+  if (s?.layer > 0) return supporto || 'tile';
   if (s?.layer < 0) return c?.under?.sector(s.x, s.z)?.room ? 'stone' : 'water';
-  if (s?.appoggio) return s.appoggio.material || material;
+  if (supporto) return supporto;
   if (!s || !c) return material;
   const extra = c.notte?.pavimento?.(s);
   if (extra) return extra;

@@ -4,10 +4,13 @@ import { V, distance2 } from './Scena.js';
 const { sin, cos, hypot, abs, max, min } = Math;
 // Il piano corrente segue i triangoli delle falde, le pedane e la rete dei condotti.
 // Lasciando un bordo cambia il piano d'appoggio, mai la quota dei piedi.
+import { Capsula, MOVIMENTO } from '../fisica/Capsula.js';
+import { scavalco } from '../fisica/Scavalco.js';
 import { varco } from '../brigata/Varchi.js';
 export class PlayerTraversalSystem {
   constructor(c) {
     this.c = c;
+    if (c.engine.contorni) this.fisica = c.fisica = new Capsula(c);
     this.ladders = c.ladders;
     this.roofs = c.engine.roofs;
     this.under = c.under;
@@ -33,6 +36,7 @@ export class PlayerTraversalSystem {
   }
   blocked(s, x, z) {
     const c = this.c;
+    if (this.fisica) return !this.fisica.libero(s, x, z, s.feet + MOVIMENTO.gradino, 1.51);
     if (s.indoor) return c.level.blocked(x, z);
     if (c.interactions?.blocked(x, z, s.layer, s.feet)) return true;
     if (s.layer === -1) return this.under.blocked(x, z);
@@ -48,12 +52,14 @@ export class PlayerTraversalSystem {
     return !varco(c.game?.piazza, x, z) && c.level.blocked(x, z);
   }
   floor(s, x, z) {
-    if (s.indoor) return this.c.level.alt(x, z);
+    const step = s.onGround ? MOVIMENTO.gradino : 0.04;
+    const sotto = (base) => (this.fisica ? this.fisica.sotto(s, x, z, s.feet, step, base) : base);
+    if (s.indoor) return sotto(this.c.level.alt(x, z));
     if (s.layer === -1) {
       const value = this.under.floor(x, z);
-      return Number.isFinite(value) ? value : s.groundY;
+      return Number.isFinite(value) ? sotto(value) : s.groundY;
     }
-    const h = this.ground(x, z);
+    const h = this.fisica ? sotto(this.c.level.alt(x, z)) : this.ground(x, z);
     if (s.layer > 0 || (!s.onGround && s.feet > h + 0.52)) {
       const g = this.gradient;
       const y = this.roofs.roof(x, z, g);
@@ -64,6 +70,7 @@ export class PlayerTraversalSystem {
           s.vx -= g.x * min(0.122, 0.038 * pitch);
           s.vz -= g.z * min(0.122, 0.038 * pitch);
         }
+        s.appoggio = null;
         return y + 0.035;
       }
     }
@@ -79,6 +86,13 @@ export class PlayerTraversalSystem {
     return y <= p.y + 0.42 ? max(h, y) : h;
   }
   ceiling(s) {
+    if (this.fisica && s.vertical > 0) {
+      const h = this.fisica.tetto(s, s.x, s.z, s.feet, s.feet + s.eye + 0.14);
+      if (h < s.feet + s.eye + 0.14) {
+        s.feet = h - s.eye - 0.14;
+        s.vertical = 0;
+      }
+    }
     if (!s.layer && s.vertical > 0) {
       const h = this.c.props?.ceiling(s);
       if (h && s.feet + s.eye + 0.14 > h && s.feet < h - 0.41) {
@@ -101,12 +115,19 @@ export class PlayerTraversalSystem {
   land(s, end) {
     if (end) {
       s.feet = s.groundY = end.y ?? this.ground(s.x, s.z);
+      if (this.fisica) s.appoggio = null;
       s.layer = end.layer ?? s.layer;
     }
     if (s.layer < 0 || s.indoor) return;
     const y = this.roofs.roof(s.x, s.z);
     if (Number.isFinite(y) && abs(s.feet - y) < 0.41) {
       s.layer = 1;
+      return;
+    }
+    if (this.fisica) {
+      // Dopo una caduta il contatto ha già proiettato la capsula fuori
+      // dalla gronda. Evita di riportarla a terra attraverso un altro solido.
+      s.layer = 0;
       return;
     }
     if (s.layer === 1 && this.c.level.blocked(s.x, s.z)) {
@@ -127,6 +148,10 @@ export class PlayerTraversalSystem {
     s.layer = 0;
   }
   vault(s, x, z) {
+    if (this.fisica) {
+      const e = scavalco(this.fisica, s, x, z, 0.16 * (this.c.run?.lv?.jump || 0));
+      return e && configPasso(s, e, x, z);
+    }
     const item = this.c.interactions?.vault(s, x, z);
     if (item || item === false) return configPasso(s, item, x, z);
     if (s.indoor || s.layer !== 0 || !s.onGround) return;

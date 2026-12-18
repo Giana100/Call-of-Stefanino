@@ -1,5 +1,6 @@
 // Esporta solo la geometria usata dal simulatore. Nessuna texture o dipendenza WebGL nel dyno.
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { rilievo } from './rilievo.mjs';
 import { serialize } from 'node:v8';
 import { gunzipSync } from 'node:zlib';
 import * as T from 'three';
@@ -51,6 +52,18 @@ const materials = new Set([
   'Villa',
   'Annessi',
   'Vetro botteghe',
+  'Portoni',
+  'Rete',
+  'Monumenti',
+  'Loggiato',
+  'Laterizio',
+  'Arredo',
+  'Vernice auto',
+  'Cristalli auto',
+  'Dettagli',
+  'Persiane in legno',
+  'Persiane verdi',
+  'Persiane chiuse',
 ]);
 for (const node of g.nodes) {
   if (node.mesh == null || node.extensions?.EXT_mesh_gpu_instancing) continue;
@@ -74,11 +87,24 @@ extra.push(...aggiungiMuri(T, scene, alt));
 botteghe(T, scene, alt, extra);
 for (const { x, z, id } of fermate) extra.push({ x, z, id, a: 0, w: 0.083, d: 0.083 });
 correggiVicolo(T, scene, alt);
+if (process.argv.includes('--rilievo')) {
+  mkdirSync('dist', { recursive: true });
+  rilievo(scene, alt);
+}
 const nodes = [];
 scene.traverse((o) => {
   const m = o.material?.name,
     soil = o.name.startsWith('Suolo');
-  if (!o.isMesh || o.isInstancedMesh || !o.geometry.index || (!soil && !materials.has(m))) return;
+  if (
+    !o.isMesh ||
+    o.isInstancedMesh ||
+    !o.geometry.index ||
+    (!soil && !materials.has(m)) ||
+    /^(Finiture|Strade5)/.test(o.name)
+  )
+    return;
+  if (o.geometry.index.count > 2 ** 21 || nodes.length >= 2048)
+    throw new Error('Triangoli oltre il limite della griglia di Spazio');
   nodes.push({ m, soil, indices: o.geometry.index.array, xyz: o.geometry.attributes.position.array });
 });
 if (nav.length !== 1800000 || Math.abs(alt(68, -130) - 3.63) > 0.3) throw Error('Mappa fisica non valida');

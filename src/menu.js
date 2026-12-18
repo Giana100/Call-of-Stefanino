@@ -15,6 +15,8 @@ export const profile = {
 };
 export const opt = {
   sensitivity: 1,
+  airControl: 0.36,
+  hrtf: true,
   toggle: false,
   fov: 69,
   shake: 0.75,
@@ -37,7 +39,7 @@ export const opt = {
 };
 export const binds = { ...defaults, ...saved.binds };
 // I comandi personalizzati dei profili precedenti hanno la precedenza.
-for (const name of ['cycle', 'inspect', 'dash', 'journal', 'discard', 'album']) {
+for (const name of ['cycle', 'inspect', 'dash', 'journal', 'discard', 'album', 'walk']) {
   if (!saved.binds?.[name] && Object.entries(binds).some(([k, v]) => k !== name && v === binds[name]))
     binds[name] = Array.from('VBNJKLHGUYPOZXTEASDFRWCMQI', (c) => 'Key' + c).find(
       (v) => !Object.values(binds).includes(v),
@@ -82,6 +84,7 @@ const labels = {
   left: 'Sinistra',
   right: 'Destra',
   sprint: 'Sprint',
+  walk: 'Cammina piano',
   jump: 'Salto / Scavalca',
   crouch: 'Accovacciati',
   prone: 'Posizione prona',
@@ -139,6 +142,7 @@ const data = [
 const settings = [
   [
     ['sensitivity', 'Sensibilità mouse', 0.1, 3, 0.05],
+    ['airControl', 'Controllo in aria', 0, 1, 0.02],
     ['fov', 'Campo visivo verticale', 48, 95, 1],
     ['bob', 'Oscillazione della testa', 0, 1, 0.05],
     ['shake', 'Scosse della visuale', 0, 1, 0.05],
@@ -153,6 +157,7 @@ const settings = [
     ['ambience', 'Ambiente', 0, 1, 0.01],
     ['fx', 'Effetti e movimento', 0, 1, 0.01],
     ['voice', 'Annunciatore e radio'],
+    ['hrtf', 'Audio binaurale · cuffie'],
   ],
 ];
 function save() {
@@ -302,7 +307,7 @@ export function menu(avatar, onchange, prova) {
   }
   function captureKey(code) {
     if (!capture) return false;
-    if (!['Escape', 'F6', 'F7', 'F8', 'F9', 'F10'].includes(code)) {
+    if (!['Escape', 'F4', 'F6', 'F7', 'F8', 'F9', 'F10'].includes(code)) {
       const collision = Object.keys(binds).find((k) => binds[k] === code);
       if (collision) binds[collision] = binds[capture];
       binds[capture] = code;

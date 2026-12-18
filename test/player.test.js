@@ -121,8 +121,8 @@ for (const hz of rates) {
     }
     const run = distance({ forward: true });
     const sprint = distance({ forward: true, sprint: true });
-    close(run.d, 3.71, 0.03);
-    close(sprint.d, 6.59, 0.03);
+    close(run.d, 5.195, 0.03);
+    close(sprint.d, 6.80, 0.03);
     close(distance({ forward: true, right: true }).d, run.d);
     assert.ok(sprint.stamina < run.stamina);
   });
@@ -161,7 +161,7 @@ for (const hz of rates) {
     const p = setup(hz);
     p.press('jump');
     p.run(0.3);
-    close(p.s.feet - p.s.groundY, 0.78, 0.03);
+    close(p.s.feet - p.s.groundY, 0.9, 0.013);
     p.press('jump');
     p.run(0.4);
     assert.equal(p.count('jump'), 1);
@@ -247,7 +247,7 @@ for (const hz of rates) {
   check('Salto anticipato nel breve intervallo prima di atterrare', () => {
     const p = setup(hz);
     p.press('jump');
-    p.run(0.53);
+    p.run(0.57);
     assert.ok(p.s.vertical < 0 && p.s.feet > p.s.groundY);
     p.press('jump');
     p.run(0.3);

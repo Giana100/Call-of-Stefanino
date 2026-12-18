@@ -1,5 +1,7 @@
 import { matrice, massimi } from './video/Profili.js';
 import { regolazioni } from './video/Regolatore.js';
+import { perimetro } from './fisica/Perimetro.js';
+import { Contorni } from './fisica/Contorni.js';
 import { indiceStrada } from './sistemi/Passaggi.js';
 import { fermate } from './fermate.js';
 import { androne } from './androni.js';
@@ -319,6 +321,7 @@ export async function createWorld(canvas, avvio, opzioni) {
   }
   const roofs = new Superfici(model);
   const gates = portali(model, sky);
+  const fineLuco = perimetro(scene, alt);
   avvio.stats.citofoni = accessi(kit, model, ripetuti);
   avvio.stats.cordoli = strade(kit, model, alt);
   avvio.stats.terrazze = balconi(kit, model, wind, alt);
@@ -390,6 +393,7 @@ export async function createWorld(canvas, avvio, opzioni) {
   }
   function draw(dt, s, vm, cinematic = false) {
     video.frame++;
+    fineLuco(cam.position);
     wind.value += dt;
     impronte.update(dt, s, scene.userData.atmosfera);
     sky.position.copy(cam.position);
@@ -436,6 +440,7 @@ export async function createWorld(canvas, avvio, opzioni) {
   }
   function geoView(camera) {
     const restore = cam;
+    fineLuco(camera.position);
     const aerial = camera.isOrthographicCamera;
     cam = camera;
     camera.updateMatrixWorld(true);
@@ -523,6 +528,7 @@ export async function createWorld(canvas, avvio, opzioni) {
     },
     alt,
     blocked,
+    contorni: new Contorni(alt),
     strade: (level) => indiceStrada(nav, extra, level),
     hit,
     tune,

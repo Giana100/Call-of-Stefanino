@@ -1,3 +1,4 @@
+import { Contorni } from '../src/fisica/Contorni.js';
 import { indiceStrada } from '../src/sistemi/Passaggi.js';
 import * as T from 'three';
 import { deserialize } from 'node:v8';
@@ -101,6 +102,7 @@ export function spazio() {
   }
   const engine = {
     simulation: true,
+    contorni: new Contorni(alt),
     scene: new T.Scene(),
     cam: new T.PerspectiveCamera(),
     alt,

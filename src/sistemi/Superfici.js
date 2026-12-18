@@ -8,7 +8,9 @@ export class Superfici {
     this.count = 0;
     this.decks = [];
     model.traverse((m) => {
-      if (!m.isMesh || m.isInstancedMesh || m.material?.name !== 'Cotto' || !m.geometry.index) return;
+      const villa = m.material?.name === 'Villa';
+      if (!m.isMesh || m.isInstancedMesh || (!villa && m.material?.name !== 'Cotto') || !m.geometry.index)
+        return;
       const g = m.geometry,
         arr = g.attributes.position,
         ids = g.index.array;
@@ -16,6 +18,16 @@ export class Superfici {
         const a = ids[i],
           b = ids[i + 1],
           c = ids[i + 2];
+        // La casa di via Traversi è un unico modello, inclusi i portici.
+        // Si estraggono le falde. Persiane, coppi e comignoli non cambiano
+        // il piano di camminata a ogni passo.
+        if (villa) {
+          if (min(arr.getY(a), arr.getY(b), arr.getY(c)) < 2.65) continue;
+          const x = arr.getX(a),
+            z = arr.getZ(a);
+          const area = abs((arr.getX(b) - x) * (arr.getZ(c) - z) - (arr.getX(c) - x) * (arr.getZ(b) - z));
+          if (area < 0.116) continue;
+        }
         this.triangle(
           arr.getX(a),
           arr.getY(a),

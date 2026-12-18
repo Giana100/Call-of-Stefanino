@@ -92,6 +92,7 @@ export class Replica {
       seq,
       move: this.nextMove,
       mask: encodeKeys(keys),
+      aria: Math.round((this.c.opt?.airControl ?? 0.36) * 100),
       press: this.presses,
       yaw: angolo(s.yaw),
       pitch: s.pitch,

@@ -3,6 +3,10 @@ const { floor, abs, min, max, hypot, ceil } = Math;
 // Un solo indice di celle libere per l'intero processo. Celle ai margini,
 // volumi orientati e passaggi continui conservano il test geometrico esatto.
 export function indiceStrada(nav, extra, level) {
+  if (level.contorni) {
+    const g = level.contorni;
+    return (x, z) => (level.inside ? level.blocked(x, z) : g.occupato(x, z));
+  }
   const bits = new Uint8Array(1800 * 2000);
   const flag = (x, z, r) => {
     for (let j = max(0, floor(z + 850 - r)); j <= min(1799, floor(z + 850 + r)); j++)

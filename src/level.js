@@ -236,6 +236,41 @@ export function createLevel(engine) {
     [1.08, 1.61, 0.36, 0.36],
     [-1.24, 1.55, 0.36, 0.36],
   );
+  // Le sagome dei tavoli, delle sedute e dei sostegni seguono lo stesso
+  // sistema di coordinate locale delle mesh. Un piedistallo non chiude la piazzola.
+  const sagome = engine.contorni;
+  function scatola([u, v, w, d], h, kind, material, y) {
+    const [x, z] = world(u, v);
+    return { x, z, y: y ?? floor(u, v), w: w * 2, d: d * 2, h, n: B, m: A, kind, material };
+  }
+  const interne = [];
+  if (sagome) {
+    for (const o of table) sagome.aggiungi(scatola(o, 0.945, 'tavolo', 'Metallo'));
+    for (const [u, v] of pads)
+      sagome.aggiungi(scatola([u, v + 0.08, 0.082, 0.086], 1.72, 'bersaglio', 'Metallo'));
+    for (const o of solid.slice(table.length + pads.length))
+      sagome.aggiungi(scatola(o, 0.86, 'tavolo', 'Legno'));
+    const locale = (p, h, kind = 'parete') => {
+      const a = scatola(p, h, kind, 'Legno', H);
+      interne.push({
+        ...a,
+        hw: a.w / 2,
+        hd: a.d / 2,
+        solid: true,
+        radius: Math.hypot(a.w, a.d) / 2,
+        edificio: kind === 'parete',
+      });
+    };
+    for (const p of [
+      [0.04, -5, 0.075, 5],
+      [9.95, -5, 0.075, 5],
+      [5, -0.125, 5, 0.17],
+      [5, -9.96, 5, 0.075],
+    ])
+      locale(p, 3.49);
+    for (const [i, p] of solidIn.entries())
+      locale(p, [1.1, 3.03][i] || 0.858, i === 0 ? 'bancone' : i === 1 ? 'parete' : 'tavolo');
+  }
   room.visible = false;
   room.updateMatrixWorld(true);
   range.updateMatrixWorld(true);
@@ -244,6 +279,7 @@ export function createLevel(engine) {
   function blocked(x, z) {
     const [u, v] = local(x, z);
     if (inside) return u < 0.4 || u > 9.61 || v < -9.47 || v > -0.58 || coll(u, v, solidIn, 0.24);
+    if (sagome) return sagome.occupato(x, z);
     if (engine.blocked(x, z) || coll(u, v, solid)) return true;
     return (
       engine.blocked(x + 0.1, z) ||
@@ -341,7 +377,10 @@ export function createLevel(engine) {
       range.visible = !inside && !enabled;
       engine.model.visible = !inside || enabled;
     },
-    geoBlocked: (x, z) => engine.blocked(x, z) || coll(...local(x, z), solid),
+    contorni: sagome,
+    interne,
+    geoBlocked: (x, z) =>
+      sagome ? sagome.occupato(x, z) : engine.blocked(x, z) || coll(...local(x, z), solid),
     blocked,
     get inside() {
       return inside;

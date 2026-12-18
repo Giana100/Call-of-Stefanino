@@ -14,7 +14,7 @@ function inside(o, x, z, pad) {
     dz = z - o.z;
   return abs(dx * o.m - dz * o.n) < o.hw + pad && abs(dx * o.n + dz * o.m) < o.hd + pad;
 }
-function boxHit(o, ray, limit) {
+export function boxHit(o, ray, limit) {
   const [x, z] = local(o, ray.origin.x, ray.origin.z),
     y = ray.origin.y - o.y - o.h * 0.5;
   const d = ray.direction,

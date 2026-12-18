@@ -248,6 +248,7 @@ function nearest(elements, p) {
   }
   return found;
 }
+import { pianta } from './fisica/Rilievo.js';
 export function createGeo(engine, leave) {
   const { renderer, scene, alt } = engine,
     canvas = renderer.domElement;
@@ -380,7 +381,7 @@ export function createGeo(engine, leave) {
   }
   function updateGuide() {
     const labels = [];
-    if (flags.block) labels[0] = 'Rosso · collisioni a passo 0,5 m nella finestra di 100 m';
+    if (flags.block) labels[0] = 'Sagome fisse in metri · rosso per le pareti e verde per i gradini';
     if (ui.review.checked) labels.push('Ambra · parziale / Rosa · da verificare');
     if (ui.grade.value) labels.push('Contorni indicativi dell’inventario');
     ui.guide.textContent = labels.join('   ·   ');
@@ -414,35 +415,7 @@ export function createGeo(engine, leave) {
     major.draw(group, 'line', 0.94, 4);
   }
   function collisions(group, cx, cz) {
-    const size = 200,
-      data = new Uint8Array(size * size * 4),
-      blocked = engine.geoBlocked || engine.blocked;
-    for (let i = 0; i < size * size; i++) {
-      const x = cx - 50 + (i % size) * 0.5 + 0.25,
-        z = cz + 50 - Math.floor(i / size) * 0.5 - 0.25;
-      if (here(x, z) && blocked(x, z)) data.set([255, 14, 31, 145], i * 4);
-    }
-    const texture = new T.DataTexture(data, size, size);
-    texture.colorSpace = T.SRGBColorSpace;
-    texture.needsUpdate = true;
-    const g = new T.PlaneGeometry(100, 100, 100, 100);
-    g.rotateX(-Math.PI / 2);
-    g.translate(cx, 0, cz);
-    const p = g.attributes.position;
-    for (let i = 0; i < p.count; i++) p.setY(i, alt(p.getX(i), p.getZ(i)) + 0.065);
-    const mesh = new T.Mesh(
-      g,
-      new T.MeshBasicMaterial({
-        map: texture,
-        transparent: true,
-        depthTest: false,
-        depthWrite: false,
-        toneMapped: false,
-        side: T.DoubleSide,
-      }),
-    );
-    mesh.renderOrder = 1;
-    group.add(mesh);
+    pianta(group, engine, cx, cz);
   }
   function footprint(f, b, col) {
     const pos = f.points.map(([x, z]) => terrain(x, z, 0.15 + Math.max(0, Number(f.o.h) || 0)));

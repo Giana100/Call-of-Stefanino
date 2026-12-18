@@ -154,7 +154,8 @@ export class Partecipante {
       const first = this.queue.shift();
       this.queue[0].press |= first.press;
     }
-    this.queue.push({ seq: m.seq, mask: m.mask, press: m.press, yaw: angolo(m.yaw), pitch: m.pitch });
+    const aria = Number.isInteger(m.aria) ? min(100, max(0, m.aria)) * 0.01 : 0.36;
+    this.queue.push({ seq: m.seq, mask: m.mask, press: m.press, yaw: angolo(m.yaw), pitch: m.pitch, aria });
   }
   update(dt) {
     const { c, s, player, sim, p } = this;
@@ -163,6 +164,8 @@ export class Partecipante {
       alive = this.active;
     if (t) {
       this.ack = t.seq;
+      this.options ??= { ...OPTIONS };
+      this.options.airControl = t.aria;
       this.noInput = 0;
       if (!s.climbing || c.ladders.mode === 'hold') {
         if (s.climbing) {
@@ -230,7 +233,7 @@ export class Partecipante {
       z = s.z;
     c.run.tick(dt);
     if (alive && c.run.hp / c.run.maxHp <= 0.25) this.stats.critical += dt;
-    const shot = player.update(dt, keys, OPTIONS);
+    const shot = player.update(dt, keys, this.options ?? OPTIONS);
     this.stats.meters += min(0.7, hypot(s.x - x, s.z - z));
     c.engine.cam.updateMatrixWorld();
     if (shot && alive && !this.carry && !this.helping) {
