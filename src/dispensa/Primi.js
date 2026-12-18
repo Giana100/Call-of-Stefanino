@@ -61,7 +61,7 @@ function rigatoni(g) {
     for (let i = 0; i < 4; i++) {
       g.corda(
         [
-          [i * 18 - 23, 19, -18],
+          [i * 18 - 23 - (i === 1 ? 1.73 : 0), 19, -18],
           [i * 18 - 21, 28, 24],
           [i * 15 - 21, 27 - i * 4, 31],
         ],
@@ -403,7 +403,13 @@ function lasagna(g) {
   for (let i = 0; i < 6; i++)
     g.gruppo(i === 5 ? 2 : i === 4 ? 1 : 0, () => {
       const y = -69 + 19 * i;
-      g.scatola([0, y, -175], [154, 12, 428], i % 2 ? 0xc44a23 : 0xf1cf94, i % 2 ? M.carne : M.crema, 4);
+      g.scatola(
+        [0, y, -175],
+        [154, g.hi ? 12 : 15.92, 428],
+        i % 2 ? 0xc44a23 : 0xf1cf94,
+        i % 2 ? M.carne : M.crema,
+        4,
+      );
       g.scatola([0, y + 8, -175], [159, 7.45, 436], 0xf7b65b, M.pasta, 4);
       if (g.mid)
         for (const j of [-1, 1])

@@ -306,11 +306,12 @@ function miele(g) {
   g.gruppo(2, () => {
     g.arco(
       (t) => [46 * cos(31 * t), -25 + 46 * sin(31 * t), -262 - t * 112],
-      12,
+      10.6,
       0xec910a,
       M.liquido,
       73,
       11,
+      38,
     );
     g.oliva([0, -89, -333], [11, 34, 10], 0xf4a524, M.liquido);
   });

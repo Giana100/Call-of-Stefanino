@@ -177,6 +177,10 @@ export async function preparaProgrammi(avvio, manager, vm, player) {
     lampade.visible = true;
     r.setRenderTarget(offscreen);
     r.compile(sample, cam, scene);
+    // Anche la singola cascata ha autoUpdate disattivato. Riattivala
+    // dopo il passaggio diurno, altrimenti la variante con cinque luci
+    // nasce al primo cambio di visuale per terra e per gli oggetti tenuti.
+    e.ombre.sun.shadow.needsUpdate = true;
     r.shadowMap.needsUpdate = true;
     r.render(scene, cam);
     r.setRenderTarget(null);

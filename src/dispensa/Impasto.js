@@ -380,38 +380,68 @@ export class Impasto {
     const n = this.n(sides, 3);
     const end = path[path.length - 1],
       loop = path.length > 3 && path[0].slice(0, 3).every((v, i) => abs(v - end[i]) < 1e-5);
+    const count = path.length - Number(loop),
+      segmenti = [],
+      assi = [],
+      sezione = [];
+    for (let j = 1; j < path.length; j++) {
+      const u = path[j - 1],
+        v = path[j],
+        x = v[0] - u[0],
+        y = v[1] - u[1],
+        z = v[2] - u[2],
+        l = hypot(x, y, z) || 1;
+      segmenti.push([x / l, y / l, z / l, l]);
+    }
+    // Tangenti bisettrici indipendenti dalla lunghezza dei due tratti.
+    // La proiezione di una sezione sul tratto vale R sin(angolo / 2).
+    for (let j = 0; j < count; j++) {
+      const u = segmenti[j === 0 && loop ? count - 1 : max(j - 1, 0)],
+        v = segmenti[min(j, segmenti.length - 1)];
+      let dx = u[0] + v[0],
+        dy = u[1] + v[1],
+        dz = u[2] + v[2];
+      const w = hypot(dx, dy, dz);
+      if (w < 1e-6) {
+        dx = v[0];
+        dy = v[1];
+        dz = v[2];
+      } else {
+        dx /= w;
+        dy /= w;
+        dz /= w;
+      }
+      assi.push([dx, dy, dz, sqrt(max(0, 1 - w * w * 0.25))]);
+      sezione.push(path[j][3] ?? r);
+    }
+    for (let j = 0; j < segmenti.length; j++) {
+      const k = (j + 1) % count;
+      const estensione = assi[j][3] * sezione[j] + assi[k][3] * sezione[k],
+        margine = segmenti[j][3] * 0.93;
+      if (estensione > margine) {
+        const scala = margine / estensione;
+        sezione[j] *= scala;
+        sezione[k] *= scala;
+      }
+    }
     let first,
       a = 0,
       b = 1,
       d = 0,
       last;
-    for (let j = 0; j < path.length; j++) {
-      if (loop && j === path.length - 1) {
-        // Le estremità di una cordatura chiusa hanno terne trasportate diverse.
-        // Scegli il primo vertice che minimizza la torsione di chiusura.
-        const p = this.parts[this.part].p;
-        let dist = Infinity,
-          shift = 0;
-        for (let i = 0; i < n; i++) {
-          const d = [0, 1, 2].reduce((s, c) => s + (p[3 * first[i] + c] - p[3 * last[0] + c]) ** 2, 0);
-          if (d < dist) {
-            dist = d;
-            shift = i;
-          }
-        }
-        this.fasce(last, first.slice(shift).concat(first.slice(0, shift)), n);
-        break;
+    for (let j = 0; j < count; j++) {
+      const [x, y, z] = path[j],
+        R = sezione[j],
+        [dx, dy, dz] = assi[j];
+      if (j) {
+        // Trasporto parallelo discreto. Evita l'inversione del binormale
+        // che si ottiene proiettando direttamente il riferimento precedente.
+        const [u, v, w] = assi[j - 1];
+        const scala = (a * dx + b * dy + d * dz) / max(1e-8, 1 + u * dx + v * dy + w * dz);
+        a -= scala * (u + dx);
+        b -= scala * (v + dy);
+        d -= scala * (w + dz);
       }
-      const [x, y, z, R = r] = path[j],
-        u = path[loop && j === 0 ? path.length - 2 : max(j - 1, 0)],
-        v = path[min(path.length - 1, j + 1)];
-      let dx = v[0] - u[0],
-        dy = v[1] - u[1],
-        dz = v[2] - u[2];
-      const m = hypot(dx, dy, dz) || 1;
-      dx /= m;
-      dy /= m;
-      dz /= m;
       const dot = a * dx + b * dy + d * dz;
       a -= dot * dx;
       b -= dot * dy;
@@ -439,11 +469,28 @@ export class Impasto {
       first ??= row;
       if (last || !loop) this.fasce(last || [this.v(x, y, z, c, s)], row, n);
       last = row;
-      if (j === path.length - 1) this.fasce(last, [this.v(x, y, z, c, s)], n);
+      if (!loop && j === count - 1) this.fasce(last, [this.v(x, y, z, c, s)], n);
+    }
+    if (loop) {
+      // Riduci la torsione della cucitura sull'intero anello, anche quando
+      // in prospettiva un vertice è vicino al lato opposto della sezione.
+      const p = this.parts[this.part].p;
+      let migliore = Infinity,
+        shift = 0;
+      for (let k = 0; k < n; k++) {
+        let errore = 0;
+        for (let i = 0; i < n; i++)
+          for (let j = 0; j < 3; j++) errore += (p[3 * first[(i + k) % n] + j] - p[3 * last[i] + j]) ** 2;
+        if (errore < migliore) {
+          migliore = errore;
+          shift = k;
+        }
+      }
+      this.fasce(last, first.slice(shift).concat(first.slice(0, shift)), n);
     }
   }
-  arco(f, r, c, s = 0, n = 24, sides = 9) {
-    const k = this.n(n, 3);
+  arco(f, r, c, s = 0, n = 24, sides = 9, minimo = 3) {
+    const k = this.n(n, minimo);
     this.corda(
       Array.from({ length: k + 1 }, (_, i) => f(i / k)),
       r,

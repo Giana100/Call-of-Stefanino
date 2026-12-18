@@ -328,6 +328,7 @@ function lampredotto(g) {
           M.carne,
           59,
           13,
+          19,
         );
       g.giro(
         [0, 33, 0],

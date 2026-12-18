@@ -11,6 +11,7 @@ import {
   ciliegia,
   goccia,
   cornetto,
+  tentacolo,
   cavatappo,
   fetta,
   tasto,
@@ -529,6 +530,7 @@ const menu = {
             M.crosta,
             23,
             8,
+            9,
           );
           g.oliva([d * 14, 18, 11], [15, 15, 13], panna, M.crema, 10);
         }
@@ -650,7 +652,12 @@ const menu = {
     g.anello([-129, 8, -26], 16, 5, panna, M.porcellana, 'z', 18, 6);
     if (g.mid)
       g.arco(
-        (t) => [-94 + cos(t * 15) * t * 26, 25, -26 + sin(t * 15) * t * 26],
+        (t) => [
+          -94 + cos(t * 15) * t * 26,
+          25,
+          -26 + sin(t * 15) * t * 26,
+          1.15 + 1.65 * Math.min(1, 6 * t),
+        ],
         2.8,
         farina,
         M.crema,
@@ -1117,7 +1124,15 @@ const menu = {
       forma(g, 'fiocco', [d * 54, -22, -120], [39, 35, 28], farina, M.pasta, [0, d * 1.43, -0.32], true);
       g.cilindro([d * 54, -22, -120], 12, 23, 0xe09029, M.pasta, 'x', 12);
     }
-    g.arco((t) => [47 * cos(t * 12), -29 + 47 * sin(t * 12), 14 - t * 172], 6, 0xebb547, M.pasta, 42, 6);
+    g.arco(
+      (t) => [47 * cos(t * 12), -29 + 47 * sin(t * 12), 14 - t * 172],
+      6,
+      0xebb547,
+      M.pasta,
+      42,
+      6,
+      12,
+    );
   },
   panettone(g) {
     // Pacco di Natale con una coccarda e tre ugelli da razzo nella base.
@@ -1170,7 +1185,7 @@ const menu = {
     });
     for (let d of due)
       g.arco(
-        (t) => [d * (41 + 67 * t), 10 + 41 * sin(t * 5.6), -25 + 23 * t, 12 - t * 7],
+        (t) => tentacolo(d,t),
         12,
         0xd04263,
         M.salume,
@@ -1234,7 +1249,7 @@ const menu = {
       for (let i = 0; i < 6; i++)
         g.locale([0, -71, -47], [(i * TAU) / 6, 0, 0], () => {
           petalo(g, [0, 57, 0], [0.01, 0.27, 1.25], 26, basilico, M.foglia);
-          g.oliva([0, 61, 18], [10, 11, 10], rubino, M.frutta, 11);
+          g.oliva([0, g.uso === 5 && i % 3 === 0 ? 51.6 : 61, 18], [10, 11, 10], rubino, M.frutta, 11);
         });
     });
   },

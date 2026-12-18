@@ -116,7 +116,7 @@ function foto(g) {
     g.cilindro([0, 0, 27], 36, 54, grafite, M.gomma, 'z', 36, 4);
     if (g.mid)
       for (let i = 0; i < 7; i++)
-        g.cilindro([0, 0, 6 + 6 * i], 38 - i * 0.75, 5, nero, M.gomma, 'z', 30, 2);
+        g.cilindro([0, 0, 6 + 6 * i], 38 - i * 0.18, 5, nero, M.gomma, 'z', 30, 2);
     lente(g, [0, 0, 57], 28, 0x314955);
     pezzo(g, 'scala', [0, 37, 11], su, 0.77);
   });

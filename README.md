@@ -4,9 +4,17 @@ FPS originale per browser desktop ambientato a Luco di Mugello. Si parte davanti
 
 [Versione pubblicata](https://callofstefanino.online/) · [Scarica l’HTML pubblicato](https://callofstefanino.online/download)
 
+## Luco 18 · Officina DISPENSA™
+
+La versione **0.13.0** usa il protocollo 27. Apri il [gioco](https://callofstefanino.online/), aspetta il menu principale, premi **F9** e seleziona **Studio DISPENSA™ 3D**. Su alcune tastiere Mac usa **Fn + F9**.
+
+- Scegli uno degli 84 articoli dal numero 02 al numero 85. Per vedere la rete e la targhetta della mortadella parti dal 75. Prova il 20 per il consumo dell’uvetta e il 31 per la bottiglia e la lente.
+- Usa il mouse per ruotare e spostare la camera. Ingrandisci con la rotella. Puoi esaminare la stampa, isolare i componenti, confrontare i profili e riprodurre i gesti a un quarto della velocità.
+- Le modifiche alle geometrie, alle mani e alle ottiche conservano gli ID delle ricette e le regole di gioco della versione 17. [Costruzione e controlli](VERIFICHE-18.md).
+
 ## Luco 17 · Le botteghe e gli incontri
 
-Questo ramo contiene **0.12.0**, protocollo 27. Per provare questa versione usa il file locale oppure esegui `npm ci` e `npm run dev` con Node.js 24. Apri [il gioco in locale](http://127.0.0.1:8798/) per usare anche le stanze. L’HTML autonomo funziona in solitaria. Client e server devono usare lo stesso protocollo.
+L’HTML scaricabile funziona in solitaria. Per le stanze usa la versione online o esegui `npm ci` e `npm run dev` con Node.js 24. Apri [il gioco in locale](http://127.0.0.1:8798/). Client e server devono usare lo stesso protocollo.
 
 - **Gioca** apre l’esplorazione. Con **M → Botteghe** puoi raggiungere **Carte di Luco**. Entra con **W**, avvicinati al cofanetto a sinistra del torchio e premi **F**. La dote di 120 fiorini si ritira una volta per profilo.
 - Scegli **Il Cambio** sulla mappa. Premi **F** alla cassa accanto alla bici. Puoi scegliere e confermare una ricetta. Le ricette già trovate restano gratuite. Ogni nuovo cimelio vale 30 fiorini. Guadagni un altro fiorino ogni 50 Stefanini ottenuti.

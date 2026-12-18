@@ -48,7 +48,7 @@ def lamina(b, lod, tipo):
                     x,y=s*x*(0.71+0.29*y),s*y
                     z=0.58*x*y+0.15*x*x-0.22*y*y
                 elif tipo == 'fiocco':
-                    x,y = s*x,s*y*(0.20+1.55*x*x)
+                    x,y = s*x,s*y*(0.22+1.43*(s*x)**2)
                     z = 0.27*cos(7*y)*abs(x)+0.19*x*y
                 elif tipo == 'cresta':
                     r = s*(0.87+0.14*cos(6*a)+0.04*cos(12*a))
@@ -57,7 +57,7 @@ def lamina(b, lod, tipo):
                 elif tipo == 'pinna':
                     x,y = x*s*(0.32+0.72*(1+y)), s*y
                     z=0.39*y*y+0.12*x
-                    y-=0.65*max(0,y)**7
+                    y-=0.13*max(0,y)**7
                 row.append(b.verts.new((x,y,z+sign*(0.071-0.046*s*s))))
             old = rows[-1]
             for j in range(n):

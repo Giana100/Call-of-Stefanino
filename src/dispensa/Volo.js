@@ -52,11 +52,13 @@ function fiocco(g, h, r) {
     g.anello([0, 0, 0], r + 1, 3.3, 0x336e46, M.tessuto, 'y', 30, 8);
     for (let sign of [-1, 1]) {
       g.arco(
-        (t) => [sign * 21 * sin(t * PI), 9 * sin(TAU * t) + t * 3, r + t * 3 + 3],
+        (t) => [sign * 21 * sin(t * PI), 9 * sin(TAU * t) + t * 4.5, r + t * 6.4 + 1.61],
         2.72,
         0x357449,
         M.tessuto,
         24,
+        9,
+        10,
       );
       g.corda(
         [

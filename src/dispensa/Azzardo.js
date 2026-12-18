@@ -176,7 +176,7 @@ function nonci(g) {
       (t) => {
         const u = TAU * t;
         return [
-          11 * sin(u) ** 3 + 5 * sin(u),
+          9 * sin(u) ** 3 + 7 * sin(u),
           25 + 13 * cos(u) - 5 * cos(2 * u) - 2 * cos(3 * u) - cos(4 * u),
           -176,
         ];

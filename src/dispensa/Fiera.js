@@ -6,6 +6,12 @@ export const miele = 0xffbd32,
   rubino = 0xe94732,
   panna = 0xffefbf,
   mosto = 0x6c268c;
+// Stesso asse per il braccio e le ventose. Stringiamo solo nelle due
+// curve in cui le sezioni interne si accartoccerebbero.
+export function tentacolo(d,t){
+  return [d*(41+67*t),10+41*sin(t*5.6),-25+28*t,
+    (12-7*t)*(1-.62*Math.exp(-91*(t-.28)**2)-.42*Math.exp(-117*(t-.842)**2))];
+}
 function luce(c, f) {
   const v = (x) => min(255, max(0, round(x * f)));
   return (v(c >> 16) << 16) | (v((c >> 8) & 255) << 8) | v(c & 255);

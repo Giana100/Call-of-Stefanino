@@ -117,14 +117,33 @@ class Banco:
 
     def corda(self,path,r,c,n=7):
         desc=[Vector(pt[:3]) for pt in path]
+        # Trasporto a rotazione minima. La sezione è sulla bisettrice
+        # anche con segmenti di lunghezza molto diversa. Le due estremità
+        # del moschettone e della fibbia condividono l'anello di chiusura.
         a=Vector((0,0,1));vs=[];fs=[]
+        unito=len(desc)>3 and (desc[-1]-desc[0]).length<1.e-5
+        direzioni=[(q-p).normalized() for p,q in zip(desc,desc[1:])]
+        if unito:desc.pop()
+        prima=direzioni[-1] if unito else direzioni[0]
+        raggi=[];pendenze=[];assi=[]
         for i,p in enumerate(desc):
-            d=(desc[min(i+1,len(path)-1)]-desc[max(0,i-1)]).normalized()
+            dopo=direzioni[min(i,len(direzioni)-1)]
+            assi.append((prima+dopo).normalized())
+            raggi.append(path[i][3] if len(path[i])==4 else r)
+            pendenze.append(.5*(prima-dopo).length)
+            prima=dopo
+        for i in range(len(direzioni)):
+            j=(i+1)%len(desc)
+            largo=raggi[i]*pendenze[i]+raggi[j]*pendenze[j]
+            scala=min(1.,.94*(desc[j]-desc[i]).length/max(.001,largo))
+            raggi[i]*=scala
+            raggi[j]*=scala
+        for i,(p,d,t) in enumerate(zip(desc,assi,raggi)):
+            if i:a=assi[i-1].rotation_difference(d) @ a
             a=a-a.dot(d)*d
             if a.length<.001:a=d.orthogonal()
             a.normalize()
             b=d.cross(a)
-            t=path[i][3] if len(path[i])==4 else r
             start=len(vs)
             for j in range(n):
                 q=tau*j/n
@@ -132,8 +151,14 @@ class Banco:
                 if i:
                     u=start+j;v=start+(j+1)%n
                     fs.append((u-n,v-n,v,u))
-        fs.append(tuple(reversed(range(n))))
-        fs.append(tuple(range(len(vs)-n,len(vs))))
+        if unito:
+            shift=min(range(n),key=lambda k:sum((Vector(vs[start+i])-Vector(vs[(i+k)%n])).length_squared for i in range(n)))
+            for j in range(n):
+                k=(j+1)%n
+                fs.append((start+j,start+k,(k+shift)%n,(j+shift)%n))
+        else:
+            fs.append(tuple(reversed(range(n))))
+            fs.append(tuple(range(len(vs)-n,len(vs))))
         self.aggiungi((vs,fs),c)
 
     def arco(self,f,r,c,n=15,v=6):
@@ -409,7 +434,7 @@ def ingredienti(b):
     b.chiudi()
 
     b.nuovo('panna')
-    b.arco(lambda t:(13.36*(1-t)*cos(19.8*t)+5.28*t**7,13.36*(1-t)*sin(19.8*t),t*23+9*t**8,6.2*(1-t**4)+.14),6.1,'crema',46,11)
+    b.arco(lambda t:(13.36*(1-t)*cos(12.62*t)+5.28*t**7,13.36*(1-t)*sin(12.62*t),t*24+8*t**8,5.83*(1-t**3)+.21),6.1,'crema',46,11)
     b.chiudi()
 
     b.nuovo('agrumi')
@@ -479,18 +504,18 @@ def stemmi(b):
     b.nuovo('fiocco')
     for s in (-1,1):
         b.lastra([(s*5,0),(s*9,-1),(s*13,-13),(s*19,-38),(s*11,-33),(s*6,-39),(s*5,-25),(s*1,-11)],.4,2.3,'rosso',.52,1)
-        b.arco(lambda t:(s*23*sin(pi*t),10*sin(tau*t)+t+4,6+sin(t*3)*3,2.32+2.61*sin(t*pi)),3.6,'rosso',22,7)
-        b.arco(lambda t:(s*23*sin(pi*t),10*sin(tau*t)+t+4,7.92+sin(t*3)*5.4),.49,'oro',22,4)
+        b.arco(lambda t:(s*23*sin(pi*t),10*sin(tau*t)+4.6*t+2.2,3.9+sin(t*3)*2.3+7.7*t,1.49+2.7*sin(t*pi)),3.6,'rosso',22,7)
+        b.arco(lambda t:(s*23*sin(pi*t),10*sin(tau*t)+4.6*t+2.2,5.71+sin(t*3)*4.62+7.7*t),.49,'oro',22,4)
     b.piano((0,0,7),(11.6,13.6,8.3),'cera',1.74,.19)
     b.disco((0,0,11.37),3.37,2.21,'oro',9)
     b.chiudi()
 
     b.nuovo('nodo')
     for s in (-1,1):
-        b.arco(lambda t:(s*18*sin(pi*t),7*sin(tau*t)+5*sin(pi*t),2+sin(4*t)),1.43,'filo',21)
+        b.arco(lambda t:(s*18*sin(pi*t),7*sin(tau*t)+5*sin(pi*t),.4+4.2*t+.58*sin(4*t)),1.43,'filo',21)
         b.corda([(s*2,0,0),(s*7,-7,2),(s*9,-16,3),(s*11,-19,2),(s*10,-24,3)],1.44,'filo')
         b.seme((s*10,-19,2.5),(2.42,3,2.31),'filo',n=8)
-    b.arco(lambda t:(3*cos(14*t),-3+7*t,3*sin(14*t)+3),1.62,'filo',29)
+    b.arco(lambda t:(3*cos(14*t),-3.4+7.72*t,3*sin(14*t)+3),1.51,'filo',29)
     b.chiudi()
 
     b.nuovo('moschettone')

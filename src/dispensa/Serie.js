@@ -1,5 +1,6 @@
 // Finiture di prodotto, nel riferimento del gruppo mobile corrispondente.
 // Nessun elemento decorativo richiede un draw separato.
+import {tentacolo} from "./Fiera.js";
 import { calco } from './Calco.js';
 import { daBanco } from './Forneria.js';
 import { M, TAU, CREMA, ACCIAIO, ROSSO, ORO, LEGNO } from './Impasto.js';
@@ -528,7 +529,7 @@ export const serie = {
               seme(
                 g,
                 'briciola',
-                [x + h * cos(a), 1 + 22 * sqrt(1 - (h / 25) ** 2), z + h * sin(a)],
+                [x + h * cos(a), (g.uso === 1 ? -0.85 : 1) + 22 * sqrt(1 - (h / 25) ** 2), z + h * sin(a)],
                 [3.71, 2.2, 2.98],
                 i % 3 ? 0xab461e : 0x6b2014,
                 M.carne,
@@ -689,9 +690,9 @@ export const serie = {
       g.corda(
         [
           [0, -11, 93],
-          [0, -18, 100],
-          [0, -22, 105],
-          [0, -22, 99],
+          [0, -16, 103],
+          [0, -23, 104],
+          [0, -25, 97],
         ],
         2.7,
         ORO,
@@ -1168,7 +1169,7 @@ export const serie = {
         const n = (g.hi ? 15 : g.mid ? 11 : 7) + j * 2;
         for (let i = 0; i < n; i++) {
           const a = (TAU * (i + j * 0.53)) / n,
-            r = 34 + j * 2.29,
+            r = 34 + j * 2.29 - ((g.uso === 2 || g.uso === 5) && j === 1 && i === 2 ? 4.23 : 0),
             y = 72 + j * 12 + f() * 1.6;
           seme(
             g,
@@ -1358,9 +1359,9 @@ export const serie = {
       if (g.mid)
         for (let i = 0; i < 10; i++) {
           const t = 0.126 + 0.087 * i;
-          const [x, y, z] = [d * (41 + 67 * t), 10 + 41 * sin(t * 5.6), -25 + 23 * t];
+          const [x,y,z,spessore]=tentacolo(d,t);
           const r = 4.2 - 1.56 * t;
-          g.tubo([x, y, z + 10.5 - t * 7], r, r * 0.46, 3.8, 0xf3aa8c, M.salume, 'z', 11);
+          g.tubo([x, y, z + spessore * (g.hi?.91:.79)], r, r * 0.46, 3.8, 0xf3aa8c, M.salume, 'z', 11);
         }
       g.gruppo(1, () =>
         g.locale([d * 43, 28, -111], [d * 0.52, d * 0.36, -0.06], () => {
@@ -1416,11 +1417,11 @@ export const serie = {
       );
       g.corda(
         [
-          [-61, -24, 11],
-          [-72, -16, 12],
-          [-75, -20, 23],
-          [-70, -28, 17],
-          [-64, -23, 6],
+          [-60, -24, 11],
+          [-72, -15, 12],
+          [-79, -20, 23],
+          [-77, -31, 17],
+          [-67, -31, 7],
           [-71, -44, 5],
         ],
         3.6,
@@ -1492,7 +1493,7 @@ export const serie = {
       for (const d of [-1, 1])
         for (let j = 0; j < 4; j++) {
           const a = j * 0.68 - 0.32,
-            r = g.mid?52.52:42.02;
+            r = g.mid ? 52.52 : 42.02;
           seme(
             g,
             'fiordilatte',
@@ -1792,7 +1793,7 @@ export const serie = {
         g.arco(
           (t) => {
             const a = TAU * 2 * t,
-              d = z + 7 * t,
+              d = z + 12.7 * t,
               r = raggio(a, d);
             return [r * cos(a), -49 + r * sin(a), d];
           },
@@ -1801,6 +1802,7 @@ export const serie = {
           M.tessuto,
           59,
           6,
+          22,
         );
       if (g.mid)
         for (let i = 0; i < 5; i++)
@@ -1838,7 +1840,7 @@ export const serie = {
     for (const z of [-345, -233, -59]) chicchi(g, [0, -14.6, z], [56, 0, 49], 9);
   },
   balsamico(g) {
-    if(g.mid)sigillo(g, [-64, -133, -386], sx, 16);
+    if (g.mid) sigillo(g, [-64, -133, -386], sx, 16);
     g.tubo([0, -31, -462], 32, 28.5, 43, 0x4a2922, M.pelle, 'z', 28);
     for (const z of [-480, -444]) g.anello([0, -31, z], 32.1, 2.31, ORO, M.ottone, 'z', 32, 6);
     for (const d of [-1, 1]) {
@@ -2543,17 +2545,18 @@ export const serie = {
     g.gruppo(1, () => {
       g.locale([0, -30, -83], [0, -0.41, -0.03], () =>
         g.locale([0, 0, 0], [0, 0.41, 0.03], () => {
-          if(g.mid)for (let s = 0; s < 5; s++) {
-            const a = PI / 10 + (TAU * s) / 5;
-            g.arco(
-              (t) => [(74 + 2.4 * sin(PI * t)) * cos(a), (74 + 2.4 * sin(PI * t)) * sin(a), -44 + 88 * t],
-              1.61,
-              0xd77e15,
-              M.pasta,
-              9,
-              6,
-            );
-          }
+          if (g.mid)
+            for (let s = 0; s < 5; s++) {
+              const a = PI / 10 + (TAU * s) / 5;
+              g.arco(
+                (t) => [(74 + 2.4 * sin(PI * t)) * cos(a), (74 + 2.4 * sin(PI * t)) * sin(a), -44 + 88 * t],
+                1.61,
+                0xd77e15,
+                M.pasta,
+                9,
+                6,
+              );
+            }
           if (g.mid)
             for (const j of [-1, 1])
               g.arco(

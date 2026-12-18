@@ -61,8 +61,8 @@ function lungo(g, rosa) {
     if (g.hi)
       g.arco(
         (t) => [
-          31 * sin(TAU * t) + 1.76 * cos(11 * TAU * t),
-          13 * sin(PI * t) ** 2 + 1.77 * sin(11 * TAU * t),
+          31 * sin(TAU * t) + 1.76 * cos(9 * TAU * t),
+          13 * sin(PI * t) ** 2 + 1.77 * sin(9 * TAU * t),
           z - 67 * sin(PI * t) ** 2,
         ],
         1.83,
