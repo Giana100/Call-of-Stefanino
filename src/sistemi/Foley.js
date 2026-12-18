@@ -146,7 +146,6 @@ const palette = {
   motorino: [134, 0.52, 0.33],
   helicopter: [74, 0.86, 0.52],
   plane: [126, 1.16, 0.73],
-  flock: [834, 0.55, 0.13],
   drip: [815, 0.34, 0.09],
   dog: [243, 0.77, 0.43],
   alarm: [651, 2.5, 0.08],
@@ -197,7 +196,7 @@ export function synthEffect(ctx, key) {
     } else if (key === 'alarm' || key === 'horn') {
       tone = key === 'alarm' ? (sin(t * 19) > 0 ? 1 : 1.45) : 1 + 0.33 * sin(8.6 * t - 1.1) + u * 0.44;
       envelope = (0.64 + 0.16 * sin(t * 17)) * min(1, t * 12);
-    } else if (key === 'dog' || key === 'flock') {
+    } else if (key === 'dog') {
       const v = (u * 2.51) % 1;
       envelope = v > 0.69 ? 0 : sin(v * 4.55) ** 2;
       tone = 1 + 0.32 * sin(v * 6.29);

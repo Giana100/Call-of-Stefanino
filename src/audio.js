@@ -42,7 +42,6 @@ function synth(ctx, kind, mat, weapon) {
       moan: 0.73,
       heart: 0.53,
       chime: 1.35,
-      bird: 1.11,
       insects: 1.06,
       breath: 1.38,
       step: 0.3,
@@ -249,14 +248,6 @@ function synth(ctx, kind, mat, weapon) {
         noise(t + 0.064, 0.446, 0.193, 1350, 3400, 0.143, 3.22);
       }
       break;
-    case 'bird': {
-      const hz = range(1830, 2940);
-      note(0.01, 0.2, 0.204, hz * 0.85, hz * 1.08, 0.029, 2);
-      note(0.18, 0.083, 0.122, hz * 1.11, hz * 0.95, 0.009, 1.74);
-      for (let i = 0; i < 3; i++)
-        note(0.399 + i * 0.099, 0.089, 0.14, hz * 0.78, hz * range(1.07, 1.32), 0.014, 1.92);
-      break;
-    }
     case 'insects':
       for (let i = 0; i < 14; i++) {
         const t = 0.014 + i * 0.043;
@@ -375,7 +366,7 @@ export function createAudio() {
   const levels = [0.85, 0.62, 0.84],
     pool = new Map(),
     voices = new Set();
-  let nextBird = 0.57,
+  let nextInsects = 0.57,
     nextBell = 8.6,
     nextBreath = 0,
     exertion = 0,
@@ -479,12 +470,11 @@ export function createAudio() {
       'groan',
       'laugh',
       'moan',
-      'bird',
       'insects',
       'breath',
     ];
     for (const kind of jobs) {
-      const count = ['bell', 'ui', 'bird', 'insects'].includes(kind) ? 1 : 3;
+      const count = ['bell', 'ui', 'insects'].includes(kind) ? 1 : 3;
       for (let index = 0; index < count; index++) {
         const key = kind + '/stone/0/' + index;
         if (!pool.has(key)) pool.set(key, synth(offline, kind, 'stone', 0));
@@ -559,7 +549,7 @@ export function createAudio() {
   }
   function play(kind, data = {}) {
     if (!ctx || paused || ctx.state === 'closed') return;
-    const ambient = data.ambient || kind === 'bird' || kind === 'insects' || kind === 'bell';
+    const ambient = data.ambient || kind === 'insects' || kind === 'bell';
     const feet = kind === 'land' || kind === 'step';
     const intensity = Number.isFinite(data.intensity) ? unit(data.intensity) : 1;
     const pos = data.position,
@@ -620,9 +610,7 @@ export function createAudio() {
           ? 1
           : kind === 'breath'
             ? 0.89 + 0.21 * intensity
-            : kind === 'bird'
-              ? range(0.82, 1.21)
-              : range(0.957, 1.051);
+            : range(0.957, 1.051);
     if (sample) {
       if (!data.take && kind === 'groan') rate *= 0.61;
       if (!data.take && kind === 'moan') rate *= 0.74;
@@ -640,7 +628,6 @@ export function createAudio() {
         swap: 0.84,
         breath: 0.51,
         ui: 0.63,
-        bird: 0.39,
         insects: 0.32,
         bell: 0.62,
         groan: 0.81,
@@ -804,17 +791,17 @@ export function createAudio() {
       nextBreath = 1.77 - 0.75 * exertion + range(-0.069, 0.06);
     }
     if (nocturne) return;
-    nextBird -= dt;
+    nextInsects -= dt;
     nextBell -= dt;
-    if (nextBird < 0) {
+    if (s.evening && nextInsects < 0) {
       const a = TAU * R(),
         d = range(9, 32);
       perch.copy(place);
       perch.x += d * Math.sin(a);
       perch.z += d * Math.cos(a);
       perch.y += range(3, 8);
-      play(s.evening ? 'insects' : 'bird', { position: perch });
-      nextBird = s.evening ? range(1.2, 3.4) : range(2.7, 7.8);
+      play('insects', { position: perch });
+      nextInsects = range(1.2, 3.4);
     }
     if (nextBell <= 0) {
       play('bell', { position: { x: 132, y: 27, z: -89 } });

@@ -79,6 +79,11 @@ em {
   position: fixed;
   inset: 0;
 }
+body[data-mode='play'] :is(#game, #hud, #mouseInfo, #pause, #mapBox) {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  overscroll-behavior-x: contain;
+}
 #game {
   width: 100%;
   height: 100%;

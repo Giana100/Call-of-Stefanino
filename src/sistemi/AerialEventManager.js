@@ -224,10 +224,11 @@ export class AerialEventManager {
     const heli = id === 'heli' || id === 'night',
       birds = id === 'birds',
       flame = id === 'balloon';
-    const key = heli ? 'helicopter' : birds ? 'flock' : flame ? 'jet' : 'plane';
+    const key = heli ? 'helicopter' : flame ? 'jet' : 'plane';
     const pitch = rate * (id === 'night' ? 0.91 : id === 'tour' ? 1.36 : flame ? 0.39 : 1);
     f.sound = (birds ? 0.87 : heli ? 0.743 : flame ? 6.3 : 1.014) / pitch;
-    c.foley.play(key, p, id === 'liner' ? 0.38 : birds ? 0.51 : heli ? 0.68 : 0.53, pitch, height * 0.88);
+    // Lo stormo visivo conserva il suo passaggio per la simulazione dell'orda.
+    if (!birds) c.foley.play(key, p, id === 'liner' ? 0.38 : heli ? 0.68 : 0.53, pitch, height * 0.88);
     if (birds || heli)
       c.game.zombies.director.signal(
         { x: p.x, z: p.z, y: c.level.alt(p.x, p.z) },

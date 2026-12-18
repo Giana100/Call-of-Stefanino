@@ -5,6 +5,7 @@ import { EQUIPMENT, FOOD, foodUnlocked } from './sistemi/Dispensa.js';
 import { mete } from './quartieri/Mete.js';
 import { Atlante } from './sistemi/Atlante.js';
 import { Interfaccia } from './sistemi/Interfaccia.js';
+import { proteggiPartita } from './superficie.js';
 import { gestisciPuntatore } from './puntatore.js';
 import { rilievo } from './fisica/Rilievo.js';
 import { createGeo } from './geodebug.js';
@@ -750,9 +751,13 @@ document.addEventListener('keyup', (e) => {
   }
   if (mode === 'play') action(e.code, false);
 });
-document.addEventListener('contextmenu', (e) => {
-  if (mode === 'play' || view === 'settings') e.preventDefault();
-});
+proteggiPartita(game, () =>
+  mode === 'play' ||
+  mode === 'intro' ||
+  (started && mode === 'pause' && view !== 'settings' && view !== 'arsenal')
+    ? mode
+    : '',
+);
 document.addEventListener('mousedown', (e) => {
   if (online?.mouse(e, true)) {
     if (e.target === game || e.button === 1) e.preventDefault();

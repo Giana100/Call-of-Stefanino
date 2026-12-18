@@ -203,3 +203,22 @@ test('Lanciamortadelle · sirena e impatto sono pronti, sei voci comuni più il 
   mix.emit('kill', { x: 8, y: 0, z: 4 });
   assert.equal(voices.length, 9);
 });
+
+import { AerialEventManager } from '../src/sistemi/AerialEventManager.js';
+test('Stormo · il passaggio rimane nella simulazione senza cinguettii in cuffia', () => {
+  const plays = [],
+    effects = [];
+  const sky = Object.create(AerialEventManager.prototype);
+  sky.c = {
+    foley: { play: (k) => plays.push(k) },
+    level: { alt: () => 0 },
+    game: { zombies: { director: { signal: (_, d, k) => effects.push(k) } } },
+  };
+  for (const id of ['birds', 'heli', 'liner']) {
+    const f = { id, height: 18, speed: 14, n: 1, m: 0, pos: { x: 50, y: 18, z: 3 } };
+    sky.sound(f, { x: 23, feet: 0, z: 3 });
+    assert(f.sound > 0);
+  }
+  assert.deepEqual(plays, ['helicopter', 'plane']);
+  assert.deepEqual(effects, ['stormo', 'rotore']);
+});
