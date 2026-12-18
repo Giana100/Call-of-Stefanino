@@ -27,6 +27,20 @@ await laboratorio((o) =>
       );
     console.log('Bersaglio e giocatore', await crea());
     await p.sleep(346);
+    // L'IA può partire seduta o in ginocchio. Centrare il torace animato,
+    // anziché sparare a un'altezza costante sopra un bersaglio abbassato.
+    const miraTorace = async () => {
+      const posa = await ev(`
+        const a=attore;
+        z.rig.sample(a,z.time);
+        const b=a.body.bones[1],v=b.u.clone().lerp(b.v,.5).sub(c.engine.cam.position);
+        s.yaw=Math.atan2(v.x,-v.z);
+        s.pitch=Math.atan2(v.y,Math.hypot(v.x,v.z));
+        return [a.motion?.id,a.riposo,a.sleep,a.crawl,a.dormiente,a.body.bones[1].u.y-a.y,s.pitch]`);
+      console.log('Posa, altezza del torso e inclinazione', posa);
+      await p.sleep(56);
+    };
+    await miraTorace();
     const mouse = (type) =>
       p.send('Input.dispatchMouseEvent', { type, button: 'left', x: 720, y: 405, clickCount: 1 });
     await mouse('mousePressed');
@@ -36,6 +50,8 @@ await laboratorio((o) =>
     const danno = await ev('return [attore.hp,attore.body.damage,s.mag[s.weapon],q.attivo]');
     console.log('Tiro', danno);
     assert(danno[0] < 305);
+    assert(danno[2] < 48);
+    await ev('s.yaw=-.776;s.pitch=-.129;');
     const colpo = async (name, part = 1, armor = 0, power = 9) => {
       let v = await ev(
         'attore.armor=' +

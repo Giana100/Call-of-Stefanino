@@ -150,8 +150,9 @@ export class Paese {
     const mio = o.autore === (c.coop?.net.me ?? 0),
       recente = t - o.istante < 1.5;
     if (mio && spec.ricordo) {
+      c.diary.fiorini.aggiorna();
       const novita = c.diary.add('ricordi', spec.id);
-      const salvato = novita && c.diary.save();
+      const salvato = novita && c.diary.save() && c.diary.fiorini.disponibile;
       if (salvato) c.diary.fiorini.aggiorna();
       if (recente) {
         c.display(

@@ -4,12 +4,34 @@ import { spawn } from 'node:child_process';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { setTimeout as sleep } from 'node:timers/promises';
 
 export async function browser(origin, job, width = 1120, height = 648, misura = null) {
   if (!/^http:\/\/127\.0\.0\.1:\d+$/.test(origin)) throw Error('Richiesto il server locale');
-  const endpoint = origin + '/';
+  return conProfilo((profile) => avviaChrome(origin + '/', profile, job, width, height, misura));
+}
+
+// Stessa directory temporanea, un processo Chrome nuovo per ogni passaggio.
+// Il profilo di chi esegue il test non viene mai aperto.
+export function riaperture(file, prove, width = 1440, height = 810) {
+  if (!file.endsWith('.html')) throw Error('Richiesto il file HTML locale');
+  const endpoint = pathToFileURL(file).href;
+  return conProfilo(async (profile) => {
+    for (const verifica of prove) await avviaChrome(endpoint, profile, verifica, width, height, null);
+  });
+}
+async function conProfilo(prova) {
   const profile = await mkdtemp(join(tmpdir(), 'luco-coop-'));
+  try {
+    return await prova(profile);
+  } finally {
+    await rm(profile, { recursive: true, force: true, maxRetries: 3 });
+  }
+}
+
+async function avviaChrome(endpoint, profile, job, width, height, misura) {
+  const offline = endpoint.startsWith('file:');
   const programs = {
     darwin: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
     win32: join(process.env.ProgramFiles || 'C:/Program Files', 'Google/Chrome/Application/chrome.exe'),
@@ -113,8 +135,9 @@ export async function browser(origin, job, width = 1120, height = 648, misura = 
   const open = async (pathname = '', w = width, h = height, saved = null, context = null) => {
     const url = endpoint + pathname,
       serial = ++count;
-    const { browserContextId } =
-      context ?? (await command('Target.createBrowserContext', { disposeOnDetach: true }));
+    const { browserContextId } = offline
+      ? {}
+      : (context ?? (await command('Target.createBrowserContext', { disposeOnDetach: true })));
     const { targetId } = await command('Target.createTarget', {
       url: 'about:blank',
       browserContextId,
@@ -171,6 +194,13 @@ export async function browser(origin, job, width = 1120, height = 648, misura = 
     await send('Runtime.enable');
     await send('Page.enable');
     await send('Network.enable');
+    if (offline)
+      await send('Network.emulateNetworkConditions', {
+        offline: true,
+        latency: 0,
+        downloadThroughput: 0,
+        uploadThroughput: 0,
+      });
     await size(w, h);
     if (saved)
       await send('Page.addScriptToEvaluateOnNewDocument', {
@@ -210,7 +240,10 @@ export async function browser(origin, job, width = 1120, height = 648, misura = 
       await click(x, y);
     };
     const log = async (exp) => console.log(serial, await ev(exp));
-    const close = () => command('Target.disposeBrowserContext', { browserContextId });
+    const close = () =>
+      offline
+        ? command('Target.closeTarget', { targetId })
+        : command('Target.disposeBrowserContext', { browserContextId });
     await ready();
     return {
       send,
@@ -238,6 +271,5 @@ export async function browser(origin, job, width = 1120, height = 648, misura = 
     if (!closed) await Promise.race([finished, sleep(1200)]);
     if (!closed) app.kill('SIGTERM');
     await finished;
-    await rm(profile, { recursive: true, force: true, maxRetries: 3 });
   }
 }

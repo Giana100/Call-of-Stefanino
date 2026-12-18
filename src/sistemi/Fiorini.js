@@ -95,6 +95,7 @@ export class Fiorini {
   }
   aggiorna() {
     try {
+      this.diario.allineaCollezione();
       const { store, data } = this.diario;
       const raw = store.getItem(CHIAVE_FIORINI);
       const x = raw == null ? iniziale() : JSON.parse(raw);

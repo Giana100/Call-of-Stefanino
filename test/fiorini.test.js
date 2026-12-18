@@ -166,3 +166,41 @@ test('Se manca spazio per il secondo salvataggio la ricevuta ricostruisce lo sbl
   assert(foodUnlocked(a, 40));
   assert.equal(await acquista(a.fiorini, LISTA[0]), 'presente');
 });
+
+test('Una vecchia scheda che salva non cancella cimeli, ricette gratuite, saldo o scelta di giorno', async () => {
+  const { apri } = memoria();
+  const prima = apri(),
+    altra = apri();
+  const p = LISTA[0];
+  const q = LISTA[1];
+  assert.equal(await prima.fiorini.registra('ritira'), 'ok');
+  assert.equal(await acquista(prima.fiorini, p), 'ok');
+  assert.equal(prima.carry(p.arma.id), true);
+  prima.add('equipment', q.arma.key);
+  prima.add('ricordi', ricordi[1].id);
+  prima.inc('earned', 100);
+  prima.save();
+  altra.add('ricordi', ricordi[0].id);
+  altra.save();
+  const r = apri();
+  assert.equal(r.data.dayKit, p.arma.id);
+  assert.equal(foodUnlocked(r, q.arma.id), true);
+  assert.equal(r.fiorini.saldo, COFANETTO - p.prezzo + CIMELIO * 2 + 2);
+  assert.equal(await acquista(altra.fiorini, q), 'presente');
+  assert.equal(altra.carry(q.arma.id), true);
+  prima.inc('games', 1);
+  prima.save();
+  assert.equal(apri().data.dayKit, q.arma.id);
+});
+
+test('Uno sblocco in una seconda finestra impedisce un addebito da una vetrina già aperta', async () => {
+  const { apri } = memoria();
+  const prima = apri(),
+    altra = apri(),
+    p = LISTA[0];
+  assert.equal(await prima.fiorini.registra('ritira'), 'ok');
+  altra.add('equipment', p.arma.key);
+  altra.save();
+  assert.equal(await acquista(prima.fiorini, p), 'presente');
+  assert.equal(apri().fiorini.saldo, COFANETTO);
+});

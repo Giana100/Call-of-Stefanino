@@ -171,6 +171,7 @@ function panel(name = '') {
   for (const k of ['pause', 'settings', 'mapBox', 'over', 'dev', 'arsenal']) $(k).hidden = name !== k;
   if (name === 'settings') editor.section(0);
   if (name === 'arsenal') {
+    countOwned();
     showroom ??= vetrina(
       progress,
       (id) => {
@@ -302,6 +303,7 @@ function closePanel() {
   else panel('pause');
 }
 function countOwned() {
+  manager?.session?.diary?.fiorini?.aggiorna();
   const n = FOOD.filter((a) => foodUnlocked(manager?.session.diary, a.id)).length;
   text('owned', String(n).padStart(2, '0') + ' / ' + FOOD.length);
   text('handle', profile.name);
@@ -363,6 +365,7 @@ function start(night, test = null, skip = false, orePiccole = false) {
   sagome?.toggle(false);
   if (!manager || $('play').disabled) return;
   resetSession();
+  if (!night) manager.session.diary.fiorini.aggiorna();
   manager.orePiccole = !!(orePiccole && night && !test);
   audio.unlock();
   audio.volume(opt.master, opt.ambience, opt.fx);
@@ -1163,6 +1166,9 @@ async function init() {
     }
   };
   $('journalBtn').onclick = () => pause('journal');
+  window.addEventListener('focus', () => {
+    if (mode === 'menu' && !started) countOwned();
+  });
   window.addEventListener('pagehide', () => {
     session.run?.flush();
     session.diary.save();

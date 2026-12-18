@@ -58,7 +58,8 @@ export class Diario {
     this.dirty = false;
     try {
       this.store = storage ?? window.localStorage;
-      const raw = JSON.parse(this.store.getItem(KEY));
+      this.copia = this.store.getItem(KEY);
+      const raw = JSON.parse(this.copia ?? 'null');
       for (const k in this.data) {
         const v = raw?.[k];
         if (k === 'contatori') {
@@ -187,10 +188,15 @@ export class Diario {
   }
   carry(id) {
     if (!Number.isInteger(id) || !EQUIPMENT[id] || EQUIPMENT[id].oneUse) return false;
+    try {
+      this.allineaCollezione();
+    } catch {
+      return false;
+    }
     const precedente = this.data.dayKit;
     this.data.dayKit = id;
     this.dirty = true;
-    if (this.save()) return true;
+    if (this.save(true)) return true;
     this.data.dayKit = precedente;
     return false;
   }
@@ -204,12 +210,46 @@ export class Diario {
       this.dirty = true;
     }
   }
-  save() {
+  // Le schede condividono il profilo ma possono trovarsi in partite diverse.
+  // Una scrittura automatica non può annullare una scelta esplicita più recente.
+  // Uniamo gli sblocchi per chiave senza sommare due volte le entrate registrate.
+  allineaCollezione(cambiaArma = false) {
+    const copia = this.store?.getItem(KEY);
+    if (!copia || copia === this.copia) return;
+    const altro = JSON.parse(copia);
+    if (!altro || typeof altro !== 'object') return;
+    const d = this.data;
+    for (const campo of ['equipment', 'ricordi']) {
+      if (!Array.isArray(altro[campo])) continue;
+      for (const k of altro[campo]) {
+        if (typeof k === 'string' && k.length < 98) this.add(campo, campo === 'equipment' ? traduci(k) : k);
+      }
+    }
+    d.earned = Math.max(d.earned, intero(altro.earned));
+    const id = altro.dayKit;
+    if (
+      !cambiaArma &&
+      Number.isInteger(id) &&
+      EQUIPMENT[id] &&
+      !EQUIPMENT[id].oneUse &&
+      d.equipment.includes(EQUIPMENT[id].key)
+    )
+      d.dayKit = id;
+    this.copia = copia;
+  }
+  save(cambiaArma = false) {
     if (!this.dirty) return;
+    try {
+      this.allineaCollezione(cambiaArma);
+    } catch {
+      return false;
+    }
     for (const [key, name, when] of MILESTONES)
       if (when(this.data) && this.add('achievements', key)) this.notify('achievement', { name, key });
     try {
-      this.store?.setItem(KEY, JSON.stringify(this.data));
+      const dati = JSON.stringify(this.data);
+      this.store?.setItem(KEY, dati);
+      this.copia = dati;
       this.dirty = false;
       return true;
     } catch {

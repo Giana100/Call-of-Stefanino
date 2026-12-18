@@ -20,6 +20,7 @@
     "test:contorni": "node scripts/fisica.mjs --rilievo && node scripts/sonda.mjs && node --test test/parkour.test.js",
     "test:produzione": "npm run build && node test/produzione.mjs",
     "test:browser": "node test/browser.mjs",
+    "test:riapertura": "node test/riapertura.mjs",
     "benchmark": "node scripts/build.mjs --fast --lab && node test/misure/avvia.mjs",
     "test:evacuazione": "node scripts/build.mjs --fast --lab && node test/evacuazione.mjs",
     "test:vie": "node test/vie.mjs",
