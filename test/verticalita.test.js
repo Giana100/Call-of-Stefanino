@@ -124,3 +124,74 @@ test('Gronda · traiettoria libera, gravità, recupero e inibizione temporanea d
   step(22);
   assert(!a.atterrato);
 });
+
+test('Cortili · dieci punti di presa completi solo durante la notte', () => {
+  const { c, p } = prova();
+  c.interactions.local = c.interactions.solids;
+  const punti = c.notte.cortili.filter((o) => o.kind !== 'ringhiera' && o.h > 0.45);
+  assert.equal(punti.length, 10);
+  const tipi = {};
+  for (const o of punti) {
+    const d = o.hd + 0.81,
+      x = o.x + d * o.n,
+      z = o.z + d * o.m,
+      feet = c.traversal.ground(x, z);
+    Object.assign(p, { x, z, feet, onGround: true, posture: 0, layer: 0, phase: 0 });
+    assert(c.fisica.libero(p, x, z));
+    const e = c.traversal.vault(p, -o.n, -o.m);
+    assert.equal(e?.kind, o.kind);
+    if (o.kind === 'panca')
+      assert(
+        Math.abs(e.cima - e.handY - 0.35) < 0.001,
+        'I piedi superano lo schienale, le mani poggiano sulla seduta',
+      );
+    if (o.kind === 'balcony') assert.equal(e.fascia, 'presa');
+    tipi[o.kind] = (tipi[o.kind] || 0) + 1;
+  }
+  assert.deepEqual(tipi, { panca: 3, cassonetto: 3, balcony: 4 });
+  c.notte.avvia(false);
+  assert(c.notte.cortili.every((o) => o.disabled));
+  c.notte.avvia(true);
+  assert(c.notte.cortili.every((o) => !o.disabled));
+});
+
+test("Cortile · l'inseguitore prende la rincorsa prima della deviazione e atterra oltre il muro", () => {
+  const { p, c, z, step } = prova(),
+    yaw = Math.atan2(1.59, -0.953),
+    n = Math.sin(yaw),
+    m = -Math.cos(yaw);
+  const X = 85.93,
+    Z = -113.5;
+  c.player.moveTo(X + n * 3.6, Z + m * 3.6, yaw + Math.PI, 0);
+  step(5);
+  const x = X - n * 2.65,
+    h = Z - m * 2.65,
+    y = c.traversal.ground(x, h);
+  const a = z.add(p, 4, null, { x, z: h, y, layer: 0 }, 0);
+  Object.assign(a, {
+    age: 3,
+    birth: 1,
+    riposo: 0,
+    pesoRiposo: 0,
+    sleep: false,
+    dormiente: false,
+    carattere: 'aggressivo',
+    riflessi: 0.01,
+    udito: 1.4,
+    yaw: Math.atan2(n, m),
+    pace: 2.01,
+  });
+  let rincorsa = 0,
+    salti = 0;
+  for (let i = 0; i < 130; i++) {
+    step();
+    if (a.rincorsa) rincorsa++;
+    if (a.edge?.arco?.kind === 'muro') salti++;
+    if (!a.edge) {
+      assert(!c.paths.blocked(a, a.x, a.z));
+      if (salti) break;
+    }
+  }
+  assert(rincorsa > 4 && salti > 12);
+  assert(!a.edge && (a.x - X) * n + (a.z - Z) * m > 1.52);
+});

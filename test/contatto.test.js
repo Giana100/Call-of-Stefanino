@@ -265,3 +265,23 @@ test('Rete • il fotogramma che toglie salute e quello dello scudo portano lo s
     assert.equal(danno.d.serial, 4);
   }
 });
+
+test('Scala · il polso raggiunge la scarpa soltanto se il giocatore si ferma sui pioli', () => {
+  const { crea, z, p, evt } = prova();
+  for (const scappa of [false, true]) {
+    const a = crea(0);
+    a.edge = { ladder: { x: 0, z: 0 } };
+    p.z = 0.019;
+    p.climbing = { x: 0, z: 0 };
+    p.feet = a.y + 1.852 * a.scale;
+    for (let f = 0; f < 56; f++) {
+      if (f === 16) {
+        assert(a.swing > 0 && a.assalto.tipo === GESTO.scala);
+        assert(a.assalto.h > 1.68 && a.assalto.h * 145 < 255);
+        if (scappa) p.feet += 0.32;
+      }
+      attacca(z, a, p, 1 / 60, true);
+    }
+    assert.equal(evt.length, scappa ? 0 : 1);
+  }
+});

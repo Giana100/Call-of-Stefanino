@@ -149,10 +149,11 @@ export class Compagno {
       seq: ++this.serial,
       move: this.move,
       mask: held,
-      press: 0,
+      press: this.luce ? mask.torch : 0,
       yaw: (theta % (Math.PI * 2)) - Math.PI,
       pitch: -0.026 + 0.097 * Math.sin(1.34 * t + k),
     });
+    this.luce = false;
     // Brevi conversazioni sovrapposte con tratti di tutti i canali aperti.
     if (this.audio && ms >= this.voiceSerial) {
       if (ms % 30000 < 6500 || (ms / 1000 + k * 2.5) % 21 < 4) this.send(comprimi(voices[k], this.serial));

@@ -73,6 +73,9 @@ async function misura() {
     banca: a.samples.numero,
     sx: await prova(az(-1.44, 0)),
     dx: await prova(az(1.44, 0)),
+    avanti: await prova(az(0, 1.44)),
+    dietro: await prova(az(0, -1.44)),
+    alto: await prova({ ...az(0.39, 0.38), y: o.y + 1.348 }),
     aperto: await prova(zone.p),
     chiuso: await prova(closed.p),
   };
@@ -92,5 +95,43 @@ await laboratorio((o) =>
     assert.ok(v.aperto.db < v.sx.db - 5);
     assert.ok(v.chiuso.db < v.aperto.db - 2 && v.chiuso.energiaAcuta < v.aperto.energiaAcuta);
     await p.close();
+    const notte = await open('', 1376, 774);
+    await notte.hit('#orePiccole');
+    await notte.wait('L.mode==="play"');
+    await notte.ev(
+      'L.play();L.c.game.spawn=360;L.s.yaw=-2.314;L.s.pitch=-.04;L.action(L.binds.forward,true);true',
+    );
+    await notte.sleep(1176);
+    await notte.ev('L.action(L.binds.forward,false);true');
+    await notte.sleep(492);
+    const via = await notte.ev('[L.s.x,L.s.z,L.manager.env.state.visibilita,L.engine.scene.fog.density]');
+    console.log('Al buio', via);
+    assert(via[2] <= 30 && via[3] > 0.04);
+    const n = await notte.ev('(' + misura.toString() + ')()');
+    console.log(JSON.stringify(n, null, 2));
+    assert(n.sx.lato > 2 && n.dx.lato < -2);
+    assert(n.aperto.db < n.sx.db - 5);
+    assert(n.chiuso.taglio < n.aperto.taglio);
+    assert(Math.abs(n.avanti.energiaAcuta - n.dietro.energiaAcuta) > 0.01);
+    assert(Math.abs(n.avanti.energiaAcuta - n.alto.energiaAcuta) > 0.01);
+    await notte.ev(
+      "(()=>{const b=window.b=L.c.notte.locali[0],d=b.porte.find(o=>o.kind!=='window');L.c.player.moveTo(d.x+1.42*b.n,d.z+1.42*b.m,Math.atan2(-b.n,b.m),-.06);window.dentro={x:d.x-1.2*b.n,z:d.z-1.2*b.m,y:b.y+1.3}})()",
+    );
+    await notte.wait('L.c.interactions.near===b.infissi.find(o=>!o.window)');
+    const ascolta = async () => {
+      await notte.sleep(524);
+      return notte.ev('L.c.audio.campo.campiona(dentro)');
+    };
+    const chiusa = await ascolta();
+    await notte.key('KeyF', 'f');
+    await notte.wait('b.infissi.find(o=>!o.window).t===1');
+    const aperta = await ascolta();
+    console.log('Ingresso Valeri', chiusa, aperta);
+    assert(chiusa.mat && !aperta.mat && chiusa.gain < aperta.gain);
+    await notte.ev('L.action(L.binds.forward,true);true');
+    await notte.wait('L.c.notte.interno(L.s)==="valeri"');
+    await notte.ev('L.action(L.binds.forward,false);true');
+    await notte.wait('L.c.audio.canali.ambiente==="valeri"');
+    await notte.close();
   }),
 );

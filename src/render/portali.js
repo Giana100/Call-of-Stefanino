@@ -67,6 +67,7 @@ export function reteVisiva(root, parts, entries) {
     geometry.setIndex(index);
     const o = new T.Mesh(geometry, material);
     o.receiveShadow = true;
+    o.castShadow = i < 2;
     o.name = 'Gallerie · ' + i;
     root.add(o);
     draw.push(o);

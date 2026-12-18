@@ -126,6 +126,7 @@ export class HorrorDirector {
   }
   attiva(k, s) {
     if (this.evento) return false;
+    const c = this.c;
     const ev = this.crea(k, s);
     if (!ev) return false;
     this.evento = Object.assign(ev, { k, t: 0 });

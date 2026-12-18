@@ -168,7 +168,9 @@ export function scavalco(fisica, s, dx, dz, boost = 0) {
     )
       continue;
     if (hit.o.force || (hit.o.edificio && !o.edificio)) continue;
-    if (hit.y > top + 0.28) continue;
+    // Lo schienale fa parte della panca anche quando supera la seduta di 30 cm.
+    const panca = o.kind === 'panca' && hit.o.kind === 'panca';
+    if (hit.y > top + (panca ? 0.41 : 0.28)) continue;
     fine = max(fine, hit.b);
     top = max(top, hit.y);
   }

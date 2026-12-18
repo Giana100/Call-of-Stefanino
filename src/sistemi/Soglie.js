@@ -55,18 +55,57 @@ export function finestra(paths, a, p, d) {
   }
   return false;
 }
+function ammissibile(paths, a, e, y, vetro) {
+  return (
+    e &&
+    e.window === vetro &&
+    (!e.pose || e.layer) &&
+    e.cima - y <= (alti.has(a.kind) ? 2.14 : a.boss ? 1.62 : 1.45) &&
+    (e.layer || !paths.street.blocked(e.x, e.z))
+  );
+}
+// La griglia di cammino aggira i muretti. Se l'inseguitore vede la preda,
+// cerca una presa sul segmento prima che la griglia lo mandi alla deviazione.
+// La previsione non dà il via al salto. Alla battuta si riprova l'intero arco
+// dal punto effettivamente raggiunto, compresa la verifica degli altri corpi.
+function avvicina(paths, a, u, v, d) {
+  const griglia = paths.passaggi;
+  if (!griglia || !a.sees || d > 9.5 || d < 2.35 || a.stuck > 1.05) return false;
+  let q = a.rincorsa;
+  if (q && (q.fine < a.age || q.u * u + q.v * v < 0.89 || (q.x - a.x) * u + (q.z - a.z) * v < -0.26))
+    q = a.rincorsa = null;
+  if (!q) {
+    if (a.prossimoVarco > a.age) return false;
+    a.prossimoVarco = a.age + 0.32;
+    const fine = min(4.88, d - 0.54);
+    for (let k = 1.31; k < fine; k += 0.18) {
+      if (!griglia.blocked(a.x + k * u, a.z + k * v)) continue;
+      const x = a.x + (k - 0.92) * u,
+        z = a.z + (k - 0.92) * v;
+      if (griglia.blocked(x, z) || !griglia.line(a.x, a.z, x, z)) return false;
+      const feet = paths.floor(x, z, a);
+      const e = scavalco(
+        paths.c.fisica,
+        { x, z, feet, layer: 0, onGround: true, posture: 0, sprint: 0 },
+        u,
+        v,
+      );
+      if (!ammissibile(paths, a, e, feet, false)) return false;
+      a.rincorsa = q = { x, z, u, v, fine: a.age + min(2.32, 0.72 + k / 2.1) };
+      break;
+    }
+    if (!q) return false;
+  }
+  a.tx = q.x + 0.19 * q.u;
+  a.tz = q.z + 0.19 * q.v;
+  a.guarda = atan2(u, v);
+  return true;
+}
 function salta(paths, a, dx, dz, vetro) {
   const c = paths.c;
   const s = { x: a.x, z: a.z, feet: a.y, layer: a.layer, posture: 0, onGround: true, sprint: 0 };
   const e = scavalco(c.fisica, s, dx, dz);
-  if (
-    !e ||
-    e.window !== vetro ||
-    (e.pose && !e.layer) ||
-    e.cima - a.y > (alti.has(a.kind) ? 2.14 : a.boss ? 1.62 : 1.45)
-  )
-    return false;
-  if (!e.layer && paths.street.blocked(e.x, e.z)) return false;
+  if (!ammissibile(paths, a, e, a.y, vetro)) return false;
   if (
     paths.z.actors.some(
       (b) => b !== a && !b.dead && b.edge && hypot(b.edge.to.x - e.x, b.edge.to.z - e.z) < 0.642,
@@ -76,6 +115,7 @@ function salta(paths, a, dx, dz, vetro) {
   const meta = { x: e.x, y: e.y, z: e.z, layer: e.layer };
   paths.begin(a, a, meta, null, 'vault', e.duration * (a.kind === 'ragno' ? 1.081 : 1.307) + 0.127);
   if (!a.edge) return false;
+  a.rincorsa = null;
   a.edge.arco = e;
   a.edge.temp = {};
   a.edge.vetro = e.window;
@@ -113,7 +153,15 @@ export function scavalca(paths, a, p) {
   const u = dx / d,
     v = dz / d;
   if (fronte(a, u, v) < 0.52) return false;
-  if (paths.passaggi && paths.passaggi.line(a.x, a.z, a.x + u * 1.45, a.z + v * 1.45)) return false;
+  if (paths.passaggi && paths.passaggi.line(a.x, a.z, a.x + u * 1.45, a.z + v * 1.45))
+    return avvicina(paths, a, u, v, d);
+  if (
+    a.rincorsa &&
+    (a.rincorsa.x - a.x) * u + (a.rincorsa.z - a.z) * v > 0.17 &&
+    avvicina(paths, a, u, v, d)
+  )
+    return true;
+  a.rincorsa = null;
   a.tentativo = a.age + 0.269;
   return salta(paths, a, u, v, false);
 }

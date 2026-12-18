@@ -50,11 +50,11 @@ function mira(a, q, p) {
   q.h = limita(
     limita(quota(a, q.tipo) * a.scale, base + 0.176, base + h - 0.135) / a.scale,
     basso(a) ? 0.295 : 0.397,
-    basso(a) ? 0.716 : 1.56,
+    basso(a) ? 0.716 : q.tipo === GESTO.scala ? 1.748 : 1.56,
   );
   q.x = limita((dx * g - dz * f) / a.scale, -0.218, 0.218);
   q.z = limita(
-    (dx * f + dz * g - 0.236) / a.scale,
+    (dx * f + dz * g - (q.tipo === GESTO.scala && base > 1.19 ? 0.149 : 0.236)) / a.scale,
     q.tipo === GESTO.scala ? -0.412 : 0.202,
     (distanzaAssalto(a) - 0.237) / a.scale,
   );
@@ -164,7 +164,10 @@ export function attacca(z, a, p, dt, scala = false) {
     )
       return;
     const y = abs((p.feet ?? a.y) - a.y);
-    if (y > (scala ? 0.836 : basso(a) ? 0.575 : 0.982)) return;
+    // Da sotto si può sfiorare la scarpa sui pioli superiori. L'esito
+    // viene sempre risolto contro la capsula al fotogramma di contatto.
+    const presa = scala && !basso(a) && p.feet > a.y;
+    if (y > (presa ? 1.934 * a.scale : scala ? 0.836 : basso(a) ? 0.575 : 0.982)) return;
     const fronte = dx * sin(a.yaw) + dz * cos(a.yaw);
     if (!scala && (fronte < d * 0.66 || (a.sees === false && d > 1.138))) return;
     if (!libero(z, a, p, scala)) return;

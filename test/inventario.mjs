@@ -13,7 +13,7 @@ await laboratorio((o) =>
     await p.hit('#night');
     await p.hit('#skip');
     await p.wait('L.mode==="play"');
-    await p.ev('L.play();L.c.run.timer("grace",120);true');
+    await p.ev('L.play();L.c.run.timer("grace",120);L.c.game.spawn=600;true');
     await p.sleep(920);
     const stato = () =>
       p.ev(
@@ -76,6 +76,15 @@ await laboratorio((o) =>
     const prima = await stato();
     console.log('Prima', prima);
     assert(prima.r < 14 && prima.r > 0);
+    await p.ev('L.s.pitch=.16;L.s.yaw=2.32');
+    await key('G');
+    await wait('L.c.loadout.quantita===0&&!L.s.rapida');
+    await disponi(66, 0.78, 1);
+    await prendi(66, false);
+    await disponi(64, -0.78, 2);
+    await prendi(64, false);
+    assert.equal((await stato()).granate.length, 2);
+    assert.equal((await stato()).armi.length, 2);
     await disponi(13, 3.14, 3);
     await prendi(13);
     const poi = await stato();
@@ -91,19 +100,13 @@ await laboratorio((o) =>
     console.log('Recupero', dopo);
     assert.equal(dopo.car, prima.car);
     assert.equal(dopo.r, prima.r);
+    assert.deepEqual(dopo.granate, [66, 64]);
     assert(!(await p.ev('L.c.loot.dropped.some(d=>d.id===9)')));
     await p.ev('L.s.pitch=0');
     await key('Q');
     await wait('L.s.weapon===29&&!L.s.swap');
     await p.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: 720, y: 405, deltaY: 72, deltaX: 0 });
     await wait('L.s.weapon===9&&!L.s.swap');
-    await key('G');
-    await wait('L.c.loadout.quantita===0&&!L.s.rapida');
-    await disponi(66, 0.78, 1);
-    await prendi(66, false);
-    await disponi(64, -0.78, 2);
-    await prendi(64, false);
-    assert.equal((await stato()).granate.length, 2);
     await key('H');
     await wait('L.c.loadout.selezionata===66');
     await p.ev('L.s.pitch=0;L.s.yaw=2.61');
@@ -138,7 +141,7 @@ await laboratorio((o) =>
     const b = await stato();
     console.log('Frigo', b.prompt, b.r);
     const lotto = await p.ev(
-      '(()=>{let c=L.c,q=c.provviste.all.find(o=>o.tipo==="pacco"&&o.f===4&&Math.abs(o.x)<395&&Math.abs(o.z)<480);c.player.moveTo(q.x,q.z+1.815,0,-.724);return q.code})()',
+      '(()=>{let c=L.c,q=c.provviste.all.filter(o=>o.tipo==="pacco"&&o.f===4&&c.passaggi.line(o.x,o.z+1.87,o.x,o.z)&&!c.passaggi.blocked(o.x,o.z+1.815)).sort((a,b)=>Math.hypot(a.x,a.z)-Math.hypot(b.x,b.z))[0];c.player.moveTo(q.x,q.z+1.815,0,-.724);return q.code})()',
     );
     await wait('L.c.interactions.near?.kind==="scorta"');
     await p.snap(out + 'grissini');

@@ -49,8 +49,7 @@ const $ = (s) => document.getElementById(s),
   v = (...a) => new T.Vector3(...a);
 const clamp = T.MathUtils.clamp,
   D = Math.PI / 180;
-const coarse = false,
-  walking = true;
+const coarse = false;
 let nav,
   model,
   scene,
@@ -202,7 +201,7 @@ function updateDetails() {
     }
   }
   for (const o of canopies) {
-    const show = details && (walking || orbit.getDistance() < (coarse ? 180 : 400));
+    const show = details;
     if (o.visible !== show) {
       o.visible = show;
       shadowDirty = true;

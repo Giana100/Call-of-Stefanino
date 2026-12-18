@@ -16,6 +16,7 @@ const glsl = `
  varying vec3 vNr;
  uniform vec4 lamps[6];
  uniform float boreTime;
+ uniform float buio;
  float tileHash(vec2 cell) {
    vec3 p=fract(cell.xyx*vec3(.117,.167,.193));
    p+=dot(p,p.yzx+19.773);return fract((p.x+p.y)*p.z);
@@ -25,7 +26,7 @@ const glsl = `
         +sin(uv.y*24.-uv.x*6.+boreTime*4.)*.25
         +sin(uv.x*19.+uv.y*3.-boreTime*1.72)*.34;
  }
- vec3 dampArch(vec3 albedo){
+ vec3 dampArch(vec3 albedo, vec3 diretto){
   vec3 f=normalize(vNr),eye=normalize(cameraPosition-vPr);
   vec3 N=dot(f,eye)<0.?-f:f;
   vec2 uv=abs(f.y)>.73?vPr.xz:vec2(abs(f.x)>.67?vPr.z:vPr.x,vPr.y);
@@ -68,11 +69,15 @@ const glsl = `
    sheen+=tone*abs(lamps[i].w)*.59*pow(min(1.,ratio),143.)/(1.+d2*.018);
  #endif
   }
-  return albedo*fall+sheen;
+  // La torcia è calcolata dal renderer con il test di ombra. La luce
+  // delle plafoniere e il riflesso dell'acqua restano legati alla galleria.
+  vec3 locale=mix(vec3(1.), vec3(.244,.335,.415), buio);
+  vec3 torcia=min(diretto,vec3(1.17))*mix(vec3(1.),albedo/(.028+albedo),.19);
+  return albedo*fall*locale+sheen*(1.-.41*buio)+torcia*(1.+wet*.36);
  }
 `;
 function surface(u, flag = 'DUCT') {
-  const m = new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide });
+  const m = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide });
   m.defines = { [flag]: 1 };
   m.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, u);
@@ -86,7 +91,7 @@ function surface(u, flag = 'DUCT') {
       glsl +
       shader.fragmentShader.replace(
         '#include <opaque_fragment>',
-        'outgoingLight=dampArch(diffuseColor.rgb);\n#include <opaque_fragment>',
+        'outgoingLight=dampArch(diffuseColor.rgb,reflectedLight.directDiffuse);\n#include <opaque_fragment>',
       );
   };
   m.customProgramCacheKey = () => 'condotto-' + flag;
@@ -300,7 +305,11 @@ export class Sottopasso {
     cut(c.engine.model, this.hole);
     this.root = group(c.root, 'Luco sotterranea');
     this.out = group(c.root, 'Botole');
-    this.u = { boreTime: { value: 0 }, lamps: { value: Array.from({ length: 6 }, () => new T.Vector4()) } };
+    this.u = {
+      buio: { value: 0 },
+      boreTime: { value: 0 },
+      lamps: { value: Array.from({ length: 6 }, () => new T.Vector4()) },
+    };
     this.lamps = [];
     this.leaks = [];
     const entries = [];
@@ -397,6 +406,9 @@ export class Sottopasso {
       e.portali.top = p.top;
       if (areas) e.portali.areas = areas;
     }
+    const notte = this.c.run?.night;
+    const ripristino = Math.min(1, (this.c.pumps?.count || 0) / 3);
+    this.u.buio.value = notte ? 1 - 0.37 * ripristino : 0;
     if (depth) {
       const amount = s.climbing ? T.MathUtils.smoothstep(p.top - e.cam.position.y, -0.6, 2.7) : 1;
       if (e.scene.fog) {
@@ -404,8 +416,12 @@ export class Sottopasso {
         e.scene.fog.density = T.MathUtils.lerp(e.scene.fog.density, 0.061, amount);
       }
       e.fill.color.lerp(this.col, amount * 0.88);
-      e.fill.intensity = T.MathUtils.lerp(e.fill.intensity, 1.53, amount);
-      e.sun.intensity *= 1 - 0.92 * amount;
+      e.fill.intensity = T.MathUtils.lerp(
+        e.fill.intensity,
+        notte ? 0.44 + 0.23 * ripristino : 1.53,
+        amount,
+      );
+      e.sun.intensity *= 1 - 0.996 * amount;
     }
     this.u.boreTime.value = t;
     this.active.length = 0;
@@ -425,7 +441,7 @@ export class Sottopasso {
     this.active.sort((a, b) => a.d - b.d);
     this.u.lamps.value.forEach((v, i) => {
       const a = this.active[i];
-      if (a) v.set(a.p.x, a.p.y, a.p.z, a.q * a.level * 2.72);
+      if (a) v.set(a.p.x, a.p.y, a.p.z, a.q * a.level * (notte ? 0.956 + 0.616 * ripristino : 2.72));
       else v.w = 0;
     });
     this.waterSound -= dt;

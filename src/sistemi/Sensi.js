@@ -50,7 +50,8 @@ export function indole(a) {
   a.dormiente = k === 3 && !a.boss && ![3, 5].includes(a.type);
   a.riposo = a.sleep ? 6 : a.dormiente ? 1 + (a.gait % 4) : 0;
   a.pesoRiposo = a.riposo ? 1 : 0;
-  a.atterrato = a.discesaDopo = a.tentativo = 0;
+  a.atterrato = a.discesaDopo = a.tentativo = a.prossimoVarco = 0;
+  a.rincorsa = null;
   a.indizio = a.visto = a.sentito = null;
   a.attesa = a.tempoStato = 0;
   a.attivoDa = a.ultimoContatto = -20;

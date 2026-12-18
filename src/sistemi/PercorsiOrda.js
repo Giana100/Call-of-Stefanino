@@ -227,6 +227,30 @@ export class PercorsiOrda {
     a.percorso = null;
     a.stuck = a.lost = 0;
   }
+  // La quota è in metri. Un cronometro da solo lascia che la curva di
+  // accelerazione del secondo corpo raggiunga il primo a metà dei pioli.
+  occupata(a, gate, y, sale, ingresso, p) {
+    if (gate.wild) return false;
+    const senso = sale ? 1 : -1;
+    const persone = this.z.team?.targets;
+    for (let i = 0; i < (persone?.length ?? 1); i++) {
+      const s = persone ? persone[i] : (this.c.player?.s ?? p);
+      if (!s?.climbing || hypot(s.x - gate.x, s.z - gate.z) > 1.84) continue;
+      const d = senso * (s.feet - y);
+      if (d > -0.16 && d < (ingresso ? 2.05 : sale ? 1.85 * a.scale : 1.85)) return true;
+    }
+    for (const b of this.z.actors) {
+      if (a === b || b.dead || b.edge?.ladder !== gate) continue;
+      const e = b.edge;
+      if (e.to.y > e.y !== sale) {
+        if (ingresso) return true;
+        continue;
+      }
+      if (!ingresso && e.t <= a.edge.t) continue;
+      if (senso * (b.y - y) < (ingresso ? 1.98 : 1.86) * min(1.2, sale ? a.scale : b.scale)) return true;
+    }
+    return false;
+  }
   seekGate(a, p, gate, up, field) {
     if (!gate) return false;
     const from = up ? gate.lo : gate.hi,
@@ -242,7 +266,7 @@ export class PercorsiOrda {
     ) {
       // Un intervallo minimo lascia libero l'imbocco per il compagno che precede.
       const gap = gate.wild ? 0.25 : 0.67;
-      if ((gate.next ?? -1) <= this.c.run.time) {
+      if ((gate.next ?? -1) <= this.c.run.time && !this.occupata(a, gate, from.y, up, true, p)) {
         gate.next = this.c.run.time + gap;
         if (gate.portal && !gate.portal.open) {
           gate.portal.open = true;
@@ -343,7 +367,8 @@ export class PercorsiOrda {
   advance(a, p, dt, z) {
     const e = a.edge;
     if (!e) return false;
-    if (!a.stun && !a.swing) e.t += dt / e.duration;
+    const attende = e.ladder && this.occupata(a, e.ladder, a.y, e.to.y > e.y, false, p);
+    if (!a.stun && !a.swing && !attende) e.t += dt / e.duration;
     const u = min(e.t, 1),
       v = u * u * (3 - 2 * u),
       b = e.to,
@@ -381,7 +406,7 @@ export class PercorsiOrda {
       a.above = sin(u * PI) * 1.09;
       a.y = mix(e.y, b.y, v) + a.above;
     }
-    a.walk += dt * (a.kind === 'ragno' ? 13 : 8);
+    if (!attende) a.walk += dt * (a.kind === 'ragno' ? 13 : 8);
     a.aim = 1;
     if (u === 1) {
       a.edge = null;

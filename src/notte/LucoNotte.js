@@ -1,3 +1,4 @@
+import { cortili } from './Cortili.js';
 import { Cedimenti } from './Cedimenti.js';
 import { passerelle } from './Passerelle.js';
 import { ambienti, tagliato } from './Piante.js';
@@ -16,6 +17,7 @@ export class LucoNotte {
     this.mappa = new Map();
     this.tetti = passerelle(c);
     this.crolli = new Cedimenti(c, this.root);
+    this.cortili = cortili(c, this.root);
     this.revisione = 0;
     for (const b of this.locali) {
       const x = b.x + b.mid * b.m - b.depth * 0.5 * b.n,
@@ -39,6 +41,7 @@ export class LucoNotte {
     this.c.engine.touchShadow?.();
     this.crolli.reset();
     this.ondata = 0;
+    for (const o of this.cortili) o.disabled = !on;
     this.revisione++;
     for (const b of this.locali) {
       for (const o of b.oggetti) o.disabled = !on;

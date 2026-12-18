@@ -29,7 +29,11 @@ await laboratorio((o) =>
     await p.wait('L.mode==="play"');
     await p.ev('L.play();L.c.run.timer("grace",123);true');
     const run = (code) => p.ev('(()=>{const {c,s,z,manager,engine}=L;const t=c.terrore;' + code + '})()');
+    await p.key('KeyL', 'l');
+    await p.wait('L.s.torcia');
     await p.wait('L.c.terrore.evento?.k==="corsa"', 14500);
+    assert(await run('return t.preannuncio>0'));
+    await p.key('KeyL', 'l');
     await p.snap(out + 'corsa');
     const avvio = await run(
       'return [s.ammo,c.loadout.quantita,c.loadout.items.length,manager.env.state.visibilita,c.audio.battute.numero,z.count,c.game.state.ritmo.fase]',

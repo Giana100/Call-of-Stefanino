@@ -130,7 +130,15 @@ export class Acustica {
     this.prev.copy(place);
     this.ascolto.copy(place);
     this.raggi = 0;
-    if ((this.timer -= dt) > 0 && s.layer === this.layer && s.indoor === this.indoor) return;
+    const revisione = this.c?.interactions?.navRevision;
+    if (
+      (this.timer -= dt) > 0 &&
+      s.layer === this.layer &&
+      s.indoor === this.indoor &&
+      revisione === this.revisione
+    )
+      return;
+    this.revisione = revisione;
     this.timer = 0.23;
     this.layer = s.layer;
     this.indoor = s.indoor;
@@ -153,10 +161,14 @@ export class Acustica {
     ray.origin.copy(this.ascolto);
     ray.direction.subVectors(p, this.ascolto).normalize();
     const other = p.y < c.level.alt(p.x, p.z) - 0.62 !== this.layer < 0;
-    const h = c.fisica?.ostruzione?.(ray, d - 0.22);
-    const hit =
-      h ||
-      (this.layer < 0 || this.indoor ? c.traversal?.raycast(ray, d - 0.22) : c.engine.hit?.(ray, d - 0.22));
+    // Le ante diurne sono ancora nel BVH originale. La stessa interrogazione
+    // dei colpi tiene conto di porte aperte, vetri rotti e recinti caduti.
+    const hit = c.raycast
+      ? c.raycast(ray, d - 0.22)
+      : c.fisica?.ostruzione?.(ray, d - 0.22) ||
+        (this.layer < 0 || this.indoor
+          ? c.traversal?.raycast(ray, d - 0.22)
+          : c.engine.hit?.(ray, d - 0.22));
     const mat = hit?.material || (other && d > 3 ? 'solaio' : '');
     this.memo.set(key, mat);
     return mat;
