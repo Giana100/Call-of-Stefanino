@@ -66,24 +66,6 @@ h1,
 h2 {
   transform: none;
 }
-#hub h1 {
-  font: 800 clamp(76px, min(9.5vw, 14.6vh), 165px)/0.8 var(--head);
-  margin: 0 0 6.6vh -0.04em;
-  letter-spacing: -0.035em;
-  text-shadow: 0 4px 18px #0c0e0b4a;
-}
-#hub h1 small {
-  font: 800 0.35em/0.95 var(--head);
-  letter-spacing: 0.065em;
-  margin: 0 0 0.11em 0.08em;
-}
-h1 small:after {
-  background: var(--amber);
-  width: 0.68em;
-  height: 0.32em;
-  box-shadow: 0 0.43em var(--amber);
-  transform: skew(-22deg) translateY(-0.22em);
-}
 #menu header,
 #menu footer {
   position: absolute;
@@ -138,153 +120,6 @@ footer {
 }
 #listen[aria-pressed='true'] svg {
   color: var(--amber);
-}
-#launch {
-  display: grid;
-  gap: 6px;
-}
-#launch button {
-  display: grid;
-  grid-template-columns: 39px 1fr 24px;
-  align-items: center;
-  text-align: left;
-  gap: 14px;
-  padding: 0 19px 0 20px;
-  position: relative;
-  background: #101510ab;
-  border-left: 3px solid #e9ebd451;
-  height: clamp(68px, 10vh, 98px);
-  transition:
-    background 0.26s,
-    color 0.25s,
-    transform 0.32s;
-  border-bottom: 1px solid #caccad2b;
-}
-#launch button svg:first-child {
-  width: 32px;
-  height: 32px;
-  stroke-width: 2.2;
-}
-#launch button span {
-  font: 800 clamp(23px, min(2.1vw, 3.7vh), 36px)/1 var(--head);
-  letter-spacing: 0.02em;
-}
-#launch button small {
-  display: block;
-  font: 500 11px var(--mono);
-  margin-top: 5px;
-  letter-spacing: 0.015em;
-  text-transform: uppercase;
-  opacity: 0.87;
-}
-#launch #play:not(:disabled),
-#launch button:focus-visible {
-  background: linear-gradient(103deg, #ffab5b, #e78836);
-  color: #151710;
-  border-left-color: #ffd795;
-}
-#launch #play:disabled {
-  background: linear-gradient(90deg, #765636 var(--download, 0%), #273329 var(--download, 0%));
-}
-#launch #night:hover:not(:disabled),
-#launch #night:focus-visible {
-  background: linear-gradient(92deg, #ae2f1e, #521812c9);
-  border-color: #ff784d;
-  color: #fff5df;
-}
-#launch .sceltaNotte {
-  display: grid;
-  grid-template-columns: minmax(0, 1.56fr) minmax(0, 1fr);
-  gap: 6px;
-}
-#launch #orePiccole {
-  grid-template-columns: auto 1fr;
-  padding: 0 clamp(7px, 1.18vw, 21px);
-  gap: clamp(5px, 0.68vw, 14px);
-  color: #d1e5f5;
-  background: linear-gradient(117deg, #203443ed, #131e28ce);
-  border-left-color: #87a1b5;
-}
-#launch #orePiccole svg {
-  width: clamp(21px, 2vw, 31px);
-  color: #d1e5f5;
-  stroke-width: 1.6;
-}
-#launch #orePiccole:hover:not(:disabled),
-#launch #orePiccole:focus-visible {
-  color: white;
-  border-color: #bcdff1;
-  background: linear-gradient(115deg, #405e74, #141e29);
-}
-#launch #orePiccole small,
-#launch #night small {
-  font-size: clamp(9px, 0.81vw, 11px);
-  white-space: nowrap;
-}
-#launch #night {
-  padding-right: 10px;
-  gap: min(1vw, 14px);
-  grid-template-columns: auto 1fr 18px;
-}
-@media (max-width: 660px), (min-width: 821px) and (max-width: 1230px) {
-  #launch #orePiccole {
-    padding: 0 7px;
-  }
-  #launch #night {
-    padding-left: 12px;
-  }
-}
-@media (max-width: 610px) and (orientation: landscape), (max-width: 330px) {
-  #launch .sceltaNotte svg {
-    display: none;
-  }
-  #launch #orePiccole,
-  #launch #night {
-    grid-template-columns: 1fr;
-    padding-left: 9px;
-  }
-}
-#launch:has(.sceltaNotte button:hover) #play:not(:disabled) {
-  background: #12170fbc;
-  color: #eee9df;
-  border-left-color: #e9ebd46a;
-}
-#launch button:hover:not(:disabled) {
-  transform: translateX(6px);
-}
-#launch button svg:last-child {
-  transition: transform 0.35s;
-}
-#launch button:hover svg:last-child {
-  transform: translateX(5px);
-}
-.links {
-  margin: 3.4vh 0 0;
-}
-#menu .links button {
-  font: 600 clamp(17px, 2.45vh, 25px) var(--head);
-  display: flex;
-  gap: 15px;
-  letter-spacing: 0.066em;
-  align-items: center;
-  text-align: left;
-  width: 100%;
-  height: clamp(36px, 5.9vh, 62px);
-  border-bottom: 1px solid #e8e8cf31;
-  transition: padding 0.24s;
-}
-#menu .links button:hover {
-  padding-left: 8px;
-}
-#owned {
-  margin-left: auto;
-  font: 500 12px var(--mono);
-  color: var(--olive);
-}
-.links svg {
-  width: 19px;
-  height: 19px;
-  color: var(--olive);
 }
 #wardrobe h2 {
   font-size: clamp(36px, 6vh, 64px);
@@ -599,22 +434,6 @@ footer {
   #menu main {
     top: 51%;
   }
-  #hub h1 {
-    font-size: 12vh;
-    margin-bottom: 4vh;
-  }
-  .links {
-    margin-top: 2vh;
-  }
-  #launch button {
-    height: 10.5vh;
-  }
-  #menu .links button {
-    height: 6.5vh;
-  }
-  #menu .identity svg {
-    height: 24px;
-  }
   #menu footer,
   #menu header span {
     font-size: 9px;
@@ -632,20 +451,6 @@ footer {
   #menu header,
   #menu footer {
     left: 4vw;
-  }
-  #launch button {
-    padding: 0 12px;
-    gap: 8px;
-    grid-template-columns: 30px 1fr 20px;
-  }
-  #launch button svg:first-child {
-    width: 26px;
-  }
-  #launch button span {
-    font-size: 21px;
-  }
-  #launch button small {
-    font-size: 9px;
   }
   .showroom {
     grid-template-columns: 35% 65%;
@@ -677,10 +482,6 @@ footer {
   #menu:after {
     background: linear-gradient(0deg, #070b09 0%, #090e0df0 40%, transparent 67%);
   }
-  #hub h1 {
-    font-size: min(16.7vw, 9.25vh);
-    margin-bottom: 3vh;
-  }
   #menu header span,
   footer #handle,
   .spin {
@@ -690,18 +491,9 @@ footer {
     bottom: 3.5vh;
     justify-content: center;
   }
-  #launch button {
-    height: 8.55vh;
-    min-height: 52px;
-  }
-  #menu .links {
-    margin-top: 1.8vh;
-  }
-  #menu .links button {
-    height: 5vh;
-  }
   #menu.editing #avatar {
-    height: 41%;
+    mask-image: linear-gradient(#000 73%, transparent);
+    height: 44%;
     right: 0;
   }
   #menu.editing main {

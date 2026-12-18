@@ -32,22 +32,56 @@
 <section id="menu">
 <div id="poster"></div><div class="grain"></div>
 <canvas id="avatar" aria-label="Anteprima 3D ruotabile del personaggio"></canvas>
-<header><div class="identity"><svg><use href="#bolt"/></svg><span>LUCO DI MUGELLO <i>/</i> ITALIA</span></div>
-<button id="listen" aria-label="Attiva audio del menu" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 10v4m4-8v12m5-16v20m5-16v12m4-8v4"/></svg><span>AUDIO OFF</span></button></header>
+<canvas id="curveLuco" aria-hidden="true"></canvas>
+<div id="fascia">
+  <div class="segnoLuco">
+    <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M4 7 24 3l20 4v20L24 45 4 27Z"/><path d="m5 24 11-11 9 10 6-7 12 10M9 31l7-7 8 8 7-7 7 7"/><path d="M21 10h6m-3-3v6"/></svg>
+    <span>Luco di Mugello <i>/</i> <small>Toscana</small></span>
+  </div>
+  <div id="firma"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="m3 16 11 7 11-7M3 10l11 7 11-7"/><path fill="currentColor" stroke="none" d="m14 1 2 4 4 1-3 3 1 4-4-2-4 2 1-4-3-3 4-1Z"/></svg><span id="handle"></span></div>
+  <button id="listen" aria-label="Attiva audio del menu" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4m4-8v12m5-16v20m5-16v12m4-8v4"/></svg><span>AUDIO OFF</span></button>
+</div>
 <main>
 <div id="hub">
-<h1><small>CALL OF</small>STEFANINO</h1><div class="chapter">Mugello Warfare</div>
-<div id="launch">
-<button id="play" disabled><svg viewBox="0 0 36 36"><path d="M3 30h30M7 30V15l6-4v19m0-13 9-5 7 5v13M20 30v-7h4v7M7 15V8l3-6 3 6v4M16 20h1M10 20v1m0 3v1"/></svg><span>ENTRA A LUCO<small id="startText">CARICAMENTO</small></span><svg><use href="#arrow"/></svg></button>
-<div class="sceltaNotte"><button id="night" disabled><svg viewBox="0 0 36 36"><path d="M6 20C1 1 35-4 30 20l-4 4v5l-5 3h-6l-5-3v-5ZM15 31v-4m6 4v-4m-4-4 1-2 1 2"/><path fill="currentColor" d="m10 15 5 2q-1 6-5 2Zm16 0-5 2q1 6 5 2Z"/></svg><span>ZOMBIE<small>In solitaria</small></span><svg><use href="#arrow"/></svg></button>
-<button id="orePiccole" disabled title="Ore piccole · Da solo al Valeri, con quattro cantucci e una pagnotta" aria-label="Ore piccole. Parti alle tre di notte dal Valeri con quattro cantucci e una pagnotta"><svg viewBox="0 0 36 36"><path d="M26 29A15 15 0 1 1 14 3c-8 12 0 25 12 26Z"/><path d="M25 5v10m-5-5h10m-3 9v4m-2-2h4"/></svg><span>03:00<small>Ore piccole</small></span></button></div>
-<button id="multi" disabled><svg viewBox="0 0 36 36"><circle cx="18" cy="10" r="6"/><path d="M8 32v-6c0-10 20-10 20 0v6ZM9 7c-6-1-8 9 0 10m1 3c-4-1-8 1-8 7v3h3m22-23c6-1 8 9 0 10m-1 3c4-1 8 1 8 7v3h-3"/></svg><span>ZOMBIE MULTIPLAYER<small>Cooperativa online · 1–8 giocatori</small></span><svg><use href="#arrow"/></svg></button>
+  <div id="colonna">
+    <div id="marchio">
+      <h1><span>Call of</span>Stefanino</h1>
+      <div class="mugello">Mugello Warfare</div>
+    </div>
+    <div id="principali" role="group" aria-label="Menu principale">
+      <button id="play" data-voce="play" class="attuale" disabled><b>Gioca</b><span id="startText">Caricamento</span></button>
+      <button id="multi" data-voce="multi" disabled><b>Cooperativa</b><span>1–8 online</span></button>
+      <button id="armamento" data-voce="armamento" class="arm" disabled><b>Armeria</b><span id="owned"></span></button>
+      <button id="preferenze" data-voce="preferenze" class="settings"><b>Opzioni</b><svg aria-hidden="true"><use href="#gear"/></svg></button>
+    </div>
+    <div id="extra" role="group" aria-label="Profilo e guida">
+      <button id="person" data-voce="person"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M3 21v-2a7 6 0 0 1 7-6h4a7 6 0 0 1 7 6v2Z"/></svg>Operatore</button>
+      <button id="records" data-voce="records"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M8 18v-8m5 8V3m5 15V7"/></svg>Statistiche</button>
+      <button id="guida" data-voce="guida" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 5 6-2 8 3 6-2v15l-6 2-8-3-6 2Zm6-2v15m8-12v15"/></svg>Guida</button>
+    </div>
+  </div>
+  <div id="destinazione">
+    <div class="notaModo" aria-live="polite" aria-atomic="true">
+      <div id="modalita">Singolo</div>
+      <h2 id="titoloModo">Esplorazione libera</h2>
+      <p id="testoModo">Percorri le cinque contrade di Luco, scopri le botteghe e raccogli i cimeli.</p>
+    </div>
+    <div id="partenze" role="group" aria-label="Altre modalità in singolo">
+      <button id="night" data-voce="night" disabled aria-label="Zombie in solitaria">
+        <svg viewBox="0 0 36 36" aria-hidden="true"><path d="M6 21C1 2 35-4 30 21l-5 4v4l-4 3h-6l-4-3v-4ZM15 31v-4m6 4v-4M17 22l1-2 1 2"/><path fill="currentColor" d="m10 15 5 2q0 5-4 3ZM26 15l-5 2q0 5 4 3Z"/></svg>
+        <span>Zombie<small>In solitaria</small></span>
+      </button>
+      <button id="orePiccole" data-voce="orePiccole" disabled aria-label="Ore piccole, parti alle tre dal Valeri">
+        <svg viewBox="0 0 36 36" aria-hidden="true"><path d="M16 4a14.5 14.5 0 1 0 16 16A12.6 12.6 0 0 1 16 4ZM26 4v10m-5-5h10M11 18l5 6"/></svg>
+        <span>Ore piccole<small>03:00 · Valeri</small></span>
+      </button>
+    </div>
+  </div>
+  <div id="tastiLuco">
+    <div id="aiutiMenu"><span><kbd>↑</kbd><kbd>↓</kbd> Naviga</span><span><kbd>Invio</kbd> Seleziona</span><span><kbd>G</kbd> Guida</span></div>
+    <div class="luogo" aria-label="Coordinate di Luco di Mugello"><svg aria-hidden="true"><use href="#pin"/></svg>44°00′ N &nbsp; 11°24′ E</div>
+  </div>
 </div>
-<div class="links">
-<button id="person"><svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="5"/><path d="M3 22v-3q0-5 9-5t9 5v3Z"/></svg> PERSONAGGIO</button>
-<button class="arm" disabled><svg viewBox="0 0 24 24"><path d="M2 7h20v14H2zM8 7V3h8v4M2 12h20M7 11v4m10-4v4"/></svg> ARSENALE <span id="owned"></span></button>
-<button id="records"><svg viewBox="0 0 24 24"><path d="M3 4v17h18M8 18V9m5 9V3m5 15V7"/></svg> STATISTICHE</button>
-<button class="settings"><svg><use href="#gear"/></svg> IMPOSTAZIONI</button></div></div>
 <div id="wardrobe" hidden><h2>PERSONAGGIO</h2>
 <div class="subhead"><b>Il tuo operatore</b><span id="saved">SALVATO</span></div>
 <label class="callsign"><span>NOMINATIVO</span><input maxlength="18" id="name" spellcheck="false" aria-label="Nome del personaggio" autocomplete="off"><svg><use href="#pen"/></svg></label>
@@ -55,7 +89,19 @@
 <div id="options"></div>
 <button class="start" id="doneEdit">FATTO <svg><use href="#arrow"/></svg></button></div>
 </main>
-<footer><span><svg><use href="#pin"/></svg> BAR PIZZERIA VALERI</span><span id="handle"></span></footer>
+<dialog id="libretto" aria-labelledby="titoloGuida">
+  <form method="dialog">
+    <div class="guidaT"><span>Luco di Mugello</span><button aria-label="Chiudi guida" autofocus>×</button></div>
+    <h2 id="titoloGuida">Le botteghe</h2>
+    <p>Premi <b>Gioca</b> e apri la mappa con <kbd id="tastoMappa">M</kbd>. In <b>Botteghe</b> scegli la destinazione ed entra dalla porta. Usa <kbd id="tastoBanco">F</kbd> davanti al banco.</p>
+    <ol><li><b>Carte di Luco</b><p>Alla legatoria apri il cofanetto a sinistra del torchio. Ritira <strong id="doteGuida"></strong> fiorini una sola volta.</p></li>
+    <li><b>Il Cambio</b><p>All’officina cerca la cassa accanto alla bici. Scegli una ricetta, verifica il prezzo e conferma.</p></li>
+    <li><b>Armeria</b><p>Le ricette trovate sono sbloccate, quelle comprate sono possedute. Equipaggiane una per la prossima esplorazione.</p></li></ol>
+    <div id="saldoGuida"></div>
+    <p class="notaGuida">Progressi salvati solo in questo browser, sullo stesso sito o file. Cancellare i dati locali elimina il profilo. La partita notturna e la cooperativa hanno uno zaino separato.</p>
+    <button class="rientra">Torna al menu <kbd>Esc</kbd></button>
+  </form>
+</dialog>
 <div class="spin"><svg><use href="#rotate"/></svg> TRASCINA PER RUOTARE <i>/</i> ROTELLA PER ZOOM</div>
 </section>
 <div id="cut" hidden><span>LUCO DI MUGELLO <i> / </i> DOPO IL TRAMONTO</span><button id="skip">SALTA &nbsp; ↵</button></div>

@@ -10,6 +10,7 @@ import { gestisciPuntatore } from './puntatore.js';
 import { rilievo } from './fisica/Rilievo.js';
 import { createGeo } from './geodebug.js';
 import { createWorld } from './world.js';
+import { ingresso } from './paese/Ingresso.js';
 import { createAvatar } from './avatar.js';
 import { createLevel } from './level.js';
 import { GameModeManager, durata } from './modalita.js';
@@ -91,7 +92,6 @@ const progress = new ProgressionManager();
 let online,
   manager,
   showroom,
-  hover = false,
   editing = false,
   monitor = false,
   music = false;
@@ -124,6 +124,7 @@ let holdAim = false,
   allMs = 0,
   allFrames = 0;
 const toMs = () => performance.now();
+const frontespizio = ingresso({ stato: () => ({ mode, view }), binds, pretty, opt });
 function configure(k) {
   audio.volume(opt.master, opt.ambience, opt.fx);
   if (!k || k === 'video' || k === 'evening') {
@@ -163,6 +164,7 @@ function controls(on) {
 }
 function panel(name = '') {
   view = name;
+  if (avvio.stats.ready) $('menu').inert = !!name && mode === 'menu';
   $('survivalPanel').hidden = !['cards', 'shop', 'journal', 'banco'].includes(name);
   if (!$('survivalPanel').hidden) manager.session.gui.open(name);
   $('overlay').hidden = !name;
@@ -186,6 +188,10 @@ function panel(name = '') {
       () => manager?.session,
     );
     showroom.open();
+  }
+  if (mode === 'menu' && name) {
+    const btn = $(name)?.querySelector('button.close');
+    btn?.focus({ preventScroll: true });
   }
 }
 function resetInput() {
@@ -302,7 +308,6 @@ function countOwned() {
 }
 function edit(on = true, daEsc = false) {
   editing = on;
-  hover = false;
   $('menu').classList.toggle('editing', on);
   $('wardrobe').hidden = !on;
   $('hub').hidden = on;
@@ -338,7 +343,6 @@ function resetSession() {
   $('fade').style.opacity = 0;
   $('perf').hidden = !opt.stats;
   $('discovery').style.opacity = 0;
-  hover = false;
   manager.mix = 0;
   mouse.esci();
   panel();
@@ -414,11 +418,7 @@ $('edit').onclick = $('person').onclick = () => {
 };
 $('doneEdit').onclick = () => (online?.changing ? online.done() : edit(false));
 $('play').onclick = $('dayAgain').onclick = () => start(false);
-$('night').onmouseenter = $('night').onfocus = () => (hover = true);
-$('night').onmouseleave = $('night').onblur = () => (hover = false);
 $('night').onclick = () => start(true);
-$('orePiccole').onmouseenter = $('orePiccole').onfocus = () => (hover = true);
-$('orePiccole').onmouseleave = $('orePiccole').onblur = () => (hover = false);
 $('orePiccole').onclick = () => start(true, null, true, true);
 $('retry').onclick = () => start(true, null, true, manager.orePiccole);
 document.querySelectorAll('.return').forEach((b) => (b.onclick = toMenu));
@@ -595,6 +595,7 @@ function action(code, down) {
   keys[k] = down;
 }
 document.addEventListener('keydown', (e) => {
+  if (frontespizio.tasto(e)) return;
   if (banco.acceso) {
     if (e.code === 'Escape') banco.fine(false);
     e.preventDefault();
@@ -1011,9 +1012,11 @@ function tick(t) {
   }
   if (diagnosi?.aperto) diagnosi.inizia(mode);
   if (view === 'arsenal') showroom.frame(dt);
+  if (mode === 'menu' || (mode === 'squad' && !online?.playing)) frontespizio.frame(t);
   if (mode === 'menu' && !view) {
-    if (manager && !started) manager.background(dt, hover && !editing, avatar);
-    avatar.update(dt);
+    const fermo = frontespizio.ridotto();
+    if (manager && !started) manager.background(dt, frontespizio.notturno() && !editing, avatar, fermo);
+    avatar.update(dt, fermo);
   }
   if (mode === 'intro' && !document.hidden && manager.intro(dt)) skipIntro();
   if (mode === 'over')
@@ -1226,7 +1229,8 @@ async function init() {
     $('orePiccole').disabled =
     document.querySelector('#hub .arm').disabled =
       false;
-  text('startText', 'Esplorazione libera · Tre livelli');
+  text('startText', 'Esplorazione');
+  frontespizio.inizia(session);
   $('menu').classList.add('ready');
   tick(performance.now());
   avvio.finish();

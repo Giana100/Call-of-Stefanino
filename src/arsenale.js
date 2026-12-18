@@ -220,7 +220,7 @@ export function vetrina(progress, equip, getSession = () => null) {
   };
   canvas.tabIndex = 0;
   canvas.setAttribute('aria-label', 'Anteprima 3D. Trascina o usa le frecce per ruotare.');
-  const noMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const noMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   let filtro = 'Tutte',
     item,
     selected,
@@ -237,6 +237,7 @@ export function vetrina(progress, equip, getSession = () => null) {
     b.onclick = () => {
       filtro = f;
       renderList(selected);
+      b.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     };
     nav.append(b);
   }
@@ -246,11 +247,45 @@ export function vetrina(progress, equip, getSession = () => null) {
     b.style.setProperty('--rarity', RARITIES[l.rarity].color);
     b.dataset.item = l.id;
     b.onclick = () => show(l.id);
-    b.style.order = l.number;
-    list.append(b);
+    b.tabIndex = -1;
     return b;
   });
 
+  list.append(...LISTINO.map(({ id }) => rows[id]));
+  list.setAttribute('role', 'group');
+  list.setAttribute('aria-label', 'Ricette, usa le frecce su e giù');
+  // Un solo arresto di Tab per le categorie e uno per tutte le ricette.
+  // Le frecce seguono la numerazione stampata, indipendentemente dagli ID salvati.
+  for (const gruppo of [nav, list]) {
+    gruppo.onkeydown = (e) => {
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      const tasti = gruppo === nav ? ['ArrowLeft', 'ArrowRight'] : ['ArrowUp', 'ArrowDown'];
+      if (!tasti.includes(e.key) && !['Home', 'End'].includes(e.key)) return;
+      const scelte = [...gruppo.children].filter((el) => !el.hidden);
+      const q = scelte.indexOf(e.target);
+      if (q < 0) return;
+      e.preventDefault();
+      const i =
+        e.key === 'Home'
+          ? 0
+          : e.key === 'End'
+            ? scelte.length - 1
+            : (q + (e.key === tasti[0] ? -1 : 1) + scelte.length) % scelte.length;
+      const voce = scelte[i];
+      voce.focus({ preventScroll: true });
+      voce.click();
+      voce.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    };
+  }
+  function allineaScelta() {
+    const row = rows[selected];
+    if (!row || !list.clientHeight) return;
+    const r = row.getBoundingClientRect(),
+      box = list.getBoundingClientRect();
+    if (r.top < box.top) list.scrollTop += r.top - box.top;
+    else if (r.bottom > box.bottom) list.scrollTop += r.bottom - box.bottom;
+  }
+  if (globalThis.ResizeObserver) new ResizeObserver(allineaScelta).observe(list);
   function renderList(preferred) {
     const items = foodList();
     const visible = schede(
@@ -259,7 +294,10 @@ export function vetrina(progress, equip, getSession = () => null) {
       current(),
       getSession()?.run ? getSession().loadout?.items : null,
     );
-    for (const button of nav.children) button.setAttribute('aria-pressed', button.textContent === filtro);
+    for (const button of nav.children) {
+      button.tabIndex = button.textContent === filtro ? 0 : -1;
+      button.setAttribute('aria-pressed', button.textContent === filtro);
+    }
     $('collection').textContent =
       items.filter((a) => a.found).length + ' / ' + FOOD.length + '   ·   LUCO DI MUGELLO';
     rows.forEach((row) => {
@@ -340,13 +378,11 @@ export function vetrina(progress, equip, getSession = () => null) {
       scala = 1;
       time = 0;
     }
-    rows.forEach((b, k) => b.setAttribute('aria-pressed', k === id));
-    const row = rows[id],
-      r = row.getBoundingClientRect(),
-      box = list.getBoundingClientRect();
-    if (r.top < box.top) list.scrollTop += r.top - box.top;
-    else if (r.bottom > box.bottom) list.scrollTop += r.bottom - box.bottom;
-
+    rows.forEach((b, k) => {
+      b.tabIndex = k === id ? 0 : -1;
+      b.setAttribute('aria-pressed', k === id);
+    });
+    allineaScelta();
     slot.disabled = !usable || worn;
     slot.classList.toggle('worn', worn);
     slot.textContent = !usable ? stato.toUpperCase() : worn ? 'IN USO' : 'EQUIPAGGIA';
@@ -431,6 +467,8 @@ export function vetrina(progress, equip, getSession = () => null) {
     open() {
       filtro = 'Tutte';
       $('arsenal').scrollTop = 0;
+      nav.scrollLeft = 0;
+      slot.parentElement.scrollTop = 0;
       renderList(current());
     },
     frame(dt) {
@@ -442,7 +480,7 @@ export function vetrina(progress, equip, getSession = () => null) {
         cam.aspect = w / h;
         cam.updateProjectionMatrix();
       }
-      if (!noMotion) time += dt;
+      if (!noMotion.matches && !getSession()?.opt?.riduci) time += dt;
       const idle = spin && !drag ? Math.sin(time * 0.58) : 0;
       giro = Math.max(0, giro - dt);
       const u = giro ? 1 - giro / 3.6 : 0,

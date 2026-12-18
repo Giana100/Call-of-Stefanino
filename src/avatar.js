@@ -1923,13 +1923,14 @@ export function createAvatar(canvas) {
   function night(value = 0) {
     const t = T.MathUtils.clamp(value, 0, 1);
     sky.color.set(0xdcecff).lerp(color(0x809acb), t);
-    sky.intensity = 1.41 - 0.41 * t;
+    sky.intensity = (homeView ? 0.98 : 1.41) - 0.41 * t;
     key.color.set(0xffe2c8).lerp(color(0xffb570), t);
-    key.intensity = 3.48 - 0.86 * t;
+    key.position.set(homeView ? -165 : -117, homeView ? 179 : 191, homeView ? 34 : 101);
+    key.intensity = (homeView ? 2.28 : 3.48) - 0.86 * t;
     rim.color.set(0xffb768).lerp(color(0xff4b1b), t);
-    rim.intensity = 3.63 + 3 * t;
+    rim.intensity = (homeView ? 5.76 : 3.63) + 3 * t;
     edge.color.set(0xbaddff).lerp(color(0x6ccafa), t);
-    edge.intensity = 5.2 + 2 * t;
+    edge.intensity = (homeView ? 4.22 : 5.2) + 2 * t;
     bounce.color.set(0xd2e7ff).lerp(color(0x7fccf1), t);
   }
   let yaw = -0.295,
@@ -2015,8 +2016,8 @@ export function createAvatar(canvas) {
     zoomGoal = T.MathUtils.clamp(zoomGoal - e.deltaY * (e.deltaMode === 1 ? 0.067 : 0.00198), 0, 1);
   }
   function reset() {
-    zoomGoal = homeView ? 0.43 : 0;
-    yawGoal = Math.round(yaw / TAU) * TAU - (homeView ? 0.45 : 0.295);
+    zoomGoal = homeView ? 0.545 : 0;
+    yawGoal = Math.round(yaw / TAU) * TAU - (homeView ? 0.872 : 0.295);
   }
   const events = {
     pointerdown: down,
@@ -2030,12 +2031,17 @@ export function createAvatar(canvas) {
   for (const [k, f] of Object.entries(events)) canvas.addEventListener(k, f, { passive: false });
   canvas.style.touchAction = 'none';
   canvas.style.cursor = 'grab';
-  function update(dt) {
+  function update(dt, ridotto = false) {
     if (closed) return;
     resize();
     if (!canvas.clientWidth || !canvas.clientHeight) return;
     if (!head) customize();
     dt = T.MathUtils.clamp(dt || 0, 0, 0.08);
+    if (ridotto) {
+      yaw = yawGoal;
+      zoom = zoomGoal;
+      dt = 0;
+    }
     time += dt;
     yaw += (yawGoal - yaw) * (1 - exp(-dt * 22));
     zoom += (zoomGoal - zoom) * (1 - exp(-dt * 11));

@@ -230,13 +230,6 @@
     flex-direction: column;
     align-items: stretch;
   }
-  #arsenal #cards {
-    height: 111px;
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-content: start;
-    gap: 0 4px;
-  }
   #arsenal #cards button {
     height: 37px;
     font-size: 13px;
@@ -249,33 +242,8 @@
   #arsenal #cards svg {
     width: 13px;
   }
-  #arsenal .families button {
-    font-size: 13px;
-    padding: 8px 5px;
-  }
 }
 
-#hub h1:has(+ .chapter) {
-  margin-bottom: 0;
-}
-#hub .chapter {
-  display: flex;
-  gap: 1.15em;
-  align-items: center;
-  color: #ffc385;
-  text-transform: uppercase;
-  font: 600 clamp(11px, 1.7vh, 18px)/1.15 var(--mono);
-  letter-spacing: 0.33em;
-  margin: 1.64vh 0 3.54vh;
-  text-shadow: 0 3px 5px #080605;
-}
-.chapter::after {
-  content: '';
-  height: 1px;
-  flex: auto;
-  opacity: 0.85;
-  background: linear-gradient(90deg, currentColor, transparent);
-}
 #arsenal .families {
   gap: 5px;
 }
@@ -302,9 +270,6 @@
   padding-block: clamp(3px, 0.585vh, 8px);
 }
 @media (max-height: 620px) {
-  #hub .chapter {
-    margin: 1.6vh 0 2.1vh;
-  }
   #dev {
     padding-block: 18px;
   }
@@ -547,6 +512,155 @@
   }
   #arsenal #cards {
     height: 74vh;
+  }
+}
+
+/* Una fascia scorrevole per le famiglie lascia il modello e i comandi
+   visibili anche con la catalogazione completa su schermi stretti. */
+@media (max-width: 850px), (max-height: 620px) {
+  #arsenal {
+    max-height: 96dvh;
+    padding: 12px 14px;
+    overscroll-behavior: contain;
+  }
+  #arsenal .close {
+    position: sticky;
+    float: right;
+    top: 0;
+    right: auto;
+    width: 40px;
+    height: 40px;
+    background: #1a1715ef;
+    z-index: 5;
+  }
+  #arsenal .families {
+    clear: both;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scrollbar-width: thin;
+    margin-bottom: 9px;
+  }
+  #arsenal .families button {
+    flex: 0 0 auto;
+    min-height: 38px;
+    outline-offset: -3px;
+    font-size: 14px;
+  }
+  #arsenal .spec {
+    display: flex;
+    flex-direction: column;
+    padding: 10px 0;
+  }
+  #arsenal .spec :is(.series, #objName, #rarity, #equip) {
+    order: -1;
+  }
+  #arsenal #equip {
+    margin: 0 0 6px;
+    flex-shrink: 0;
+  }
+  #arsenal #rarity {
+    margin: 4px 0 9px;
+  }
+  #arsenal #objName {
+    margin: 6px 0 0;
+  }
+  #arsenal h2 {
+    font-size: clamp(26px, 4dvh, 35px);
+    gap: 12px;
+    margin: 4px 0 8px;
+  }
+  #arsenal h2 span {
+    font-size: 9px;
+    line-height: 1.2;
+  }
+  #arsenal .object p {
+    height: 40px;
+  }
+  #arsenal .object p button {
+    min-width: 40px;
+    min-height: 38px;
+  }
+  #arsenal #cards button[data-item] {
+    height: 40px;
+    font-size: 15px;
+  }
+}
+@media (max-width: 505px) {
+  #arsenal #cards {
+    height: 120px;
+    overscroll-behavior-y: auto;
+  }
+  #arsenal .object {
+    min-height: 0;
+  }
+  #arsenal #campione {
+    height: clamp(150px, 29dvh, 300px);
+  }
+  #arsenal .spec {
+    margin: 0;
+  }
+  #arsenal .showroom {
+    gap: 8px;
+  }
+  #arsenal h2 span {
+    display: none;
+  }
+  #arsenal > .eyebrow {
+    font-size: 10px;
+    letter-spacing: 0.045em;
+  }
+}
+@media (max-width: 505px) and (max-height: 680px) {
+  #arsenal {
+    padding: 8px 10px;
+  }
+  #arsenal #cards {
+    height: 80px;
+  }
+  #arsenal #campione {
+    height: 28dvh;
+  }
+  #arsenal .showroom {
+    gap: 5px;
+  }
+}
+@media (min-width: 506px) and (max-height: 620px) {
+  #arsenal {
+    --stage: clamp(183px, calc(96dvh - 128px), 480px);
+    padding-block: 8px;
+  }
+  #arsenal > .eyebrow {
+    display: inline-block;
+    margin-right: 18px;
+  }
+  #arsenal h2 {
+    display: inline-flex;
+  }
+  #arsenal h2 span {
+    display: none;
+  }
+  #arsenal .object {
+    min-height: 0;
+  }
+  #arsenal #cards {
+    height: var(--stage);
+    grid-row: 1;
+  }
+  #arsenal .showroom {
+    align-items: start;
+  }
+  #arsenal #campione {
+    height: calc(var(--stage) - 40px);
+  }
+  #arsenal .spec {
+    max-height: var(--stage);
+  }
+}
+@media (min-width: 506px) and (max-width: 739px) and (max-height: 620px) {
+  #arsenal .spec {
+    grid-column: 1/-1;
+    max-height: none;
   }
 }
 

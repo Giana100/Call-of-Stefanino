@@ -29,6 +29,7 @@
     "test:presagi": "node scripts/build.mjs --fast --lab && node test/presagi.mjs",
     "test:assalto": "node scripts/build.mjs --fast --lab && node test/assalto.mjs",
     "test:risposta": "node scripts/build.mjs --fast --lab && node test/risposta.mjs",
+    "test:menu": "node scripts/build.mjs --fast --lab && node test/menu.mjs",
     "test:banchi": "node scripts/build.mjs --fast --lab && node test/banchi.mjs && node test/banchi-schede.mjs && node test/banchi-rete.mjs",
     "test:incontri": "node scripts/build.mjs --fast --lab && node test/incontri.mjs && node test/incontri-rete.mjs",
     "test:puntatore": "node scripts/build.mjs --fast --lab && node test/puntatore.mjs",

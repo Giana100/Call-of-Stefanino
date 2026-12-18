@@ -1,0 +1,1172 @@
+/* Menu di Luco. Lo sfondo è la scena 3D con il suo cielo e la stessa altimetria. */
+#menu {
+  --luce: #d3ec83;
+  --dati: #d2ded1;
+  --osso: #f6f5e9;
+  --bordo: #e0f0df40;
+  --lato: clamp(30px, 5.9vw, 152px);
+  --piede: clamp(42px, 7.6dvh, 84px);
+  --codice: 500 clamp(11px, 0.84vw, 15px)/1.3 var(--mono);
+}
+#menu:not(.editing)::before {
+  background:
+    linear-gradient(
+      90deg,
+      rgba(6, 13, 11, 0.98),
+      rgba(12, 22, 18, 0.88) 19%,
+      rgba(13, 23, 21, 0.28) 44%,
+      transparent 59%,
+      rgba(6, 11, 13, 0.19) 89%,
+      rgba(7, 13, 15, 0.46)
+    ),
+    linear-gradient(180deg, #071216c7, transparent 27%, #2d392c08 44%, #101919bd 83%, #080e10 100%);
+  backdrop-filter: contrast(1.09) saturate(0.62) blur(1px);
+}
+#menu:not(.editing)::after {
+  background:
+    radial-gradient(ellipse 53% 42% at 77% 92%, #071111cc, transparent),
+    linear-gradient(0deg, #070e0f 0, #0d1718e8 8%, #091414a3 21%, #0a161415 43%, transparent 64%),
+    linear-gradient(0deg, rgba(117, 156, 113, 0.12), rgba(102, 133, 114, 0.07));
+}
+#menu:not(.editing) .grain {
+  opacity: 0.17;
+}
+#curveLuco {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: -1;
+  opacity: 0.44;
+  mask-image: linear-gradient(to right, black, #0009 29%, transparent 50%, transparent 77%, #0008);
+}
+#menu.editing {
+  --amber: var(--luce);
+}
+#menu.editing #curveLuco,
+#menu.editing #fascia {
+  display: none;
+}
+#menu:not(.editing) #avatar {
+  width: min(67.5vw, 130dvh);
+  height: 108%;
+  top: 0;
+  bottom: auto;
+  right: calc(29% - min(33.75vw, 65dvh));
+  opacity: 1;
+  filter: drop-shadow(-10px 13px 25px #0b0e0c4d) contrast(1.12) saturate(0.77);
+}
+#menu:not(.editing) main,
+#hub {
+  margin: 0;
+  padding: 0;
+  position: absolute;
+  inset: 0;
+  transform: none;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  pointer-events: none;
+}
+#hub {
+  color: var(--osso);
+  animation: none;
+}
+#hub button,
+#fascia button {
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+#fascia,
+#tastiLuco,
+#firma,
+.segnoLuco,
+#aiutiMenu,
+#aiutiMenu span,
+#tastiLuco .luogo {
+  display: flex;
+  align-items: center;
+}
+#fascia,
+#tastiLuco {
+  position: absolute;
+  z-index: 6;
+  left: var(--lato);
+  right: var(--lato);
+  letter-spacing: 0.095em;
+  text-transform: uppercase;
+  font: var(--codice);
+  color: var(--dati);
+  pointer-events: none;
+}
+#fascia {
+  top: clamp(10px, 3.25dvh, 50px);
+  gap: 2.1em;
+  min-height: 42px;
+}
+.segnoLuco {
+  margin-right: auto;
+  gap: 1.1em;
+  color: var(--osso);
+}
+.segnoLuco svg {
+  width: 36px;
+  height: 36px;
+  color: var(--luce);
+  stroke-width: 2.6;
+}
+.segnoLuco i {
+  margin-inline: 0.48em;
+  color: var(--luce);
+}
+.segnoLuco small {
+  color: var(--dati);
+  font-size: 1em;
+}
+#firma {
+  gap: 0.75em;
+  min-width: 0;
+  color: var(--osso);
+}
+#firma svg {
+  color: var(--luce);
+  stroke-width: 2.8;
+  flex-shrink: 0;
+}
+#firma #handle {
+  display: block;
+  overflow: hidden;
+  max-width: 23ch;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#firma #handle::before {
+  display: none;
+}
+#fascia #listen {
+  position: relative;
+  font: inherit;
+  color: var(--dati);
+  text-transform: uppercase;
+  letter-spacing: inherit;
+  min-height: 42px;
+  padding-left: 2em;
+  white-space: nowrap;
+}
+#fascia #listen::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  height: 18px;
+  border-left: 1px solid var(--bordo);
+}
+#fascia #listen:is(:hover, :focus-visible, [aria-pressed='true']),
+#fascia #listen[aria-pressed='true'] svg {
+  color: var(--luce);
+}
+#colonna {
+  position: absolute;
+  top: 49.5%;
+  left: var(--lato);
+  width: min(33vw, 60dvh, 680px);
+  transform: translateY(-50%);
+}
+#marchio {
+  width: max-content;
+  position: relative;
+  isolation: isolate;
+  margin-bottom: clamp(32px, 6.15dvh, 85px);
+}
+#marchio::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse, #0810095e 52%, transparent 74%);
+  filter: blur(19px);
+  z-index: -1;
+  pointer-events: none;
+}
+#hub h1 {
+  width: max-content;
+  margin: 0 0 0 -0.029em;
+  padding: 0;
+  color: var(--osso);
+  text-transform: uppercase;
+  font: 800 min(9.32vw, 16.9dvh, 192px)/0.835 var(--head);
+  letter-spacing: -0.034em;
+  text-shadow: 0 7px 21px #080e0955;
+}
+#hub h1 span {
+  display: flex;
+  gap: 0.44em;
+  align-items: center;
+  margin: 0 0 0.07em 0.111em;
+  font: 800 0.35em/.86 var(--head);
+  letter-spacing: 0.022em;
+}
+#hub h1 span::after {
+  content: '';
+  background: repeating-linear-gradient(110deg, var(--luce) 0 0.13em, transparent 0.13em 0.205em);
+  width: 1.04em;
+  height: 0.55em;
+  transform: skewX(-1deg);
+}
+.mugello {
+  color: var(--luce);
+  font: 600 clamp(14px, min(1.4vw, 2.42dvh), 27px)/1 var(--head);
+  margin-top: 0.72em;
+  display: flex;
+  gap: 0.83em;
+  align-items: center;
+  text-transform: uppercase;
+  letter-spacing: 0.41em;
+}
+.mugello::after {
+  content: '';
+  height: 1px;
+  flex: 1;
+  background: linear-gradient(90deg, currentColor, #bbd68633);
+}
+#principali {
+  display: grid;
+  position: relative;
+  z-index: 1;
+  border-bottom: 1px solid var(--bordo);
+}
+#principali button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-width: 0;
+  padding: 0 1.18em 0 1.45em;
+  height: clamp(48px, 7.72dvh, 92px);
+  color: #edf1e9;
+  letter-spacing: 0.024em;
+  text-transform: uppercase;
+  border-top: 1px solid var(--bordo);
+  isolation: isolate;
+}
+#principali button b {
+  font: 600 clamp(25px, min(2.55vw, 4.52dvh), 50px)/1 var(--head);
+  letter-spacing: 0.015em;
+  transition: transform 0.17s ease;
+}
+#principali button span {
+  font: var(--codice);
+  letter-spacing: 0.05em;
+  color: var(--dati);
+  margin-left: 0.5em;
+}
+#principali button svg {
+  width: 21px;
+  height: 21px;
+  stroke-width: 1.6;
+}
+#principali button::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  height: 8px;
+  width: 3px;
+  background: #d4e4c984;
+}
+#principali button.attuale {
+  background: linear-gradient(102deg, #d3ee87, #c0df72 58%, #accc6f 100%);
+  color: #152016;
+  border-color: #e3ff99;
+  box-shadow: 0 4px 28px #aade4815;
+}
+#principali button.attuale::before {
+  height: 12px;
+  width: 8px;
+  left: 1em;
+  background: currentColor;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+#principali button.attuale::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  border-left: 4px solid #f1ffb6;
+}
+#principali button.attuale b {
+  transform: translateX(12px);
+  font-weight: 800;
+}
+#principali button.attuale span {
+  color: #1b2717;
+}
+#extra {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: clamp(14px, 2.7dvh, 41px);
+  gap: 0.45em;
+}
+#extra button {
+  display: flex;
+  align-items: center;
+  gap: 0.52em;
+  min-height: 44px;
+  color: var(--dati);
+  font: 600 clamp(16px, min(1.34vw, 2.45dvh), 27px)/1 var(--head);
+  letter-spacing: 0.046em;
+  text-transform: uppercase;
+}
+#extra svg {
+  width: 1.12em;
+  height: 1.12em;
+  stroke-width: 1.65;
+  color: #bdcdaf;
+}
+#extra .attuale,
+#extra .attuale svg {
+  color: var(--luce);
+}
+#hub button:focus-visible,
+#fascia button:focus-visible,
+#libretto button:focus-visible {
+  outline: 2px solid var(--osso);
+  outline-offset: 3px;
+}
+#destinazione {
+  position: absolute;
+  right: var(--lato);
+  bottom: calc(var(--piede) + 5.08dvh);
+  width: min(36vw, 62dvh, 655px);
+  text-shadow: 0 2px 6px #02070699;
+}
+.notaModo {
+  position: relative;
+  padding: 0.35em 0 0;
+  isolation: isolate;
+}
+.notaModo::before {
+  content: '';
+  position: absolute;
+  inset: -22% -14% -52% -18%;
+  z-index: -1;
+  background: radial-gradient(ellipse closest-side, #0b1719d6, #080c0d8a 79%, transparent);
+  filter: blur(22px);
+}
+#modalita {
+  font: var(--codice);
+  color: var(--luce);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  display: flex;
+  align-items: center;
+  gap: 1em;
+}
+#modalita::before {
+  content: '';
+  display: block;
+  width: 1.76em;
+  height: 3px;
+  background: currentColor;
+  box-shadow: 0 0 8px #b5d07642;
+}
+#titoloModo {
+  margin: 0.15em 0 0.17em;
+  font: 800 min(4.1vw, 7.1dvh, 80px)/0.98 var(--head);
+  letter-spacing: -0.015em;
+  text-transform: uppercase;
+}
+#testoModo {
+  color: #ecf0e8;
+  min-height: 2.64em;
+  font:
+    600 clamp(15px, min(1.305vw, 2.14dvh), 24px)/1.32 barlow,
+    Arial,
+    sans-serif;
+  max-width: 46ch;
+  text-wrap: pretty;
+}
+#partenze {
+  display: flex;
+  gap: clamp(8px, 0.82vw, 18px);
+  margin-top: clamp(12px, 2.47dvh, 40px);
+}
+#partenze button {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  position: relative;
+  height: clamp(62px, 8.5dvh, 98px);
+  text-align: left;
+  padding: 0 1.15em;
+  background: linear-gradient(115deg, #28352de8, #202c26b5);
+  border: 1px solid #e0eacc57;
+  color: var(--osso);
+  text-transform: uppercase;
+  transition: background-color 0.24s;
+}
+#partenze button svg {
+  color: var(--luce);
+  width: clamp(28px, 2.65vw, 47px);
+  height: auto;
+  stroke-width: 2;
+}
+#partenze button span {
+  display: block;
+  font: 600 clamp(21px, min(1.85vw, 3.1dvh), 35px)/1.06 var(--head);
+  letter-spacing: 0.015em;
+}
+#partenze button small {
+  display: block;
+  font: var(--codice);
+  margin-top: 0.27em;
+  letter-spacing: 0.053em;
+  color: var(--dati);
+}
+#partenze button.attuale {
+  border-color: var(--luce);
+  box-shadow: inset 4px 0 var(--luce);
+  background: #38502bde;
+  color: var(--luce);
+}
+#tastiLuco {
+  bottom: 0;
+  height: var(--piede);
+  border-top: 1px solid var(--bordo);
+  justify-content: space-between;
+  color: #c6cfc2;
+}
+#aiutiMenu {
+  gap: 2.2em;
+}
+#aiutiMenu span {
+  display: flex;
+  gap: 0.55em;
+}
+#aiutiMenu kbd,
+#libretto kbd {
+  font: 500 1em/1.28 var(--mono);
+  border: 1px solid #ecf9da67;
+  color: var(--osso);
+  padding: 0.21em 0.53em;
+  border-radius: 3px;
+  min-width: 2.04em;
+  text-align: center;
+}
+#aiutiMenu kbd + kbd {
+  margin-left: -0.32em;
+}
+#tastiLuco svg {
+  width: 17px;
+  height: 17px;
+  margin-right: 0.7em;
+  color: var(--luce);
+}
+
+#libretto {
+  color: var(--osso);
+  width: min(94vw, 570px);
+  max-height: 94dvh;
+  overflow-y: auto;
+  background: linear-gradient(123deg, #29403755, transparent 60%), #0e1d1c;
+  border: 1px solid #aac58b61;
+  border-top: 3px solid var(--luce);
+  box-shadow: 0 12px 78px #0009;
+  padding: clamp(18px, 3.6vw, 42px);
+  font:
+    600 clamp(15px, 1.18vw, 18px)/1.38 barlow,
+    Arial,
+    sans-serif;
+}
+#libretto::backdrop {
+  background: #06110de8;
+  backdrop-filter: blur(8px);
+}
+#libretto .guidaT {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font: var(--codice);
+  text-transform: uppercase;
+  letter-spacing: 0.175em;
+  color: var(--luce);
+}
+#libretto .guidaT button {
+  width: 40px;
+  height: 40px;
+  color: var(--dati);
+  font: 500 27px/1 var(--mono);
+}
+#libretto h2 {
+  font: 800 clamp(38px, 5.5dvh, 62px)/1 var(--head);
+  margin: 0 0 0.3em;
+  text-transform: uppercase;
+}
+#libretto p {
+  color: #d8e2d7;
+}
+#libretto b {
+  color: var(--osso);
+}
+#libretto p kbd {
+  font-size: 0.8em;
+  color: var(--luce);
+}
+#libretto ol {
+  list-style: none;
+  counter-reset: indirizzo;
+  padding: 0;
+  margin: 0.8em 0;
+}
+#libretto li {
+  counter-increment: indirizzo;
+  border-top: 1px solid var(--bordo);
+  padding: 0.74em 0 0.74em 2.28em;
+  position: relative;
+}
+#libretto li::before {
+  content: '0' counter(indirizzo);
+  font: 500 0.89em var(--mono);
+  color: var(--luce);
+  position: absolute;
+  left: 0;
+  top: 1.16em;
+}
+#libretto li b {
+  display: block;
+  text-transform: uppercase;
+  font: 600 1.42em var(--head);
+  margin-bottom: 0.09em;
+}
+#saldoGuida {
+  font: 500 0.85em/1.35 var(--mono);
+  color: var(--luce);
+  margin-bottom: 0.7em;
+}
+#libretto .notaGuida {
+  font-size: 0.86em;
+}
+#libretto button.rientra {
+  margin-top: 1em;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 1em;
+  color: #11201c;
+  background: var(--luce);
+  font: 800 22px var(--head);
+  min-height: 49px;
+  text-transform: uppercase;
+}
+#libretto button.rientra kbd {
+  font-size: 13px;
+  border-color: #122d17ab;
+  color: inherit;
+}
+#libretto button.rientra:hover {
+  background: #e7ffa7;
+}
+#menu[data-input='pad'] :is(#hub, #fascia) button:focus {
+  outline: 2px solid var(--osso);
+  outline-offset: 3px;
+}
+#menu[data-input='pad'] #aiutiMenu kbd {
+  border-radius: 3em;
+  color: var(--luce);
+}
+#menu[data-input='touch'] #aiutiMenu {
+  display: none;
+}
+#menu[data-input='touch'] #tastiLuco {
+  justify-content: flex-end;
+}
+#menu.quieto #hub *,
+#menu.quieto #poster,
+#menu.quieto #wardrobe {
+  animation: none;
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  #menu #hub *,
+  #menu #poster,
+  #menu #wardrobe {
+    animation: none;
+    transition: none;
+  }
+}
+@media (prefers-contrast: more) {
+  #menu {
+    --luce: #dcff62;
+    --dati: white;
+    --osso: white;
+    --bordo: #fcfff4a6;
+  }
+  #hub :is(#principali, #extra, .notaModo, #partenze) {
+    background: #030c0e;
+  }
+  #menu:not(.editing)::before {
+    background: #020902b3;
+  }
+}
+
+@media (max-width: 1120px) {
+  #menu {
+    --lato: 4.65vw;
+  }
+  #colonna {
+    width: 36.5vw;
+  }
+  #partenze button {
+    gap: 0.54em;
+    padding: 0 0.74em;
+  }
+  #partenze button small {
+    white-space: nowrap;
+    font-size: 10px;
+  }
+  #destinazione {
+    width: 39vw;
+  }
+  #hub h1 {
+    font-size: min(9.68vw, 16.85dvh);
+  }
+  #principali button {
+    padding-inline: 1.3em 0.88em;
+  }
+  #principali button.attuale::before {
+    left: 0.85em;
+  }
+  #extra button {
+    font-size: 16px;
+    gap: 0.4em;
+  }
+  #aiutiMenu {
+    gap: 1.42em;
+  }
+}
+@media (max-height: 660px) and (orientation: landscape) {
+  #fascia {
+    top: 1.8dvh;
+  }
+  #colonna {
+    top: 50.7%;
+  }
+  #marchio {
+    margin-bottom: 4.6dvh;
+  }
+  #principali button {
+    height: 8.1dvh;
+  }
+  #principali button b {
+    font-size: clamp(20px, 4.71dvh, 31px);
+  }
+  #extra {
+    margin-top: 1.7dvh;
+  }
+  #hub h1 {
+    font-size: min(9.64vw, 15.71dvh);
+  }
+  .mugello {
+    font-size: clamp(11px, 2.4dvh, 15px);
+  }
+  #destinazione {
+    bottom: calc(var(--piede) + 3.2dvh);
+    width: 42vw;
+  }
+  #partenze button {
+    height: clamp(48px, 9.4dvh, 62px);
+  }
+  #partenze button span {
+    font-size: 21px;
+  }
+  #partenze button small {
+    font-size: 10px;
+  }
+  #partenze button svg {
+    width: 28px;
+  }
+}
+@media (max-width: 945px) and (orientation: landscape) {
+  #colonna {
+    width: 39vw;
+  }
+  #extra button {
+    font-size: 15px;
+    letter-spacing: 0.01em;
+    gap: 0.23em;
+  }
+  #extra button svg {
+    width: 17px;
+  }
+  #destinazione {
+    width: 41.5vw;
+  }
+  #principali button span {
+    font-size: 10px;
+    letter-spacing: 0;
+  }
+  #testoModo {
+    font-size: 14px;
+  }
+  #partenze button {
+    padding: 0 0.57em;
+    gap: 0.51em;
+  }
+  #partenze button span {
+    font-size: 19px;
+  }
+  #partenze button svg {
+    width: 24px;
+  }
+  #partenze button small {
+    letter-spacing: 0;
+    font-size: 10px;
+  }
+  #principali button b {
+    font-size: clamp(21px, 2.92vw, 27px);
+  }
+  #tastiLuco .luogo {
+    letter-spacing: 0;
+  }
+}
+@media (orientation: landscape) and (max-height: 514px) {
+  #menu {
+    --lato: max(4.7vw, env(safe-area-inset-left), env(safe-area-inset-right));
+    --piede: 36px;
+    --codice: 500 10px var(--mono);
+  }
+  #fascia {
+    top: 0;
+    min-height: 37px;
+    gap: 1em;
+  }
+  #fascia #listen {
+    min-width: 44px;
+    min-height: 40px;
+    padding-left: 1.25em;
+  }
+  #fascia .segnoLuco svg {
+    width: 25px;
+    height: 25px;
+  }
+  #firma svg {
+    width: 16px;
+  }
+  #menu[data-input='touch'] #tastiLuco {
+    display: none;
+  }
+  #hub h1 {
+    font-size: min(8vw, 14.1dvh);
+  }
+  #marchio {
+    margin-bottom: 3.9dvh;
+  }
+  .mugello {
+    margin-top: 0.52em;
+    font-size: clamp(10px, 2.71dvh, 15px);
+  }
+  #colonna {
+    width: min(40vw, 90dvh);
+    top: 52%;
+  }
+  #principali button {
+    height: clamp(32px, 9.55dvh, 44px);
+  }
+  #principali button b {
+    font-size: clamp(18px, 5.06dvh, 24px);
+  }
+  #principali button svg {
+    width: 16px;
+    height: 16px;
+  }
+  #extra {
+    margin-top: 1dvh;
+  }
+  #extra button {
+    min-height: 37px;
+  }
+  #destinazione {
+    bottom: calc(var(--piede) + 2.25dvh);
+    width: 42vw;
+  }
+  #menu[data-input='touch'] #destinazione {
+    bottom: 6dvh;
+  }
+  #titoloModo {
+    font-size: clamp(26px, 7.15dvh, 38px);
+  }
+  #testoModo {
+    font-size: 13px;
+    line-height: 1.25;
+  }
+  #partenze {
+    margin-top: 2.85dvh;
+  }
+  #partenze button {
+    min-height: 44px;
+    height: 12.1dvh;
+  }
+  #partenze button small {
+    margin-top: 0.12em;
+  }
+  #menu[data-input='touch'] #colonna {
+    top: 54.3%;
+  }
+  #menu[data-input='touch'] #principali button {
+    height: clamp(35px, 10.8dvh, 48px);
+  }
+}
+@media (max-width: 735px) and (orientation: landscape) {
+  #menu {
+    --lato: 3.6vw;
+  }
+  #extra button svg,
+  #partenze button svg,
+  #tastiLuco .luogo {
+    display: none;
+  }
+  #partenze button {
+    padding-inline: 0.62em;
+  }
+  #partenze button span {
+    font-size: 17px;
+  }
+  #extra button {
+    font-size: 14px;
+  }
+  #principali button {
+    font-size: 12px;
+  }
+  #principali button span {
+    font-size: 9px;
+  }
+  #tastiLuco {
+    justify-content: center;
+  }
+  #fascia {
+    letter-spacing: 0.015em;
+  }
+  #fascia #listen span,
+  .segnoLuco small,
+  .segnoLuco i {
+    display: none;
+  }
+  #titoloModo {
+    font-size: min(4.71vw, 7.75dvh);
+  }
+  #modalita {
+    letter-spacing: 0.05em;
+  }
+  #testoModo {
+    font-size: 12px;
+  }
+}
+@media (max-height: 365px) and (orientation: landscape) {
+  #menu {
+    --piede: 30px;
+  }
+  #fascia .segnoLuco svg {
+    width: 22px;
+  }
+  #principali button span {
+    font-size: 9px;
+  }
+  #menu #colonna {
+    width: 40vw;
+  }
+  #menu[data-input='touch'] #colonna {
+    top: 55.75%;
+  }
+  #extra button {
+    min-height: 32px;
+  }
+  #principali button {
+    height: 30px;
+  }
+  #menu[data-input='touch'] #principali button {
+    height: clamp(32px, 11.6dvh, 42px);
+  }
+  #marchio {
+    margin-bottom: 2.95dvh;
+  }
+  .mugello {
+    font-size: 10px;
+    margin-top: 0.39em;
+  }
+  #aiutiMenu kbd {
+    padding: 0.08em 0.46em;
+  }
+}
+
+@media (orientation: portrait) {
+  #menu {
+    --lato: clamp(16px, 5.3vw, 9dvh);
+    --codice: 500 clamp(10px, 2.51vw, 14px)/1.27 var(--mono);
+    --piede: clamp(12px, 3.6dvh, 44px);
+  }
+  #menu:not(.editing) {
+    overflow: hidden;
+  }
+  #fascia {
+    top: max(env(safe-area-inset-top), 1.57dvh);
+    min-height: 42px;
+    letter-spacing: 0.075em;
+    gap: 1em;
+  }
+  #fascia .segnoLuco {
+    white-space: nowrap;
+    gap: 0.65em;
+  }
+  #fascia .segnoLuco svg {
+    width: 29px;
+    height: 29px;
+  }
+  #fascia #listen {
+    padding-left: 1.06em;
+    min-width: 40px;
+    min-height: 44px;
+  }
+  #fascia #listen span,
+  .segnoLuco small,
+  .segnoLuco i {
+    display: none;
+  }
+  #firma {
+    gap: 0.32em;
+  }
+  #firma svg {
+    width: 16px;
+  }
+  #firma #handle {
+    max-width: min(16ch, 25vw);
+  }
+  #menu:not(.editing)::before {
+    background:
+      linear-gradient(180deg, #06100fc7, transparent 25%, #040b0b7f 55%),
+      linear-gradient(90deg, #081312ea, transparent 68%);
+  }
+  #menu:not(.editing)::after {
+    background: linear-gradient(
+      0deg,
+      #091212 0%,
+      #091512f4 27%,
+      #101e1bed 41%,
+      #0e1716b8 54%,
+      transparent 70%
+    );
+  }
+  #curveLuco {
+    mask-image: linear-gradient(90deg, black, transparent 75%);
+    opacity: 0.33;
+  }
+  #menu:not(.editing) #avatar {
+    right: auto;
+    left: 77%;
+    transform: translateX(-50%);
+    height: min(64dvh, 138vw);
+    width: 116vw;
+    top: 3.5dvh;
+  }
+  #hub {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: clamp(10px, 1.7dvh, 24px);
+    padding: 0 var(--lato) max(var(--piede), env(safe-area-inset-bottom));
+  }
+  #colonna,
+  #destinazione {
+    display: contents;
+  }
+  #marchio {
+    position: absolute;
+    left: var(--lato);
+    top: 16.85dvh;
+    margin: 0;
+  }
+  #hub h1 {
+    font-size: min(12.97vw, 8.35dvh);
+  }
+  #hub h1 span {
+    font-size: 0.43em;
+  }
+  .mugello {
+    font-size: min(3vw, 2.32dvh);
+    letter-spacing: 0.31em;
+  }
+  #principali {
+    order: 1;
+  }
+  #principali button {
+    height: clamp(44px, 6.77dvh, 90px);
+    padding: 0 1.1em 0 1.23em;
+  }
+  #principali button b {
+    font-size: clamp(24px, 3.35dvh, 42px);
+  }
+  #principali button.attuale::before {
+    left: 0.8em;
+  }
+  #principali button.attuale b {
+    transform: translateX(11px);
+  }
+  #extra {
+    order: 3;
+    margin: 0;
+  }
+  #extra button {
+    font-size: clamp(16px, 3.9vw, 23px);
+    gap: 0.36em;
+  }
+  #partenze {
+    order: 2;
+    margin: 0;
+    gap: 0.65em;
+  }
+  #partenze button {
+    height: clamp(54px, 7.25dvh, 92px);
+    padding: 0 0.82em;
+    gap: 0.61em;
+  }
+  #partenze button span {
+    font-size: clamp(19px, 2.53dvh, 29px);
+  }
+  #partenze button small {
+    font-size: clamp(10px, 2.4vw, 14px);
+    white-space: nowrap;
+    letter-spacing: 0.018em;
+  }
+  #partenze button svg {
+    width: clamp(26px, 6.4vw, 39px);
+  }
+  #destinazione .notaModo {
+    order: 0;
+    padding: 0 0 0.3em;
+    text-shadow: 0 2px 7px #000a;
+  }
+  #modalita {
+    font-size: clamp(10px, 2.4vw, 14px);
+    letter-spacing: 0.13em;
+  }
+  #titoloModo {
+    font-size: clamp(26px, 4.06dvh, 56px);
+    margin: 0.16em 0 0.21em;
+  }
+  #testoModo {
+    max-width: 37em;
+    font-size: clamp(14px, 1.72dvh, 21px);
+  }
+  #menu #tastiLuco {
+    display: none;
+  }
+  #menu[data-input='pad'] #tastiLuco {
+    display: flex;
+    height: 37px;
+    justify-content: center;
+  }
+  #menu[data-input='pad'] #tastiLuco .luogo {
+    display: none;
+  }
+  #menu[data-input='pad'] #aiutiMenu {
+    gap: 0.82em;
+    font-size: 10px;
+    letter-spacing: 0;
+  }
+  #menu[data-input='pad'] #hub {
+    padding-bottom: 40px;
+  }
+}
+@media (orientation: portrait) and (max-height: 720px) {
+  #hub {
+    gap: 1.24dvh;
+    padding-bottom: max(1.2dvh, env(safe-area-inset-bottom));
+  }
+  #marchio {
+    top: 14.4dvh;
+  }
+  #modalita {
+    display: none;
+  }
+  #menu:not(.editing) #avatar {
+    height: 58dvh;
+    top: 2.6dvh;
+  }
+  #menu:not(.editing)::after {
+    background: linear-gradient(0deg, #091111 0%, #081612ed 42%, #0e1716d4 61%, transparent 78%);
+  }
+  #destinazione .notaModo {
+    padding: 0;
+  }
+  #testoModo {
+    font-size: 13px;
+    line-height: 1.24;
+  }
+  #titoloModo {
+    font-size: 25px;
+  }
+}
+@media (orientation: portrait) and (max-width: 361px) {
+  #partenze button {
+    padding: 0 0.58em;
+    gap: 0.35em;
+  }
+  #partenze button svg {
+    width: 22px;
+  }
+  #extra button {
+    font-size: 15px;
+  }
+  #fascia {
+    gap: 0.5em;
+  }
+  #firma svg {
+    display: none;
+  }
+  #principali button span {
+    font-size: 10px;
+  }
+  #hub h1 {
+    font-size: 13vw;
+  }
+}
+@media (orientation: portrait) and (max-height: 595px) {
+  #titoloModo {
+    display: none;
+  }
+  #marchio {
+    top: 13.95dvh;
+  }
+  #menu:not(.editing) #avatar {
+    height: 55dvh;
+    top: 2.48dvh;
+  }
+  #fascia {
+    top: 0;
+  }
+  #menu #testoModo {
+    font-size: 13px;
+  }
+}
+@media (orientation: portrait) and (max-height: 520px) {
+  #extra button {
+    min-height: 38px;
+  }
+  #principali button {
+    height: 39px;
+  }
+  #partenze button {
+    height: 46px;
+  }
+  #hub {
+    min-height: 470px;
+    gap: 5px;
+  }
+  #menu:not(.editing) {
+    overflow-y: auto;
+  }
+  #hub h1 {
+    font-size: 10.75vw;
+  }
+}

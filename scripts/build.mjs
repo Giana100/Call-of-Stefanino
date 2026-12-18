@@ -61,6 +61,7 @@ const css =
   txt('src/online/voce.css') +
   txt('src/video/video.css') +
   txt('src/paese/banchi.css') +
+  txt('src/paese/menu.css') +
   (process.argv.includes('--lab') ? txt('src/online/controllo.css') : '');
 const code =
   '/*\n' +

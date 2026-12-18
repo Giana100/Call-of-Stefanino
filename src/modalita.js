@@ -151,20 +151,14 @@ export class GameModeManager {
       atmosferaMuta: this.session.terrore.silenzio,
     });
   }
-  background(dt, hover, avatar) {
-    this.mix += ((hover ? 1 : 0) - this.mix) * (1 - Math.exp(-dt * 2.9));
+  background(dt, hover, avatar, fermo = false) {
+    if (fermo) dt = 0;
+    this.mix += ((hover ? 1 : 0) - this.mix) * (fermo ? 1 : 1 - Math.exp(-dt * 2.9));
     const v = this.mix,
       c = Math.sin(this.clock * 0.19);
     $('menu').style.setProperty('--mix', v);
     avatar.night?.(v);
-    this.camera(
-      75 + c - 1.35 * v,
-      -126 - 0.6 * c - 0.75 * v,
-      2.01 + 0.13 * c - 0.48 * v,
-      325 - 2.25 * c - 2 * v,
-      3.2 - 2 * v,
-      52 - 4 * v,
-    );
+    this.camera(27 + 1.93 * c, 58 + 0.8 * c, 17.2 + 0.33 * c, 302 - 1.13 * c, -5.1 + 0.27 * c, 43);
     const w = Math.sin(this.clock * 0.5) * 1.4;
     this.game.preview(
       dt,
