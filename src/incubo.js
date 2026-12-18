@@ -1,3 +1,4 @@
+import { andatura, richiamo } from './notte/Carattere.js';
 import * as T from 'three';
 import { attacca, interrompi, distanzaAssalto, orienta } from './sistemi/Contatto.js';
 import { inizio, ritmo, urto } from './moto/RegoleOrda.js';
@@ -131,7 +132,7 @@ export class ZombieManager {
     this.rig.physics.reset();
     this.ai.reset();
     this.director.clear();
-    this.navTarget = null;
+    this.navTarget = this.presagio = null;
     this.field.clear();
     this.time = 0;
     this.cooldown = 0;
@@ -425,7 +426,7 @@ export class ZombieManager {
     if (!a.honey && this.paths?.advance(a, p, dt, this)) return;
     if (a.boss && !a.stun && !a.disarmato && !a.swing) {
       const cue = this.team && !a.echo && a.special >= 0.84;
-      a.special -= dt;
+      a.special -= dt * richiamo(a);
       if (cue && a.special < 0.84) this.emit('omen', eventData(a));
       if (a.special < 0.84) a.cast = min(1, 1 - a.special / 0.84);
       if (a.special <= 0) {
@@ -503,6 +504,7 @@ export class ZombieManager {
     const gait = 1 + 0.135 * sin(a.walk * 2 + a.seed) + 0.075 * sin(a.age * 2.7);
     let speed =
       a.pace *
+      (a.boss ? andatura(a, d) : 1) *
       a.speedFactor *
       gait *
       (a.activeSkill > 0 && !a.boss ? 1.42 : 1) *
@@ -822,7 +824,7 @@ export class Incubo {
     this.state.boss = ancora || null;
     this.done = !ancora && (!this.hasBoss || this.warned);
   }
-  summon(id) {
+  summon(id, player) {
     const s = this.state;
     if (this.warned || s.phase !== 'wave') return;
     if (!this.hasBoss && !id) return;
@@ -833,7 +835,15 @@ export class Incubo {
     s.phase = 'warning';
     s.timer = this.config.warningSeconds;
     const z = this.zombies;
-    this.pending = z.player ? z.field.pick(z.navTarget || z.player, z.actors, 8, 15, z.rng) : null;
+    if (player && !z.team && !z.player) {
+      z.player = player;
+      z.navTarget = z.paths?.anchor(player) ?? player;
+      z.field.update(0.016, z.navTarget);
+    }
+    this.pending = z.player
+      ? (!z.team && z.field.radura(z.player, z.actors)) ||
+        z.field.pick(z.navTarget || z.player, z.actors, 8, 15, z.rng)
+      : null;
     const { x, z: north } = this.pending || z.player || { x: 68.35661, z: -137.95406 };
     const data = { ...this.nextBoss, boss: true, x, y: z.level.alt(x, north), z: north };
     s.boss = { ...data, hp: 0, maxHp: 0 };
@@ -873,10 +883,12 @@ export class Incubo {
       if (
         loc &&
         (hypot(loc.x - p.x, loc.z - p.z) < 5 ||
+          (loc.layer === 0 && (z.level.blocked(loc.x, loc.z) || p.layer)) ||
           hypot(loc.x - p.x, loc.z - p.z) > 21 ||
           z.actors.some((a) => !a.dead && hypot(loc.x - a.x, loc.z - a.z) < 1.2))
       )
         loc = null;
+      z.presagio = null;
       const boss = z.add(p, s.wave, this.nextBoss, loc);
       if (boss) {
         s.boss = boss;

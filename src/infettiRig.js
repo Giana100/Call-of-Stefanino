@@ -1073,7 +1073,7 @@ export class CharacterVariantSystem {
     const blink = sin(a.seed + t * 1.2);
     const power = 1 + a.flinch * 0.65 + a.cast * 0.4 + a.pulse * 0.31;
     const paleFactor = a.ghost > 0 && !self ? 0.38 : 1;
-    const bright = power * paleFactor * (a.boss ? 1.31 : 1.04);
+    const bright = power * (1 - (a.velo || 0) * 0.964) * paleFactor * (a.boss ? 1.31 : 1.04);
     const eye = this.light.set(a.color).multiplyScalar(1.56 + max(0, blink) + a.cast * 1.08);
     eye.g *= 0.81 + 0.31 * tratti.y;
     eye.b *= 0.89 + 0.24 * tratti.x;

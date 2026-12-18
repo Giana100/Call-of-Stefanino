@@ -93,7 +93,7 @@ export class GameModeManager {
       if (test?.online) this.game.zombies.rig.profile(test.leader || this.profile);
       else this.game.start(test?.wave || 1, test?.boss, this.profile);
       if (this.orePiccole) this.game.spawn = Math.max(this.game.spawn, 15.7);
-      if (test?.boss) this.game.summon(test.boss);
+      if (test?.boss) this.game.summon(test.boss, this.session.player.s);
       if (EQUIPMENT[test?.kit]?.food) {
         const c = this.session;
         c.loadout.pickup(EQUIPMENT[test.kit], c.player, c.run);
@@ -295,7 +295,8 @@ export class GameModeManager {
       mira: p.ads * Math.min(1, Math.max(0, (61 - this.engine.cam.fov) / 32)),
       orePiccole: !!(this.orePiccole && !this.test && !c.coop),
       weather: this.test?.weather,
-      flicker: warning ? 1 : 0,
+      presagio: c.incontro.tick(dt, p, s),
+      flicker: warning && !this.opt.riduci ? (this.opt.lampi ?? 1) : 0,
     });
     c.after(dt, p);
     $('bodyhp').firstElementChild.style.transform = 'scaleX(' + this.hp / r.maxHp + ')';

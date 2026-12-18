@@ -894,6 +894,17 @@ function spasmi(state, p, a, m, g, t, time, dt, preview, level) {
   state.eye = life * look;
   state.tilt = (m.bias * 0.165 + 0.242 * spike + 0.079 * pant) * life;
   if (!life || level > 2) return;
+  if (a.boss) {
+    const voce = clamp(a.recita || 0, 0, 1);
+    const ira = clamp(m.stage * 0.25, 0, 1);
+    const sillaba = voce * (0.26 + 0.22 * sin(a.age * 33) + 0.14 * sin(a.age * 65));
+    state.jaw = clamp(state.jaw + life * (sillaba + ira * 0.11), 0, 1);
+    if (a.id === 'specchio') state.tilt += life * (0.19 + 0.09 * ira) * sin(a.age * 2.74);
+    if (a.id === 'campanaro') state.lid *= 1 - 0.77 * max(0, sin(a.age * 3.12)) ** 6;
+    if (a.id === 'edicola') state.tilt -= life * (0.14 + 0.108 * sin(a.age * 7.16)) * (1 - ira * 0.6);
+    if (a.id === 'merenda') state.jaw = max(state.jaw, life * (0.23 + 0.19 * cos(a.age * 10)));
+    if (a.id === 'nebbia') state.lid *= 0.37 + 0.51 * max(0, sin(a.age * 2.04 + ira));
+  }
   forward(p, life * 0.019 * pant);
   p.root.y += life * 0.006 * pant;
   const gaze = life * (sin(sec * 1.91) * 0.28 + spike * 0.41);

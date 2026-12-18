@@ -677,6 +677,18 @@ export function createViewmodel(variante = () => 0) {
       (1 - aim) *
       (1 - busy) *
       (state.action || state.climbing ? 0 : 1);
+    // Quando si spegne il vicolo, si abbassa la mano per seguire la figura.
+    // Mira e gesti d'interazione hanno sempre precedenza sul preavviso.
+    const ascolto =
+      (meteo?.presagio || 0) *
+      (1 - aim) *
+      (1 - busy) *
+      (1 - check) *
+      (1 - down) *
+      (state.action || state.climbing || azione ? 0 : 1);
+    rig.position.x += 61 * ascolto;
+    rig.position.y -= 88 * ascolto;
+    rig.rotation.x -= 0.087 * ascolto;
     rig.position.x += 112 * down;
     rig.position.y -= 47 * down;
     rig.rotation.z -= 0.328 * down;

@@ -436,7 +436,10 @@ export class Replica {
       a.honey = (stato >> 2) & 1;
       a.float = (stato >> 3) & 1;
       a.sospeso = (stato >> 4) & 1;
-      if (this.last.boss?.serial === a.serialNo) a.scale = this.last.boss.scale;
+      if (this.last.boss?.serial === a.serialNo) {
+        a.scale = this.last.boss.scale;
+        a.special = this.last.boss.richiamo ?? a.special;
+      }
       a.hp = v.hpUnit * a.maxHp;
       for (let i = 0; i < 6; i++) a.body.removed[i] = (v.removed >> i) & 1;
       a.armLoss = a.body.removed[2] + a.body.removed[3];

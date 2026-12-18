@@ -30,6 +30,8 @@ const attributes = [
   'fallStyle',
   'mutation',
   'maxHp',
+  'echo',
+  'iteration',
 ];
 export const info = (a) => attributes.map((k) => a[k]);
 export const fromInfo = (values) => Object.fromEntries(attributes.map((k, i) => [k, values[i]]));

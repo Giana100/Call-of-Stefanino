@@ -430,7 +430,22 @@ footer {
   pointer-events: auto;
 }
 #hud:has(#cue.danger:not([hidden]))
-  :is(#count, #infected, #bodyhp, #vitals, #tool, #direction, #discovery) {
+  :is(
+    #count,
+    #infected,
+    #bodyhp,
+    #vitals,
+    #tool,
+    #direction,
+    #discovery,
+    #notices,
+    #subtitles,
+    #message,
+    #context,
+    #event,
+    #roll,
+    #tide
+  ) {
   opacity: 0 !important;
 }
 #wounds {
@@ -516,10 +531,18 @@ footer {
   display: block;
   margin-top: 9px;
 }
+#cue.danger strong {
+  font-size: clamp(24px, min(6.3vw, 9.5vh), 94px);
+  text-shadow: 0 5px 32px #070c16b0;
+}
+#cue.danger span {
+  font-size: clamp(13px, 2.36vh, 23px);
+  padding-inline: 5%;
+}
 #cue.danger {
   position: fixed;
   inset: 0;
-  padding-top: 22vh;
+  padding-top: 17.8vh;
   width: auto;
   transform: none;
   box-shadow:

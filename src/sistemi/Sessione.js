@@ -1,5 +1,6 @@
 import { Risposta } from './Risposta.js';
 import { LucoNotte } from '../notte/LucoNotte.js';
+import { Incontro } from '../notte/Incontro.js';
 import { HorrorDirector } from '../notte/Presagi.js';
 import { Torce } from '../notte/Torce.js';
 import { Provviste } from './Provviste.js';
@@ -66,6 +67,7 @@ export class Sessione {
     this.notte = new LucoNotte(this);
     this.torce = new Torce(this);
     this.terrore = new HorrorDirector(this);
+    this.incontro = new Incontro(this);
     this.risposta = new Risposta(this);
     engine.portali?.registra(
       this.props.root,
@@ -86,6 +88,7 @@ export class Sessione {
     this.presenze.reset();
     this.torce.reset();
     this.terrore.reset();
+    this.incontro.reset();
     this.player.s.torcia = false;
     this.seed = test?.seed ?? randomSeed();
     this.rng = stream(this.seed ^ 417);
@@ -116,6 +119,7 @@ export class Sessione {
     this.audio.parlato?.(false);
     this.torce.reset();
     this.terrore.reset();
+    this.incontro.reset();
     this.risposta.reset();
     this.run?.end();
     this.stop = 0;
@@ -174,7 +178,11 @@ export class Sessione {
       case 'kill':
         d.money = r.killed(d);
         this.provviste.premio(d);
-        if (d.boss) this.loot?.prize(d, 3);
+        if (d.boss) {
+          this.loot?.prize(d, 3);
+          // La scelta della carta in solitaria aspetta il congedo.
+          if (!this.coop) r.timer('grace', 2.18);
+        }
         if ([4, 8, 15, 25, 50].includes(r.combo))
           this.emit('announce', {
             line: {

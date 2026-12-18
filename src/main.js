@@ -1060,8 +1060,11 @@ function tick(t) {
       online.allies.regia.view(input);
     }
     fx.update(dt, s, engine.cam);
-    audio.update(dt, s, engine.cam);
+    const filmato = net && (net.last?.phase === 'warning' || online?.showBoss?.live);
+    if (!filmato) audio.update(dt, s, engine.cam);
     manager.step(dt, s);
+    // L'ascolto deve seguire il cambio di punto di vista anche se il giocatore è in galleria.
+    if (filmato) audio.update(dt, online.showBoss.live ? online.showBoss.osservatore : s, engine.cam);
     sagome?.tick(manager.session, s, dt);
     manager.session.operatore.tick(dt, s, vm);
     if (regia.live) regia.draw(dt, s, vm);
@@ -1078,7 +1081,12 @@ function tick(t) {
     track(ms);
     if (net) online.hud?.(dt, s);
     else if (manager.hp <= 0) gameOver();
-    else if (manager.session.combat.catastrophe < 2.85 && manager.session.run.deal()) pause('cards');
+    else if (
+      !manager.session.incontro.finale &&
+      manager.session.combat.catastrophe < 2.85 &&
+      manager.session.run.deal()
+    )
+      pause('cards');
   }
   if (diagnosi?.aperto) diagnosi.fine(t, ms, online);
   requestAnimationFrame(tick);

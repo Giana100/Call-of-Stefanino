@@ -274,6 +274,18 @@ await laboratorio((origin) =>
       await sleep(840);
       assert((await a.ev('Math.hypot(L.s.x-L.r.me.x,L.s.z-L.r.me.z)')) < 0.35);
       await dev(leader, 'boss', { wave: 10 });
+      await all((p) => p.wait('L.online.showBoss.live&&L.c.incontro.storia?.scorso>1.01', 10000));
+      await equal(group, '[L.c.incontro.storia.a.id,L.c.incontro.storia.a.serialNo,L.r.last.wave]');
+      await leader.snap(folder + '/segnale');
+      await all((p) => p.wait('L.c.incontro.storia?.passi>=3&&L.c.incontro.foschia>.8', 6500));
+      await leader.wait('L.c.incontro.storia?.scorso>3.11', 5000);
+      await leader.snap(folder + '/ritratto');
+      await all((p) =>
+        p.wait(
+          'L.c.incontro.storia?.scorso>3.26&&L.c.audio.campo.ascolto.distanceTo(L.engine.cam.position)<.13&&L.engine.scene.userData.fanali.at(-1).light.intensity>4.7',
+          5000,
+        ),
+      );
       await all((p) => p.wait('L.r.last?.wave===10&&L.manager.game.state.boss?.hp>0', 16000));
       await all((p) => p.wait("L.r.me?.life==='up'"));
       const boss = await equal(group, '[L.manager.game.state.boss.id,L.manager.game.state.boss.hp]');

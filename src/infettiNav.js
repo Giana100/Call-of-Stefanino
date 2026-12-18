@@ -174,6 +174,43 @@ export class FlowField {
     a.tz = this.z(step);
     return true;
   }
+  // La piazzola deve appartenere allo stesso campo di cammino del giocatore.
+  // Una strada interrotta o una porta chiusa annullano anche la linea di vista.
+  radura(p, actors) {
+    if (!Number.isFinite(p.yaw) || p.layer) return null;
+    let best = Infinity,
+      posto = null;
+    const dx = Math.sin(p.yaw),
+      dz = -Math.cos(p.yaw);
+    for (let i = 0; i < this.length; i++) {
+      const k = this.queue[i];
+      if (this.cost[k] > 38) continue;
+      const x = this.x(k),
+        z = this.z(k);
+      const d = Math.hypot(x - p.x, z - p.z);
+      if (d < 6.3 || d > 14) continue;
+      const angolo = ((x - p.x) * dx + (z - p.z) * dz) / d;
+      const score = (1 - angolo) * 70 + Math.abs(d - 8.95) + this.cost[k] * 0.015;
+      if (
+        angolo < 0.69 ||
+        score >= best ||
+        actors.some((a) => !a.dead && (x - a.x) ** 2 + (z - a.z) ** 2 < 2.25)
+      )
+        continue;
+      if (
+        !this.clearLine(p.x, p.z, x, z) ||
+        this.level.blocked(x, z) ||
+        this.level.blocked(x - 0.33, z) ||
+        this.level.blocked(x + 0.33, z) ||
+        this.level.blocked(x, z - 0.33) ||
+        this.level.blocked(x, z + 0.33)
+      )
+        continue;
+      best = score;
+      posto = { x, z, layer: 0 };
+    }
+    return posto;
+  }
   pick(p, actors, minDist, maxDist, rng) {
     if (!this.length) return null;
     let best = -Infinity,

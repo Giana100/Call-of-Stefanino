@@ -1,6 +1,6 @@
 import { BOSSES } from '../incubo.js';
 import { stream } from '../sistemi/bilanciamento.js';
-import { ritmo } from '../moto/RegoleOrda.js';
+import { ingresso } from '../notte/Incontro.js';
 const { max, min, cos, sin, atan, PI } = Math;
 const get = (id) => document.getElementById(id);
 const ease = (t) => 1 - (1 - t) ** 3;
@@ -52,7 +52,7 @@ export class Presagio {
     this.ui.querySelector('q').textContent = b.line;
     this.ui.hidden = false;
     get('hud').classList.add('bossShot');
-    this.h.c.sound.emit('warning', a);
+    this.daDire = true;
   }
   draw(dt, r) {
     const v = r.last;
@@ -82,13 +82,18 @@ export class Presagio {
     cam.position.y = a.y + lift;
     cam.lookAt(a.x + lateral * cos(angle), point, a.z - lateral * sin(angle));
     cam.updateMatrixWorld();
+    const vista = (this.osservatore ??= { layer: 0, speed: 0 });
+    vista.x = x;
+    vista.z = z;
+    vista.feet = a.y;
+    if (this.daDire) {
+      h.c.audio.listener(cam);
+      h.c.sound.emit('warning', a);
+      this.daDire = false;
+    }
     a.yaw = angle + 0.18 * cos(1 + elapsed);
-    a.age = 5 + elapsed;
     a.walk = elapsed * 1.32;
-    a.pulse = 0.42 + 0.32 * sin(t * 15);
-    a.cast = p * 0.87;
-    a.chant = 0.32 + 0.34 * sin(1 + t * 17);
-    ritmo(a, dt);
+    ingresso(a, elapsed, dt);
     r.z.rig.draw([a], null, a.age);
     h.c.operatore.body.mesh.visible = false;
     for (const q of h.allies.list.values()) q.show(false);

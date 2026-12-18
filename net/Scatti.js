@@ -225,6 +225,7 @@ export function fotografia(sim, p, full = false, batch = null) {
               }
             : {}),
           serial: s.boss.serialNo,
+          richiamo: s.boss.special == null ? undefined : n(s.boss.special),
           id: s.boss.id,
           name: s.boss.name,
           hp: n(s.boss.hp),

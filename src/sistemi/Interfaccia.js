@@ -603,7 +603,7 @@ export class Interfaccia {
       r = c.run,
       cam = c.engine.cam;
     if (this.duration > 0 && (this.duration -= dt) <= 0) txt($('subtitles'), '');
-    if ((this.cues -= dt) <= 0) {
+    if (c.game?.state.phase !== 'warning' && (this.cues -= dt) <= 0) {
       const holder = $('notices');
       if (this.queue.length) {
         const e = this.queue.shift();

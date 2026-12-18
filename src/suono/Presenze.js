@@ -1,3 +1,4 @@
+import { caratteri, passoBoss } from '../notte/Carattere.js';
 import { oggetto } from './Dispensa.js';
 import { EQUIPMENT } from '../sistemi/Dispensa.js';
 const { hypot, min, max, sqrt, abs } = Math;
@@ -61,13 +62,18 @@ function piede(c, a, d, z) {
     position,
     material: mat,
     intensity: z ? (a.boss ? 0.98 : 0.56) : a.posture ? 0.24 : 0.58,
-    rate: z ? (a.boss ? 0.54 : a.crawl ? 0.67 : 0.745 + 0.055 * (a.type % 5)) : 1.01,
+    rate: z
+      ? a.boss
+        ? (caratteri[a.id]?.tono ?? 0.54)
+        : a.crawl
+          ? 0.67
+          : 0.745 + 0.055 * (a.type % 5)
+      : 1.01,
     reference: z ? (a.boss ? 9 : 3.6) : 3,
     priority: d < 6 ? 5 : 3,
     velocity: { x: a.vx, z: a.vz },
   });
-  if (z && a.boss)
-    c.audio.presa?.('beam', { position, intensity: 0.52, rate: 0.63, reference: 7, delay: 0.03 });
+  if (z && a.boss) passoBoss(c.audio, a, position, Math.round(a.walk / Math.PI));
   else if (z && d < 6) c.audio.presa?.('cloth', { position, intensity: 0.24, rate: 0.64 });
 }
 export function compagno(obj, c, s, dt) {

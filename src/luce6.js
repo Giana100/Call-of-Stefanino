@@ -116,7 +116,13 @@ export function luciSerali(T, scene, lamps = [], shops = []) {
     nearest.length = 0;
     for (const a of sources) {
       a.goal = 0;
-      if (!a.shop && (scene.userData.buio?.has(a.id) || scene.userData.spentoLocale === a.id)) continue;
+      if (
+        !a.shop &&
+        (scene.userData.buio?.has(a.id) ||
+          scene.userData.spentoLocale === a.id ||
+          scene.userData.rintocchi?.has(a.id))
+      )
+        continue;
       const d = camera.distanceTo(a.p);
       const outer = a.shop ? 36 : 55;
       if (d >= outer) continue;
@@ -134,15 +140,22 @@ export function luciSerali(T, scene, lamps = [], shops = []) {
   let last = 0;
   const here = new T.Vector3(1e5, 1e5, 1e5);
   let off = 0,
-    spentoLocale;
+    spentoLocale,
+    rintocchi;
   return function aggiorna(camera, evening) {
     const spenti = scene.userData.buio;
-    if (off !== (spenti?.size || 0) || spentoLocale !== scene.userData.spentoLocale) {
+    if (
+      rintocchi !== scene.userData.rintocchi ||
+      off !== (spenti?.size || 0) ||
+      spentoLocale !== scene.userData.spentoLocale
+    ) {
       spentoLocale = scene.userData.spentoLocale;
+      rintocchi = scene.userData.rintocchi;
       off = spenti?.size || 0;
       const sizes = geo.getAttribute('extent');
       for (let i = 0; i < lamps.length; i++)
-        for (let j = 0; j < 4; j++) sizes.setX(i * 4 + j, spenti?.has(i) || spentoLocale === i ? 0 : 0.89);
+        for (let j = 0; j < 4; j++)
+          sizes.setX(i * 4 + j, spenti?.has(i) || spentoLocale === i || rintocchi?.has(i) ? 0 : 0.89);
       sizes.needsUpdate = true;
       here.x = 1e5;
     }
@@ -175,6 +188,32 @@ export function luciSerali(T, scene, lamps = [], shops = []) {
     let active = fade.value < 1;
     for (const slot of slots) {
       const { src, light } = slot;
+      // Per pochi istanti l'ultimo fanale illumina il volto di taglio.
+      // Riusa il punto luce esistente per non cambiare gli shader compilati.
+      const figura = scene.userData.ribalta;
+      if (figura && slot === slots.at(-1)) {
+        if (src) src.held = false;
+        slot.src = null;
+        slot.f = 0;
+        slot.ribalta = true;
+        const angolo = figura.yaw - 0.72;
+        light.position.set(
+          figura.x + 1.28 * Math.sin(angolo),
+          figura.y + 1.36 * figura.scale,
+          figura.z + 1.28 * Math.cos(angolo),
+        );
+        light.distance = 3.92;
+        light.decay = 2;
+        light.color.set(figura.id === 'nebbia' ? 0x8eefff : figura.id === 'specchio' ? 0xffc4a4 : 0xffd8ac);
+        light.intensity = (1 - figura.velo) * 5.8;
+        active = true;
+        continue;
+      }
+      if (slot.ribalta) {
+        slot.ribalta = false;
+        light.intensity = 0;
+        here.x = 1e5;
+      }
       const target = src ? src.goal : 0;
       const step = dt * (target < slot.f ? 5.5 : 3.8);
       slot.f += T.MathUtils.clamp(target - slot.f, -step, step);

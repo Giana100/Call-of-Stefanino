@@ -23,6 +23,7 @@
     "test:vie": "node test/vie.mjs",
     "test:scale": "node test/scale-orda.mjs",
     "test:percezione": "node scripts/build.mjs --fast --lab && node test/percezione.mjs",
+    "test:incontro": "node scripts/build.mjs --fast --lab && node test/incontro.mjs",
     "test:presagi": "node scripts/build.mjs --fast --lab && node test/presagi.mjs",
     "test:assalto": "node scripts/build.mjs --fast --lab && node test/assalto.mjs",
     "test:risposta": "node scripts/build.mjs --fast --lab && node test/risposta.mjs",
@@ -46,7 +47,7 @@
   "private": true,
   "name": "call-of-stefanino",
   "type": "module",
-  "version": "0.10.7",
+  "version": "0.10.8",
   "devDependencies": {
     "@gpu-tex-enc/basis": "1.16.4",
     "gltf-validator": "^2.0.0-dev.3.10",
