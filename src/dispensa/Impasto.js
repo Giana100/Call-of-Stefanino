@@ -28,6 +28,7 @@ export const M = {
   mollica: 22,
   salume: 23,
   porcellana: 24,
+  pruina: 25,
 };
 export const CREMA = 0xefdfba,
   ROSSO = 0x9d2524,
@@ -135,14 +136,13 @@ export class Impasto {
     this.parts = Array.from({ length: 4 }, () => new Insieme());
     this.end = -345;
     this.grip = -184;
-    this.labelCount = 0;
   }
   rnd() {
     this.seed = (Math.imul(this.seed, 1664525) + 1013904223) >>> 0;
     return this.seed / 4294967296;
   }
   n(n, floor = 4) {
-    return max(floor, round(n * [1, 0.49, 0.259][this.lod]));
+    return max(floor, round(n * [n >= 28 ? 0.94 : 1, 0.49, 0.259][this.lod]));
   }
   locale(p, rot, fn) {
     const m = this.m;
@@ -244,7 +244,7 @@ export class Impasto {
   }
   anello(p, r, t, c, s = 0, axis = 'z', n = 30, m = 8) {
     const P = [],
-      k = this.n(m, 3);
+      k = this.n(m - (this.hi && m >= 6 ? 1 : 0), 3);
     for (let j = 0; j <= k; j++) {
       const a = (TAU * j) / k;
       P.push([t * sin(a), r + t * cos(a)]);
@@ -380,6 +380,16 @@ export class Impasto {
   }
   // Terza pagina dell'atlante della Compagnia. Riquadri in pixel, origine in alto.
   timbro(p, w, h, rot = [], sezione = 0) {
+    // Il terminale, la scheda di voto, la foto e il tessuto a quadretti
+    // sono superfici dell'oggetto. Le altre incisioni misurano meno di 3 cm.
+    const aGrandezzaNaturale =
+      (sezione === 0 && ['meganavi', 'sondaggio', 'foto', 'usucapione'].includes(this.w.key)) ||
+      (sezione === 2 && this.w.key === 'proloco');
+    if (!aGrandezzaNaturale) {
+      const fattore = min(1, 29 / w, 17 / h);
+      w *= fattore;
+      h *= fattore;
+    }
     const [x, y, l, a] = Array.isArray(sezione)
       ? sezione
       : [
@@ -405,67 +415,41 @@ export class Impasto {
       this.fasce(r[0], r[1], 1, false);
     });
   }
-  stampa(p, w, h, rot = [], retro = false, rad = 0, fascia = false) {
-    const n = rad ? this.n(24, 6) : 1;
-    this.labelCount++;
-    if (rad < 0) {
-      const r = -rad;
-      this.locale(p, rot, () => {
-        const rows = [[], []];
-        for (let j = 0; j < 2; j++)
-          for (let i = 0; i <= n; i++) {
-            const t = i / n,
-              y = (t - 0.5) * h;
-            rows[j].push(
-              this.v(
-                (0.5 - j) * w,
-                r * sin(y / r),
-                r * (cos(y / r) - 1),
-                CREMA,
-                15,
-                0.003 + (1 - j) * 0.494 + (retro ? 0.5 : 0),
-                0.003 + (fascia ? 0.79 : 0) + t * (fascia ? 0.207 : 0.994),
-              ),
-            );
-          }
-        this.fasce(rows[0], rows[1], n, false);
-      });
-      return;
-    }
+  // Campanaccio in ottone sospeso allo spago.
+  campana(p, rot = [0, 0, -0.1], size = 64) {
+    if (!this.mid) return;
+    const r = min(13, size * 0.18);
     this.locale(p, rot, () => {
-      const rows = [[], []];
-      for (let j = 0; j <= 1; j++) {
-        for (let i = 0; i <= n; i++) {
-          const t = i / n,
-            x = (t - 0.5) * w;
-          const y = h * (j - 0.5);
-          rows[j].push(
-            this.v(
-              rad ? sin(x / rad) * rad : x,
-              y,
-              rad ? (cos(x / rad) - 1) * rad : 0,
-              CREMA,
-              15,
-              0.003 + t * 0.494 + (retro ? 0.5 : 0),
-              0.003 + (fascia ? 0.79 : 0) + j * (fascia ? 0.207 : 0.994),
-            ),
-          );
-        }
-      }
-      this.fasce(rows[0], rows[1], n, false);
-    });
-  }
-  // Fronte e retro stampati sul cartoncino, con occhiello passante.
-  cartellino(p, rot = [0, 0, -0.1], size = 64) {
-    this.locale(p, rot, () => {
-      this.scatola([0, 0, 0], [size + 1, size * 0.802, 2], CREMA, 17, 0.55);
-      this.stampa([0, -0.6, 1.19], size, size * 0.76);
-      if (this.mid) this.stampa([0, -0.6, -1.19], size, size * 0.76, [0, PI, 0], true);
-      if (this.hi) this.anello([0, size * 0.342, 1.22], 1.9, 0.91, ORO, M.ottone, 'z', 12, 5);
+      const y = 0.34 * size;
+      this.corda(
+        [
+          [0, y, 0],
+          [1, r, 1],
+          [0, 0, 0],
+        ],
+        1.7,
+        CREMA,
+        M.tessuto,
+        6,
+      );
+      this.giro(
+        [0, 0, 0],
+        [
+          [-r, r],
+          [-r * 0.8, r * 0.96],
+          [0, 0.66 * r],
+          [0.52 * r, 0.52 * r],
+          [0.64 * r, 0],
+        ],
+        ORO,
+        M.ottone,
+        'y',
+        15,
+      );
+      this.oliva([0, -r, 0], [r * 0.36, r * 0.41, r * 0.36], ROSSO, M.rosso, 9);
     });
   }
   finisci() {
-    if (!this.labelCount) throw Error('Prodotto privo di etichetta ' + this.w.key);
     return {
       end: this.end,
       grip: this.grip,

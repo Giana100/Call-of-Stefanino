@@ -164,8 +164,6 @@ export const utensili = {
           if (g.hi)
             for (let i = -1; i <= 1; i += 2) g.anello([0, 0, z + 4 * i], 56, 1.11, 0x824226, M.legno);
         }
-        g.stampa([-57, 0, -232], 156, 108, [0, -PI / 2, 0], false, -57);
-        g.stampa([57, 0, -232], 156, 108, [0, PI / 2, 0], true, -57);
       });
     },
     0.27,
@@ -277,7 +275,6 @@ export const utensili = {
         for (let i = 0; i < 7; i++)
           g.scatola([(i - 3) * 35, 4.4, -581], [3.25, 3, 229], 0xb0a798, M.inox, 1.19);
       fascia(g, [0, 0, -121], 20, 85);
-      g.locale([0, 8, -505], [-PI / 2, 0, -0.12], () => bollo(g, [0, 0, 0], 42));
     },
     0.455,
     -154,
@@ -387,7 +384,6 @@ export const utensili = {
           'y',
           44,
         );
-        if (g.mid) g.stampa([0, -34, 0], 104, 73, [PI / 2, 0, 0], true);
         if (g.hi)
           for (let i = 0; i < 17; i++)
             g.oliva(
@@ -408,7 +404,6 @@ export const utensili = {
     g.locale([0, -89, -157], [PI / 2, 0, 0], () => {
       forma(g, [0, 0, 0], 184, 150, false, true);
       g.locale([0, 79, 0], [-PI / 2, 0, 0.08], () => bollo(g, [0, 0, 0], 97));
-      g.stampa([0, -76, 0], 165, 123, [PI / 2, 0, 0], true);
       for (let a = 0; a < 10; a++)
         g.locale([0, 0, 0], [0, (a * TAU) / 10, 0], () => {
           g.cilindro([0, 76, 142], 8, 3, 0xb76f24, M.formaggio, 'y', 20, 1);

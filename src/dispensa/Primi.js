@@ -1,16 +1,6 @@
 import { M, ACCIAIO, ORO, CREMA, ROSSO, LEGNO, SCURO, TAU } from './Impasto.js';
-import {
-  fascia,
-  manico,
-  spago,
-  bollo,
-  latta,
-  pacco,
-  marchio,
-  presa,
-  sigillo,
-  bottiglia,
-} from './Cucina.js';
+import { fascia, manico, spago, bollo, latta, marchio, presa, sigillo, bottiglia } from './Cucina.js';
+import { uvetta } from './Vendemmia.js';
 import { seme, pane, tortello, salume } from './Ingredienti.js';
 const { PI, max, min, sin, cos, sqrt } = Math;
 function trafila(g, p, r, l, bias = 0, c = 0xedb555) {
@@ -150,10 +140,7 @@ function tortelli(g) {
       g.cilindro([0, 14, -210], 14, 142, LEGNO, M.legno, 'x', 21, 2);
       for (const j of [-1, 1]) g.cilindro([j * 81, 14, -210], 9, 20, ORO, M.ottone, 'x', 15, 2);
     });
-    g.scatola([0, 28, 204], [146, 88, 14], LEGNO, M.legno, 5);
-    g.stampa([0, 28, 211.38], 107, 82);
-    g.stampa([-76, 4, 0], 98, 25, [0, -PI / 2, 0], false, 0, true);
-    g.stampa([76, 4, 0], 81, 32, [0, PI / 2, 0], true);
+    g.scatola([0, -3, 204], [146, 23, 14], LEGNO, M.legno, 5);
   });
 }
 function salsiccia(g) {
@@ -241,62 +228,6 @@ function integrale(g) {
 }
 export const assalto = { rigatoni, fusillo, penne, tortello: tortelli, salsiccia, cavatappi, integrale };
 
-function uvetta(g) {
-  g.end = -463;
-  telaio(g, -158, 447, -128);
-  presa(g, -235, -148, 168);
-  // Il cartone con sportellino alimenta la vaschetta e il trasportatore a tazze.
-  g.gruppo(1, () => {
-    g.locale([0, -12, -39], [0.024, -0.14, -0.06], () => pacco(g, [0, 0, 0], [123, 177, 126], 2));
-    g.anello([0, 77, -49], 29, 4.6, ORO, M.ottone, 'y', 28, 7);
-    for (let i = 0; i < (g.hi ? 24 : g.mid ? 13 : 4); i++) {
-      const a = i * 2.38,
-        r = 41 * sqrt(g.rnd());
-      seme(
-        g,
-        [r * cos(a), 77 + 0.66 * (43 - r), -51 + r * sin(a)],
-        12,
-        i % 2 ? 0x643d53 : 0x371928,
-        'uvetta',
-      );
-    }
-  });
-  g.giro(
-    [0, -47, -272],
-    [
-      [-187, 0],
-      [-187, 41],
-      [-181, 49],
-      [138, 49],
-      [176, 63],
-      [176, 0],
-    ],
-    0x673142,
-    M.smalto,
-    'z',
-    30,
-  );
-  for (let i = -1; i <= 1; i += 2) g.scatola([i * 42, -63, -280], [19, 33, 333], 0x975733, M.legno, 6);
-  g.gruppo(2, () => {
-    for (let i = 0; i < 4; i++) {
-      const a = (i * PI) / 2;
-      g.tubo([22 * cos(a), -47 + 22 * sin(a), -405], 16, 12, 125, ACCIAIO, M.inox, 'z', 15);
-    }
-    g.anello([0, -47, -458], 42, 7, ORO, M.ottone);
-  });
-  if (g.mid) {
-    for (let j = 0; j < (g.hi ? 9 : 6); j++) {
-      const z = -144 - j * 32,
-        a = j * 0.312,
-        dx = -53 - sin(a) * 53;
-      g.cilindro([dx, -5, z], 14, 24, ORO, M.ottone, 'x', 14, 1);
-      seme(g, [dx - 14, -3, z], 14, j % 2 ? 0x70485a : 0x392033, 'uvetta');
-    }
-    g.arco((t) => [-53 - 53 * sin(t * 2.5), -13, -132 - 278 * t], 6, 0x775436, M.pelle);
-  }
-  marchio(g, [0, 7, -260], 139, [-PI * 0.5, 0, PI / 2]);
-  g.gruppo(3, () => pacco(g, [-136, -121, -190], [68, 143, 58]));
-}
 function mulino(g) {
   g.end = -474;
   telaio(g, -154, 435, -138);
@@ -450,9 +381,6 @@ function lasagna(g) {
       M.formaggio,
       11,
     );
-  g.scatola([0, -17, 50], [178, 126, 14], ROSSO, M.rosso, 6);
-  g.stampa([0, -17, 57.6], 152, 117);
-  g.stampa([-93.4, -70, -192], 149, 33, [0, -PI / 2, 0], false, 0, true);
-  g.stampa([93.4, -70, -192], 114, 42, [0, PI / 2, 0], true);
+  g.scatola([0, -72, 50], [172, 17, 14], ROSSO, M.rosso, 4);
 }
 export const dispensaGrande = { uvetta, mulino, pepe, fagioli, lasagna };

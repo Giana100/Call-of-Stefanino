@@ -33,7 +33,11 @@ for (const spec of FOOD) {
     for (const i of m.geometry.index.array) {
       const style = Math.round(c.getW(i) * 255);
       const metal = [1, 2].includes(style) ? 192 : 3;
-      const rough = [1, 2, 7, 8, 24].includes(style) ? 59 : [4, 10, 12, 13, 22].includes(style) ? 208 : 137;
+      const rough = [1, 2, 7, 8, 24, 25].includes(style)
+        ? 59
+        : [4, 10, 12, 13, 22].includes(style)
+          ? 208
+          : 137;
       const id = [metal, rough, style].join('-');
       if (!groups.has(id)) groups.set(id, { idx: [], metal, rough, style });
       const xyz = new T.Vector3()

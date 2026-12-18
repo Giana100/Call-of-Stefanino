@@ -240,13 +240,18 @@ export class Dettagli {
       this.liquid.position.set(0, 16, -77);
     }
     if (k === 'uvetta') {
-      // La piega del cartoncino si apre prima dell'inclinazione del pacchetto.
+      // I due semidischi del dosatore ruotano sul bordo prima del travaso.
       this.flaps = [];
       for (let sign of [-1, 1]) {
         let joint = new T.Group();
         kit.pack.add(joint);
-        joint.position.set(28 * sign, 77, 0);
-        shape(joint, new T.BoxGeometry(28, 4, 53), 0xbc7930).position.x = -14 * sign;
+        joint.position.set(42 * sign, 44, 0);
+        const disco = shape(
+          joint,
+          new T.CylinderGeometry(42, 42, 4, 16, 1, false, sign < 0 ? 0 : Math.PI, Math.PI),
+          0xffbe34,
+        );
+        disco.position.x = -42 * sign;
         this.flaps.push(joint);
       }
     }

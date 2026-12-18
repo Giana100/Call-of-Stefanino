@@ -3,18 +3,8 @@ const { sin, cos, PI, max, min, sqrt } = Math;
 // Piatto, involucro e contrassegno sul fianco rivolto alla mano di appoggio.
 export function fascia(g, p, R, length, ang = -0.34) {
   g.locale(p, [0, 0, ang], () => {
-    g.tubo([0, 0, 0], R, R * 0.953, length, CREMA, M.avorio, 'z', 48);
-    const r = R + 1.2;
+    g.anello([0, 0, 0], R, 3.1, CREMA, M.tessuto, 'z', 24, 5);
     for (const side of [-1, 1]) {
-      if (side < 0 || g.mid)
-        g.stampa(
-          [r * side, 0, 0],
-          length * 0.947,
-          min(r * 2.64, length * 0.844),
-          [0, side * PI * 0.5, 0],
-          side > 0,
-          -r,
-        );
       if (g.mid) g.anello([0, 0, side * (length * 0.5 - 1.77)], R, 1.7, ROSSO, M.rosso, 'z', 42, 6);
       if (g.hi) g.anello([0, 0, side * (length * 0.5 - 5.87)], R, 0.91, ORO, M.ottone, 'z', 49, 6);
     }
@@ -23,12 +13,11 @@ export function fascia(g, p, R, length, ang = -0.34) {
 export function bollo(g, [x, y, z], r, c = ROSSO, s = M.rosso) {
   g.cilindro([x, y, z], r, 3.4, c, s, 'z', 32, 1);
   if (g.mid) g.anello([x, y, z + 1.5], r * 0.89, 1.42, ORO, M.ottone, 'z', 36, 7);
-  g.stampa([x, y, z + 1.89], r * 1.55, r * 1.18);
 }
 export function marchio(g, p, w = 89, rot = [0, 0, 0]) {
   g.locale(p, rot, () => {
-    g.scatola([0, 0, 0], [w + 3, w * 0.249 + 4, 2.3], ORO, M.ottone, 1.25);
-    g.stampa([0, 0, 1.38], w, w * 0.248, [], false, 0, true);
+    if (!g.mid) return;
+    for (const d of [-1, 1]) g.cilindro([d * w * 0.34, 0, 0], 3, 4, ORO, M.ottone, 'z', 10);
   });
 }
 export function manico(g, base = [0, -145, 18], h = 133, r = 22, col = LEGNO, stile = M.legno, a = -0.18) {
@@ -110,11 +99,22 @@ export function latta(g, [x, y, z], r, h, c = ACCIAIO, label = true, aperto = fa
       });
     }
     if (label) {
-      const l = min(r * 2.55, h * 1.21),
-        h0 = min(l * 0.87, h - 21);
-      g.cilindro([0, 0, 0], r + 1, h0 + 3, CREMA, M.avorio, 'y', 44);
-      g.stampa([0, 0, r + 2.25], l, h0, [], false, r + 2.25);
-      if (g.mid) g.stampa([0, 0, -r - 2.25], l, h0, [0, PI, 0], true, r + 2.25);
+      const smalto = g.w.key === 'ceci' ? 0x15877c : 0xe65b23;
+      g.giro(
+        [0, 0, 0],
+        [
+          [-d * 0.73, r],
+          [-d * 0.68, r + 2],
+          [0, r * 1.03],
+          [d * 0.68, r + 2],
+          [d * 0.73, r],
+        ],
+        smalto,
+        M.smalto,
+        'y',
+        40,
+      );
+      for (const y of [-d * 0.66, d * 0.66]) g.anello([0, y, 0], r + 2, 2.8, CREMA, M.avorio, 'y', 22, 6);
     }
   });
 }
@@ -165,28 +165,8 @@ export function pacco(g, p, [a, b, c], tipo = 0) {
           g.scatola([(i - 9) * w * 0.106, h - 3, 0], [1.26, 10, 11], 0xe5b984, M.carta, 0.2);
     }
     for (const a0 of [-1, 1]) {
-      const c = tipo === 1 ? d * 1.163 : d + 1;
-      if (a0 > 0 || g.mid)
-        g.stampa(
-          [0, tipo === 1 ? -7 : 0, a0 * c],
-          a * 0.972,
-          min(b * 0.725, a * 0.92),
-          [0, a0 > 0 ? 0 : PI, 0],
-          a0 < 0,
-          tipo === 1 ? w * 1.38 : 0,
-        );
       if (tipo !== 1) {
         g.scatola([0, (h - 6) * a0, 0], [a + 1, 11, 2 * d + 1], ROSSO, 16);
-        if (g.mid)
-          g.stampa(
-            [a0 * (w + 0.47), 0, 0],
-            b * 0.76,
-            min(c * 1.4, b * 0.216),
-            [0, (a0 * PI) / 2, (a0 * PI) / 2],
-            false,
-            0,
-            true,
-          );
       }
     }
   });
@@ -267,6 +247,6 @@ export function sigillo(g, p, rot = [], size = 52) {
       CREMA,
       M.tessuto,
     );
-    g.cartellino([0, -0.34 * size, 0], [], size);
+    g.campana([0, -0.34 * size, 0], [], size);
   });
 }

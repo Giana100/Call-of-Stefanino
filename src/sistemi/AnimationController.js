@@ -287,7 +287,7 @@ export class AnimationController {
           if (!kit.raisins) {
             const raisins = new T.InstancedMesh(
               new T.IcosahedronGeometry(6.6, 1),
-              new T.MeshStandardMaterial({ color: 0x59293a, roughness: 0.44 }),
+              new T.MeshStandardMaterial({ color: 0x963cb9, roughness: 0.26 }),
               16,
             );
             kit.root.add(raisins);

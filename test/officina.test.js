@@ -7,7 +7,7 @@ import { stampo } from '../src/dispensa/Modello.js';
 import { VARIANTI } from '../src/dispensa/Ricette.js';
 import { GRIPS } from '../src/sistemi/AnimationController.js';
 
-test('DISPENSA · 255 sculture a tre distanze con etichette, indici e normali valide', () => {
+test('DISPENSA · 255 sculture a tre distanze con indici e normali valide e senza etichette commerciali', () => {
   const tot = [0, 0, 0];
   for (const w of EQUIPMENT) {
     assert.ok(GRIPS[w.key].flat().every(Number.isFinite));
@@ -29,10 +29,16 @@ test('DISPENSA · 255 sculture a tre distanze con etichette, indici e normali va
         assert.equal(b.n.length, b.pos.length);
         assert.equal(b.col.length * 3, b.pos.length * 4);
         assert.equal(b.uv.length * 3, b.pos.length * 2);
-        for (let i = 3; i < b.col.length; i += 4) if (b.col[i] === 15) etichetta++;
+        for (let i = 3; i < b.col.length; i += 4)
+          if (b.col[i] === 15) {
+            etichetta++;
+            // I primi due terzi dell'atlante contengono la vecchia scatola.
+            assert.ok(w.gruppo && b.uv[(i - 3) / 2] >= 43690, w.key + ' · stampa sulla scultura');
+          }
         n += b.idx.length / 3;
       }
-      assert.ok(n < costo && etichetta > 0, w.name);
+      assert.ok(n < costo, w.name);
+      assert.equal(etichetta > 0, Boolean(w.gruppo), w.key + ' · strumenti, non marchi');
       costo = n;
       tot[lod] += n;
       if (w.throwable) assert.ok(data.parts[1]);

@@ -1,3 +1,4 @@
+import { provino } from '../dispensa/Provino.js';
 import { EQUIPMENT, FOOD } from './Dispensa.js';
 import { SHOPS, PRODUCTS } from './ShopManager.js';
 import { CARDS } from './PowerUpManager.js';
@@ -271,6 +272,8 @@ export class Interfaccia {
       p = c.player.s,
       b = this.binds;
     const key = (k) => '<kbd>' + esc(this.pretty(b[k])) + '</kbd>';
+    const figura = (w) =>
+      w ? '<canvas class="provino" aria-hidden="true" data-provino="' + w.id + '"></canvas>' : '';
     const tabs = { kit: 'Dotazione', cards: 'Poteri', album: 'Profilo', help: 'Guida' };
     let body = '';
     if (tab === 'kit') {
@@ -288,7 +291,9 @@ export class Interfaccia {
               id +
               '" ' +
               (p.climbing ? 'disabled' : '') +
-              '><small>' +
+              '>' +
+              figura(w) +
+              '<small>' +
               category(w) +
               (famiglia(w) >= 0 ? ' · ' + FAMIGLIE[famiglia(w)].nome : '') +
               '</small><b>' +
@@ -317,7 +322,9 @@ export class Interfaccia {
             return (
               '<article class="invItem ordigno" style="--accent:' +
               (w ? RARITIES[c.loadout.qualita[i]].color : '#998e7c') +
-              '"><small>Lanciabile ' +
+              '">' +
+              figura(w) +
+              '<small>Lanciabile ' +
               (i + 1) +
               (w && i === c.loadout.selezione ? ' · Pronto' : '') +
               '</small><b>' +
@@ -508,6 +515,11 @@ export class Interfaccia {
       '<div class="pages">' +
       body +
       '</div></div>';
+    if (tab === 'kit')
+      for (const canvas of this.pane.querySelectorAll('canvas[data-provino]')) {
+        const id = Number(canvas.dataset.provino);
+        provino(canvas, EQUIPMENT[id], c.diary.scheda(id)?.variante ?? 0);
+      }
   }
   notice(title, desc, stamp = 'book', important = false) {
     const n = { title, desc, stamp, important };

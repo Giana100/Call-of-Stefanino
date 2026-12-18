@@ -88,7 +88,6 @@ function tornio(g) {
     });
   });
   bollino(g, [-68, -59, -56], sx, 111, 88);
-  if (g.mid) g.stampa([68, -59, -56], 108, 90, dx, true);
   targhetta(g, [0, 5, -60], su, 91);
   pezzo(g, 'quadrante', [-29, -41, 37], [], 1.24);
   pezzo(g, 'sfiato', [32, -33, 31], [], 0.92);
@@ -194,7 +193,6 @@ function undici(g) {
   g.locale([0, -127, -220], [0, 0, 0.01], () => {
     g.scatola([0, 0, 0], [48, 125, 97], 0xe3bd7e, M.carta, 11);
     bollino(g, [-24, 0, 0], sx, 88, 92);
-    if (g.mid) g.stampa([24.2, 0, 0], 87, 98, dx, true);
     targhetta(g, [0, 62, 0], [-PI / 2, 0, 1.57], 79, 19, 1);
   });
 }
@@ -260,7 +258,6 @@ function funeDoppia(g) {
     );
   }
   bollino(g, [-75, -57, -8], sx, 72, 58);
-  if (g.mid) g.stampa([75, -57, -8], 74, 60, dx, true);
   targhetta(g, [0, -30, -143], su, 114, 28, 1);
   pezzo(g, 'moschettone', [0, -38, -287], su, 1.13);
   pezzo(g, 'nodo', [0, -51, 34], [], 1.19);

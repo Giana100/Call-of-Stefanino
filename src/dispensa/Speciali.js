@@ -109,8 +109,6 @@ function gelato(g) {
     });
   });
   g.anello([0, -37, -47], 57, 3.4, ROSSO, M.rosso, 'y');
-  g.stampa([0, -44, 8], 94, 69, [0.32, 0, 0], false, 57);
-  g.stampa([0, -44, -102], 89, 58, [-0.32, PI, 0], true, 57);
   if (g.hi)
     for (let j = 0; j < 83; j++) {
       const a = g.rnd() * TAU,
@@ -153,7 +151,6 @@ function caffe(g) {
   for (let x of [-1, 1]) {
     g.scatola([x * 64, -27, -101], [17, 171, 236], ACCIAIO, M.inox, 8);
     g.scatola([x * 73, -36, -129], [3, 108, 148], ROSSO, M.rosso);
-    g.stampa([x * 75, -36, -129], 137, 96, [0, (x * PI) / 2, 0], x > 0);
   }
   manico(g, [0, -150, 27], 114, 21, 0x332720, M.gomma);
   g.gruppo(1, () => {
@@ -249,8 +246,6 @@ function gorgonzola(g) {
     g.arco((t) => [0, 10 + 44 * sin(t * PI), -117 - t * 155], 16, 0x6a9272, M.vetro, 30, 15);
     g.cilindro([0, 16, -263], 27, 34, 0x7e9a67, M.smalto, 'z', 22);
   });
-  g.stampa([0, -35, 11], 136, 89, [], false, 104);
-  g.stampa([0, -35, -199], 121, 79, [0, PI, 0], true, 104);
   for (let j = 0; j < 2; j++)
     g.anello([0, -39 + (j ? 1 : -1) * 48, -94], 103, 3, 0x255849, M.rosso, 'y', 44, 6);
 }

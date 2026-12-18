@@ -75,8 +75,6 @@ export const lanciabili = {
   pane: lancio([0, -74, -53], (g) => {
     pane(g, [0, 0, 0], 75, 167, 0xc9762a, 4);
     stoppino(g, 81);
-    g.locale([-31, 0, 84], [0.06, -0.265, -0.11], () => bollo(g, [0, 0, 0], 33));
-    if (g.mid) g.stampa([0, 0, -84], 41, 33, [0, PI, 0], true, 71);
   }),
   schiaccio: lancio([0, -83, -51], (g) => {
     const f = (a) => 0.91 + 0.39 * max(0, cos(a * 6)) ** 1.75 + 0.033 * sin(a * 13);
@@ -119,8 +117,6 @@ export const lanciabili = {
             );
           }
       });
-    g.locale([0, 13, 0], [-PI / 2, 0, 0.09], () => bollo(g, [0, 0, 0], 19));
-    g.stampa([0, -11.5, 0], 52, 39, [PI / 2, 0, 0], true);
   }),
   pizza: lancio([0, -88, -52], (g) => {
     const f = (a, d) => 1 + 0.033 * sin(8 * a + d * 0.06) + 0.021 * cos(5 * a);
@@ -198,7 +194,7 @@ export const lanciabili = {
       LEGNO,
       M.legno,
     );
-    g.cartellino([-3, 42, -75], [-0.22, -0.45, 0.065], 45);
+    g.campana([-3, 42, -75], [-0.22, -0.45, 0.065], 45);
   }),
   mozzarella: lancio([0, -71, -47], (g) => {
     g.oliva(
@@ -209,8 +205,6 @@ export const lanciabili = {
       42,
       (a, d) => 1 + 0.039 * cos(a * 3 - 0.02 * d) + 0.016 * sin(a * 7 - 0.04 * d),
     );
-    g.locale([-28, 7, 57], [0.02, -0.41, 0.21], () => bollo(g, [0, 0, 0], 27, 0x249284, M.smalto));
-    g.stampa([0, 0, -65], 46, 37, [0, PI, 0], true);
     if (g.mid)
       for (let i = 0; i < 5; i++) {
         const a = i * 2.4;
@@ -272,8 +266,6 @@ export const lanciabili = {
           ),
         );
       }
-    g.locale([0, -10, 49], [0, -0.09, 0.1], () => bollo(g, [0, 0, 0], 21));
-    g.stampa([0, 0, -47], 32, 25, [0, PI, 0], true, 47);
   }),
   farina: lancio([0, -75, -49], (g) => {
     pacco(g, [0, 0, 0], [129, 184, 87], 1);
@@ -356,8 +348,6 @@ export const lanciabili = {
   }),
   pecorino: lancio([0, -77, -57], (g) => {
     forma(g, [0, 0, 0], 90, 92, true, true);
-    g.locale([0, 49, 0], [-PI / 2, 0, -0.3], () => bollo(g, [0, 0, 0], 58));
-    g.stampa([0, 0, 94], 123, 72, [], true, 94);
   }),
   prosciutto: lancio([0, -118, -94], (g) => {
     // Taglio arcuato con cotenna e strato di grasso lungo il bordo.
@@ -418,7 +408,5 @@ export const lanciabili = {
       }
     }
     stoppino(g, 111);
-    g.locale([-34, 19, 98], [-0.095, -0.37, 0.13], () => bollo(g, [0, 0, 0], 39, CREMA, M.avorio));
-    g.stampa([0, 0, -105], 56, 40, [0, PI, 0], true, 105);
   }),
 };

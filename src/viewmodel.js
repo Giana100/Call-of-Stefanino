@@ -3,6 +3,7 @@ import * as T from 'three';
 import { dito, pollice } from './render/dita.js';
 import { tessileFPS, sporco, contatti } from './render/tessuto.js';
 import { EQUIPMENT, PRODUCTS_BY_ID } from './sistemi/Dispensa.js';
+import { inquadra } from './dispensa/Inquadratura.js';
 import { Dettagli } from './moto/Dettagli.js';
 import { solveArm, AnimationController } from './sistemi/AnimationController.js';
 import { creaScultura } from './officina.js';
@@ -463,8 +464,7 @@ export function createViewmodel(variante = () => 0) {
   function campioniArmi() {
     if (campioni) return campioni;
     const prepara = (spec) => {
-      // Per compile bastano le stesse proprietà del materiale. Il disegno
-      // dell'etichetta può restare minuscolo e non viene inviato alla GPU.
+      // Bastano le stesse proprietà del materiale per la precompilazione.
       const kit = creaScultura(new T.Group(), spec, 'fps', 0, 48);
       const fx = new Dettagli(kit, spec.key);
       contatto.vesti(kit);
@@ -694,6 +694,11 @@ export function createViewmodel(variante = () => 0) {
     rig.rotation.z -= 0.328 * down;
     rig.rotation.y -= 0.08 * down;
     animation.pose(dt, state, rig, kit, EQUIPMENT[weapon], left, right, muzzle, camera.aspect);
+    const libero =
+      state.action || state.climbing || state.grips || azione
+        ? 0
+        : (1 - busy) * (1 - check) * (1 - swap) * (1 - wall) * (1 - down) * (1 - vault);
+    inquadra(camera, EQUIPMENT[weapon].key, aim, libero);
     rig.visible = !(EQUIPMENT[weapon].zoom && ads > 0.82);
     left.part.visible = right.part.visible = rig.visible;
     contatto.update(kit, rig, left, right);

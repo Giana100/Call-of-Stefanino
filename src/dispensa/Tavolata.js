@@ -58,9 +58,7 @@ function yogurt(g) {
       for (let i = 0; i < 4; i++)
         pezzo(g, 'panna', [29 * cos(i * 1.68), 29, -56 + 29 * sin(i * 1.68)], [-1.57, 0, i * 1.28], 0.87);
     g.tubo([0, -6, -56], 72, 66, 83, blu, M.smalto, 'y', 48);
-    g.stampa([0, -6, 17], 121, 81, [], false, 73);
     g.timbro([-73, -8, -56], 79, 53, sx);
-    if (g.mid) g.stampa([73, -6, -56], 111, 81, dx, true, 73);
     for (let y of [45, 36, -49]) g.anello([0, y, -56], y > 0 ? 73 : 69, 3.41, blu, M.smalto, 'y', 44, 6);
     for (let x of [-74, 74]) g.cilindro([x, 32, -56], 8, 7, blu, M.smalto, 'x', 14);
     g.arco(

@@ -1,3 +1,4 @@
+import { arricchisci } from './Sagra.js';
 import { decora } from './Montaggio.js';
 import { storiche } from './Storiche.js';
 import { Impasto } from './Impasto.js';
@@ -46,6 +47,7 @@ export function prepara(w, lod = 0, inserisci = true) {
   const fn = stampi[w.key];
   if (!fn) throw Error('Stampo assente per ' + w.key);
   fn(g);
+  arricchisci(g);
   if (inserisci) decora(g);
   return g.finisci();
 }

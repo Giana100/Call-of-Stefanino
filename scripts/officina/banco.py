@@ -52,7 +52,7 @@ def pbr(tipo,art):
         n.location=(x,y)
         return n
     metal={0:.29,1:.76,2:.74,7:.22,8:.05,24:.05}.get(tipo,0)
-    rough=[.29,.32,.31,.77,.85,.4,.52,.16,.25,.47,.74,.32,.39,.75,.25,.56,.34,.34,.39,.27,.65,.61,.86,.4,.25][tipo]
+    rough=[.29,.32,.31,.77,.85,.4,.52,.16,.25,.47,.74,.32,.39,.75,.25,.56,.34,.34,.39,.27,.65,.61,.86,.4,.25,.21][tipo]
     shader.inputs['Metallic'].default_value=metal
     shader.inputs['Roughness'].default_value=rough
     if tipo in [16,17]:shader.inputs['Base Color'].default_value=colore(catal['lacca'][tipo-16])
@@ -79,7 +79,7 @@ def pbr(tipo,art):
         link(tc.outputs['Object'],tex.inputs['Vector'])
         tex.inputs['Scale'].default_value={4:142,22:200,5:125,6:104,11:120,9:86,1:910,2:830,13:1050}.get(tipo,420)
         tex.inputs['Detail'].default_value=2.6
-        strength={4:.30,22:.26,3:.18,13:.19,5:.13,23:.18,6:.13,9:.16,1:.056,2:.06}.get(tipo,.072)
+        strength={4:.30,22:.26,3:.18,13:.19,5:.13,23:.18,25:.024,6:.13,9:.16,1:.056,2:.06}.get(tipo,.072)
         bump=block('Bump',-93,-120)
         bump.inputs['Strength'].default_value=strength
         bump.inputs['Distance'].default_value=.0003 if strength<.15 else .0014
@@ -273,7 +273,7 @@ for j,(root,dim,center) in enumerate(layout):
         driver=o.driver_add("hide_render").driver
         driver.type='SCRIPTED'
         driver.expression=f"frame != {i}"
-scene.frame_set(min(11,len(layout)))
+scene.frame_set(min(20,len(layout)))
 # Vista ortografica della rastrelliera, colori originali anche in modalità solida.
 for screen in bpy.data.screens:
     for area in screen.areas:
@@ -291,12 +291,13 @@ for screen in bpy.data.screens:
         r.view_distance=max(cols*cell_x*.589,rows*cell_z*1.11)
         r.view_perspective='ORTHO'
 testo=bpy.data.texts.new("00   •   Come usare il banco")
-testo.write("""DISPENSA™   /   Stabilimento di Luco   /   Edizione 13G
+testo.write("""DISPENSA™   /   Stabilimento di Luco   /   Edizione 15 • La sagra
 
 In modalità solida il banco mostra tutti gli articoli a grandezza naturale con i colori dei vertici.
 Attiva Anteprima materiali per vedere la stampa, la carta e le finiture.
-Per leggere l'etichetta laterale ruota il punto di vista.
+Le schede commerciali si leggono nel catalogo. Sulla scultura restano solo strumenti e motivi decorativi.
 
+Il fotogramma 20 mostra la Sparauvetta, ID 22 nel gioco.
 La linea temporale indicizza le armi. Scegli il numero di scaffale come fotogramma
 e premi F12 per renderizzare quel prodotto su fondo trasparente. Gli altri rimangono disponibili in viewport.
 In Raccolte trovi le famiglie e i singoli articoli. I componenti seguono i perni del gioco.

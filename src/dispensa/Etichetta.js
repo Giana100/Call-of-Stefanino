@@ -39,9 +39,9 @@ function ean13(num) {
 }
 const titolo = 'barlow-condensed, Impact, sans-serif';
 const mono = 'ibm-plex-mono,monospace';
-export function disegna(w, variante = 0, n = 1024) {
+export function disegna(w, variante = 0, n = 1024, soloStrumenti = false) {
   const c = typeof document === 'object' ? document.createElement('canvas') : new OffscreenCanvas(n * 2, n);
-  c.width = n * (w.gruppo ? 3 : 2);
+  c.width = n * (soloStrumenti ? 1 : w.gruppo ? 3 : 2);
   c.height = n;
   const g = c.getContext('2d', { alpha: false });
   g.scale(n / 1024, n / 1024);
@@ -68,6 +68,10 @@ export function disegna(w, variante = 0, n = 1024) {
     g.fillStyle = co;
     g.fill();
   };
+  if (soloStrumenti) {
+    emblema(w, g, box, testo, dot, mono);
+    return c;
+  }
   const label = w.key === 'parmigiano' ? 'Forma di parmigiano' : w.name;
   const no = String(w.number).padStart(2, '0');
   box(0, 0, 2048, 1024, carta);
@@ -170,6 +174,7 @@ export function disegna(w, variante = 0, n = 1024) {
 
 let minimal;
 export function etichetta(w, variante, n) {
+  if (!w.gruppo) return null;
   if (typeof document === 'undefined' && typeof OffscreenCanvas === 'undefined') {
     if (!minimal) {
       minimal = new DataTexture(new Uint8Array([229, 191, 133, 255]), 1, 1);
@@ -177,7 +182,7 @@ export function etichetta(w, variante, n) {
     }
     return minimal;
   }
-  const tex = new CanvasTexture(disegna(w, variante, n));
+  const tex = new CanvasTexture(disegna(w, variante, n, true));
   tex.colorSpace = SRGBColorSpace;
   tex.name = w.serial + ' · ' + VARIANTI[variante][0];
   tex.anisotropy = 4;

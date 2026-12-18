@@ -81,7 +81,7 @@ function divano(g) {
       g.scatola([0, -19, z], [117, 57, 16], 0x734025, M.pelle, 5);
       pezzo(g, 'fibbia', [0, 9, z], [-PI / 2, 0, 1.58], 0.55);
     }
-    g.cartellino([-74, -23, -152], [0, -1.57, -0.17], 86);
+    g.campana([-74, -23, -152], [0, -1.57, -0.17], 86);
     g.corda(
       [
         [-74, 4, -145],
@@ -100,7 +100,6 @@ function divano(g) {
     pezzo(g, 'cerniera', [0, -75, 21], [], 1.05);
   });
   targhetta(g, [-74, -86, -168], sx, 126, 20, 1);
-  if (g.mid) g.stampa([74.5, -85, -158], 112, 29, dx, true);
 }
 // Mitragliatrice a manovella da festa patronale. Un piede rimane
 // volutamente sollevato finché non viene inserito lo spessore.

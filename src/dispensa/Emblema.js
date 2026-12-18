@@ -1,4 +1,4 @@
-// Inchiostri dell'officina, composti nella stessa texture dell'etichetta.
+// Strumenti, motivi e piccole incisioni degli oggetti della Compagnia.
 const insegne = [
   ['#073b32', 'MESSAGGI', '150 / MIN   •   GIANA', 'PORTO DI LUCO   •   150'],
   ['#205743', 'MIMESI', 'VIVAIO MENGA', 'BIO  /  05 SECONDI'],

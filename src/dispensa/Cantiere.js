@@ -110,7 +110,6 @@ function teseo(g) {
       g.tubo([0, -60, -259 + j * 15], 36, 31, 5, ORO, M.ottone, 'z', 19);
     }
   bollino(g, [-30, -57, -62], sx, 84, 63);
-  if (g.mid) g.stampa([30, -57, -62], 86, 63, dx, true);
   pezzo(g, 'gancio', [-31, -57, -142], sx, 1.06);
   g.gruppo(1, () => {
     g.locale([0, -146, -103], [0.26, 0, 0], () => {

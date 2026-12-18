@@ -118,14 +118,12 @@ function comune(g) {
     for (let i = 0; i < 7; i++)
       g.cilindro([0, -65, -130 - i * 16], 41 - i * 0.6, 10, osso, M.porcellana, 'z', 29, 4);
   bollino(g, [-52, -58, -36], sx, 94, 79);
-  if (g.mid) g.stampa([52, -58, -36], 97, 81, dx, true);
   targhetta(g, [0, -2, -36], su, 86);
   pezzo(g, 'mirino', [0, -17, -298], [], 0.84);
   pezzo(g, 'sigillo', [-33, -97, 34], [], 0.79);
   g.gruppo(3, () => {
     g.scatola([0, 51, 5], [113, 137, 6], osso, M.carta, 2);
     g.timbro([0, 95, 8.4], 102, 36);
-    if (g.mid) g.stampa([0, 26, 8.4], 98, 92, [], true);
     pezzo(g, 'sigillo', [29, -1, 9], [], 1.2);
   });
 }

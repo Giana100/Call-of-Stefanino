@@ -54,10 +54,14 @@ if(sD==1.||sD==2.){
   tinta*=.974+.21*d+.46*vari+.237*v;
   if(sD==12.)tinta*=.86+abs(sin(qm.y*.49+vari*1.53))*.26;
   ril=.162;roughD=.39;
+}else if(sD==25.){
+  float cera=smoothstep(.34,.75,.5+.63*vari+.33*v);
+  tinta=mix(tinta,vec3(.57,.356,.685),.17*cera);
+  roughD=.165+.154*cera;ril=.039;
 }else if(sD==13.||sD==3.){
   ril=.26;roughD=.754;
 }else if(sD==15.){
-  tinta=texture2D(stampa13,opUV).rgb;
+  tinta=texture2D(stampa13,vec2(opUV.x*3.-2.,opUV.y)).rgb;
   tinta*=.975+.135*d+.072*vari;
   ril=.025;roughD=.55;
 }else if(sD==16.||sD==17.){
@@ -80,6 +84,11 @@ if(sD==7.||sD==8.||metalD>.5||sD==19.||sD==24.){
   float box13=smoothstep(.27,.41,rr.y)-smoothstep(.55,.75,rr.y);
   float strip=smoothstep(.935,.98,rr.x)*smoothstep(-.51,-.19,rr.y);
   outgoingLight+=mix(vec3(.32,.243,.196),vec3(.84,.915,1.),smoothstep(-.3,.29,rr.y))*(.029+.13*bordo+.49*strip+.21*box13)*(.73+metalD);
+}
+if(sD==25.){
+  vec3 rr=reflect(-normalize(vViewPosition),normal);
+  float riflesso=smoothstep(.80,.975,dot(rr,normalize(vec3(-.66,.55,.66))));
+  outgoingLight+=vec3(.42,.25,.59)*bordo+tinta*(.16+bordo*.62)+vec3(.88,.74,1.)*riflesso*.38;
 }
 if(sD==7.)outgoingLight+=tinta*.26+vec3(.065,.09,.112)*bordo;
 if(sD==4.||sD==11.||sD==12.)outgoingLight+=tinta*vec3(.17,.119,.084)*bordo;
@@ -133,7 +142,7 @@ export function finisci(w, level, variante, dimensione) {
         )
         .replace('#include <opaque_fragment>', finitura);
   };
-  m.customProgramCacheKey = () => 'stabilimento13';
-  m.addEventListener('dispose', () => stampa.dispose());
+  m.customProgramCacheKey = () => 'vendemmia15';
+  m.addEventListener('dispose', () => stampa?.dispose());
   return { m, movimento, stampa };
 }

@@ -59,7 +59,6 @@ function pistacchio(g) {
   g.gruppo(2, () => {
     for (let i = -1; i <= 1; i++) seme(g, [i * 19, 21, -56 + i * 8], 14, 0x899c45, 'pistacchio');
   });
-  bollo(g, [0, -29, 60], 31);
 }
 function ceci(g) {
   g.end = -208;
@@ -260,7 +259,27 @@ function pastina(g) {
   manico(g);
   presa(g, -229, -119, 108, 17);
   g.locale([0, -30, -83], [0, -0.41, -0.03], () => {
-    g.gruppo(1, () => pacco(g, [0, 0, 0], [127, 169, 98], 2));
+    g.gruppo(1, () => {
+      g.locale([0, 0, 0], [0, 0.41, 0.03], () => {
+        g.giro(
+          [0, 0, 0],
+          [
+            [-67, 0],
+            [-62, 53],
+            [-43, 76],
+            [43, 76],
+            [58, 59],
+            [62, 0],
+          ],
+          0xffb220,
+          M.pasta,
+          'z',
+          g.hi ? 50 : 40,
+          (a) => 0.81 + 0.21 * sin(5 * a),
+        );
+        g.cilindro([0, 0, 56], 38, 9, 0xfece50, M.pasta, 'z', 20, 2);
+      });
+    });
     for (const j of [-1, 1]) g.scatola([j * 58, -113, 0], [16, 69, 88], ROSSO, M.rosso, 5);
   });
   g.cilindro([0, -71, -235], 49, 221, 0xd9a449, M.ottone, 'z', 17, 5);
@@ -493,8 +512,6 @@ function popcorn(g) {
         g.locale([0, -3, 75], [0.129, 0, 0], () => g.scatola([0, 0, 0], [18, 184, 6], ROSSO, M.rosso, 1));
       });
     g.anello([0, 87, 0], 87, 4, CREMA, M.avorio, 'y', 33);
-    g.stampa([-60, 0, 56], 139, 116, [0.092, -0.831, 0], false, 84);
-    if (g.mid) g.stampa([62, 0, -54], 129, 104, [0.102, 2.26, 0], true, 84);
   });
   g.gruppo(1, () => {
     g.oliva([0, 52, -86], [78, 34, 79], CREMA, M.mollica, 29);

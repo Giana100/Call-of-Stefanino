@@ -32,9 +32,7 @@ function viola(g) {
       'y',
       48,
     );
-    g.cilindro([0, -115, z], 45, 87, 0xdebd88, M.avorio, 'y', 48);
-    g.stampa([0, -115, z + 46], 111, 83, [], false, 46);
-    if (g.mid) g.stampa([0, -115, z - 46], 111, 83, [0, PI, 0], true, 46);
+    g.anello([0, -115, z], 44, 4, 0xda61be, M.smalto, 'y', 32, 7);
     for (const y of [-198, -158, -72, -44])
       g.anello([0, y, z], y === -44 ? 42 : 44, 2.74, y === -198 ? ACCIAIO : ORO, M.ottone, 'y', 46, 7);
     if (g.hi)
@@ -190,7 +188,7 @@ function fionda(g) {
     0xdab16b,
     M.tessuto,
   );
-  g.cartellino([-66, -118, 4], [0.05, -0.29, -0.15], 75);
+  g.campana([-66, -118, 4], [0.05, -0.29, -0.15], 75);
   pezzo(g, 'medaglia', [-4, -81, -9], [], 0.68);
 }
 
@@ -273,12 +271,9 @@ function chianti(g) {
         if (g.hi) g.anello([0, h + 1.7, 0], r + t - 1, 1.62, 0xa37335, M.tessuto, 'y', 56, 6);
       }
     }
-    g.stampa([0, -18, 98], 124, 88, [], false, 98);
-    if (g.mid) g.stampa([0, -18, -98], 124, 88, [0, PI, 0], true, 98);
     g.cilindro([0, 155, 0], 22, 68, 0x8e1932, M.rosso, 'y', 32, 1);
     for (let h of [115, 126, 183, 196])
       g.anello([0, h, 0], 22.1, 2.1, h === 115 ? paglia : ORO, M.ottone, 'y', 32, 6);
-    g.stampa([0, 155, 23], 59, 37, [], false, 23);
     g.arco(
       (t) => [-16 - 82 * t - 33 * sin(PI * t), 116 - 112 * t + 35 * sin(PI * t), -4 + 6 * sin(PI * t)],
       6.3,
@@ -401,11 +396,6 @@ function balestra(g) {
         g.scatola([0, 0, 0], [20, 3.2, 67], 0xa13430, M.rosso, 1),
       );
   });
-  g.locale([-32, -56, -226], [0, -PI / 2, 0], () => {
-    g.scatola([0, 0, 0], [122, 39, 4], CREMA, M.carta, 1);
-    g.stampa([0, 0, 2.3], 118, 37);
-  });
-  g.stampa([32.2, -56, -226], 104, 32, [0, PI / 2, 0], true);
 }
 
 // Ciotola smaltata con bordo ripreso e tre tacche, una per porzione.
@@ -452,8 +442,6 @@ function brodo(g) {
         24,
         11,
       );
-    g.stampa([0, -31, 104], 103, 36, [0.55, 0, 0], false, 104);
-    if (g.mid) g.stampa([0, -31, -104], 103, 36, [-0.55, PI, 0], true, 104);
     for (let i = 0; i < 3; i++)
       pezzo(g, 'fiore', [-76 + i * 10, -27 - 11 * i, 65 - i * 3], [-0.44, -0.76, 0.36 + i], 0.43);
     g.gruppo(1, () => {

@@ -48,9 +48,7 @@ function cantucci(g) {
     if (g.mid)
       for (let k = 0; k < 6; k++) g.cilindro([j * 69, -11, -23 - k * 54], 5, 3.25, ORO, M.ottone, 'x', 12);
   }
-  g.scatola([0, -35, 18], [139, 116, 21], ROSSO, M.rosso, 6);
-  g.stampa([0, -35, 29.06], 125, 99);
-  g.stampa([-68, -35, -82], 79, 53, [0, -PI * 0.5, 0], true);
+  g.scatola([0, -77, 8], [134, 14, 17], ROSSO, M.rosso, 5);
   g.cilindro([0, -43, -346], 44, 48, ACCIAIO, M.inox, 'z', 16, 4);
 }
 function paneDoppio(g) {
@@ -103,8 +101,6 @@ function crostino(g) {
     g.oliva([0, 22, -92], [16, 18, 16], 0xaa3122, M.rosso);
   });
   g.scatola([0, -65, 27], [95, 72, 9], ROSSO, M.rosso, 6);
-  g.stampa([0, -65, 31.9], 88, 69);
-  g.stampa([0, -81, -92], 90, 70, [PI / 2, 0, 0], true);
 }
 function briciole(g) {
   g.end = -391;
@@ -166,8 +162,6 @@ function reggiano(g) {
     g.cilindro([0, -22, -302], 61, 35, ORO, M.ottone, 'z', 21, 4);
     g.anello([0, -22, -318], 57, 6.8, ACCIAIO, M.inox);
   });
-  g.stampa([0, -21, 13.91], 109, 88);
-  g.stampa([0, -117, -124], 131, 98, [PI / 2, 0, 0], true);
 }
 function olio(g) {
   g.end = -364;
@@ -194,9 +188,7 @@ function olio(g) {
   });
   g.scatola([0, -70, -138], [165, 21, 385], LEGNO, M.legno, 9);
   g.gruppo(2, () => bottiglia(g, [76, -34, -166], 366, 32, 0x686819, false));
-  g.scatola([0, -17, 47], [154, 118, 12], CREMA, M.avorio, 5);
-  g.stampa([0, -17, 53.4], 139, 108);
-  g.stampa([0, -81, -219], 113, 83, [PI / 2, 0, 0], true);
+  g.scatola([0, -61, 47], [162, 20, 12], LEGNO, M.legno, 5);
 }
 export const rosate = { cantucci, sfilatini: paneDoppio, crostino, briciole, reggiano, olio };
 
@@ -334,10 +326,7 @@ function magnum(g) {
   g.tubo([0, -49, -503], 51, 32, 102, 0x6a422b, M.legno);
   g.cilindro([0, 16, -117], 29, 231, ORO, M.ottone);
   g.gruppo(2, () => occhio(g, [0, 22, 32], 42, 'magnum'));
-  g.scatola([0, -68, 71], [137, 81, 15], ROSSO, M.rosso, 5);
-  g.stampa([0, -68, 79], 122, 73);
-  g.stampa([-85, -76, -156], 147, 36, [0, -PI / 2, 0], false, 0, true);
-  g.stampa([0, -145, -158], 65, 48, [PI / 2, 0, 0], true);
+  g.scatola([0, -97, 58], [148, 14, 17], LEGNO, M.legno, 4);
 }
 function balsamico(g) {
   g.end = -534;

@@ -101,7 +101,6 @@ function dado(g) {
     }
   });
   bollino(g, [-23, -52, -9], sx, 49, 44);
-  if (g.mid) g.stampa([23, -52, -9], 51, 40, dx, true);
   pezzo(g, 'fiore', [0, -45, 20], [], 0.98);
   pezzo(g, 'ingranaggio', [-24, -51, -131], sx, 0.83);
   pezzo(g, 'vite', [0, 4, -19], su, 0.93);
@@ -166,7 +165,6 @@ function nonci(g) {
     targhetta(g, [0, 25, -90], su, 81, 32);
   });
   bollino(g, [-43, -33, 0], sx, 47, 43);
-  if (g.mid) g.stampa([43, -33, 0], 47, 43, dx, true);
   pezzo(g, 'fiocco', [0, -43, 35], [], 1.11);
   pezzo(g, 'gancio', [-27, -66, -19], sx, 0.56);
 }
@@ -218,7 +216,6 @@ function sondaggio(g) {
       g.timbro([0, -6, 2.3], 90, 82);
       g.timbro([0, 49, 2.3], 89, 23, [], 1);
       pezzo(g, 'sigillo', [0, 21, -1], fronte, 1.55);
-      if (g.mid) g.stampa([0, -29, -2.2], 65, 48, fronte, true);
     });
   });
   g.gruppo(3, () => {

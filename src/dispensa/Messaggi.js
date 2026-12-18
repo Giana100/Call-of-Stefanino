@@ -62,7 +62,6 @@ function meganavi(g) {
       for (let k of [-1, 1]) g.scatola([i * 53, -165, -94 + k * 55], [9, 102, 8], 0x672d20, M.inox, 1);
     }
     bollino(g, [-57, -165, -94], sx, 85);
-    if (g.mid) g.stampa([57, -165, -94], 83, 72, dx, true);
   });
   // Terminale rivestito di gomma, lente del ricevitore e tasti singoli.
   g.locale([0, -40, 28], [-0.25, 0, 0], () => {
@@ -139,7 +138,6 @@ function foto(g) {
     });
   });
   bollino(g, [-91, -46, -13], sx, 71);
-  if (g.mid) g.stampa([91, -46, -13], 70, 68, dx, true);
   pezzo(g, 'vite', [74, -74, 32]);
   pezzo(g, 'moschettone', [-99, -115, -8], sx, 0.75);
   g.arco(

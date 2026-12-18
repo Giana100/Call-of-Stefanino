@@ -106,7 +106,6 @@ function guidato(g) {
     });
   });
   bollo(g, [0, -67, 36], 53);
-  g.stampa([-57, -67, -66], 86, 62, [0, -PI / 2, 0], true, -58);
 }
 function mortadellina(g) {
   g.end = -491;
@@ -145,8 +144,6 @@ function raviolo(g) {
       );
   });
   g.scatola([0, -53, 59], [178, 110, 21], LEGNO, M.legno, 7);
-  g.stampa([0, -50, 70.36], 131, 99);
-  g.stampa([-96, -32, -111], 103, 74, [0, -PI / 2, 0], true);
 }
 export function dolce(g, p, r) {
   g.locale(p, [], () => {
@@ -176,8 +173,6 @@ export function dolce(g, p, r) {
         8,
       );
     }
-    g.stampa([0, 0, r + 3], r * 1.464, r * 1.09, [], false, r + 3);
-    g.stampa([0, 0, -r - 3], r * 1.464, r * 1.09, [0, PI, 0], true, r + 3);
   });
 }
 function panettone(g) {
@@ -248,7 +243,6 @@ function polpette(g) {
     g.arco((t) => [50 * cos(t * 44), -65 + 50 * sin(t * 44), -267 - 143 * t], 5.75, ORO, M.ottone, 160, 9),
   );
   bollo(g, [0, -63, 66], 50);
-  g.stampa([-52, -64, -95], 84, 62, [0, -PI / 2, 0], true, -52);
 }
 export function tegame(g, c = 0x9b4328, r = 116, verde = false) {
   latta(g, [0, -42, -116], r, 141, c, false, true);
@@ -276,8 +270,6 @@ export function tegame(g, c = 0x9b4328, r = 116, verde = false) {
       23,
       11,
     );
-  g.stampa([0, -41, -114 + r], 151, 114, [], false, r + 2);
-  if (g.mid) g.stampa([0, -41, -118 - r], 141, 101, [0, PI, 0], true, r + 2);
   manico(g, [0, -161, 4], 129, 24);
   g.scatola([0, -113, -72], [64, 18, 216], LEGNO, M.legno, 7);
 }

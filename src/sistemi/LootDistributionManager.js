@@ -295,12 +295,15 @@ export class LootDistributionManager {
     if (this.c.engine.simulation) return new T.Group();
     const pivot = new T.Group(),
       item = creaScultura(pivot, tool, 'terra');
-    item.root.rotation.set(0, 0.91 - yaw, tool.compact ? 0 : -1.42);
+    const inclinazione = tool.key === 'uvetta' ? -1.02 : tool.compact ? 0 : -1.42;
+    item.root.rotation.set(0, 0.91 - yaw, inclinazione);
     item.root.updateMatrixWorld(true);
     const bounds = new T.Box3();
     item.root.traverseVisible((o) => {
       if (!o.isMesh) return;
-      bounds.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld));
+      // La scatola ruotata sovrastima la quota per i profili asimmetrici.
+      // Misura i vertici del solo LOD a terra una volta, al rilascio.
+      bounds.expandByObject(o, true);
       o.receiveShadow = o.castShadow = true;
     });
     const center = bounds.getCenter(V());

@@ -1120,3 +1120,49 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.invKit .invItem:has(.provino) {
+  grid-template-columns: minmax(0, 1fr) clamp(94px, 10.6vw, 158px);
+  column-gap: 10px;
+  background:
+    radial-gradient(
+      ellipse at 94% 34%,
+      color-mix(in srgb, var(--accent) 12%, transparent),
+      transparent 55%
+    ),
+    #0002;
+}
+.invKit .invItem:has(.provino):is(:hover, :focus-visible) {
+  background-color: #fff1;
+}
+.invKit .invItem > :not(.provino) {
+  grid-column: 1;
+}
+.invKit .provino {
+  width: 100%;
+  grid-column: 2;
+  grid-row: 1 / span 3;
+  align-self: center;
+  filter: drop-shadow(0 6px 4px #0009);
+  pointer-events: none;
+}
+.invKit .invItem:has(.provino) > span {
+  grid-column: 1/-1;
+}
+.invKit .invItem:has(.provino) strong {
+  line-height: 1.32;
+}
+@media (max-width: 1050px) {
+  .invKit .invItem:has(.provino) > p {
+    grid-column: 1/-1;
+  }
+  .invKit .provino {
+    grid-row: 1 / span 2;
+  }
+}
+@media (max-width: 450px) {
+  .invKit .invItem:has(.provino) {
+    grid-template-columns: minmax(0, 1fr) 86px;
+    column-gap: 5px;
+  }
+}

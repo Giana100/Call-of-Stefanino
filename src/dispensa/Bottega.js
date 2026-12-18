@@ -18,6 +18,9 @@ export const su = [-Math.PI / 2, 0, 0],
 const { cos, sin } = Math;
 export function targhetta(g, p, rot, w, h = 0, quadro = 0, c = ORO) {
   h = h || w * (quadro ? 0.226 : 0.56);
+  const k = Math.min(1, 29 / w, 17 / h);
+  w *= k;
+  h *= k;
   g.locale(p, rot, () => {
     g.scatola([0, 0, 0], [w + 5, h + 5, 3], c, M.ottone, 1.45);
     g.timbro([0, 0, 1.7], w, h, [], quadro);
@@ -27,8 +30,7 @@ export function targhetta(g, p, rot, w, h = 0, quadro = 0, c = ORO) {
 }
 export function bollino(g, p, rot, w, h = w * 0.81) {
   g.locale(p, rot, () => {
-    g.scatola([0, 0, 0], [w + 2, h + 2, 1.57], CREMA, M.carta, 0.67);
-    g.stampa([0, 0, 0.97], w, h);
+    if (g.hi) g.cilindro([0, 0, 0], Math.min(8, w * 0.25, h * 0.25), 3.5, ORO, M.ottone, 'z', 12, 1);
   });
 }
 // Impugnature di utensili agricoli. Ponticello in tondino fra le due flange.

@@ -108,7 +108,6 @@ function usucapione(g) {
     pezzo(g, 'quadrante', [58, -49, -97], dx, 1.28);
   });
   targhetta(g, [-39, -51, -109], sx, 88, 51);
-  if (g.mid) g.stampa([39, -52, -20], 62, 47, dx, true);
   for (let j = 0; j < 3; j++)
     g.cilindro([-21 + j * 21, -33, 23], 5, 12, [0x91d46b, 0xf0c739, 0xe36a40][j], M.luce, 'z', 10);
   g.cilindro([0, -34, -419], 7, 29, 0xf2c245, M.smalto, 'y', 13, 2);
@@ -193,7 +192,6 @@ function retro(g) {
     g.anello([-36, -138, -110], 46, 4, ORO, M.ottone, 'x', 34);
     g.anello([36, -138, -110], 46, 4, ORO, M.ottone, 'x', 34);
     bollino(g, [-37, -138, -110], sx, 71, 53);
-    if (g.mid) g.stampa([37, -138, -110], 68, 54, dx, true);
     pezzo(g, 'medaglia', [0, -138, -60], [], 0.94);
   });
   g.gruppo(2, () => {

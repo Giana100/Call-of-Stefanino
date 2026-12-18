@@ -175,7 +175,6 @@ function cinghiale(g) {
     );
   }
   bollino(g, [-61, -69, -31], sx, 76);
-  if (g.mid) g.stampa([60, -69, -30], 73, 61, dx, true);
   targhetta(g, [0, -17, -36], su, 76, 40);
   g.scatola([0, -64, -237], [74, 35, 126], petrolio, M.smalto, 6);
   if (g.mid)
@@ -240,7 +239,6 @@ function pinguino(g) {
   g.timbro([0, -32, 46.2], 51, 28);
   g.cilindro([0, -32, 42], 32, 8, blu, M.smalto);
   bollino(g, [-40, -30, 1], sx, 63, 47);
-  if (g.mid) g.stampa([40, -30, 1], 63, 45, dx, true);
   targhetta(g, [-54, -85, -25], sx, 108, 21, 1);
   pezzo(g, 'mirino', [0, -54, -287], [], 0.92);
   pezzo(g, 'gancio', [-54, -86, -275], sx, 0.82);

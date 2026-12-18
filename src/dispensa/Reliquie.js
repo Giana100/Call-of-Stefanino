@@ -169,7 +169,6 @@ function mucca(g) {
     bollo(g, [0, 0, 0], 61, 0x30462e, M.smalto);
     if (g.hi) rune(g, 2, 55, 13);
   });
-  g.stampa([0, -44, -146], 91, 69, [0, PI, 0], true);
 }
 function forno(g) {
   g.end = -304;
@@ -239,7 +238,6 @@ function forno(g) {
       for (let k = 0; k < 5; k++)
         g.cilindro([j * 145, -93, -235 + k * 61], 5, 9, ORO, M.ottone, 'x', 13, 1);
   }
-  g.stampa([0, -48, -262], 137, 83, [0, PI, 0], true);
 }
 
 function sagra(g) {
@@ -276,7 +274,6 @@ function sagra(g) {
   for (let s of [-1, 1])
     g.locale([0, -50, s > 0 ? 32 : -253], [0, s === 1 ? 0 : PI, 0], () => {
       g.scatola([0, 0, 0], [235, 81, 11], 0x713829, M.legno, 5);
-      g.stampa([0, 0, 6], 119, 79, [], s < 0);
       for (let j of [-1, 1]) g.cilindro([j * 98, 0, 8], 12, 3, ORO, M.ottone);
     });
 }
@@ -362,7 +359,7 @@ function lampredotto(g) {
         (a) => 1 + 0.029 * sin(7 * a),
       );
       g.cilindro([0, 64, 0], 2, 43, LEGNO, M.legno, 'y', 10);
-      g.cartellino([0, 97, 0], [-0.17, -0.48, 0.02], 54);
+      g.campana([0, 97, 0], [-0.17, -0.48, 0.02], 54);
       if (g.hi)
         for (let i = 0; i < 85; i++) {
           const a = g.rnd() * TAU,
@@ -443,6 +440,5 @@ function cinta(g) {
   );
   for (let z of [-178, -68]) g.anello([0, -17, z], 103, 3.4, giada, M.luce, 'z', 46);
   for (let s of [-1, 1]) g.locale([s * 108, -6, -121], [0, (s * PI) / 2, 0], () => bollo(g, [0, 0, 0], 48));
-  g.stampa([0, 80, -131], 99, 64, [-PI / 2, 0, 0], true);
 }
 export const leggende = { mortadella, mucca, forno, sagra, lampredotto, cinta };
