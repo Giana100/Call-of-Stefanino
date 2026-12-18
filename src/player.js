@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { MOVIMENTO as M } from './fisica/Capsula.js';
 import { traiettoria } from './fisica/Scavalco.js';
-import { EQUIPMENT } from './sistemi/Dispensa.js';
+import { EQUIPMENT, GIORNO } from './sistemi/Dispensa.js';
 import { guida, interrompi } from './moto/Chiusino.js';
 import { gesto } from './moto/Repertorio.js';
 import { passo } from './moto/Appoggi.js';
@@ -81,7 +81,7 @@ export function ripristinaComandi(saved = {}) {
     }
   return result;
 }
-export const tools = EQUIPMENT.slice(0, 2);
+export const tools = GIORNO.map((id) => EQUIPMENT[id]);
 export function makePlayer(level, audio, catalog = EQUIPMENT, systems = {}) {
   const cam = level.cam,
     position = cam.position,
@@ -314,7 +314,7 @@ export function makePlayer(level, audio, catalog = EQUIPMENT, systems = {}) {
     if (key === 'reload') reload();
     if (key === 'one' || key === 'two') {
       const w = key === 'one' ? 0 : 1;
-      const id = systems.loadout ? systems.loadout.items[w] : w;
+      const id = systems.loadout ? systems.loadout.items[w] : catalog === EQUIPMENT ? GIORNO[w] : w;
       if (id !== undefined) equip(id);
     }
     if (key === 'inspect' && s.reload < 0 && !s.inspect && !s.action) {

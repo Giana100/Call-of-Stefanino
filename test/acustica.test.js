@@ -43,7 +43,7 @@ test('Audio · banca IMA, durata e livelli di tutti i campioni. Nessuna ripetizi
     }
   }
 });
-test('Audio · 85 firme diverse, sei gesti completi per articolo, nessuna dipendenza da un codec esterno', () => {
+test('Audio · 84 firme diverse, sei gesti completi per articolo, nessuna dipendenza da un codec esterno', () => {
   const unici = new Set();
   for (const w of FOOD) {
     const signature = timbro(w),
@@ -68,7 +68,7 @@ test('Audio · 85 firme diverse, sei gesti completi per articolo, nessuna dipend
     }
     unici.add(JSON.stringify([signature, parti]));
   }
-  assert.equal(unici.size, 85);
+  assert.equal(unici.size, 84);
 });
 test('Audio · otto spazi, coperture filtranti, spostamento Doppler e selezione delle superfici', () => {
   const a = new Acustica(),

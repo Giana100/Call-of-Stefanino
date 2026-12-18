@@ -295,7 +295,7 @@ function closePanel() {
 }
 function countOwned() {
   const n = FOOD.filter((a) => foodUnlocked(manager?.session.diary, a.id)).length;
-  text('owned', String(n).padStart(2, '0') + ' / ' + EQUIPMENT.length);
+  text('owned', String(n).padStart(2, '0') + ' / ' + FOOD.length);
   text('handle', profile.name);
 }
 function edit(on = true, daEsc = false) {

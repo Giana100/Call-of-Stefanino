@@ -5,7 +5,7 @@ import { unpack } from '../src/online/Pacchetti.js';
 import { mask } from '../src/online/Protocollo.js';
 import { defaults, ripristinaComandi } from '../src/player.js';
 import { FAMIGLIE, capienza, pacco, famiglia, lanciabile } from '../src/dispensa/Scorte.js';
-import { Loadout, PRODUCTS_BY_ID as T, EQUIPMENT } from '../src/sistemi/Dispensa.js';
+import { Loadout, PRODUCTS_BY_ID as T, EQUIPMENT, FOOD } from '../src/sistemi/Dispensa.js';
 import { bilancia } from '../src/sistemi/Provviste.js';
 import { placeNear } from '../src/sistemi/InteractionManager.js';
 import { firma } from '../src/online/Oggetti.js';
@@ -32,7 +32,7 @@ test('Comandi · nessuna sovrapposizione, anche migrando il vecchio G e tasti de
 test('Ricette · otto famiglie esplicite e dieci lanciabili, nessuna ricarica dei monouso', () => {
   assert.equal(FAMIGLIE.length, 8);
   assert.equal(EQUIPMENT.filter(lanciabile).length, 10);
-  for (const w of EQUIPMENT) {
+  for (const w of FOOD) {
     const f = famiglia(w);
     if (f < 0) {
       assert.equal(capienza(w), 0);

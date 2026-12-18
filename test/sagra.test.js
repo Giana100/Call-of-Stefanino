@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
-import { EQUIPMENT } from '../src/sistemi/Dispensa.js';
+import { FOOD, EQUIPMENT } from '../src/sistemi/Dispensa.js';
 import { proietta } from '../src/dispensa/Provino.js';
 import { inquadra } from '../src/dispensa/Inquadratura.js';
 import { stampo, creaScultura } from '../src/dispensa/Modello.js';
@@ -47,9 +47,9 @@ test('Sparauvetta · dosatore, manovella e frusta. Identità, snodi e costi', ()
     assert.ok(parts.reduce((n, b) => n + b.idx.length / 3, 0) < [25025, 6500, 2350][lod]);
   }
 });
-test('Zaino · 85 miniature distinte a margine libero, compresa la variante', () => {
+test('Zaino · 84 miniature distinte a margine libero, compresa la variante', () => {
   const impronte = new Set();
-  for (const w of EQUIPMENT) {
+  for (const w of FOOD) {
     const { buffer, larghezza: l, altezza: h } = proietta(w, 0);
     let count = 0,
       checksum = 0;
@@ -63,7 +63,7 @@ test('Zaino · 85 miniature distinte a margine libero, compresa la variante', ()
     assert.ok(count > 1700, w.key);
     impronte.add(checksum);
   }
-  assert.equal(impronte.size, 85);
+  assert.equal(impronte.size, 84);
   const variante = proietta(EQUIPMENT[22], 4).buffer;
   assert.ok(proietta(EQUIPMENT[22], 0).buffer.some((c, i) => c !== variante[i]));
 });
@@ -72,7 +72,7 @@ test('Visore · centro libero in campo e in mira. Scostamenti azzerati durante l
     ray = new T.Raycaster(),
     target = new T.Vector2();
   vm.resize(16 / 9);
-  for (const w of EQUIPMENT) {
+  for (const w of FOOD) {
     for (const ads of [0, 0.28, 0.55, 0.81, 1]) {
       const s = {
         weapon: w.id,

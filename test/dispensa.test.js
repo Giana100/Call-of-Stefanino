@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import * as T from 'three';
 import { FOOD, PRODUCTS_BY_ID } from '../src/sistemi/Dispensa.js';
 import { setup, V, opt } from './banco.js';
-test('Dispensa · 85 identità, strumenti ricaricabili, colpi e traiettorie finite, bersagli nella portata', () => {
-  assert.equal(FOOD.length, 85);
-  assert.equal(new Set(FOOD.map((t) => t.key)).size, 85);
+test('Dispensa · 84 identità, strumenti ricaricabili, colpi e traiettorie finite, bersagli nella portata', () => {
+  assert.equal(FOOD.length, 84);
+  assert.equal(new Set(FOOD.map((t) => t.key)).size, 84);
   for (const t of FOOD) {
     // Gli oggetti della compagnia hanno controlli dedicati in compagnia.test.js.
     if (t.gruppo) continue;
@@ -161,7 +161,7 @@ test('Una pressione serve tre tortelli, niente quarta uscita o raffiche dopo un 
     assert.equal(s.ammo, old - 3);
   }
   player.update(0.015, { fire: true }, opt);
-  player.equip(1, true);
+  player.equip(PRODUCTS_BY_ID.uvetta.id, true);
   const old = s.ammo;
   for (let i = 0; i < 60; i++) player.update(1 / 60, {}, opt);
   assert.equal(s.ammo, old);

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { EQUIPMENT } from '../src/sistemi/Dispensa.js';
+import { FOOD, EQUIPMENT } from '../src/sistemi/Dispensa.js';
 import { FAMIGLIE, LISTINO } from '../src/dispensa/Ricette.js';
 import { Diario } from '../src/sistemi/Diario.js';
 import * as T from 'three';
@@ -10,7 +10,7 @@ import { distanzaVetrina, schede } from '../src/arsenale.js';
 test('Vetrina · ogni modello appartiene a una sola famiglia e conserva il suo ID', () => {
   const p = new Diario();
   const all = schede(p, 'Tutte');
-  assert.equal(all.length, 85);
+  assert.equal(all.length, 84);
   const ids = [];
   for (const family of FAMIGLIE) {
     const cards = schede(p, family);
@@ -41,7 +41,7 @@ test('Vetrina · tutti visibili in ordine commerciale, solo gli sbloccati si pos
     pronti()
       .map((c) => c.id)
       .sort((a, b) => a - b),
-    [0, 1, 22, 29],
+    [0, 22, 29],
   );
   for (const w of EQUIPMENT.filter((w) => w.rarity >= 3)) {
     const card = (items) => schede(p, w.family, p.data.dayKit, items).find((c) => c.id === w.id);
@@ -63,7 +63,7 @@ test('Vetrina · tutti visibili in ordine commerciale, solo gli sbloccati si pos
 
 test('Vetrina · rotazione del modello completo senza tagli su display stretti e larghi', () => {
   const rig = new T.Group();
-  for (const spec of EQUIPMENT) {
+  for (const spec of FOOD) {
     const item = device(rig, spec.compact, spec.id);
 
     const box = new T.Box3().setFromObject(item.root);

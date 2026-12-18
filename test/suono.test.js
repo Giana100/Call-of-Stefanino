@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { PerspectiveCamera } from 'three';
 import { createAudio } from '../src/audio.js';
 import { DynamicAudioManager } from '../src/suono.js';
-import { EQUIPMENT } from '../src/sistemi/Dispensa.js';
+import { FOOD } from '../src/sistemi/Dispensa.js';
 import { Foley } from '../src/sistemi/Foley.js';
 import { BOSSES } from '../src/incubo.js';
 
@@ -89,7 +89,7 @@ function energia(buffer) {
   return power;
 }
 
-test('Suono · 85 timbri riutilizzabili, cinque temi e voci distinte, temporale e pause', async (t) => {
+test('Suono · 84 timbri riutilizzabili, cinque temi e voci distinte, temporale e pause', async (t) => {
   const originale = globalThis.AudioContext;
   globalThis.AudioContext = Contesto;
   t.after(() => {
@@ -113,13 +113,13 @@ test('Suono · 85 timbri riutilizzabili, cinque temi e voci distinte, temporale 
   assert.equal(mix.notes.size, 0);
   const timbri = new Set();
   const foley = new Foley({ audio });
-  for (const { id } of EQUIPMENT) {
+  for (const { id } of FOOD) {
     const first = foley.play(id);
     energia(first.buffer);
     timbri.add(first.buffer);
     assert.equal(foley.play(id).buffer, first.buffer);
   }
-  assert.equal(timbri.size, 85);
+  assert.equal(timbri.size, 84);
   const themes = new Set();
   for (const boss of BOSSES) {
     const info = { ...boss, x: 9, y: -3, z: -7, boss: true };

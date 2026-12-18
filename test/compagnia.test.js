@@ -44,7 +44,7 @@ function campo(wall) {
   return { ...b, m, B, scegli, prendi, mira, forte, usa, alt, ray };
 }
 test('Venti nuove specialità, ricette precedenti presenti e migrazione senza perdita di varianti', () => {
-  assert.equal(FOOD.length, 85);
+  assert.equal(FOOD.length, 84);
   assert.deepEqual(Object.keys(GRUPPO).sort(), Object.keys(azioni).sort());
   const k = FOOD.filter((w) => w.gruppo);
   assert.equal(k.length, 20);

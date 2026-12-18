@@ -414,8 +414,8 @@ function arm(scene, rig, side, tracce) {
   return { pose, customize, wrist, elbow, hand, part, apertura };
 }
 
-export function device(rig, small, id = +small, variant = 0, limite) {
-  return creaScultura(rig, EQUIPMENT[id], 'fps', variant, limite);
+export function device(rig, small, id = small ? 6 : 0, variant = 0, limite) {
+  return creaScultura(rig, EQUIPMENT[id] ?? EQUIPMENT[0], 'fps', variant, limite);
 }
 function smonta(kit) {
   const risorse = new Set();
@@ -551,9 +551,10 @@ export function createViewmodel(variante = () => 0) {
       reload = -1,
       empty = false,
       swap = 0,
-      weapon = 0,
+      weapon: scelta = 0,
       wall = 0,
     } = state;
+    const weapon = EQUIPMENT[scelta] ? scelta : 0;
     const active = +EQUIPMENT[weapon].compact;
     const stile = variante(weapon);
     let kit = kits[weapon];

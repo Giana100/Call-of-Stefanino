@@ -2,7 +2,7 @@ import { Color, Group, InstancedMesh, Mesh, PlaneGeometry, SkinnedMesh, WebGLRen
 import { luceSquadra, sagoma, ritratto, ombra, Miraggio } from '../online/Ritratto.js';
 import { stampo } from '../dispensa/Modello.js';
 import { creaScultura } from '../officina.js';
-import { EQUIPMENT, STARTERS } from '../sistemi/Dispensa.js';
+import { EQUIPMENT, FOOD, PRODUCTS_BY_ID, STARTERS } from '../sistemi/Dispensa.js';
 
 // Compila anche i materiali dei gruppi nascosti. I buffer delle istanze
 // lontane non sono trasferiti alla GPU da compileAsync.
@@ -112,7 +112,8 @@ export async function preparaProgrammi(avvio, manager, vm, player) {
   try {
     const clock = performance.now();
     const hdr = e.hdr;
-    for (const id of [17, 1, ...STARTERS]) vm.update(0, { ...player.s, weapon: id });
+    for (const id of [17, PRODUCTS_BY_ID.cannolo.id, ...STARTERS])
+      vm.update(0, { ...player.s, weapon: id });
     vm.update(0, player.s);
     coda(vm.scene, vm.camera);
     coda(vm.campioniArmi(), vm.camera, vm.scene);
@@ -146,11 +147,11 @@ export async function preparaProgrammi(avvio, manager, vm, player) {
     // livelli dell’arsenale senza dover aspettare prima la GPU.
     const avvioBanco = performance.now();
     let cursor = 0;
-    for (const w of EQUIPMENT) {
+    for (const w of FOOD) {
       for (let i = 0; i < 3; i++) stampo(w, i);
       session.foley.prepara(w.id);
       if (++cursor % 10 === 0) {
-        step(0.25 + (0.24 * cursor) / EQUIPMENT.length);
+        step(0.25 + (0.24 * cursor) / FOOD.length);
         await new Promise((resolve) => setTimeout(resolve, 0));
       }
     }

@@ -139,7 +139,7 @@ async function verify() {
   });
   await send('Page.navigate', { url: address });
   await wait('document.readyState==="complete" && document.querySelector("#play:enabled")!==null', 55000);
-  assert.equal(await evaluate('document.querySelectorAll("#sampleWeapon option").length-1'), 85);
+  assert.equal(await evaluate('document.querySelectorAll("#sampleWeapon option").length-1'), 84);
   await delay(350);
   await press('F8', 'F8', 119);
   await wait(active('#asScreen'));

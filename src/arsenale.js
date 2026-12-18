@@ -7,7 +7,7 @@ import { EVENTI } from './dispensa/Sagre.js';
 const numero = (n) => String(n).padStart(2, '0');
 export const filtri = ['Tutte', ...FAMIGLIE, 'Disponibili'];
 export function schede(diary, filtro = 'Tutte', current, items) {
-  const lista = mealCards(diary, current, items);
+  const lista = Object.fromEntries(mealCards(diary, current, items).map((w) => [w.id, w]));
   return LISTINO.filter(
     (w) => filtro === 'Tutte' || (filtro === 'Disponibili' ? lista[w.id].usable : w.family === filtro),
   ).map((w) => lista[w.id]);
@@ -156,7 +156,7 @@ export function vetrina(progress, equip, getSession = () => null) {
   };
   const foodList = () =>
     mealCards(getSession()?.diary, current(), getSession()?.run ? getSession().loadout?.items : null);
-  const card = (id) => foodList()[id];
+  const card = (id) => foodList().find((w) => w.id === id);
   let scala = 1,
     giro = 0,
     anteprima;
@@ -262,7 +262,9 @@ export function vetrina(progress, equip, getSession = () => null) {
     for (const button of nav.children) button.setAttribute('aria-pressed', button.textContent === filtro);
     $('collection').textContent =
       items.filter((a) => a.found).length + ' / ' + FOOD.length + '   ·   LUCO DI MUGELLO';
-    for (const row of rows) row.hidden = true;
+    rows.forEach((row) => {
+      row.hidden = true;
+    });
     for (const { id, name, found, worn, stato } of visible) {
       const row = rows[id];
       row.hidden = false;
@@ -286,6 +288,7 @@ export function vetrina(progress, equip, getSession = () => null) {
     show(visible.find((l) => l.id === preferred)?.id ?? visible.find((l) => l.worn)?.id ?? visible[0].id);
   }
   function show(id, preview = false) {
+    if (!EQUIPMENT[id]) return;
     selected = id;
     const spec = EQUIPMENT[id],
       { capacity, power, cycle } = spec;
@@ -337,7 +340,7 @@ export function vetrina(progress, equip, getSession = () => null) {
       scala = 1;
       time = 0;
     }
-    for (const [k, b] of rows.entries()) b.setAttribute('aria-pressed', k === id);
+    rows.forEach((b, k) => b.setAttribute('aria-pressed', k === id));
     const row = rows[id],
       r = row.getBoundingClientRect(),
       box = list.getBoundingClientRect();

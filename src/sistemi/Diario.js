@@ -80,6 +80,10 @@ export class Diario {
         } else if (Number.isFinite(v) && v >= 0) this.data[k] = v;
       }
     } catch {}
+    if (this.data.dayKit === 1) {
+      this.data.dayKit = GIORNO[0];
+      this.dirty = true;
+    }
     const keys = this.data.equipment;
     const presenti = new Set(keys.map(traduci).filter(prodotto));
     if (this.data.edizione < 14) {
@@ -171,6 +175,7 @@ export class Diario {
     this.save();
   }
   add(key, value) {
+    if (key === 'equipment' && !prodotto(value)) return false;
     const list = this.data[key];
     if (!Array.isArray(list) || typeof value !== 'string' || list.includes(value)) return false;
     list.push(value);
@@ -178,6 +183,7 @@ export class Diario {
     return true;
   }
   carry(id) {
+    if (!Number.isInteger(id) || !EQUIPMENT[id] || EQUIPMENT[id].oneUse) return false;
     this.data.dayKit = id;
     this.dirty = true;
     this.save();

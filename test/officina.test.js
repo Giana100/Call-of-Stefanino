@@ -2,14 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
 import { creaScultura } from '../src/officina.js';
-import { EQUIPMENT } from '../src/sistemi/Dispensa.js';
+import { FOOD } from '../src/sistemi/Dispensa.js';
 import { stampo } from '../src/dispensa/Modello.js';
 import { VARIANTI } from '../src/dispensa/Ricette.js';
 import { GRIPS } from '../src/sistemi/AnimationController.js';
 
-test('DISPENSA · 255 sculture a tre distanze con indici e normali valide e senza etichette commerciali', () => {
+test('DISPENSA · 252 sculture a tre distanze con indici e normali valide e senza etichette commerciali', () => {
   const tot = [0, 0, 0];
-  for (const w of EQUIPMENT) {
+  for (const w of FOOD) {
     assert.ok(GRIPS[w.key].flat().every(Number.isFinite));
     let costo = Infinity;
     for (let lod = 0; lod < 3; lod++) {
@@ -48,7 +48,7 @@ test('DISPENSA · 255 sculture a tre distanze con indici e normali valide e senz
 });
 test('DISPENSA · stessa matrice dello stampo, trasformazioni e materiale indipendenti', () => {
   assert.equal(VARIANTI.length, 10);
-  for (const [i, w] of EQUIPMENT.entries()) {
+  for (const [i, w] of FOOD.entries()) {
     const a = creaScultura(new T.Group(), w),
       b = creaScultura(new T.Group(), w, 'fps', 1 + (i % 9));
     const index = a.pieces.findIndex((o) => o.isMesh);
@@ -66,7 +66,7 @@ test('DISPENSA · stessa matrice dello stampo, trasformazioni e materiale indipe
   }
 });
 test('DISPENSA · modelli per la cooperativa e per il loot a complessità decrescente', () => {
-  for (const w of EQUIPMENT) {
+  for (const w of FOOD) {
     const cost = ['fps', 'squadra', 'terra'].map((uso) =>
       creaScultura(new T.Group(), w, uso).pieces.reduce((n, o) => n + (o.geometry?.index.count ?? 0), 0),
     );

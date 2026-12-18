@@ -1,15 +1,20 @@
 import { capienza, dotazione, famiglia, lanciabile, pacco, limita } from '../dispensa/Scorte.js';
 import { RICETTE } from '../dispensa/Ricette.js';
-export const EQUIPMENT = RICETTE;
-export const FOOD = EQUIPMENT;
+// Il numero 1 appartiene ai salvataggi storici. Non lo riassegniamo.
+// FOOD è la lista da enumerare. EQUIPMENT è l'indice per ID persistente.
+export const FOOD = RICETTE;
+export const EQUIPMENT = [];
+for (const w of FOOD) EQUIPMENT[w.id] = w;
+Object.freeze(EQUIPMENT);
 export const PRODUCTS_BY_ID = Object.fromEntries(FOOD.map((v) => [v.key, v]));
 export const MYTHS = FOOD.filter((v) => v.oneUse);
-export const GIORNO = [0, 1];
+export const GIORNO = [PRODUCTS_BY_ID.rigatoni.id, PRODUCTS_BY_ID.uvetta.id];
 export const STARTERS = [PRODUCTS_BY_ID.uvetta.id, PRODUCTS_BY_ID.salame.id];
 export function isFood(id) {
   return !!EQUIPMENT[id]?.food;
 }
 export function foodUnlocked(diary, id) {
+  if (!Number.isInteger(id) || !isFood(id)) return false;
   return (
     GIORNO.includes(id) || STARTERS.includes(id) || !!diary?.data.equipment.includes(EQUIPMENT[id]?.key)
   );

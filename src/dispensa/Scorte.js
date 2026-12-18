@@ -6,7 +6,7 @@ export const FAMIGLIE = [
     nome: 'Legumi',
     breve: 'Legumi',
     tinta: 0x82b8a1,
-    chiavi: 'pistacchio cannolo spicchi ceci doppi dado mimetico fionda',
+    chiavi: 'cannolo spicchi ceci doppi dado mimetico fionda',
   },
   {
     nome: 'Uvetta e cereali',

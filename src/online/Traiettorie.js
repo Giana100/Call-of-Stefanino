@@ -1,6 +1,6 @@
 import { Vector3 } from 'three';
 import { EVENTI } from '../dispensa/Sagre.js';
-import { EQUIPMENT } from '../sistemi/Dispensa.js';
+import { EQUIPMENT, FOOD } from '../sistemi/Dispensa.js';
 const { min, max } = Math;
 const vector = (v) => (v ? new Vector3(...v) : null);
 // Il disegno interpola i dati del server. Un cambio di direzione (rimbalzo)
@@ -69,7 +69,7 @@ export class Traiettorie {
         pos: new Vector3(x, y, z),
         life,
         until,
-        w: EQUIPMENT.find((a) => a.key === 'sagra'),
+        w: FOOD.find((a) => a.key === 'sagra'),
       }));
 
       this.zones = areas.map(([id, kind, x, y, z, r, life, until]) => ({
@@ -128,7 +128,7 @@ export class Traiettorie {
     if (['siren', 'mito', 'zoccolo', 'mortadella', 'blast', 'bounce'].includes(k)) {
       const data = { ...d, pos: vector(d.pos) };
       // Posizione e traiettoria dell'aereo arrivano nello scatto successivo.
-      if (k === 'mito') data.tool = EQUIPMENT.find((w) => w.key === d.key);
+      if (k === 'mito') data.tool = FOOD.find((w) => w.key === d.key);
       if (k === 'siren' || k === 'mito') c.gui?.event(k, data);
       c.foley.emit(k, data);
       c.fx.shock(k, data);

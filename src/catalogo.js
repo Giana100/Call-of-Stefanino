@@ -1,4 +1,4 @@
-import { EQUIPMENT } from './sistemi/Dispensa.js';
+import { EQUIPMENT, GIORNO } from './sistemi/Dispensa.js';
 // I numeri dei vecchi depositi restano validi. L’oggetto e l’anteprima
 // provengono entrambi dal catalogo alimentare.
 const valido = (id) => Number.isInteger(id) && EQUIPMENT[id] && !EQUIPMENT[id].oneUse;
@@ -9,11 +9,13 @@ export class ProgressionManager {
       const value = JSON.parse(this.storage.getItem('luco.scoperte.2'));
       if (value && Array.isArray(value.found)) this.data = value;
     } catch {}
-    this.data ??= { found: [0, 1], record: 0, current: 0 };
-    const ids = new Set([0, 1, ...this.data.found.filter((i) => valido(i))]);
+    const ritirata = this.data?.found.includes(1) || this.data?.current === 1;
+    this.data ??= { found: [...GIORNO], record: 0, current: GIORNO[0] };
+    const ids = new Set([...GIORNO, ...this.data.found.filter((i) => valido(i))]);
     this.data.found = [...ids];
-    if (!ids.has(this.data.current)) this.data.current = 0;
+    if (!ids.has(this.data.current)) this.data.current = GIORNO[0];
     this.data.record = Number(this.data.record) || 0;
+    if (ritirata) this.save();
   }
   has(id) {
     return this.data.found.includes(id);

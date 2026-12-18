@@ -136,24 +136,6 @@ function catena(c, start, w, power, electric) {
     from.copy(end);
   }
 }
-// I mezzi gusci partono entrambi dal contatto. Cerca un bersaglio
-// distinto e visibile per parte, senza propagarsi lungo una catena.
-function sguscia(c, w, p, primo, power) {
-  const saltati = new Set();
-  for (let j = 0; j < 2; j++) {
-    const a = vicini(c, p, saltati, 2.81, primo);
-    if (!a) break;
-    saltati.add(a);
-    const end = V(a.x, a.y + (a.crawl ? 0.43 : 1.02), a.z);
-    c.ctx.game.zombies.limbs.apply(a, power * 0.32, 1, {
-      food: true,
-      weapon: w.key,
-      push: 1.26,
-      dir: end.clone().sub(p).normalize(),
-    });
-    c.emit('trace', { start: p, end, tool: w, key: w.key });
-  }
-}
 // Il piatto scatta solo durante una raffica continua, anche a munizioni infinite.
 function portata(s, n) {
   return s.serie > 0 && s.serie % n === 0;
@@ -261,9 +243,6 @@ export function porzione(c, ray, w, power, s, muzzle) {
   const p = hit.point.clone().addScaledVector(ray.direction, -0.064);
   const a = hit.actor;
   switch (k) {
-    case 'pistacchio':
-      if (c.ctx.run.night) sguscia(c, w, p, a, power);
-      break;
     case 'pastina':
       if (portata(s, 9)) c.blast(p, 2.32, 0.64 * power, w, { slow: 1.12, stun: 0.17, push: 0.36 });
       break;

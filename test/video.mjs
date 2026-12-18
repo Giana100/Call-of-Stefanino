@@ -49,7 +49,7 @@ await laboratorio((origin) =>
     }
     await first.close();
     console.log('Valeri · profilo Medio senza nuovi programmi o richieste durante la rotazione.');
-    console.log('DISPENSA · due giri di 85 articoli in soggettiva senza nuovi programmi o richieste.');
+    console.log('DISPENSA · due giri di 84 articoli in soggettiva senza nuovi programmi o richieste.');
     const p = await open('', 1440, 900);
     await p.wait('!!window.L');
     const select = async (k, v) =>

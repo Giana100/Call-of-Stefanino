@@ -19,23 +19,6 @@ function banco(k, muro) {
   }
   return { ...b, sparo };
 }
-test('Pistacchio · due gusci su due infetti visibili, nessuno attraverso il muro', () => {
-  const { add, sparo, events } = banco('pistacchio', 4);
-  const a = add(),
-    b = add(1, -3),
-    c = add(-1.2, -3),
-    d = add(0, -4.42),
-    e = add(1.72, -3);
-  sparo();
-  for (const m of [a, b, c]) assert.ok(m.hp < m.maxHp);
-  assert.equal(d.hp, d.maxHp);
-  assert.equal(e.hp, e.maxHp);
-  assert.equal(events.filter((x) => x[0] === 'trace').length, 3);
-  const dietro = banco('pistacchio', 1),
-    z = dietro.add(0, -1.81);
-  dietro.sparo();
-  assert.equal(z.hp, z.maxHp);
-});
 test('Rigatoni · il quarto passa attraverso tre infetti ma si ferma sulla muratura', () => {
   for (const [n, m, attesi] of [
     [3, 0, 1],
@@ -130,8 +113,8 @@ function movimenti(rig, kit, params) {
   assert.ok(serie.every(Number.isFinite), kit.root.name);
   return serie.map((x) => Math.round(x * 10000)).join(',');
 }
-test('Ottantacinque ispezioni e altrettante varianti rare con gesti o effetti diversi', () => {
-  assert.equal(repertorio.length, 85 * 20);
+test('Ottantaquattro ispezioni e altrettante varianti rare con gesti o effetti diversi', () => {
+  assert.equal(repertorio.length, 84 * 20);
   const titoli = new Set(),
     ferme = [];
   for (const w of FOOD) {
@@ -166,7 +149,7 @@ test('Ottantacinque ispezioni e altrettante varianti rare con gesti o effetti di
     if (campione(true) === campione(false)) ferme.push(w.key);
   }
   assert.deepEqual(ferme, []);
-  assert.equal(titoli.size, 170);
+  assert.equal(titoli.size, 168);
 });
 test('Banco e cooperativa · varianti, gesti numerici, snodi che tornano a riposo, tutte le prese', () => {
   const s = {

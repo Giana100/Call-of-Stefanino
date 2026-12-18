@@ -3,7 +3,7 @@ import test from 'node:test';
 import { createHash } from 'node:crypto';
 import * as T from 'three';
 import { ProgressionManager } from '../src/catalogo.js';
-import { EQUIPMENT } from '../src/sistemi/Dispensa.js';
+import { FOOD, EQUIPMENT } from '../src/sistemi/Dispensa.js';
 import { LootManager } from '../src/arsenale.js';
 import { makePlayer } from '../src/player.js';
 import { createViewmodel } from '../src/viewmodel.js';
@@ -20,7 +20,7 @@ test('Profilo · acquisizione unica, equipaggiamento, persistenza e recupero con
     },
   };
   const p = new ProgressionManager(disk);
-  assert.deepEqual(p.data.found, [0, 1]);
+  assert.deepEqual(p.data.found, [0, 22]);
   assert.equal(p.equip(14), false);
   assert.ok(p.discover(14));
   assert.equal(p.discover(14), false);
@@ -30,7 +30,7 @@ test('Profilo · acquisizione unica, equipaggiamento, persistenza e recupero con
   assert.equal(p.record(1023), 1023);
   assert.equal(new ProgressionManager(disk).data.record, 1023);
   value = '{';
-  assert.deepEqual(new ProgressionManager(disk).data.found, [0, 1]);
+  assert.deepEqual(new ProgressionManager(disk).data.found, [0, 22]);
 });
 
 test('Depositi · occlusione, interni e rimozione dopo la scoperta', () => {
@@ -87,7 +87,7 @@ test('Le varianti per il caricamento restano separate dai kit e dalla scena anch
   assert.deepEqual(smontati, []);
 });
 
-test('85 modelli con geometria distinta, ispezione animata, carica e ripristino', () => {
+test('84 modelli con geometria distinta, ispezione animata, carica e ripristino', () => {
   const vm = createViewmodel(),
     seen = new Set();
   const pronti = new Set(vm.campioniArmi().children.map(firmaMateriale));
@@ -95,7 +95,7 @@ test('85 modelli con geometria distinta, ispezione animata, carica e ripristino'
   const audio = { play() {} };
   const player = makePlayer(level, audio, EQUIPMENT);
   const opt = { fov: 69, shake: 0.75, bob: 0.7 };
-  for (const l of EQUIPMENT) {
+  for (const l of FOOD) {
     player.equip(l.id, true);
     const s = player.s;
     assert.equal(s.maxAmmo, l.capacity);
@@ -127,7 +127,7 @@ test('85 modelli con geometria distinta, ispezione animata, carica e ripristino'
     for (let j = 0; j < 251; j++) player.update(1 / 30, {}, opt);
     assert.equal(s.ammo, l.oneUse ? 0 : l.capacity);
   }
-  assert.equal(seen.size, 85);
+  assert.equal(seen.size, 84);
 });
 
 test('Nessun segno sospeso su infetti e nessun effetto residuo alla nuova partita', () => {
@@ -154,7 +154,7 @@ test('Il nuovo catalogo recupera gli indici della versione precedente e la scelt
       return JSON.stringify(data);
     },
   });
-  assert.deepEqual(p.data, data);
-  assert.equal(new Set(EQUIPMENT.map((l) => l.name)).size, 85);
-  for (const i of found) assert.equal(EQUIPMENT[i].id, i);
+  assert.deepEqual(p.data, { ...data, found: [0, 22, ...found.slice(2)] });
+  assert.equal(new Set(FOOD.map((l) => l.name)).size, 84);
+  for (const i of p.data.found) assert.equal(EQUIPMENT[i].id, i);
 });
