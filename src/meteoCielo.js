@@ -66,6 +66,7 @@ export function preparaCielo(sky) {
     folgore: { value: 0 },
     fronte: { value: new T.Vector2() },
     cumuli: { value: nubi() },
+    copertura: { value: 0 },
   });
   sky.fragmentShader = `
  varying vec3 p;
@@ -74,6 +75,7 @@ export function preparaCielo(sky) {
  uniform float folgore;
  uniform vec2 fronte;
  uniform sampler2D cumuli;
+ uniform float copertura;
  float spessore(vec2 uv){
    return texture2D(cumuli,uv).r;
  }
@@ -86,7 +88,7 @@ export function preparaCielo(sky) {
  float s=max(0.,dot(d,astro));
  float m=max(0.,dot(d,lightdir));
  float luna=smoothstep(.54,.80,notte);
- float alba=smoothstep(.08,.33,notte)*(1.-smoothstep(.46,.80,notte));
+ float alba=smoothstep(.08,.33,notte)*(1.-smoothstep(.46,.80,notte))*(1.-copertura*.78);
  vec2 v=d.xz/max(.128,d.y+.104);
  vec2 vento=vec2(.00198,.000521)*t;
  vec2 uv=v*vec2(.234,.397)+vento;
@@ -95,7 +97,7 @@ export function preparaCielo(sky) {
  float base=spessore(uv);
  float n2=spessore(2.9*uv+vec2(.03,.321)+vento*.65);
  float ampio=.27*clima+.55*base+.18*n2;
- float nuvole=clamp(ampio+.247*tempesta,0.,1.);
+ float nuvole=clamp(ampio+.213*tempesta+copertura*.152,0.,1.);
  float altezza=smoothstep(-.04,.189,d.y);
  float alpha=smoothstep(.47,.667,nuvole)*altezza;
  float densita=smoothstep(.493,.783,nuvole);
@@ -113,6 +115,7 @@ export function preparaCielo(sky) {
  fondo=mix(fondo,fuoco,altezza*cirri*.213);
  fondo+=vec3(1.,.328,.105)*alba*pow(s,3.)*exp(-max(0.,d.y)*6.1)*.58;
  vec3 c=mix(fondo,nube,alpha);
+ c=mix(c,mix(horizon,zenith,pow(max(0.,d.y),.653)),copertura*.26);
  float diaframma=1.-.964*alpha-.027*tempesta;
  float sole=smoothstep(.999964,.99998,s);
  c+=glow*(.281*caldo+.749*pow(s,244.)+1.38*pow(s,2144.)+16.*sole)*(1.-luna)*diaframma;
@@ -259,7 +262,7 @@ export class DynamicWeatherSystem {
     }
     const o = this.motes,
       u = o.material.uniforms;
-    o.visible = !inside;
+    o.visible = !inside && !profile.riparo && !profile.sotto;
     o.geometry.instanceCount = Math.floor(
       (profile.particles ?? [0.32, 0.71, 1][quality]) * (rain ? 3500 : ash ? 1260 : 390),
     );

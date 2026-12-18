@@ -38,7 +38,7 @@ export function mealCards(diary, current, items) {
   });
 }
 export class Loadout {
-  constructor(diary, night = true) {
+  constructor(diary, night = true, orePiccole = false) {
     this.diary = diary;
     this.night = night;
     let main = night ? STARTERS[0] : diary?.data.dayKit;
@@ -46,10 +46,12 @@ export class Loadout {
     if (!chosen || !foodUnlocked(diary, main) || chosen.oneUse || lanciabile(chosen))
       main = night ? STARTERS[0] : GIORNO[0];
     this.items = [main, night ? STARTERS[1] : main === GIORNO[1] ? GIORNO[0] : GIORNO[1]];
+    this.orePiccole = night && orePiccole;
+    if (this.orePiccole) this.items = [PRODUCTS_BY_ID.cantucci.id];
     this.levels = new Map();
     this.consumed = false;
     this.reserve = {};
-    for (const id of this.items) this.reserve[id] = dotazione(EQUIPMENT[id], true);
+    for (const id of this.items) this.reserve[id] = this.orePiccole ? 0 : dotazione(EQUIPMENT[id], true);
     const prima =
       !night && lanciabile(chosen) && foodUnlocked(diary, chosen.id) ? chosen : PRODUCTS_BY_ID.pane;
     this.granate = [prima.id, null];
@@ -61,7 +63,7 @@ export class Loadout {
     this.ctx = c;
     const s = c.player.s;
     s.mag.fill(0);
-    for (const id of this.items) s.mag[id] = EQUIPMENT[id].capacity;
+    for (const id of this.items) s.mag[id] = this.orePiccole ? 4 : EQUIPMENT[id].capacity;
     s.swap = 0;
     s.rapida = null;
     if (this.items.includes(PRODUCTS_BY_ID.parmigiano.id)) c.run.shield = 180;

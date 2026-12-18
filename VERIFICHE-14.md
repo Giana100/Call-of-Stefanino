@@ -92,3 +92,13 @@ Le porte, il passaggio nel vetro, la discesa dalla gronda, le cadute e l'atterra
 - `npm run test:vie` verifica i cambi strutturali su 19 ondate campione. 399 sorteggi di comparsa con catena di celle libere fino al bersaglio su 21 posizioni. La componente raggiungibile dallo spawn comprende 3.958.160 celle da mezzo metro alla prima ondata, 3.959.323 alla decima e 3.959.741 alla ventunesima. La misura copre il rettangolo di test di 1.024 × 1.050 m, con infissi forzabili.
 - `test/fondi.test.js` percorre gli assi dei nuovi ingressi nei due sensi ogni 4 cm, verifica il passaggio dei colpi, l'indipendenza di due partite e il ritorno al giorno. Le prove geometriche deterministiche integrano le sessioni nel browser. Restano possibili contatti fuori asse fra personaggi simultanei, arredi mobili e spigoli.
 - 356 test Node superati, controlli di produzione, Chrome da file e prova in squadra con due browser e sei partecipanti simulati. La prova cooperativa comprende lancio, salita, mira, boss e temporale alla ventesima ondata. La prova F9 separata a 1920 × 1080 ha registrato 60,0 FPS e P95 di 18,4 ms su 600 intervalli.
+
+## 0.10.6 · Ore piccole
+
+La partenza alternativa **03:00 · Ore piccole** porta direttamente davanti al Valeri, con quattro colpi nello Sparacantucci, nessuna riserva e una Pagnotta esplosiva. Il secondo slot è libero. L'orda lascia quindici secondi per orientarsi. Il pulsante Zombie e il multiplayer conservano la dotazione iniziale completa.
+
+La distanza con il 9% di contrasto residuo nella foschia uniforme scende a 120, 90, 70, 50, 35 e 25 metri alle ondate 1, 3, 5, 8, 11 e 16. Dalla 21 è variabile. La quota, il vento, i banchi locali, gli eventi e il mirino la modificano. Le ore piccole impongono un riferimento iniziale di 30 metri. Sono stime visive. Non impongono una distanza massima ai colpi.
+
+- Con luce volumetrica attiva si integra un campo tridimensionale in 5, 9 o 14 passi per raggio, a un quarto della larghezza e dell'altezza, con profondità bilaterale. Le quote sono campionate ogni quattro metri. Lampioni e fino a otto torce colorano il volume. Il percorso leggero usa 64 banchi sfumati in un disegno.
+- L accende la luce a spalla. Si usano un'ombra dinamica personale e un secondo proiettore per il compagno più vicino. Le altre torce sono rappresentate da sorgenti e fasci. L'occlusione di questi fasci e il riflesso negli occhi usano il raggio centrale, con approssimazioni agli spigoli.
+- 359 test Node superati, comprese le distanze, il kit di partenza e l'occlusione dei coni. Prova in Chrome con quindici inquadrature, dal crepuscolo all'ondata 25. Avvio da menu, torcia e zaino controllati su Alto e PC del Comune. Prova F9 a 1920 × 1080 con 108 infetti, 60,0 FPS e P95 di 18,6 ms su 601 intervalli.

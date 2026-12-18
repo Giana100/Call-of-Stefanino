@@ -1,3 +1,4 @@
+import { Coni } from './Coni.js';
 import { SpotLight, Vector3, MathUtils, Ray } from 'three';
 import { distance2 } from '../sistemi/Scena.js';
 
@@ -33,12 +34,14 @@ export class Torce {
     this.last = new Vector3();
     this.stati = new Map();
     this.compagni = [];
+    this.coni = new Coni(c);
     this.reset();
   }
   reset() {
     this.io.intensity = this.altra.intensity = this.fase = this.ciclo = 0;
     this.ultima = null;
     this.stati.clear();
+    this.coni.reset();
     this.compagni.length = 0;
   }
   gruppo(s, dt) {
@@ -89,6 +92,7 @@ export class Torce {
     if (fase < 0.006) {
       l.intensity = 0;
       this.ultima = null;
+      this.coni.aggiorna(this.compagni, l, this.asse, 0);
       return;
     }
     const attenua = c.terrore?.interferenza ?? 1;
@@ -117,8 +121,8 @@ export class Torce {
     if (!shadow.map || this.ciclo <= 0 || this.last.dot(this.asse) < 0.994 || this.ultima !== s.teleport) {
       this.ciclo = c.low ? 0.107 : taglia === 768 ? 0.041 : 0.063;
       this.last.copy(this.asse);
-      const ostacolo = c.raycast(ray, 5.9);
-      this.distanza = ostacolo?.distance ?? 6;
+      const ostacolo = c.raycast(ray, 38);
+      this.distanza = ostacolo?.distance ?? 38;
       shadow.needsUpdate = true;
       renderer.shadowMap.needsUpdate = true;
     }
@@ -127,5 +131,6 @@ export class Torce {
     const flusso = 4 + 34 * smoothstep(this.distanza, 0.13, 5.32);
     l.intensity = damp(l.intensity, attenua * fase * flusso, 17, dt);
     l.target.position.copy(this.asse).multiplyScalar(8).add(l.position);
+    this.coni.aggiorna(this.compagni, l, this.asse, this.distanza);
   }
 }

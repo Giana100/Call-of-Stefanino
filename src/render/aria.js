@@ -1,3 +1,4 @@
+import { brumaGLSL } from './Bruma.js';
 // Luce diffusa calcolata a 1/4 di lato. Il raggio in spazio vista
 // attraversa le due mappe d'ombra del sole allineate in un unico atlante.
 // L'alfa conserva la profondità per il successivo filtro bilaterale.
@@ -10,6 +11,7 @@ export const aria = `
  uniform vec3 heightAxis,weather,sunTint,lightView;
  uniform vec2 vp,nf,fv,limiti;
  uniform vec2 centre;
+ ${brumaGLSL}
  float zcam(vec2 q){
    float d=texture2D(depth6,q).x;
    return nf.x*nf.y/(nf.y-d*(nf.y-nf.x));
@@ -35,6 +37,10 @@ export const aria = `
      float scattering=.19+.81*pow(max(0.,dot(normalize(ray),lightView)),6.);
      float jitter=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
      float endPoint=min(depth,limiti.y);
+     bool bruma=bruma14.w>0.;
+     if(bruma) endPoint=min(endPoint,mix(62.,30.,.77*bruma14.z));
+     vec3 locali14=vec3(0.);
+     vec3 D=mat3(mondo14)*ray;
      float steps=effetti.x>2.5?14.:(effetti.x>1.5?9.:5.);
      float opticalDepth=0., illuminated=0.;
      vec3 start0=firstZone[3].xyz;
@@ -49,9 +55,15 @@ export const aria = `
        float density=exp(-max(-.48,rise*dist*.032+dist*.006));
        illuminated+=density*light;
        opticalDepth+=density;
+       if(bruma){
+          vec3 w=mondo14[3].xyz+D*dist;
+          float q=banco14(w);
+          locali14+=fiato14(w,dist,q)*exp(-.046*dist);
+       }
      }
      float tau=1.-exp(-weather.x*endPoint*length(ray)*opticalDepth/steps);
      air=tau*sunTint*(.064+scattering*illuminated/max(opticalDepth,.01));
+     if(bruma)air+=locali14*(endPoint*length(ray)/steps)*(.023+.032*bruma14.z);
    }
    gl_FragColor=vec4(air+bloom*.027*effetti.w,log2(1.+depth));
  }`;

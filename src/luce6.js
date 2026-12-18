@@ -102,6 +102,7 @@ export function luciSerali(T, scene, lamps = [], shops = []) {
   // Quattro luci riutilizzabili. La loro posizione cambia solo a intensità
   // nulla, così il passaggio fra due punti vicini non trascina la luce.
   const slots = [];
+  scene.userData.fanali = slots;
   for (let i = 0; i < Math.min(4, sources.length); i++) {
     const light = new T.PointLight(0xffc786, 0, 12, 2);
     light.name = 'Riflesso locale ' + (i + 1);

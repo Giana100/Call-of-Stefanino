@@ -162,9 +162,10 @@ export class Clima extends EnvironmentalEventManager {
   light(dt) {
     const g = this.g,
       wave = decay(this.previous + g.game.defeated, g.state.wave);
-    const night = max(0.431, crepuscolo(wave));
+    const night = max(0.431, crepuscolo(g.state.wave));
     const opt = super.climate({ mode: 'night', time: g.elapsed, wave, night });
     opt.wave = wave;
+    opt.onda = g.state.wave;
     if (g.spells.active?.kind === 'dusk')
       Object.assign(opt, { mist: true, blackout: 0.75, bloodMoon: true, weather: 'temporale' });
     const state = (this.c.manager.env.state = condizioni(opt));

@@ -68,6 +68,7 @@ export class GameModeManager {
     this.toast = null;
     this.items = [];
     this.test = null;
+    this.orePiccole = false;
     this.killer = '';
     this.night = false;
     this.loot.group.visible = false;
@@ -91,6 +92,7 @@ export class GameModeManager {
     if (night) {
       if (test?.online) this.game.zombies.rig.profile(test.leader || this.profile);
       else this.game.start(test?.wave || 1, test?.boss, this.profile);
+      if (this.orePiccole) this.game.spawn = Math.max(this.game.spawn, 15.7);
       if (test?.boss) this.game.summon(test.boss);
       if (EQUIPMENT[test?.kit]?.food) {
         const c = this.session;
@@ -214,6 +216,15 @@ export class GameModeManager {
     if (type !== 'damage' || data.taken) this.sound.emit(type, data);
     switch (type) {
       case 'wave':
+        if (this.orePiccole && data.wave === 1) {
+          this.announce(
+            'LUCO DI MUGELLO   /   03:00',
+            'IL VALERI',
+            'Quattro cantucci e una pagnotta.',
+            3.2,
+          );
+          break;
+        }
         this.announce(
           this.test && !this.test.online ? 'VERIFICA  /  F9' : 'LUCO DI MUGELLO',
           'ONDATA ' + data.wave,
@@ -273,6 +284,11 @@ export class GameModeManager {
       warning = s.phase === 'warning';
     this.scene(dt, 'night', p, {
       night: this.test?.hour,
+      onda: s.wave,
+      riparo: c.notte.interno(p),
+      sotto: p.layer < 0,
+      mira: p.ads * Math.min(1, Math.max(0, (61 - this.engine.cam.fov) / 32)),
+      orePiccole: !!(this.orePiccole && !this.test && !c.coop),
       weather: this.test?.weather,
       flicker: warning ? 1 : 0,
     });

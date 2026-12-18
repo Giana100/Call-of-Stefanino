@@ -1,3 +1,4 @@
+import { risorseBruma, aggiornaBruma } from './Bruma.js';
 import { aria, umido } from './aria.js';
 import { pellicola, storia, composizione } from './negativo.js';
 
@@ -16,6 +17,7 @@ export function cinema(T, renderer, coarse, ombre) {
   const wh = new T.Vector2(),
     mat = new T.ShaderMaterial({
       uniforms: {
+        ...risorseBruma(),
         rgba: { value: rt.texture },
         depth6: { value: rt.depthTexture },
         vp: { value: new T.Vector2() },
@@ -29,6 +31,7 @@ export function cinema(T, renderer, coarse, ombre) {
         enableAO: { value: 1 },
         alternanza: { value: -1 },
         grade: { value: new T.Vector3() },
+        freddo: { value: 0 },
         limiti: { value: new T.Vector2() },
         heightAxis: { value: new T.Vector3() },
         centre: { value: new T.Vector2() },
@@ -59,7 +62,7 @@ export function cinema(T, renderer, coarse, ombre) {
   uniform float sera, enableAO, alternanza;
   uniform sampler2D exposure;
   uniform vec4 status;uniform float perdita;
-  uniform vec3 grade,lightView;
+  uniform vec3 grade,lightView;uniform float freddo;
   vec3 eye(vec2 q){
    float dz=texture2D(depth6,q).x;
    float z=nf.x*nf.y/(nf.y-dz*(nf.y-nf.x));
@@ -159,7 +162,7 @@ export function cinema(T, renderer, coarse, ombre) {
    float gain=texture2D(exposure,vec2(.5)).r;
    c*=clamp(gain,.72,1.94)*(1.086-(.22+.45*terrore+.23*luci)*dist2);
    float luma=dot(c,vec3(.2126,.7152,.0722));
-   c=mix(vec3(luma),c,.931+.054*sera-.061*luci);
+   c=mix(vec3(luma),c,.931+.054*sera-.061*luci-freddo*(.181-.126*smoothstep(.014,.311,max(0.,c.r-c.b))));
    c*=grade;
    c=max(vec3(0.),c-vec3(.0027,.0017,.0012));
    // Dispersione radiale nella foschia, campionata sulla profondità della scena.
@@ -326,6 +329,7 @@ export function cinema(T, renderer, coarse, ombre) {
     u.enableAO.value = opts.ambient;
     u.alternanza.value = taa && opts.ambient > 1 ? (index >> 1) & 1 : -1;
     const volume = player.indoor || state?.inside ? 0 : opts.volume;
+    aggiornaBruma(u, scene, cam, state, volume);
     u.lente.value.set(+(ok && !!prevCam), +opts.blur, +(cinematic && opts.dof), player.focusDistance || 8);
     u.effetti.value.set(volume, opts.riflessi, +taa, opts.bloom);
     u.weather.value.set(
@@ -344,6 +348,7 @@ export function cinema(T, renderer, coarse, ombre) {
     u.limiti.value.set(ombre.stats.split, ombre.stats.far);
     u.sera.value = T.MathUtils.smoothstep(hour, 0.07, 0.37);
     u.status.value.set(state?.time || 0, dark, state?.horror || 0, state?.wave || 0);
+    u.freddo.value = state?.inquietudine || 0;
     u.grade.value.set(1 + 0.057 * (state?.scarlet || 0), 1 - 0.039 * dark, 1 + 0.051 * dark);
     const dir = state?.direction || sun;
     if (dir) u.lightView.value.copy(dir).transformDirection(cam.matrixWorldInverse);

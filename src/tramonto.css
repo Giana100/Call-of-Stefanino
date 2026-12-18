@@ -192,7 +192,59 @@ footer {
   border-color: #ff784d;
   color: #fff5df;
 }
-#launch:has(#night:hover) #play:not(:disabled) {
+#launch .sceltaNotte {
+  display: grid;
+  grid-template-columns: minmax(0, 1.56fr) minmax(0, 1fr);
+  gap: 6px;
+}
+#launch #orePiccole {
+  grid-template-columns: auto 1fr;
+  padding: 0 clamp(7px, 1.18vw, 21px);
+  gap: clamp(5px, 0.68vw, 14px);
+  color: #d1e5f5;
+  background: linear-gradient(117deg, #203443ed, #131e28ce);
+  border-left-color: #87a1b5;
+}
+#launch #orePiccole svg {
+  width: clamp(21px, 2vw, 31px);
+  color: #d1e5f5;
+  stroke-width: 1.6;
+}
+#launch #orePiccole:hover:not(:disabled),
+#launch #orePiccole:focus-visible {
+  color: white;
+  border-color: #bcdff1;
+  background: linear-gradient(115deg, #405e74, #141e29);
+}
+#launch #orePiccole small,
+#launch #night small {
+  font-size: clamp(9px, 0.81vw, 11px);
+  white-space: nowrap;
+}
+#launch #night {
+  padding-right: 10px;
+  gap: min(1vw, 14px);
+  grid-template-columns: auto 1fr 18px;
+}
+@media (max-width: 660px), (min-width: 821px) and (max-width: 1230px) {
+  #launch #orePiccole {
+    padding: 0 7px;
+  }
+  #launch #night {
+    padding-left: 12px;
+  }
+}
+@media (max-width: 610px) and (orientation: landscape), (max-width: 330px) {
+  #launch .sceltaNotte svg {
+    display: none;
+  }
+  #launch #orePiccole,
+  #launch #night {
+    grid-template-columns: 1fr;
+    padding-left: 9px;
+  }
+}
+#launch:has(.sceltaNotte button:hover) #play:not(:disabled) {
   background: #12170fbc;
   color: #eee9df;
   border-left-color: #e9ebd46a;

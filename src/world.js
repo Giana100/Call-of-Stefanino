@@ -18,6 +18,7 @@ import * as T from 'three';
 import { luciSerali } from './luce6.js';
 import { superficie } from './res6.js';
 import { ordineOpachi } from './render/ottica.js';
+import { campoDensita } from './render/Bruma.js';
 import { cinema } from './render/cinema.js';
 import lamps6 from './lampioni6.json';
 import shops6 from './locali_luce6.json';
@@ -329,6 +330,7 @@ export async function createWorld(canvas, avvio, opzioni) {
   const sopra = calpestio(model, alt);
   avvio.stats.ripuliti = pota(ripetuti, sopra);
   const bins = cells(model, visibility(alt), input.livelli);
+  if (sulPosto) scene.userData.campoDensita = campoDensita(alt);
   avvio.stats.gerarchia = bins.stats;
   const ingressi = sezioni(bins);
   caffe(kit, alt);

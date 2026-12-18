@@ -1,5 +1,7 @@
 import * as T from 'three';
 import { preparaCielo, DynamicWeatherSystem } from './meteoCielo.js';
+import { visibilita, foschiaLocale } from './notte/Visibilita.js';
+import { banchi } from './render/Banchi.js';
 import { Rovine } from './meteoRovine.js';
 import { aggiornaMateriali } from './meteoMateriali.js';
 
@@ -21,6 +23,9 @@ const cloud = C(0x5f6a82),
   stone = C(0x354460),
   ash = C(0x443946);
 const flash = C(0x98b6ff);
+const CIELO = C(0x415770),
+  BRINA = C(0x94b4d6),
+  OMBRA = C(0x081222);
 
 export function fase(w) {
   return w >= 21 ? 6 : w >= 16 ? 5 : w >= 11 ? 4 : w >= 7 ? 3 : w >= 4 ? 2 : w >= 1 ? 1 : 0;
@@ -28,13 +33,13 @@ export function fase(w) {
 export function crepuscolo(w) {
   return w < 1
     ? 0
-    : w <= 3
-      ? 0.313 + 0.058 * (w - 1)
-      : w <= 6
-        ? 0.607 + 0.069 * (w - 4)
-        : w < 11
-          ? 0.804 + 0.037 * (w - 7)
-          : Math.min(1, 0.941 + 0.014 * (w - 11));
+    : w < 3
+      ? 0.456 + 0.077 * (w - 1)
+      : w < 5
+        ? 0.617 + 0.069 * (w - 3)
+        : w < 8
+          ? 0.782 + 0.046 * (w - 5)
+          : Math.min(1, 0.909 + 0.016 * (w - 8));
 }
 
 export function condizioni({
@@ -42,6 +47,9 @@ export function condizioni({
   wave = 0,
   quality = 1,
   night,
+  onda = 0,
+  orePiccole = false,
+  presagio = 0,
   weather = 'auto',
   flicker = 0,
   blackout = 0,
@@ -52,25 +60,26 @@ export function condizioni({
 } = {}) {
   const menu = mode === 'menu';
   wave = mode === 'night' ? Math.max(1, Math.floor(Number(wave) || 1)) : 0;
-  const input = night != null && Number.isFinite(+night) ? saturate(+night) : crepuscolo(wave);
-  night = menu ? lerp(0.187, 0.983, input) : input;
+  onda = mode === 'night' ? Math.max(1, Math.floor(onda || wave)) : 0;
+  const input = night != null && Number.isFinite(+night) ? saturate(+night) : crepuscolo(onda);
+  night = menu ? lerp(0.187, 0.983, input) : orePiccole && onda ? 1 : input;
   const stage = fase(wave);
-  const pulse = wave >= 21 ? 0.5 + 0.5 * Math.sin(1.1 * time + wave * 3.18) : 0;
+  const pulse = onda >= 21 ? 0.5 + 0.5 * Math.sin(1.1 * time + wave * 3.18) : 0;
   // Il ritmo di distorsione cambia ancora oltre la trentesima ondata.
   const disturb =
-    wave >= 21 ? 0.61 + 0.39 * Math.pow(0.5 + 0.5 * Math.sin(wave * 2.176 + 0.24 * time), 2) : 1;
+    onda >= 21 ? 0.61 + 0.39 * Math.pow(0.5 + 0.5 * Math.sin(wave * 2.176 + 0.24 * time), 2) : 1;
   const scarlet = bloodMoon
     ? 1
     : menu
       ? smoothstep(input, 0.52, 0.99) * 0.84
-      : smoothstep(wave, 15, 20) * smoothstep(night, 0.5, 0.94);
+      : smoothstep(onda, 20, 25) * smoothstep(night, 0.5, 0.94) * 0.19;
   // Un banco di foschia a intervalli pseudo-casuali. Il tempo di gioco
   // mantiene gli eventi fermi in pausa.
   const t = time + wave * 7.721;
   const periodo = Math.floor(t / 9);
   const seme = Math.abs(Math.sin(periodo * 294.712) * 976.21) % 1;
-  const evento = wave < 21 ? 0 : 1 - smoothstep(Math.abs((t % 9) - 1.7 - seme * 5.2), 0.24, 1.28);
-  const horror = menu ? 0 : smoothstep(wave, 19, 26) * (0.69 + 0.31 * pulse) * disturb;
+  const evento = onda < 21 ? 0 : 1 - smoothstep(Math.abs((t % 9) - 1.7 - seme * 5.2), 0.24, 1.28);
+  const horror = menu ? 0 : smoothstep(onda, 20, 25) * (0.69 + 0.31 * pulse) * disturb;
   const damage = menu
     ? input * 0.64
     : saturate(Math.max(0, wave - 3) * 0.049 + 0.048 * Math.max(0, wave - 6));
@@ -92,8 +101,8 @@ export function condizioni({
     ? 0.14 + 0.67 * input
     : saturate(0.13 + wave * 0.039 + storm * 0.21 + 0.11 * Math.sin(time * 1.9));
   const clouded = saturate(storm * 0.71 + smoothstep(night, 0.42, 1) * 0.14);
-  const dim = wave >= 11 ? 0.16 : wave >= 7 ? 0.69 : 1;
-  const flick = saturate(Math.max(flicker, menu ? input * 0.84 : wave >= 4 ? 0.49 : 0));
+  const dim = (onda >= 16 ? 0.296 : onda >= 11 ? 0.53 : onda >= 7 ? 0.78 : 1) * (1 - 0.94 * presagio);
+  const flick = saturate(Math.max(flicker, menu ? input * 0.84 : onda >= 4 ? 0.317 : 0));
   const power = saturate(
     (1 - blackout) *
       nightLights *
@@ -111,8 +120,11 @@ export function condizioni({
       scarlet * 0.0092 +
       horror * 0.008 +
       evento * seme * 0.019;
-  return {
+  const p = {
     mode,
+    onda,
+    orePiccole,
+    presagio,
     stage,
     wave,
     weather,
@@ -136,6 +148,8 @@ export function condizioni({
     cinema: mode !== 'day',
     hover: menu ? input : 0,
   };
+  if (onda) visibilita(p, { mist, presagio, orePiccole });
+  return p;
 }
 
 function polar(y, target) {
@@ -165,6 +179,7 @@ export class EnvironmentDecayManager {
     preparaCielo(engine.skyMat);
     this.u = aggiornaMateriali(engine);
     this.weather = new DynamicWeatherSystem(layer);
+    this.banchi = banchi(engine, layer);
     this.ruins = new Rovine(engine, layer);
     this.elapsed = 0;
     this.previous = undefined;
@@ -176,7 +191,8 @@ export class EnvironmentDecayManager {
     this.elapsed += dt;
     const p = condizioni({ ...options, time: options.time ?? this.elapsed });
     p.inside = model.visible === false;
-    p.haze *= this.engine.video?.haze ?? 1;
+    if (p.onda) foschiaLocale(p, this.engine, options);
+    else p.haze *= this.engine.video?.haze ?? 1;
     p.particles = this.engine.video?.particles;
     if (options.sharedSky) p.sharedSky = options.sharedSky;
     if (this.previous !== p.mode) {
@@ -185,6 +201,7 @@ export class EnvironmentDecayManager {
     }
     const { wave, night, time, damage, horror, wind: speed, storm, blackout } = p;
     this.weather.update(dt, p);
+    this.banchi(p);
     this.layer.visible = !p.inside;
     this.ruins.update(p);
     const lightning = this.weather.flash * (options.lampi ?? 1);
@@ -195,6 +212,16 @@ export class EnvironmentDecayManager {
     paletteMix(fill.color, 3, night, p);
     paletteMix(fill.groundColor, 4, night, p);
     paletteMix(sun.color, 5, night, p);
+    if (p.onda) {
+      const f = p.inquietudine;
+      const bruma = (0.36 + f * 0.56) * (1 - 0.7 * p.scarlet);
+      sky.horizon.value.lerp(CIELO, bruma);
+      sky.zenith.value.lerp(OMBRA, bruma * 0.74);
+      sky.glow.value.lerp(BRINA, bruma * 0.7);
+      fill.color.lerp(BRINA, bruma * 0.59);
+      fill.groundColor.lerp(OMBRA, 0.36 + 0.46 * f);
+      sun.color.lerp(BRINA, bruma * 0.73);
+    }
     if (p.purple) {
       sky.horizon.value.lerp(palette[3][1], 0.63);
       fill.color.lerp(palette[6][2], 0.41);
@@ -230,7 +257,14 @@ export class EnvironmentDecayManager {
     fill.intensity =
       (1.53 - 0.48 * smoothstep(night, 0, 0.42) - 0.29 * violet) * (1 - 0.19 * storm) * loss +
       lightning * 1.54;
+    if (p.onda) {
+      const f = p.inquietudine;
+      const riparo = p.riparo ? 0.71 : 1;
+      sun.intensity *= (1 - 0.18 * f) * (p.riparo ? 0.56 : 1);
+      fill.intensity *= (0.84 - 0.31 * f) * riparo;
+    }
     sky.meteo.value.set(time, night, storm, horror);
+    sky.copertura.value = p.onda ? 0.47 + 0.36 * night : 0;
     sky.folgore.value = lightning;
     const angolo = 2.3999632 * this.weather.serial;
     sky.fronte.value.set(Math.cos(angolo), Math.sin(angolo));
@@ -245,7 +279,11 @@ export class EnvironmentDecayManager {
     u.tempoLuco.value = time;
     u.notteLuco.value = night;
     u.rovinaLuco.value = damage;
-    u.bagnatoLuco.value = Math.max(this.weather.sunken, storm * 0.88, wave >= 16 ? 0.275 : 0);
+    u.bagnatoLuco.value = Math.max(
+      this.weather.sunken,
+      storm * 0.88,
+      p.onda ? 0.36 + 0.25 * p.inquietudine : 0,
+    );
     u.rovescioLuco.value = p.weather === 'pioggia' ? 0.651 : p.weather === 'temporale' ? 1 : 0;
     u.energiaLuco.value = p.power;
     u.incuboLuco.value = horror;

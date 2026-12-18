@@ -352,10 +352,11 @@ function toMenu() {
   engine.resize(Math.min(0.9, opt.resolution));
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
 }
-function start(night, test = null, skip = false) {
+function start(night, test = null, skip = false, orePiccole = false) {
   sagome?.toggle(false);
   if (!manager || $('play').disabled) return;
   resetSession();
+  manager.orePiccole = !!(orePiccole && night && !test);
   audio.unlock();
   audio.volume(opt.master, opt.ambience, opt.fx);
   player = manager.session.player = makePlayer(level, audio, EQUIPMENT, manager.session);
@@ -413,7 +414,10 @@ $('play').onclick = $('dayAgain').onclick = () => start(false);
 $('night').onmouseenter = $('night').onfocus = () => (hover = true);
 $('night').onmouseleave = $('night').onblur = () => (hover = false);
 $('night').onclick = () => start(true);
-$('retry').onclick = () => start(true, null, true);
+$('orePiccole').onmouseenter = $('orePiccole').onfocus = () => (hover = true);
+$('orePiccole').onmouseleave = $('orePiccole').onblur = () => (hover = false);
+$('orePiccole').onclick = () => start(true, null, true, true);
+$('retry').onclick = () => start(true, null, true, manager.orePiccole);
 document.querySelectorAll('.return').forEach((b) => (b.onclick = toMenu));
 document.querySelectorAll('.arm').forEach((b) => (b.onclick = () => panel('arsenal')));
 $('testWave').onclick = () =>
@@ -1195,7 +1199,11 @@ async function init() {
       engine.adatta(opt);
     },
   });
-  $('play').disabled = $('night').disabled = document.querySelector('#hub .arm').disabled = false;
+  $('play').disabled =
+    $('night').disabled =
+    $('orePiccole').disabled =
+    document.querySelector('#hub .arm').disabled =
+      false;
   text('startText', 'Esplorazione libera · Tre livelli');
   $('menu').classList.add('ready');
   tick(performance.now());

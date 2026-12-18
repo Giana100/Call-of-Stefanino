@@ -95,7 +95,7 @@ export class Sessione {
     }));
     this.game.zombies.effects = run;
     this.game.zombies.paths = this.paths;
-    this.loadout = new Loadout(diary, night);
+    this.loadout = new Loadout(diary, night, !!this.manager.orePiccole && !test);
     this.notte.avvia(night);
     this.loot.start();
     this.provviste.start();

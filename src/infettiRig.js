@@ -1115,7 +1115,13 @@ export class CharacterVariantSystem {
       max(0.052, driver.lid * (0.799 + 0.26 * tratti.y)),
       1,
     );
-    this.put(key + 'eyes', eyes, eye, (1 - collapse) * (near ? 0.638 : 0.84) * (a.type === 3 ? 0.84 : 1));
+    const riflesso = self || a.dead ? 0 : (this.engine.scene.userData?.lanterne?.echi(eyes) ?? 0);
+    this.put(
+      key + 'eyes',
+      eyes,
+      eye,
+      (1 - collapse) * ((near ? 0.419 : 0.624) + 2.12 * riflesso) * (a.type === 3 ? 0.84 : 1),
+    );
     if (near) {
       if (!self && !a.translucent)
         this.put(
@@ -1149,7 +1155,7 @@ export class CharacterVariantSystem {
           1,
         ),
         pale,
-        (1 - collapse) * 1.596,
+        (1 - collapse) * (0.987 + 2.6 * riflesso),
       );
     }
     if (a.decoy > 0 && !a.dead && !this.sampling) {
