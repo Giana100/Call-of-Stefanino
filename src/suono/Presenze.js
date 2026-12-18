@@ -153,7 +153,14 @@ export class Presenze {
         if (d >= 36 && !a.boss) this.quota--;
         piede(c, a, sqrt(d), true);
       }
-      const arm = a.swing > 0.21 && a.swing < 0.6;
+      const arm = a.swing > 0.12 && a.swing < 0.748;
+      const mancato = a.assalto?.esito === 2;
+      if (mancato && !m.mancato && d < 27 && this.quota > 0) {
+        this.quota--;
+        c.audio.presa?.('swipe', { position: a, rate: a.boss ? 0.57 : 0.94, intensity: 0.47, priority: 5 });
+        c.audio.presa?.('cloth', { position: a, rate: 0.774, intensity: 0.28, delay: 0.085 });
+      }
+      m.mancato = mancato;
       if (arm && !m.arm && d < 37 && this.quota > 0) {
         this.quota--;
         c.audio.presa?.('jaw', {

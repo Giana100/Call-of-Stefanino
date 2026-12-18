@@ -58,3 +58,21 @@ Le 85 ricette restano nel catalogo. In partita si portano due armi e fino a due 
 - `npm run test:risposta` usa il mouse per sparare a un infetto, poi forza gli impatti sul sistema degli arti per verificare tutti gli esiti. A 1440 × 810 lo scarto misurato tra mirino e croce è di 0 px. Due archi a ±1,57 radianti, dopo aver ruotato di un quarto di giro, risultano a −0,0008 e −3,1408 radianti. La sequenza comprende salute al 100, 61, 41, 21, 8 e 2%, riduzione degli effetti e cura completa.
 - `npm run test:evacuazione` ha verificato nello stesso browser l'assenza di traffico e negozianti attivi, le portiere e il ripristino dei 22 veicoli nel gioco diurno. Fotogrammi disponibili dopo le prove in `dist/colpi` e `dist/evacuazione`.
 - La build autonoma ha misurato 60 FPS e 18,0 ms P95 in 600 intervalli a 1920 × 1080 in F9 con 108 NPC.
+
+## 14E · Percezione e contatto · 0.10.4
+
+Gli infetti alternano dieci stati. Un osservatore si ferma, il curioso segue più facilmente i rumori e il rabbioso riparte dopo uno stordimento. Il campo visivo, la perseveranza e il ritardo dipendono dal singolo infetto. La torcia può tradire la posizione del giocatore. Muoversi piano con Z, accovacciarsi e spegnere la torcia riduce le possibilità di essere scoperti.
+
+La vista interseca il segmento fra gli occhi e il bersaglio con le pareti inclinate e i volumi mobili, all'altezza effettiva. I suoni hanno portata diversa secondo il materiale. Nel sottosuolo si può sentire il giocatore vicino a una botola aperta. L'infetto che perde il contatto usa la copia delle coordinate dell'ultimo stimolo. La ricerca locale ha un limite di costo e controlla le svolte. Il richiamo di un altro infetto attira verso il punto del grido. La regia può recuperare i dispersi fuori vista.
+
+Le pose comprendono appoggio alla parete, seduta, ginocchio a terra, capo chino, osservazione, finto morto, risveglio e inciampo. Si combinano la banca scheletrica presente nel progetto, il movimento misurato e la cinematica inversa. Il Muratore indossa da una a tre piastre che assorbono parte dei colpi al busto e si staccano.
+
+Preparazione, anticipo, movimento, contatto, recupero e rientro condividono l'orologio del danno. L'assalto si impegna al 30,9% del gesto. Al 53,1% si verificano di nuovo distanza, lato, quota, ostacoli ed effettiva presenza del bersaglio. La reazione a vuoto è distinta. Il protocollo 24 usa 32 byte per stato dell'infetto. Sul client colpito l'istante di contatto segue l'evento di salute o scudo. Sulle altre macchine rimane l'interpolazione ordinaria.
+
+### Prove del checkpoint
+
+- 349 test Node superati. La prova di contatto copre 405 combinazioni fra tipi, pose e traiettorie, inclusi i cinque boss, con controllo del polso o della testa. Si aggiungono i test di schivata, colpo alla porta, scala, cambio bersaglio e stordimento a gesto iniziato.
+- `npm run test:percezione` dispone un infetto e sposta il giocatore fra due punti ai lati di un vero angolo della mappa. Alla casa 103572 l'ultimo punto osservato rimane 4,67 m dal giocatore nascosto. Dopo un richiamo di prova l'infetto svolta, acquisisce di nuovo la visuale e insegue. Fotogrammi in `dist/percezione`.
+- `npm run test:assalto` attende due gesti consecutivi nel gioco. Il primo toglie 15 punti sulla battuta, il secondo manca il bersaglio dopo il passo laterale con D. Fotogrammi in `dist/assalto`.
+- Prove di cooperativa superate con quattro browser, trasporto, rianimazione, rientro a 30,8 secondi e rivincita. Lo scenario a otto partecipanti usa due sessioni WebGL e sei connessioni simulate, 100 infetti, boss, temporale, salita sul tetto, mira e Lanciamortadelle.
+- Build autonoma verificata in Chrome con F9 a 1920 × 1080. Misurati 60,0 FPS su 600 intervalli e P95 di 18,3 ms, 108 NPC. Questo valore si riferisce alla prova locale F9.

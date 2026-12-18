@@ -97,13 +97,15 @@ export class HordeDirector {
     for (let i = this.noises.length - 1; i >= 0; i--)
       if ((this.noises[i].ttl -= dt) <= 0) this.noises.splice(i, 1);
   }
-  attention(a) {
+  attention(a, sensi) {
     let heard,
       score = 0;
     for (const n of this.noises) {
-      if (n.id <= a.lastSound || n.layer !== a.layer) continue;
+      if (n.id <= a.lastSound || (!sensi && n.layer !== a.layer)) continue;
       const r = Math.hypot(a.x - n.x, a.z - n.z, (n.y ?? a.y) - a.y);
-      const value = n.loudness - r;
+      const value = sensi
+        ? sensi.ascolta(a, n, Math.hypot(a.x - n.x, a.z - n.z), n.loudness)
+        : n.loudness - r;
       if (value > score) {
         heard = n;
         score = value;

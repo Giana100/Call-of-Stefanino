@@ -1,3 +1,4 @@
+import { GESTO } from '../sistemi/Contatto.js';
 import { bestia, scena, faseSalute } from './Morsi.js';
 import { wrap } from './Archivio.js';
 import { passo } from './Appoggi.js';
@@ -194,8 +195,8 @@ export function azione(a, m) {
     const j = ((a.iteration || 1) + floor(k * 6)) % 2;
     if (a.dead) return use(m, b.end[(m.ending + j) % 2], a.death / a.lifeAfter);
     if (a.stun && a.stun > 0.08) return use(m, b.stun[i], min(0.86, shock / 0.58));
+    if (a.swing) return use(m, b.strike[(a.attackStyle + i) % 2], 1 - a.swing);
     if (shock < 0.39) return use(m, b.hit[(m.take + i) % 2], shock / 0.39);
-    if (a.swing) return use(m, b.strike[(m.sweep + i) % 2], 1 - a.swing);
     if (a.cast) return use(m, b.cast[(m.beats + i) % 2], a.cast);
     if (sec - m.change < 0.91) return use(m, b.phase[i], (sec - m.change) / 0.91);
     if (sec - m.stood < 0.71) return use(m, b.rise[i], (sec - m.stood) / 0.71);
@@ -215,7 +216,10 @@ export function azione(a, m) {
   const pick = (kind, index = floor(k * bestia[kind].length)) => bestia[kind][index % bestia[kind].length];
   if (a.dead) return use(m, pick('end', m.ending), a.death / a.lifeAfter);
   if (a.sleep) return use(m, pick('belly', 8), 0.143);
-  if (a.wake) return use(m, pick('rise'), 1 - a.wake / 0.66);
+  if (a.wake && a.riposo === 6) return use(m, pick('rise'), 1 - a.wake / 0.66);
+  if (a.dormiente || (a.riposo && a.wake)) return use(m, pick('still', a.gait), idle * 0.31);
+  if (a.vault && !a.edge) return use(m, pick('vault'), a.animazioneVarco || 0);
+  if (a.climbing && !a.edge) return use(m, pick('climb'), a.y * 1.45);
   if (a.edge)
     return use(m, pick(a.climbing ? 'climb' : 'vault'), a.climbing ? (a.y - a.edge.y) * 1.45 : a.edge.t);
   if (a.leap) return use(m, pick('vault', 4 + (a.index % 2)), 1 - a.leap / 0.68);
@@ -223,6 +227,25 @@ export function azione(a, m) {
   if (!a.crawl && down < m.rebound + 0.65)
     return use(m, pick('rise', (m.take + a.gait) % 8), (down - m.rebound) / 0.65);
   if (a.swing) {
+    if (a.assalto) {
+      const { tipo, mano } = a.assalto;
+      const variante = a.attackStyle + a.gait;
+      if (tipo === GESTO.presa) return use(m, pick('grab', variante % 8), 1 - a.swing);
+      const k =
+        tipo === GESTO.morso
+          ? variante % 2
+            ? 4
+            : 18
+          : tipo === GESTO.porta
+            ? mano
+              ? 5
+              : 0
+            : [
+                [0, 2, 6, 8, 10, 12, 14, 16],
+                [1, 3, 5, 7, 9, 11, 15, 17, 19],
+              ][mano][variante % (mano ? 9 : 8)];
+      return use(m, pick('strike', k), 1 - a.swing);
+    }
     const bite = a.bite,
       grab = !bite && (m.sweep + floor(8 * k)) % 4 === 1;
     const n = bite

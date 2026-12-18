@@ -1,3 +1,4 @@
+import { stati } from '../sistemi/Sensi.js';
 import { angolo } from './Protocollo.js';
 const { round, min, max } = Math;
 const text = new TextEncoder(),
@@ -51,7 +52,7 @@ const flags = [
   'vault',
 ];
 const clamp = (x, n) => min(n, max(0, x));
-const SIZE = 28;
+const SIZE = 32;
 export function horde(list) {
   const buf = new Uint8Array(list.length * SIZE);
   const view = new DataView(buf.buffer);
@@ -92,6 +93,26 @@ export function horde(list) {
     u16(clamp(round(a.age * 30), 65535));
     u8((a.attackStyle << 4) | round(clamp(a.downed, 1) * 15));
     u8(a.aimId % 256);
+    const q = a.swing && a.assalto;
+    u8((q ? q.tipo | (q.mano << 3) | (q.esito << 4) : 0) | ((a.piastre || 0) << 6));
+    if (q) {
+      u8(round(clamp(q.x * 480 + 128, 255)));
+      u8(round(clamp(q.h * 145, 255)));
+      u8(round(clamp(q.z * 147 + 66, 255)));
+    } else {
+      // Riusa i tre byte del contatto per la posa quando le mani sono libere.
+      u8(max(0, stati.indexOf(a.stato)) | ((a.riposo || 0) << 4) | (a.dormiente ? 128 : 0));
+      u8(round(255 * clamp(a.edge?.t ?? a.pesoRiposo ?? 0, 1)));
+      u8(
+        a.leap
+          ? 192 + round(63 * clamp(a.leap / 0.68, 1))
+          : a.wake
+            ? 128 + round(63 * clamp(a.wake / 0.66, 1))
+            : a.tripped
+              ? 64 + round(63 * clamp(a.tripped / 0.39, 1))
+              : round(63 * clamp(2 * (a.riparo || 0), 1)),
+      );
+    }
   }
   return buf.subarray(0, o);
 }
@@ -125,7 +146,7 @@ function readMember(row) {
   if (j !== row.length) throw Error('Delta giocatore troncato');
   return result;
 }
-// La codifica dei corpi (28 byte) si fa una volta per tick. Ciascun
+// La codifica dei corpi (32 byte) si fa una volta per tick. Ciascun
 // osservatore riceve i soli indici selezionati dal suo punto di vista.
 export function subset(bytes, indices) {
   if (indices.length * SIZE === bytes.byteLength) return bytes;
@@ -182,7 +203,34 @@ export function unpack(buffer) {
       downed: (view.getUint8(o + 26) & 15) / 15,
       aimId: view.getUint8(o + 27),
     };
+    const f = view.getUint8(o + 28);
+    z.piastre = f >> 6;
+    z.assalto =
+      f & 7
+        ? {
+            tipo: f & 7,
+            mano: (f >> 3) & 1,
+            esito: (f >> 4) & 3,
+            x: (view.getUint8(o + 29) - 128) / 480,
+            h: view.getUint8(o + 30) / 145,
+            z: (view.getUint8(o + 31) - 66) / 147,
+          }
+        : null;
     for (let i = 0; i < flags.length; i++) z[flags[i]] = !!(bits & (1 << i));
+    const pose = z.assalto ? 6 : view.getUint8(o + 29);
+    z.stato = stati[pose & 15] || stati[0];
+    z.intent = z.sees ? 'chase' : 'track';
+    z.riposo = (pose >> 4) & 7;
+    z.dormiente = !!(pose & 128);
+    const alpha = z.assalto ? 0 : view.getUint8(o + 30) / 255;
+    z.pesoRiposo = z.riposo ? alpha : 0;
+    z.animazioneVarco = z.vault || z.climbing ? alpha : 0;
+    const h = z.assalto ? 0 : view.getUint8(o + 31),
+      v = (h & 63) / 63;
+    z.tripped = h >> 6 === 1 ? v * 0.39 : 0;
+    z.wake = h >> 6 === 2 ? v * 0.66 : 0;
+    z.riparo = h < 64 ? v * 0.5 : 0;
+    z.leap = h >> 6 === 3 ? v * 0.68 : 0;
     list.push(z);
     o += stride;
   }

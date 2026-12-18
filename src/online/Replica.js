@@ -1,3 +1,4 @@
+import { durataAttacco, BATTUTA } from '../sistemi/Contatto.js';
 import { gesto } from '../moto/Repertorio.js';
 import { Traiettorie } from './Traiettorie.js';
 import { Meteo } from './Meteo.js';
@@ -8,7 +9,21 @@ import { fromInfo } from './Pacchetti.js';
 import { angolo, mask, encodeKeys } from './Protocollo.js';
 const { min, max, abs, hypot } = Math;
 const coordinate = ['x', 'y', 'z', 'pitch', 'vx', 'vz', 'crouch', 'prone', 'sprint', 'ads', 'slide', 'eye'];
-const nemici = ['x', 'y', 'z', 'swing', 'aim', 'birth', 'pulse', 'chant', 'flinch', 'age', 'cast'];
+const nemici = [
+  'x',
+  'y',
+  'z',
+  'swing',
+  'aim',
+  'birth',
+  'pulse',
+  'chant',
+  'flinch',
+  'age',
+  'cast',
+  'pesoRiposo',
+  'animazioneVarco',
+];
 // I campioni vecchi sono trattenuti solo fino a quando attraversano il tempo di disegno.
 export class Traccia {
   constructor() {
@@ -31,6 +46,18 @@ export class Traccia {
     const t = (time - a.at) / max(1, b.at - a.at);
     const v = Object.assign(this.view, t > 0.5 ? b : a);
     for (const key of z ? nemici : coordinate) v[key] = a[key] + (b[key] - a[key]) * t;
+    if (z) {
+      // Il primo campione di un attacco scende da uno verso zero.
+      if (!a.swing && b.swing) {
+        v.swing = Math.min(1, b.swing + (b.at - time) / (1000 * durataAttacco(this.a || {}, b.assalto)));
+        v.assalto = b.assalto;
+        v.attackStyle = b.attackStyle;
+        if (v.swing === 1) v.swing = 0;
+      }
+      if (a.swing && !b.swing && (a.swing > 0.42 || !v.assalto)) {
+        v.swing = t > 0.5 ? 0 : a.swing;
+      }
+    }
     v.yaw = a.yaw + angolo(b.yaw - a.yaw) * t;
     if (z && abs(b.walk - a.walk) < 10) v.walk = a.walk + (b.walk - a.walk) * t;
     if (!z) {
@@ -344,6 +371,10 @@ export class Replica {
       c.manager.event(k, d);
       return;
     }
+    if (d.gesto && ((k === 'damage' && d.to === net.me) || (k === 'shield' && d.id === net.me))) {
+      const q = this.horde.get(d.serial);
+      if (q) q.contatto = { ora: net.now(), gesto: d.gesto, primo: true };
+    }
     if (k === 'damage' && d.to === net.me) {
       c.operatore.impulse(d.amount);
       gesto(c.player.s, 'urto', 0.41);
@@ -371,7 +402,8 @@ export class Replica {
   }
   visual(dt, p) {
     const { c, z, host } = this;
-    const time = this.net.now() - min(215, 96 + this.net.stats.jitter * 1.7);
+    const ora = this.net.now();
+    const time = ora - min(215, 96 + this.net.stats.jitter * 1.7);
     c.manager.t = this.last?.time || 0;
     this.scene.frame(dt, p);
     this.sky.frame(dt, p);
@@ -400,6 +432,33 @@ export class Replica {
       if (this.last.boss?.serial === a.serialNo) a.scale = this.last.boss.scale;
       a.hp = v.hpUnit * a.maxHp;
       for (let i = 0; i < 6; i++) a.body.removed[i] = (v.removed >> i) & 1;
+      a.armLoss = a.body.removed[2] + a.body.removed[3];
+      a.bite = a.armLoss === 2;
+      // Porta il solo assalto vicino all'orologio del danno. Il corpo
+      // continua a interpolare la posizione sulla linea temporale comune.
+      if (!a.dead && q.last.aimId === this.net.me) {
+        if (q.last.assalto && q.last.swing > 0) {
+          a.assalto = q.last.assalto;
+          a.attackStyle = q.last.attackStyle;
+          a.swing = Math.max(
+            0,
+            q.last.swing -
+              Math.min(0.097, Math.max(0, ora - q.last.at) / 1000) / durataAttacco(a, a.assalto),
+          );
+        } else if (a.swing && a.swing < 0.35) a.swing = 0;
+        if (a.swing === 0) a.assalto = null;
+      }
+      if (q.contatto) {
+        const { ora: inizio, gesto, primo } = q.contatto;
+        const u =
+          BATTUTA.contatto + (primo ? 0 : Math.max(0, ora - inizio) / 1000 / durataAttacco(a, gesto));
+        if (a.dead || u >= 1 || a.stun || a.frozen || a.baked) q.contatto = null;
+        else {
+          q.contatto.primo = false;
+          a.assalto = gesto;
+          a.swing = 1 - u;
+        }
+      }
       if (died) z.rig.fall(a, a.body.direction);
       if (a.dead) a.death += dt;
       a.playerDistance = hypot(p.x - a.x, p.z - a.z);

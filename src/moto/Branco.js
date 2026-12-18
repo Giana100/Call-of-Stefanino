@@ -3,6 +3,7 @@ import { Posa, wrap, expFade, angle, windowed, ossa, smooth, saturate } from './
 import { V, Appoggi, passo } from './Appoggi.js';
 import { stabilizza } from './Locomozione.js';
 import { azione } from './RegoleOrda.js';
+import { GESTO, BATTUTA } from '../sistemi/Contatto.js';
 import { bestia } from './Morsi.js';
 
 const { max, min, sin, cos, exp, abs, PI, hypot, floor } = Math;
@@ -133,6 +134,84 @@ function personal(p, a, m, t, phase) {
       reach(p, 1, 0.48, 0.426, 0.428, 0.664);
   }
 }
+// Gambe risolte dal bacino, polsi sul suolo o sull'intonaco. Il risveglio
+// trasferisce il peso sui piedi prima di ridare velocità all'infetto.
+function riposo(p, a, m) {
+  const k = a.riposo,
+    alpha = smooth(a.pesoRiposo);
+  if (!alpha || !k || k === 6) return;
+  const q = p.v,
+    r = p.root,
+    bias = m.bias,
+    sec = a.age;
+  const seduto = k === 3,
+    inginocchiato = k === 4,
+    muro = k === 2,
+    osserva = k === 5;
+  const lato = bias > 0 ? 1 : -1,
+    respiro = sin(sec * 1.64 + a.seed);
+  const gomito = muro ? max(0.167, (a.riparo || 0.309) / a.scale - 0.045) : 0.28;
+  ref.copia(p);
+  r.set(
+    0.028 * bias,
+    seduto ? 0.168 : inginocchiato ? 0.48 : muro ? 0.742 : osserva ? 0.85 : 0.799,
+    muro ? -0.014 : seduto ? -0.182 : -0.027,
+  );
+  const arco = muro ? -0.167 : seduto ? 0.117 : inginocchiato ? 0.242 : osserva ? 0.087 : 0.286;
+  q[1].set((muro ? 0.072 : 0.042) * lato, 0.467 + 0.006 * respiro, arco);
+  q[1].setLength(0.493 + 0.006 * respiro);
+  q[2].copy(q[1]).add(v.set(0.036 * lato, osserva ? 0.202 : 0.139, osserva ? 0.076 : 0.159));
+  q[3]
+    .copy(q[2])
+    .add(
+      v.set((osserva ? 0.012 : 0.04) * sin(sec * 0.86), osserva ? -0.018 : -0.147, osserva ? 0.152 : 0.065),
+    );
+  if (a.wake) {
+    const alza = windowed(1 - a.wake / 0.66, 0, 0.14, 0.41, 0.83);
+    forward(p, -0.97 * alza, x, ossa.capo, 1);
+    r.z += 0.08 * alza;
+  }
+  for (let i = 0; i < 2; i++) {
+    const d = i ? 1 : -1,
+      aperto = d === lato;
+    q[4 + i].copy(q[1]).add(v.set(0.187 * d, 0.039 * d * lato, 0.01 * d));
+    q[10 + i].set(0.095 * d, 0, 0);
+    if (seduto) {
+      p.arto(
+        i,
+        true,
+        target.set(d * 0.213, 0.099 - r.y, aperto ? 0.788 : 0.421),
+        pole.set(d * 0.27, 1, 0.18),
+      );
+      q[16 + i].copy(q[14 + i]).add(v.set(0.073 * d, aperto ? 0.11 : -0.044, 0.123));
+      reach(p, i, 1, d * 0.281, aperto ? 0.037 : -0.063, aperto ? 0.271 : -0.078, 1, 0.62, -0.61);
+    } else if (inginocchiato) {
+      if (aperto) {
+        step(p, i, d * 0.134, 0.088 - r.y, 0.44, 0.14, 0.92);
+        reach(p, i, 1, d * 0.175, 0.096, 0.442);
+      } else {
+        step(p, i, d * 0.152, 0.102 - r.y, -0.383, 0.11, 1.04);
+        q[16 + i].copy(q[14 + i]).add(v.set(d * 0.017, -0.041, -0.172));
+        reach(p, i, 1, d * 0.282, -0.219, 0.247);
+      }
+    } else {
+      step(
+        p,
+        i,
+        d * (osserva ? 0.154 : 0.187),
+        0.093 - r.y,
+        (muro ? 0.287 : 0.019) + d * 0.096,
+        0.22,
+        0.96,
+      );
+      if (muro && aperto) reach(p, i, 1, d * 0.356, 0.124, -gomito - r.z, 1, 0.46, 0.72);
+      else if (osserva && aperto) reach(p, i, 1, d * 0.124, 0.49, 0.288, 1, -0.48, -0.67);
+      else reach(p, i, 1, d * (0.231 + 0.014 * respiro), -0.17, arco * 0.89 + 0.051 * d, 0.7, -0.5, -1);
+    }
+  }
+  if (alpha < 1) p.interpola(ref, 1 - alpha).ricomponi();
+}
+
 function carrera(p, a, m, g, t) {
   const n = g.n,
     k = sin(t * tau),
@@ -275,6 +354,72 @@ function crawl(p, g, t, a, m, low) {
 }
 // L'asse di caduta ruota attorno a un punto sull'anca. L'inclinazione è distinta
 // dallo spostamento nel quartiere, deciso dal motore fisico.
+// L'anticipo e il recupero appartengono alla clip. Solo nella finestra
+// di contatto torace, peso e polsi seguono la mira registrata dal server.
+function carica(p, a, q) {
+  const t = 1 - a.swing,
+    prende = q.tipo === GESTO.presa,
+    morde = q.tipo === GESTO.morso;
+  const scala = q.tipo === GESTO.scala;
+  const corpo = p.v,
+    r = p.root,
+    d = q.mano ? 1 : -1;
+  const l = windowed(t, 0.222, BATTUTA.contatto - 0.031, prende && q.esito === 1 ? 0.645 : 0.552, 0.848);
+  const vuoto = q.esito === 2 ? windowed(t, BATTUTA.contatto, 0.706, 0.766, 0.985) : 0;
+  if (vuoto > 0) {
+    shift(p, 0.043 * vuoto * d, 0.177 * vuoto, 0.068 * vuoto, -0.267 * d * vuoto);
+    reach(p, q.mano, vuoto, 0.495 * d, -0.158, 0.456, 1.31, -0.16, 0.356);
+  }
+  if (!l) return;
+  const basso = a.crawl || a.type === 3 || a.type === 5;
+  if (!scala && !basso) {
+    // Trasferimento del baricentro verso la spalla anteriore.
+    const inginocchiato = 1 - smooth((q.h - 0.397) / 0.916);
+    const avanti = smooth((q.z - 0.329) / 0.541);
+    const lean = 0.27 + 0.664 * inginocchiato + 0.214 * avanti + (morde ? 0.273 : 0);
+    r.z = lerp(r.z, 0.042 + 0.146 * avanti + (morde ? 0.126 : 0), l);
+    r.x = lerp(r.x, q.x * 0.31 - d * 0.027, l);
+    r.y = lerp(r.y, 0.862 - 0.382 * inginocchiato, l);
+    v.copy(corpo[1]).normalize();
+    u.set(q.x * 0.235, cos(lean), sin(lean)).normalize();
+    u.lerpVectors(v, u, l).normalize();
+    p.ruota(Q.setFromUnitVectors(v, u), ossa.busto);
+    // Il braccio guida la rotazione della linea delle spalle.
+    v.subVectors(corpo[5], corpo[4]).normalize();
+    // Vettore laterale ortogonale all'asse del petto.
+    b.copy(corpo[1]).normalize();
+    u.set(1, 0, prende ? 0 : d * 0.481)
+      .projectOnPlane(b)
+      .normalize();
+    u.lerpVectors(v, u, l).normalize();
+    if (v.dot(u) > 0.01) p.ruota(Q.setFromUnitVectors(v, u), ossa.braccia, 1);
+    if (morde) {
+      v.subVectors(corpo[2], corpo[1]).normalize();
+      u.set(q.x - r.x, q.h - r.y, q.z - r.z)
+        .sub(corpo[1])
+        .normalize();
+      u.lerpVectors(v, u, l).normalize();
+      p.ruota(Q.setFromUnitVectors(v, u), ossa.capo, 1);
+    }
+  }
+}
+function afferra(p, a, q) {
+  if (q.tipo === GESTO.morso) return;
+  const t = 1 - a.swing,
+    prende = q.tipo === GESTO.presa;
+  const alpha = windowed(
+    t,
+    0.279,
+    BATTUTA.contatto - 0.02,
+    prende && q.esito === 1 ? 0.641 : 0.55,
+    q.esito === 2 ? 0.736 : 0.836,
+  );
+  for (let i = 0; i < 2; i++) {
+    if (a.body.removed[i + 2] || (!prende && i !== q.mano)) continue;
+    const presa = prende ? (i ? 0.133 : -0.133) : 0;
+    reach(p, i, alpha, q.x + presa - p.root.x, q.h - p.root.y, q.z - p.root.z, 0.61, -0.48, -0.62);
+  }
+}
 function tumble(p, n, f, end = false) {
   const i = n % 4,
     k = floor(n / 4),
@@ -823,6 +968,8 @@ export class Branco {
       this.fade = max(0, this.fade - dt / this.falloff);
       p.interpola(this.last, smooth(this.fade));
     }
+    const aggancio = !lab && a.assalto && a.swing && !a.dead;
+    if (aggancio) carica(p, a, a.assalto);
     stabilizza(p);
     limbs(p, a);
     if (!edge && !down && !crawling && level <= 2) {
@@ -837,7 +984,8 @@ export class Branco {
       if (lab) this.support.reset();
       this.support.tick(p, dt, a.x, a.y, a.z, a.yaw, lab ? 0 : m.dx, lab ? speed : m.dz, phase, o);
     } else this.support.reset();
-    if (crawling || down || level > 2) {
+    if (!lab && !down && !edge && !crawling && !aggancio && !a.dead && a.pesoRiposo) riposo(p, a, m);
+    if (crawling || down || level > 2 || a.pesoRiposo > 0.08) {
       let deficit = 0;
       for (let i = 0; i < 2; i++) {
         if (!a.body.removed[i + 4]) deficit = max(deficit, 0.077 - q[14 + i].y, 0.081 - q[12 + i].y);
@@ -846,6 +994,7 @@ export class Branco {
       const ground = max(deficit, 0.145 - q[2].y, 0.119 - q[1].y, 0.129);
       p.root.y = max(p.root.y, ground);
     }
+    if (aggancio) afferra(p, a, a.assalto);
     return p;
   }
 }

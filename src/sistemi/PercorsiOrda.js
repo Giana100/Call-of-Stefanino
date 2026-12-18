@@ -1,3 +1,4 @@
+import { attacca, ruotaVerso, interrompi } from './Contatto.js';
 import { FlowField } from '../infettiNav.js';
 import { distance2 } from './Scena.js';
 const { min, max, sin, cos, hypot, abs, atan2, PI } = Math;
@@ -198,7 +199,7 @@ export class PercorsiOrda {
     a.vx = a.vz = a.swing = a.above = a.leap = 0;
     a.climbing = mode !== 'vault';
     a.vault = mode === 'vault' ? 1 : 0;
-    a.yaw = atan2(to.x - a.x, to.z - a.z);
+    a.percorso = null;
     a.stuck = a.lost = 0;
   }
   seekGate(a, p, gate, up, field) {
@@ -227,11 +228,48 @@ export class PercorsiOrda {
     a.tz = from.z;
     return true;
   }
+  indaga(a, p, tracce) {
+    if (a.edge) return true;
+    let gate;
+    const up = a.layer < 0 || (a.layer === 0 && p.layer === 1);
+    if (a.layer === 1) {
+      gate = a.access;
+      if (!gate)
+        for (const b of this.c.ladders.outdoor) {
+          if (
+            (!gate || distance2(a, b.hi) < distance2(a, gate.hi)) &&
+            this.roofLine(a.x, a.z, b.hi.x, b.hi.z)
+          )
+            gate = b;
+        }
+    } else if (a.layer < 0 || p.layer < 0) {
+      const porto = this.under.nearest(p.x, p.z);
+      if (porto?.open || p.fonte === 'vista' || p.fonte === 'scala') gate = porto?.ladder;
+    } else {
+      for (const b of this.c.ladders.outdoor) {
+        if (
+          distance2(b.hi, p) < 35 ** 2 &&
+          (!gate || distance2(p, b.hi) < distance2(p, gate.hi)) &&
+          this.roofLine(b.hi.x, b.hi.z, p.x, p.z)
+        )
+          gate = b;
+      }
+      if (!gate && (a.kind === 'ragno' || a.kind === 'salto')) gate = this.ledge(p);
+    }
+    if (!gate) {
+      a.tx = a.x;
+      a.tz = a.z;
+      return false;
+    }
+    const from = up ? gate.lo : gate.hi;
+    if (distance2(a, from) < 1.42 ** 2) return this.seekGate(a, p, gate, up, null);
+    return tracce.segue(a, from);
+  }
   steer(a, p, z) {
     if (a.edge) return true;
     const active = this.c.ladders.active;
     if (a.layer === p.layer && p.layer === 1) {
-      if (a.sees || this.roofLine(a.x, a.z, p.x, p.z)) {
+      if (this.roofLine(a.x, a.z, p.x, p.z)) {
         a.tx = p.x;
         a.tz = p.z;
         return true;
@@ -259,19 +297,14 @@ export class PercorsiOrda {
       }
       return this.seekGate(a, p, this.route, true, z.field);
     }
-    if (
-      !a.layer &&
-      !p.layer &&
-      a.stuck > 0.46 &&
-      !a.sees &&
-      a.volition > 0.23 &&
-      !a.crawl &&
-      a.playerDistance > 2 &&
-      a.age > 1.1
-    ) {
-      const dx = (p.x - a.x) / a.playerDistance,
-        dz = (p.z - a.z) / a.playerDistance;
-      const hop = this.c.level.vault(a.x, a.z, dx, dz);
+    return this.salta(a, p);
+  }
+  salta(a, p) {
+    const d = hypot(a.x - p.x, a.z - p.z);
+    if (!a.layer && !p.layer && a.stuck > 0.46 && a.volition > 0.23 && !a.crawl && d > 2 && a.age > 1.1) {
+      const dx = (p.x - a.x) / d,
+        dz = (p.z - a.z) / d;
+      const hop = this.c.level.vault?.(a.x, a.z, dx, dz);
       if (hop && !this.c.interactions.blocked(hop.x, hop.z, 0, a.y, a)) {
         this.begin(a, a, { ...hop, y: this.c.level.alt(hop.x, hop.z), layer: 0 }, null, 'vault', 0.64);
         return true;
@@ -282,7 +315,7 @@ export class PercorsiOrda {
   advance(a, p, dt, z) {
     const e = a.edge;
     if (!e) return false;
-    if (!a.stun) e.t += dt / e.duration;
+    if (!a.stun && !a.swing) e.t += dt / e.duration;
     const u = min(e.t, 1),
       v = u * u * (3 - 2 * u),
       b = e.to,
@@ -296,13 +329,10 @@ export class PercorsiOrda {
       a.x = mix(mix(e.x, midX, first), b.x, last);
       a.z = mix(mix(e.z, midZ, first), b.z, last);
       a.y = mix(e.y, b.y, v) + sin(u * PI) * 0.22;
-      a.yaw = atan2(-ladder.n, -ladder.m);
-      if (p.climbing && distance2(a, p) < 1.6 && abs(p.feet - a.y) < 1.13 && !a.stun && a.cool <= 0) {
-        a.cool = 1.6;
-        a.swing = 0.8;
-        z.emit('damage', { name: a.name, x: a.x, z: a.z, y: a.y, amount: a.boss ? 24 : 11 });
-      }
+      ruotaVerso(a, atan2(-ladder.n, -ladder.m), dt);
+      if (a.swing || p.climbing) attacca(z, a, p, dt, true);
     } else {
+      ruotaVerso(a, atan2(b.x - e.x, b.z - e.z), dt);
       a.x = mix(e.x, b.x, v);
       a.z = mix(e.z, b.z, v);
       a.above = sin(u * PI) * 1.09;
@@ -312,6 +342,7 @@ export class PercorsiOrda {
     a.aim = 1;
     if (u === 1) {
       a.edge = null;
+      interrompi(a);
       a.vault = 0;
       a.climbing = false;
       a.above = 0;

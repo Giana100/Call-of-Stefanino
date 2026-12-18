@@ -143,7 +143,8 @@ export class LimbDamageSystem {
     if (!a || a.sospeso || a.dead || !Number.isFinite(damage) || damage < 0) return null;
     const b = a.body;
     const direct = !options.area;
-    let factor = (direct ? mult[k] : 1) * (1 - a.armor);
+    const armored = a.armor > 0 && (!a.piastre || k === 1);
+    let factor = (direct ? mult[k] : 1) * (armored ? 1 - a.armor : 1);
     if (!a.boss && a.kind === 'fame' && options.food && a.grow < 0.65) {
       a.grow = min(0.65, a.grow + 0.099);
       factor *= 0.45;
@@ -159,6 +160,11 @@ export class LimbDamageSystem {
     if (a.ink && !options.ink) factor *= 1.37;
     if (a.frozen || a.baked) factor *= 1.46;
     const amount = options.escluso ? a.hp : min(a.hp, max(0, Math.round(damage * factor)));
+    const lastra = !!(amount && armored && a.piastre);
+    if (lastra) {
+      a.piastre = max(0, a.piastre - max(1, Math.floor(damage / 53)));
+      if (!a.piastre) a.armor = 0;
+    }
     if (amount || options.push) {
       b.direction.copy(options.dir || q4.set(-Math.sin(a.yaw), 0.1, -Math.cos(a.yaw)));
       const push = (options.push || 0.35) / (a.boss ? 3.2 : a.size);
@@ -198,6 +204,10 @@ export class LimbDamageSystem {
         a.armLoss = b.removed[2] + b.removed[3];
         a.bite = a.armLoss === 2;
       }
+      if (k < 4 || a.crawl) {
+        a.swing = 0;
+        a.assalto = null;
+      }
       detached = true;
       this.z.rig.detach(a, k, b.direction);
     }
@@ -217,19 +227,19 @@ export class LimbDamageSystem {
       actor: a,
       weapon: options.weapon,
       material: 'Infetto',
-      armored: a.armor > 0,
-      materia:
-        a.armor > 0
-          ? 'ferro'
-          : a.frozen
-            ? 'gelo'
-            : a.baked
-              ? 'crosta'
-              : a.kind === 'gonfio' || a.spore
-                ? 'spora'
-                : k === 0
-                  ? 'osso'
-                  : 'tessuto',
+      armored,
+      lastra,
+      materia: armored
+        ? 'ferro'
+        : a.frozen
+          ? 'gelo'
+          : a.baked
+            ? 'crosta'
+            : a.kind === 'gonfio' || a.spore
+              ? 'spora'
+              : k === 0
+                ? 'osso'
+                : 'tessuto',
       boss: a.boss,
       killed: a.dead,
       critical: k === 0 || !!options.critico,

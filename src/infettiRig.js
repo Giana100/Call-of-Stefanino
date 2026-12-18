@@ -528,7 +528,25 @@ function garments() {
     0xfff8e1,
     5,
   );
-  return { braces, vest, cap, stole, apron, toque, news, glasses, mist, hood, shard };
+  // Il Muratore si è legato sulla pettorina tre pezzi di saracinesca.
+  // La fila superiore mostra la profondità del bordo, ciascun rivetto
+  // è parte dell'unica geometria condivisa della rispettiva fila.
+  const lamiera = {};
+  for (let i = 1; i <= 3; i++) {
+    const pezzo = (lamiera['lastra' + i] = new Tailor(false));
+    const y = i * 9.2 + 13.3,
+      w = i === 3 ? 28 : 32,
+      z = i === 1 ? 19 : 20;
+    pezzo.box(0, y, z, w, 8.7, 1.27, i === 2 ? 0x697c81 : 0x84929a);
+    pezzo.box(0, y + 3.28, z + 0.81, w + 0.46, 1.42, 0.89, 0xc0c5bb);
+    pezzo.box(0.74, y - 3.86, z + 0.68, w - 0.74, 0.68, 1.05, 0x564234);
+    for (const s of [-1, 1]) {
+      pezzo.box(s * (w * 0.5 + 1.08), y, z - 2.26, 6.1, 8.51, 0.97, 0x5a5f5e, 0, 0, s * 0.95);
+      pezzo.oval(s * (w * 0.5 - 1.511), y + 0.16, z + 0.91, 0.74, 0.74, 0.481, 0xe9d295, 6, 4);
+      pezzo.box(s * 6, y - 1.16, z + 0.67, 6.84, 0.901, 0.126, 0xcc9138, 0.54);
+    }
+  }
+  return { ...lamiera, braces, vest, cap, stole, apron, toque, news, glasses, mist, hood, shard };
 }
 
 function doubleHead(p) {
@@ -1068,6 +1086,7 @@ export class CharacterVariantSystem {
     if (self || (!a.type && (a.style === 3 || a.style === 5)))
       this.put('braces', torso, self ? leg : hair, bright);
     if (self || a.type === 2) this.put('vest', torso, leg, bright);
+    for (let j = 1; j <= a.piastre; j++) this.put('lastra' + j, torso, white, bright + hurt[1] * 0.51);
     if (bell) this.put('stole', torso, white, bright);
     if (apron) this.put('apron', torso, white, bright);
     if (paper) this.put('news', torso, white, bright);

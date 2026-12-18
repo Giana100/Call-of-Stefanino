@@ -109,16 +109,20 @@ export class Orda {
   target(a) {
     const current = this.sim.actors.get(a.aimId);
     if (!current?.active || (!a.swing && !a.edge && a.age >= a.nextChoice)) {
-      let winner = this.primaryTarget,
+      let winner = current?.active ? current.s : this.primaryTarget,
         best = Infinity;
       for (const p of this.targets) {
         const m = this.sim.actors.get(p.member);
         const d = hypot(p.x - a.x, p.z - a.z);
+        const sensi = this.z.ai.sensi;
+        const visto = sensi.vede(a, p, d, m.c.run.timers.ghost);
+        if (!visto && !sensi.passi(a, p, d, m.c.run.timers.ghost)) continue;
         const special = m.helping || m.carry;
         const score =
           d +
           min(d * 0.64, m.weight * 0.416) +
           (m.c.run.timers.ghost && d > 1.2 ? 18 : 0) +
+          (visto ? 0 : 8.2) +
           (p.layer === a.layer ? 0 : 5.6) +
           (p === current?.s ? -1.16 : 0) -
           (special ? min(7, d * 0.46) : 0) -
@@ -132,9 +136,8 @@ export class Orda {
       if (a.aimId !== winner.member) {
         a.sees = false;
         a.step = 0;
-        a.memory = 4;
-        a.seekX = winner.x;
-        a.seekZ = winner.z;
+        a.attesa = 0;
+        a.persoDa = a.age;
       }
       a.aimId = winner.member;
       a.nextChoice = a.age + 0.218 + (a.seed % 1) * 0.199;

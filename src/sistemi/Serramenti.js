@@ -1,3 +1,4 @@
+import { urtaInfisso } from './Contatto.js';
 import { Model, V, group, place, lit } from './Scena.js';
 import { local, placeNear } from './InteractionManager.js';
 const { PI, min, max, cos, sin, sign, abs, atan2 } = Math;
@@ -131,15 +132,14 @@ export function fixtures(c, base) {
         c.interactions.animate(s, window ? 'window' : 'lever', p, () => toggle(s), shutter ? 0.95 : 0.63);
       },
       force(a) {
-        if (door.open || door.broken || a.bash > c.run.time) return;
-        a.bash = c.run.time + 1.11;
-        a.swing = 0.61;
-        c.foley.play('stepiron', anchor, 0.81, 0.54);
-        door.hitCount++;
-        if (door.hitCount >= (a.boss ? 1 : window ? 2 : 3)) {
-          if (window) breakGlass();
-          else toggle(a);
-        }
+        if (door.open || door.broken) return;
+        urtaInfisso(a, door, () => {
+          c.foley.play('stepiron', anchor, 0.81, 0.54);
+          if (++door.hitCount >= (a.boss ? 1 : window ? 2 : 3)) {
+            if (window) breakGlass();
+            else toggle(a);
+          }
+        });
       },
       strike(power) {
         if (door.broken || door.open || power <= 1) return;

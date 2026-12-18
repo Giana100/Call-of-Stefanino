@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { attacca, interrompi, distanzaAssalto, orienta } from './sistemi/Contatto.js';
 import { inizio, ritmo, urto } from './moto/RegoleOrda.js';
 import { WAVE_CONFIG } from './sistemi/bilanciamento.js';
 import { ZombieAIController, chooseType } from './sistemi/ZombieAIController.js';
@@ -169,6 +170,7 @@ export class ZombieManager {
     );
     a.serialNo = ++this.physicalId;
     this.team?.spawn(a);
+    this.ai.nasce(a, p, !placement);
     inizio(a);
     this.actors.push(a);
     return a;
@@ -229,6 +231,7 @@ export class ZombieManager {
       flinch: 0,
       pulse: 0,
       swing: 0,
+      assalto: null,
       birth: 0,
       special: 2.75 + 2 * rnd(),
       cast: 0,
@@ -251,6 +254,9 @@ export class ZombieManager {
     });
     this.ai.init(actor, chosen, p, wave, rnd);
     this.limbs.init(actor);
+    actor.piastre =
+      !actor.boss && actor.kind === 'muratore' && wave >= 3 ? Math.min(3, 1 + Math.floor(wave / 6)) : 0;
+    if (actor.piastre) actor.armor = 0.49;
     actor.layer = pos.layer ?? this.navTarget?.layer ?? 0;
     actor.y = pos.y ?? this.paths?.floor(actor.x, actor.z, actor) ?? actor.y;
     actor.translucent = false;
@@ -387,7 +393,8 @@ export class ZombieManager {
   }
   move(a, p, dt) {
     if (a.regia) {
-      a.swing = a.cast = a.leap = a.above = 0;
+      interrompi(a);
+      a.cast = a.leap = a.above = 0;
       return;
     }
     if (a.downUntil && this.team) {
@@ -407,11 +414,12 @@ export class ZombieManager {
       a.rush = a.leap = 0;
     }
     if (a.baked || a.frozen) {
-      a.swing = a.cast = a.chant = 0;
+      interrompi(a);
+      a.cast = a.chant = 0;
       return;
     }
     if (!a.honey && this.paths?.advance(a, p, dt, this)) return;
-    if (a.boss && !a.stun && !a.disarmato) {
+    if (a.boss && !a.stun && !a.disarmato && !a.swing) {
       const cue = this.team && !a.echo && a.special >= 0.84;
       a.special -= dt;
       if (cue && a.special < 0.84) this.emit('omen', eventData(a));
@@ -421,7 +429,7 @@ export class ZombieManager {
         return;
       }
     }
-    if (!a.sleep && this.shout <= 0 && d < 8 && a.age > 1) {
+    if (!a.sleep && !a.dormiente && this.shout <= 0 && d < 8 && a.age > 1) {
       this.shout = 2.25 + this.rng() * 4.35;
       a.film.voice = a.age;
       a.film.beats++;
@@ -434,54 +442,51 @@ export class ZombieManager {
     if (
       !a.edge &&
       !a.swing &&
-      (d > 48 || (!a.sees && (a.lost > 1.8 || a.stuck > 3.7))) &&
+      !a.sleep &&
+      !a.dormiente &&
+      !a.stun &&
+      !a.wake &&
+      (d > 52 ||
+        (!a.sees && (a.lost > 4.7 || a.stuck > 7.2 || (a.age > 21 && a.age - a.ultimoContatto > 18)))) &&
       a.age >= a.recoveryAt &&
       (!this.paths || this.paths.canRecover(a, p)) &&
       this.canRelocate(a, p, d)
     ) {
       const pos = this.field.pick(this.navTarget || p, this.actors, 16, 24, this.rng);
-      if (pos) {
+      if (
+        pos &&
+        !this.osservato(
+          {
+            ...pos,
+            scale: a.scale,
+            layer: this.navTarget?.layer || 0,
+            y: this.paths?.floor(pos.x, pos.z, this.navTarget || a) ?? this.level.alt(pos.x, pos.z),
+          },
+          p,
+          12,
+        )
+      ) {
         a.x = pos.x;
         a.z = pos.z;
         a.layer = this.navTarget?.layer || 0;
         a.y = this.paths?.floor(a.x, a.z, a) ?? this.level.alt(a.x, a.z);
         a.lastX = a.x;
         a.lastZ = a.z;
-        a.recoveryAt = a.age = a.birth = a.stuck = a.lost = a.vx = a.vz = a.step = 0;
+        a.stuck = a.lost = a.vx = a.vz = a.step = a.birth = 0;
+        a.recoveryAt = a.age + 17.4;
+        a.percorso = a.pista = a.indizio = a.visto = a.sentito = null;
+        a.attesa = 0;
+        a.sees = false;
+        a.ultimoContatto = a.age;
+        this.ai.nasce(a, p);
         a.cool = 1;
         return;
       }
     }
-    const range = a.boss ? 1.68 : a.bite ? 0.91 : a.armLoss ? 1.08 : a.crawl ? 1.12 : 1.24,
-      near = d < range + 0.23;
-    const impactStep = dt * (a.boss ? 1.32 : 1.74);
-    const testStrike = (a.cool <= 0 && !a.swing) || (a.swing > 0.49 && a.swing - impactStep <= 0.49);
-    const reachable =
-      near &&
-      !a.stun &&
-      !a.confused &&
-      !a.wake &&
-      !a.sleep &&
-      a.layer === (p.layer || 0) &&
-      Math.abs((p.feet ?? a.y) - a.y) < (a.crawl ? 0.91 : 1.37) &&
-      (testStrike ? (this.paths?.line(a, p) ?? this.field.clearLine(a.x, a.z, p.x, p.z)) : a.sees);
-    if (near && reachable && a.cool <= 0 && a.age > 0.72 && a.cast <= 0 && a.swing <= 0) {
-      a.swing = 1;
-      a.attackStyle = (a.attackStyle + 1 + Math.floor(this.rng() * 4)) % 5;
-      a.cool = (a.boss ? 1.55 : 1.85) + 0.2 * this.rng() - min(0.29, a.wave * 0.012);
-    }
-    if (a.swing > 0) {
-      const old = a.swing;
-      a.swing = max(0, a.swing - impactStep);
-      if (old > 0.49 && a.swing <= 0.49 && reachable && d <= range && (this.team || this.cooldown <= 0)) {
-        this.cooldown = 0.48;
-        const amount = Math.round(
-          ((a.boss ? 18 : 8) + (a.type === 2 ? 3 : 0) + min(a.wave * 0.53, 19)) *
-            (a.disarmato ? 0.27 : a.bite ? 0.58 : a.armLoss ? 0.78 : 1),
-        );
-        this.emit('damage', { ...eventData(a), amount, to: p.member });
-      }
-    }
+    const range = distanzaAssalto(a),
+      near = d < range + 0.286;
+    attacca(this, a, p, dt);
+    const reachable = near && a.sees && a.layer === (p.layer || 0) && !a.sleep && !a.wake;
     dx = a.tx - a.x;
     dz = a.tz - a.z;
     const r = hypot(dx, dz);
@@ -493,7 +498,8 @@ export class ZombieManager {
       (a.activeSkill > 0 && !a.boss ? 1.42 : 1) *
       (1 - 0.55 * a.flinch) *
       (1 - 0.89 * a.cast);
-    if (r < 0.015 || (reachable && d < range * 0.69)) speed = 0;
+    if (r < 0.015 || (reachable && d < range * 0.786)) speed = 0;
+    if (a.assalto) speed *= a.swing > 0.76 ? 0.329 : a.swing < 0.17 ? 0.246 : 0;
     if (a.type === 3 || a.id === 'nebbia') speed *= 1 + 0.22 * sin(a.age * 2.2);
     if (a.type === 4) speed *= 1 + 0.53 * max(0, sin(a.age * 4));
     const factor = speed / max(0.13, r);
@@ -560,20 +566,42 @@ export class ZombieManager {
     else a.vz = 0;
     const y = (this.paths?.floor(a.x, a.z, a) ?? this.level.alt(a.x, a.z)) + a.above;
     a.y += (y - a.y) * (1 - exp(-dt * 25));
-    if (hypot(a.x - a.lastX, a.z - a.lastZ) > 0.46 || reachable) {
+    if (hypot(a.x - a.lastX, a.z - a.lastZ) > 0.46 || reachable || speed < 0.12 || a.swing) {
       a.stuck = 0;
       a.lastX = a.x;
       a.lastZ = a.z;
     } else a.stuck += dt;
-    const dir = near ? Math.atan2(p.x - a.x, p.z - a.z) : Math.atan2(dx, dz);
-    const angle = dir - a.yaw;
-    if (r > 0.08 || near) a.yaw += Math.atan2(sin(angle), cos(angle)) * (1 - exp(-dt * 7.2));
-    a.walk += dt * a.walkSpeed * (1.75 + (dist * 3.61) / min(1.2, a.scale));
-    a.aim += (min(1, dist * 1.1) - a.aim) * smooth;
+    const real = hypot(a.vx, a.vz);
+    const dir = Number.isFinite(a.guarda)
+      ? a.guarda
+      : reachable
+        ? Math.atan2(p.x - a.x, p.z - a.z)
+        : r > 0.069
+          ? Math.atan2(dx, dz)
+          : NaN;
+    if (!a.sleep && !a.dormiente && !a.stun) orienta(a, p, dir, dt);
+    a.walk += dt * a.walkSpeed * (1.75 + (real * 3.61) / min(1.2, a.scale));
+    a.aim += (min(1, real * 1.1) - a.aim) * smooth;
+  }
+  osservato(a, p, r) {
+    for (const s of this.team?.targets || [p]) {
+      const x = a.x - s.x,
+        z = a.z - s.z,
+        d = hypot(x, z);
+      if (a.layer < 0 !== s.layer < 0) continue;
+      if (d < r) return true;
+      if (d > max(50, this.visibilita || 120)) continue;
+      if (
+        (!Number.isFinite(s.yaw) || x * sin(s.yaw) - z * cos(s.yaw) > d * 0.168) &&
+        !this.ai.sensi.ostacolo(a, s)
+      )
+        return true;
+    }
+    return false;
   }
   canRelocate(a, p, d) {
     a.recoveryAt = a.age + 0.354 + 0.194 * a.volition;
-    return d > 36 || !this.field.clearLine(a.x, a.z, p.x, p.z);
+    return !this.osservato(a, p, 6);
   }
   blocked(a, x, z) {
     return this.paths?.blocked(a, x, z) ?? this.level.blocked(x, z);

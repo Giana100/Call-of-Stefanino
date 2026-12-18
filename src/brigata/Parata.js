@@ -104,7 +104,7 @@ export function schiacciata(b, ray, s, w, power) {
     if (a.armor > 0) {
       b.spruzzo(centro(a), new Vector3(0, 1, 0), w, 18, 0xbca475);
       a.espropriato = true;
-      a.armor = 0;
+      a.piastre = a.armor = 0;
     }
     a.stun = Math.max(a.stun, a.boss ? 1.47 : 0.96);
   }

@@ -178,6 +178,10 @@ export class Risposta {
   schegge(d) {
     const pos = d.point;
     if (!pos || !this.c.fx) return;
+    if (d.lastra) {
+      const s = this.c.fx.piece(pos, 0x839497, 1.44, 0.093, 0.649, 'crumb', 11);
+      s.v.y = 1.84;
+    }
     const ferro = d.armored,
       ghiaccio = d.materia === 'gelo';
     const colore = ferro

@@ -134,7 +134,7 @@ function occupa(b, ray, w, dt) {
     const spessore = max(40, Math.round(175 * a.armor));
     d.armatura = (d.armatura || 0) + spessore;
     b.c.run.corazza = (b.c.run.corazza || 0) + spessore;
-    a.armor = 0;
+    a.piastre = a.armor = 0;
     b.punto(a, 'Atto II · Armatura +' + spessore);
     b.crea('rogito', centro(a), 1.3, null, { info: 2 });
   }

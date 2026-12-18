@@ -239,6 +239,8 @@ export class RoguelikeProgression {
       this.emit('shield', {
         absorbed: presa,
         left: this.corazza,
+        serial: origine?.serial,
+        gesto: origine?.gesto,
         difesa: 'corazza',
         x: origine?.x,
         y: origine?.y,
@@ -252,6 +254,8 @@ export class RoguelikeProgression {
       this.emit('shield', {
         absorbed,
         left: this.shield,
+        serial: origine?.serial,
+        gesto: origine?.gesto,
         difesa: 'forma',
         x: origine?.x,
         y: origine?.y,
