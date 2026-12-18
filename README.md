@@ -2,17 +2,20 @@
 
 FPS originale per browser desktop ambientato a Luco di Mugello. Si parte davanti al Bar Pizzeria Valeri. Il paese è esplorabile liberamente, con cinque bersagli sportivi facoltativi nel piazzale oltre la strada.
 
-[Gioca nel browser](https://callofstefanino.online/) · [Scarica l’HTML offline](https://callofstefanino.online/download)
+[Versione pubblicata](https://callofstefanino.online/) · [Scarica l’HTML pubblicato](https://callofstefanino.online/download)
 
-## Luco 14 · Sopravvivenza e combattimento
+## Luco 17 · Le botteghe e gli incontri
 
-Lo zaino ha due posti per le armi e due per i lanciabili. La notte inizi con Mitragliatrice a Uvetta, Salame stagionato e una Pagnotta. Premi **F** per aprire una confezione e poi per prendere il contenuto. Con lo zaino pieno, l'arma in mano resta sul posto con il proprio caricatore, la scorta e il grado. Un compagno può raccoglierla.
+Questo ramo contiene **0.12.0**, protocollo 27. Per provare questa versione usa il file locale oppure esegui `npm ci` e `npm run dev` con Node.js 24. Apri [il gioco in locale](http://127.0.0.1:8798/) per usare anche le stanze. L’HTML autonomo funziona in solitaria. Client e server devono usare lo stesso protocollo.
 
-Cammina sui pacchi contrassegnati dalla croce per fare scorta di prodotti compatibili. Scegli **F** al frigorifero, sulle cassette o al ripiano della rimessa. Per fare il pieno compra la Spesa della settimana al Valeri. **B** mostra famiglie, quantità e posti liberi. Vedi le [prove e i limiti di ciascun aggiornamento](VERIFICHE-14.md).
+- **Gioca** apre l’esplorazione. Con **M → Botteghe** puoi raggiungere **Carte di Luco**. Entra con **W**, avvicinati al cofanetto a sinistra del torchio e premi **F**. La dote di 120 fiorini si ritira una volta per profilo.
+- Scegli **Il Cambio** sulla mappa. Premi **F** alla cassa accanto alla bici. Puoi scegliere e confermare una ricetta. Le ricette già trovate restano gratuite. Ogni nuovo cimelio vale 30 fiorini. Guadagni un altro fiorino ogni 50 Stefanini ottenuti.
+- In **Armeria** seleziona un’arma per la prossima esplorazione. Gli acquisti sono locali allo stesso profilo del browser e allo stesso sito o file. Il giocatore conserva lo zaino attuale e la dotazione notturna. **G** al menu apre la guida con i comandi personalizzati.
+- Il Pistacchio è uscito dal catalogo. Le 84 armi rimaste conservano numerazione, materiali e animazioni. [Banco e catalogo Blender](scripts/officina/README.md) · [Incontri, salvataggi e verifiche](VERIFICHE-17.md) · [Cinque contrade](VERIFICHE-16.md)
 
 ## Luco 13 · DISPENSA e grafica
 
-- Scegli fra 85 articoli nell’arsenale. Le schede riportano ingredienti, attacchi ed effetti. Pecorino rotolante, schiacciatina e pizzetta restano disponibili insieme alle 20 invenzioni della Compagnia. Le istruzioni per rigenerare il catalogo interattivo e i modelli sono nell’[officina](scripts/officina/README.md).
+- Scegli fra 84 articoli nell’arsenale. Le schede riportano ingredienti, attacchi ed effetti. Pecorino rotolante, schiacciatina e pizzetta restano disponibili insieme alle 20 invenzioni della Compagnia. Le istruzioni per rigenerare il catalogo interattivo e i modelli sono nell’[officina](scripts/officina/README.md).
 - In **Impostazioni → Video**, scegli PC DEL COMUNE, Basso, Medio, Alto, CERN DI GINEVRA o Personalizzato. La **Prova automatica** del menu iniziale percorre il Valeri con 50 infetti animati e i tetti nel temporale. Mostra gli FPS medi e il 95° percentile del tempo di fotogramma. Per adottare il suggerimento premi **Applica il consiglio**.
 - Imposta il limite a 30, 60, 90, 120 FPS o Illimitati. Con la risoluzione dinamica puoi scegliere se ridurre prima la scala di rendering, gli effetti o la distanza con la vegetazione. Il limite effettivo dipende anche dallo schermo e dal browser. L’interfaccia conserva la risoluzione della pagina.
 - **F10** apre e chiude la diagnostica. In partita usa **Pag Su** e **Pag Giù** per scorrere fra la vista normale e sette viste di analisi. **Maiusc + F10** avanza di una vista. Su alcune tastiere occorre anche **Fn**. I dati CPU e GPU si riferiscono al tempo di lavoro del client. **n.d.** indica una misura che il browser non espone.
