@@ -103,6 +103,7 @@ export function luciSerali(T, scene, lamps = [], shops = []) {
   // nulla, così il passaggio fra due punti vicini non trascina la luce.
   const slots = [];
   scene.userData.fanali = slots;
+  scene.userData.lampade = sources;
   for (let i = 0; i < Math.min(4, sources.length); i++) {
     const light = new T.PointLight(0xffc786, 0, 12, 2);
     light.name = 'Riflesso locale ' + (i + 1);
@@ -115,7 +116,7 @@ export function luciSerali(T, scene, lamps = [], shops = []) {
     nearest.length = 0;
     for (const a of sources) {
       a.goal = 0;
-      if (!a.shop && scene.userData.buio?.has(a.id)) continue;
+      if (!a.shop && (scene.userData.buio?.has(a.id) || scene.userData.spentoLocale === a.id)) continue;
       const d = camera.distanceTo(a.p);
       const outer = a.shop ? 36 : 55;
       if (d >= outer) continue;
@@ -132,14 +133,16 @@ export function luciSerali(T, scene, lamps = [], shops = []) {
   }
   let last = 0;
   const here = new T.Vector3(1e5, 1e5, 1e5);
-  let off = 0;
+  let off = 0,
+    spentoLocale;
   return function aggiorna(camera, evening) {
     const spenti = scene.userData.buio;
-    if (off !== (spenti?.size || 0)) {
+    if (off !== (spenti?.size || 0) || spentoLocale !== scene.userData.spentoLocale) {
+      spentoLocale = scene.userData.spentoLocale;
       off = spenti?.size || 0;
       const sizes = geo.getAttribute('extent');
       for (let i = 0; i < lamps.length; i++)
-        for (let j = 0; j < 4; j++) sizes.setX(i * 4 + j, spenti?.has(i) ? 0 : 0.89);
+        for (let j = 0; j < 4; j++) sizes.setX(i * 4 + j, spenti?.has(i) || spentoLocale === i ? 0 : 0.89);
       sizes.needsUpdate = true;
       here.x = 1e5;
     }

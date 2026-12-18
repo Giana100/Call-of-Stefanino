@@ -136,7 +136,7 @@ export function pulsantiEsistenti(model, rows) {
   };
 }
 
-export function accessi(kit, model, rows = []) {
+export function accessi(kit, model, rows = [], infissi) {
   const presenti = pulsantiEsistenti(model, rows);
   const pomi = kit.batch('Battenti di ottone', () => maniglia(true), 13);
   const barre = kit.batch('Maniglie di ottone', () => maniglia(false), 14);
@@ -161,7 +161,7 @@ export function accessi(kit, model, rows = []) {
       // Esclude i ritagli delle ante aperte e i quad corretti a mano.
       if (Math.abs(uv.getX(q) - a) < 0.237 || b - uv.getY(r) < 0.237) continue;
       const tipo = Math.floor(a * 4) + Math.floor(b * 4) * 4;
-      if (![8, 9, 2, 3].includes(tipo)) continue;
+      if (![8, 9, 2, 3].includes(tipo) && !(infissi && tipo < 8)) continue;
       base.fromBufferAttribute(p, k);
       dir.fromBufferAttribute(p, q).sub(base);
       const width = dir.length(),
@@ -173,6 +173,20 @@ export function accessi(kit, model, rows = []) {
       function place(add, u, y, d, w = 1, height = 1) {
         add(base.x + u * ux - d * uz, base.y + y, base.z + u * uz + d * ux, ux, uz, w, height, 1);
       }
+      if (infissi && tipo < 8 && width <= 2.38 && h <= 2.62) {
+        infissi.push({
+          tipo,
+          w: width,
+          h,
+          x: base.x + 0.5 * width * ux,
+          z: base.z + 0.5 * width * uz,
+          y: base.y + 0.5 * h,
+          n: -uz,
+          m: ux,
+        });
+        if (tipo !== 2 && tipo !== 3) continue;
+      }
+      if (tipo < 8 && tipo !== 2 && tipo !== 3) continue;
       if (tipo === 2 || tipo === 3) {
         place(tipo === 2 ? verde : bruno, 0.5 * width, 0.085 * h, 0.006, width * 0.913, h * 0.852);
         continue;

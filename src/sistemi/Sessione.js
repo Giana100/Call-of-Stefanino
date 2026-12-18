@@ -1,5 +1,6 @@
 import { Risposta } from './Risposta.js';
 import { LucoNotte } from '../notte/LucoNotte.js';
+import { HorrorDirector } from '../notte/Presagi.js';
 import { Torce } from '../notte/Torce.js';
 import { Provviste } from './Provviste.js';
 import { EnvironmentalEventManager } from './EnvironmentalEventManager.js';
@@ -64,6 +65,7 @@ export class Sessione {
     this.provviste = new Provviste(this);
     this.notte = new LucoNotte(this);
     this.torce = new Torce(this);
+    this.terrore = new HorrorDirector(this);
     this.risposta = new Risposta(this);
     engine.portali?.registra(
       this.props.root,
@@ -83,6 +85,7 @@ export class Sessione {
     this.root.visible = true;
     this.presenze.reset();
     this.torce.reset();
+    this.terrore.reset();
     this.player.s.torcia = false;
     this.seed = test?.seed ?? randomSeed();
     this.rng = stream(this.seed ^ 417);
@@ -94,6 +97,7 @@ export class Sessione {
       diary,
     }));
     this.game.zombies.effects = run;
+    this.game.regia.solo = this;
     this.game.zombies.paths = this.paths;
     this.loadout = new Loadout(diary, night, !!this.manager.orePiccole && !test);
     this.notte.avvia(night);
@@ -111,6 +115,7 @@ export class Sessione {
   clear() {
     this.audio.parlato?.(false);
     this.torce.reset();
+    this.terrore.reset();
     this.risposta.reset();
     this.run?.end();
     this.stop = 0;

@@ -209,6 +209,27 @@ export class DynamicAudioManager {
   }
   say(id, line, position) {
     this.stopSpeech();
+    const traccia = this.audio.battute?.prendi(id);
+    if (traccia) {
+      this.sound('voce', {
+        buffer: traccia,
+        position,
+        delay: 0.086,
+        reference: 14,
+        intensity: 0.967,
+        rate: 1,
+        priority: 8,
+      });
+      this.sound('groan', {
+        position,
+        delay: Math.max(1.28, traccia.duration - 0.72),
+        reference: 12,
+        intensity: 0.36,
+        rate: 0.683,
+        priority: 4,
+      });
+      return;
+    }
     const tts = globalThis.speechSynthesis,
       Utterance = globalThis.SpeechSynthesisUtterance;
     let spoken = false;
@@ -509,7 +530,7 @@ export class DynamicAudioManager {
     }
     this.blackout = blackout > 0.58;
     const quiet = this.hush > 0 && (this.warning || phase === 'rest' || this.hush < 0.81);
-    const duck = this.warning ? 0.085 : mode === 'over' ? 0.19 : menu ? 0.56 : 1;
+    const duck = s.atmosferaMuta ? 0 : this.warning ? 0.085 : mode === 'over' ? 0.19 : menu ? 0.56 : 1;
     if (this.duck !== duck || quiet !== this.quiet || survival !== this.survival) {
       this.audio.atmosphere(survival, duck, quiet);
       this.duck = duck;
@@ -540,7 +561,8 @@ export class DynamicAudioManager {
       if (score === 'fine' || score === 'sollievo' || score === 'ultimo') this.step = 0;
     }
     const l = livelli[this.partitura] || [unit(night), 0.25];
-    const pressione = unit(l[0] + this.risk * 0.22);
+    const regia = survival ? s.ritmo : null;
+    const pressione = unit(l[0] + this.risk * 0.22 + (regia?.valore ?? 0) * 0.141);
     this.energia +=
       (pressione - this.energia) * (1 - Math.exp(-dt * (this.energia < pressione ? 3.7 : 1.7)));
     const tension = menu || mode === 'intro' ? unit(night) : this.energia;
@@ -549,10 +571,17 @@ export class DynamicAudioManager {
         ? 0
         : menu || mode === 'intro'
           ? 0.79
-          : l[1];
+          : l[1] *
+            (regia
+              ? regia.fase === 'relax'
+                ? 0.43
+                : regia.fase === 'recovery'
+                  ? 0.59
+                  : 0.78 + 0.224 * regia.valore
+              : 1);
     if (Math.abs(this.musicLevel - level) > 0.014 || (!level && this.musicLevel)) {
       this.musicLevel = level;
-      this.music.gain.setTargetAtTime(level, t, this.warning || s.silence ? 0.023 : 0.28);
+      this.music.gain.setTargetAtTime(level, t, this.warning || s.silence || s.horrorMute ? 0.023 : 0.28);
     }
     if (level && !quiet) this.score(mode, night, tension);
     const deficit = unit(1 - (s.team?.hp ?? 1) / 0.3);

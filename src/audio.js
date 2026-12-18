@@ -355,15 +355,17 @@ export function createAudio() {
     paused = false;
   const pauseListeners = new Set();
   const campo = new Acustica(),
-    samples = new Campioni();
+    samples = new Campioni(),
+    battute = new Campioni();
   let hrtfCount = 0,
     lib,
+    libVoci,
     parlano = false;
   let nocturne = false;
   function atmosphere(night, duck, silence) {
     nocturne = night;
     if (!ctx) return;
-    smooth(village.gain, duck, 0.1);
+    smooth(village.gain, duck, duck ? 0.1 : 0.013);
     const volume = gate.gain,
       t = ctx.currentTime;
     volume.cancelScheduledValues(t);
@@ -452,6 +454,8 @@ export function createAudio() {
   async function prime() {
     if (typeof AudioBuffer !== 'function') return;
     await samples.prepara(lib);
+    await battute.prepara(libVoci);
+    libVoci = null;
     lib = null;
     const offline = {
       sampleRate: 32000,
@@ -818,12 +822,14 @@ export function createAudio() {
     }
   }
   return {
-    prepara(session, data) {
+    prepara(session, data, doppiaggio) {
+      libVoci = doppiaggio;
       campo.c = session;
       lib = data;
     },
     campo,
     samples,
+    battute,
     presa,
     get monitor() {
       return master;

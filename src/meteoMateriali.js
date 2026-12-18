@@ -1,6 +1,7 @@
+import { Vector4 } from 'three';
 // Stato condiviso fra le superfici originali e i settori caricati dopo l'avvio.
 // Non cambiamo i parametri PBR del GLB quando inizia una partita.
-const version = 'luco.temporale.5';
+const version = 'luco.temporale.6';
 const numbers = [
   'tempoLuco',
   'notteLuco',
@@ -105,6 +106,10 @@ if(notteLuco>.001){
  float lamp=0.;
  #else
  float lamp=smoothstep(.74,.80,idLuce)*energiaLuco;
+ if(lucoFinestra.w!=0.){
+    vec3 v=paeseP-lucoFinestra.xyz;
+    if(dot(v,v)<abs(lucoFinestra.w)) lamp=lucoFinestra.w>0.?1.16:0.;
+ }
  #endif
  float windowMask=smoothstep(.015,.066,diffuseColor.b)*(1.-smoothstep(.147,.32,diffuseColor.r));
  outgoingLight+=windowMask*lamp*t*vec3(.79,.34,.092);
@@ -157,6 +162,7 @@ paeseP=(modelMatrix*vec4(pLuco,1.)).xyz;
 `;
 export function aggiornaMateriali(engine) {
   const u = Object.fromEntries(numbers.map((key) => [key, { value: 0 }]));
+  u.lucoFinestra = { value: new Vector4(0, 0, 0, 0) };
   u.lucoRiflesso = engine.skyMat.uniforms.horizon;
   u.lucoRaggio = engine.skyMat.uniforms.lightdir;
   const seen = new Set();
@@ -194,7 +200,7 @@ export function aggiornaMateriali(engine) {
       shader.fragmentShader =
         declarations +
         noise +
-        '\nuniform vec3 lucoRiflesso,lucoRaggio;\n' +
+        '\nuniform vec3 lucoRiflesso,lucoRaggio; uniform vec4 lucoFinestra;\n' +
         shader.fragmentShader
           .replace(
             '#include <metalnessmap_fragment>',

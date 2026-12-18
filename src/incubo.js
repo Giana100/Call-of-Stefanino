@@ -4,6 +4,7 @@ import { inizio, ritmo, urto } from './moto/RegoleOrda.js';
 import { WAVE_CONFIG } from './sistemi/bilanciamento.js';
 import { ZombieAIController, chooseType } from './sistemi/ZombieAIController.js';
 import { LimbDamageSystem } from './sistemi/LimbDamageSystem.js';
+import { RegiaOrda } from './sistemi/RegiaOrda.js';
 import { HordeDirector, mutateBoss } from './sistemi/HordeDirector.js';
 export { WAVE_CONFIG };
 import { FlowField } from './infettiNav.js';
@@ -43,7 +44,7 @@ export const BOSSES = [
   {
     id: 'nebbia',
     name: 'La Nebbia del Mulinaccio',
-    line: 'La strada è sempre la stessa. O forse no.',
+    line: 'La strada è sempre la stessa. O forse no?',
     color: '#c4a0ff',
     ability: 'Smarrito',
   },
@@ -264,11 +265,14 @@ export class ZombieManager {
   }
   disegna(p) {
     const extra = this.piazza?.azioni;
-    if (!extra?.length || !this.engine.renderer) return this.rig.draw(this.actors, p, this.time);
+    if ((!extra?.length && !this.figura && !this.presagio) || !this.engine.renderer)
+      return this.rig.draw(this.actors, p, this.time);
     const tutti = (this.folla ??= []);
     tutti.length = 0;
     tutti.push(...this.actors);
-    for (let q of extra) {
+    if (this.figura) tutti.push(this.figura);
+    if (this.presagio) tutti.push(this.presagio);
+    for (let q of extra || []) {
       if (q.fine || !['amico', 'corteo', 'retro', 'ieri'].includes(q.k)) continue;
       if (tutti.length >= this.rig.capacity || hypot(p.x - q.x, p.z - q.z) > 155) continue;
       const memoria = q.k === 'retro' || q.k === 'ieri';
@@ -706,6 +710,7 @@ export class Incubo {
   constructor(engine, level, emit = () => {}, config = {}, rng = Math.random) {
     this.config = { ...WAVE_CONFIG, ...config };
     this.director = new HordeDirector(this.config);
+    this.regia = new RegiaOrda();
     this.emit = emit;
     this.waves = new WaveManager(this.config);
     this.bosses = new BossManager(rng);
@@ -714,6 +719,7 @@ export class Incubo {
       level,
       (type, event) => {
         if (type === 'kill') {
+          this.regia.contatto();
           if (event.boss) {
             this.fineBoss();
             this.defeated++;
@@ -735,6 +741,7 @@ export class Incubo {
     this.zombies.clear();
     this.bosses.clear();
     this.director.clear();
+    this.regia.reset();
     this.nextBoss = null;
     this.defeated = 0;
     this.previewActors.length = 0;
@@ -804,6 +811,7 @@ export class Incubo {
     this.warned = false;
     this.waiting = this.state.total;
     this.spawn = 0;
+    this.regia.onda(this.state);
     this.emit('wave', { wave: this.state.wave, total: this.state.total });
   }
   fineBoss() {
@@ -840,9 +848,10 @@ export class Incubo {
       z = this.zombies;
     dt = min(dt, 0.1);
     z.player = p;
+    this.regia.aggiorna(dt, this, p);
     if (s.phase === 'rest') {
       s.timer = max(0, s.timer - dt);
-      if (z.actors.length || z.piazza?.azioni.length) {
+      if (z.actors.length || z.piazza?.azioni.length || z.figura || z.presagio) {
         z.collect(p, dt);
         z.disegna(p);
       } else z.rig.hide();
@@ -851,11 +860,11 @@ export class Incubo {
     }
     z.collect(p, dt);
     this.spawn -= dt;
-    if (this.waiting > 0 && this.spawn <= 0 && z.count < this.director.capacity(s.wave)) {
+    if (this.waiting > 0 && this.spawn <= 0 && z.count < this.regia.limite) {
       const a = z.add(p, s.wave);
       if (a) {
         this.waiting--;
-        this.spawn = this.director.interval(s.wave, z.rng) * (this.cadence || 1);
+        this.spawn = this.director.interval(s.wave, z.rng) * (this.cadence || 1) * this.regia.attesa;
       } else this.spawn = 0.19;
     }
     if (this.hasBoss && !this.warned && !s.remaining && !s.boss) this.summon();

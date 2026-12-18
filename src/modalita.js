@@ -140,11 +140,15 @@ export class GameModeManager {
       lightning: this.env.weather.serial,
       phase: s.phase,
       active: s.active,
+      ritmo: s.ritmo,
       team: this.session.mixTeam,
       player,
       cam: this.engine.cam,
       blackout: extra.blackout || 0,
       silence: this.session.combat.catastrophe > 0,
+      director: mode === 'night',
+      horrorMute: this.session.terrore.fuoriCampo,
+      atmosferaMuta: this.session.terrore.silenzio,
     });
   }
   background(dt, hover, avatar) {
@@ -282,6 +286,7 @@ export class GameModeManager {
     this.killer = r.killer || '';
     const s = this.game.state,
       warning = s.phase === 'warning';
+    c.terrore.tick(dt, p);
     this.scene(dt, 'night', p, {
       night: this.test?.hour,
       onda: s.wave,

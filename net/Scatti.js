@@ -207,6 +207,7 @@ export function fotografia(sim, p, full = false, batch = null) {
     time: n(sim.elapsed),
     wave: s.wave,
     phase: s.phase,
+    ritmo: sim.game.regia.codice,
     total: s.total,
     active: s.active,
     reduced,

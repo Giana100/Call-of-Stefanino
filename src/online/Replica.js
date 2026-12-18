@@ -1,3 +1,4 @@
+import { leggiRitmo } from '../sistemi/RegiaOrda.js';
 import { durataAttacco, BATTUTA } from '../sistemi/Contatto.js';
 import { gesto } from '../moto/Repertorio.js';
 import { Traiettorie } from './Traiettorie.js';
@@ -276,6 +277,7 @@ export class Replica {
     this.flights.packet(m);
     c.events.inverted = m.spell?.kind === 'flip';
     const s = c.game.state;
+    s.ritmo = leggiRitmo(m.ritmo, s.ritmo);
     for (const k of ['wave', 'phase', 'total', 'remaining', 'timer', 'boss', 'active']) s[k] = m[k];
     if (m.full) {
       const keep = new Set(m.spawn.map((v) => v[0]));

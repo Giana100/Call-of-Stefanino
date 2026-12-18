@@ -1,0 +1,24 @@
+{
+  "sintesi": "Piper 1.9.2 offline",
+  "modello": "it_IT-paola-medium.onnx",
+  "origine": "https://huggingface.co/rhasspy/piper-voices/tree/main/it/it_IT/paola/medium",
+  "scheda": "https://huggingface.co/rhasspy/piper-voices/blob/main/it/it_IT/paola/medium/MODEL_CARD",
+  "licenza_dataset": "CC0",
+  "licenza_repository_modello": "MIT",
+  "sha256_modello": "f9b8658aa8c01f8280aa88488f6e7643a639b6225a81514c40440a01f6364a20",
+  "sha256_config": "10e46e8534dd2d4051f1534ba6542f189f854454acea44a6d45ff464a83260fa",
+  "sha256_banca": "27f230792016d80f9bc0f433f0b3e2e77cd174b51fd700a59939ad6080e504ff",
+  "testi": {
+    "specchio": "Ti sei vestito proprio come me.",
+    "campanaro": "Son già le sei. Da trent’anni.",
+    "merenda": "Il conto lo segno a te, vero?",
+    "edicola": "Edizione straordinaria. Sei rimasto solo!",
+    "nebbia": "La strada è sempre la stessa. O forse no?",
+    "chiamata": "Stefanino! Vieni qui. È pronto.",
+    "chiamata2": "Oh, Stefano. Ti s’è lasciato aperto.",
+    "chiamata3": "Stefanino? Ma dove sei finito?",
+    "radio1": "Qui Luco. Non scendete sotto la piazza.",
+    "radio2": "Pronto? La porta è aperta. Non sono stata io.",
+    "radio3": "Le campane. Le sentite anche voi?"
+  }
+}

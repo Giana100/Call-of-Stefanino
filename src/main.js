@@ -1102,7 +1102,8 @@ async function init() {
   vm.update(0.016, player.s);
   manager = new GameModeManager(engine, level, audio, progress, profile, opt, display);
   const session = manager.session;
-  audio.prepara(session, avvio.extra.get('campioni'));
+  audio.prepara(session, avvio.extra.get('campioni'), avvio.extra.get('battute'));
+  avvio.extra.delete('battute');
   avvio.extra.delete('campioni');
   regia = new Regia(session);
   session.atlas = new Atlante(session);

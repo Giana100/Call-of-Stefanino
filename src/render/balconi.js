@@ -125,7 +125,7 @@ function colmo() {
   g.computeVertexNormals();
   return g;
 }
-export function balconi(kit, model, wind, alt) {
+export function balconi(kit, model, wind, alt, punti) {
   const tessuto = new T.MeshStandardMaterial({
     name: 'Stendini',
     vertexColors: true,
@@ -241,6 +241,16 @@ export function balconi(kit, model, wind, alt) {
       avoid.add(key);
       terrazzi++;
       const seed = Math.abs(Math.floor(x * 79 + z * 133 + y * 17)) % 100;
+      if (punti && !(L > 3.86 && D > 0.8 && seed < 22)) {
+        const lungo = L * 0.58;
+        punti.push({
+          x: x + ux * lungo + uz * D * 0.46,
+          y,
+          z: z + uz * lungo - ux * D * 0.46,
+          n: -uz,
+          m: ux,
+        });
+      }
       // Centro libero tra le due fioriere di bordo. Gli apparecchi
       // rimangono addossati alla parete, dietro la linea delle fioriere.
       if (L > 3.86 && D > 0.8 && seed < 22) {

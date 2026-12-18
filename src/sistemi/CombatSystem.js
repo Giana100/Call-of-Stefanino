@@ -204,6 +204,7 @@ export class CombatSystem {
     return zone;
   }
   fire(ray, s, muzzle = ray.origin) {
+    this.ctx.game?.regia?.contatto();
     const c = this.ctx,
       azione = ray.rapida,
       w = EQUIPMENT[azione?.id ?? s.weapon],

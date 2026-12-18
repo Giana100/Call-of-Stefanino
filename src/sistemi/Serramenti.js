@@ -95,6 +95,15 @@ export function fixtures(c, base) {
     const door = box(x, z, w, 0.092, h, y, {
       anchor,
       recinto: gate,
+      // Solo il piccolo scarto della visione. La logica dell'infisso si
+      // aggiorna indipendentemente, anche se un compagno lo muove.
+      visione:
+        kind !== 'door'
+          ? null
+          : (u) => {
+              const a = door.t * door.t * (3 - 2 * door.t);
+              node.rotation.y = door.turn * 1.63 * Math.max(a, u);
+            },
       applyNetwork(open, turn, broken, t) {
         if (broken && !door.broken) breakGlass();
         if (door.open !== open) c.foley.play('hinge', anchor, 0.54, open ? 0.88 : 1.19);

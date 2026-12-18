@@ -324,9 +324,9 @@ export async function createWorld(canvas, avvio, opzioni) {
   const roofs = new Superfici(model);
   const gates = portali(model, sky);
   const fineLuco = perimetro(scene, alt);
-  avvio.stats.citofoni = accessi(kit, model, ripetuti);
+  avvio.stats.citofoni = accessi(kit, model, ripetuti, (scene.userData.infissi = []));
   avvio.stats.cordoli = strade(kit, model, alt);
-  avvio.stats.terrazze = balconi(kit, model, wind, alt);
+  avvio.stats.terrazze = balconi(kit, model, wind, alt, (scene.userData.balconi = []));
   const sopra = calpestio(model, alt);
   avvio.stats.ripuliti = pota(ripetuti, sopra);
   const bins = cells(model, visibility(alt), input.livelli);
