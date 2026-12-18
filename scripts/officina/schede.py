@@ -9,7 +9,7 @@ s.render.image_settings.quality=92
 s.cycles.samples=12
 s.render.resolution_percentage=45
 s.render.film_transparent=True
-for i in range(s.frame_start,s.frame_end+1):
+for i in sorted({m.frame for m in s.timeline_markers}):
     p=out/f'{i}.webp'
     if p.is_file() and p.stat().st_size>800:continue
     s.frame_set(i)

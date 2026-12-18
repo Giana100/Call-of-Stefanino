@@ -133,6 +133,9 @@ for (const spec of FOOD) {
   ]);
   const { issues } = await validateBytes(data, { maxIssues: 5 });
   if (issues.numErrors + issues.numWarnings > 0) throw new Error(JSON.stringify(issues));
-  fs.writeFileSync(resolve(out, name + '.glb'), data);
+  // I nomi interni conservano punteggiatura e simboli. I file devono
+  // poter essere estratti anche su Windows, compreso «BUT WHY?».
+  const filename = name.replace(/[<>:"/\\|?*]/g, '');
+  fs.writeFileSync(resolve(out, filename + '.glb'), data);
   console.log(name, size, data.length, issues.numErrors, issues.numWarnings);
 }

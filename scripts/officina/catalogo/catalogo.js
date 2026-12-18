@@ -63,6 +63,8 @@ const va = get('skin'),
 va.addEventListener('change', () => open(current, true));
 VARIANTI.forEach(([label], i) => va.add(new Option(label, i)));
 groups.forEach((s, i) => filter.add(new Option(s, i)));
+// Le anteprime sono dense, i numeri di banco rimangono stabili dopo i ritiri.
+const indice = new Map(items.map((w, i) => [w.number, i]));
 const shelf = get('shelf');
 const buttons = items.map((w) => {
   const b = el('button', '');
@@ -70,7 +72,7 @@ const buttons = items.map((w) => {
   b.title = w.name;
   const img = el('img', '');
   img.alt = '';
-  img.src = ANTEPRIME[w.number - 1];
+  img.src = ANTEPRIME[indice.get(w.number)];
   img.draggable = false;
   b.append(el('span', pad(w.number)), img, el('b', w.name));
   b.onclick = () => {
@@ -81,7 +83,10 @@ const buttons = items.map((w) => {
   shelf.append(b);
   return b;
 });
-let current = items.find((w) => w.number === Number(location.hash.slice(1))) || items[10];
+let current =
+  items.find((w) => w.number === Number(location.hash.slice(1))) ||
+  items.find((w) => w.key === 'uvetta') ||
+  items[0];
 let visible = items,
   active = 'play',
   frame = 0,
@@ -281,7 +286,7 @@ const pairs = (id, a, field = false) => {
 };
 function card(w) {
   const q = w.gruppo,
-    idx = w.number - 1;
+    idx = indice.get(w.number);
   text('family', w.family);
   set('author', q?.autore || '');
   document.querySelector('h1').textContent = w.name;
@@ -370,7 +375,7 @@ function card(w) {
 
 function open(w, same = false) {
   current = w;
-  const pos = w.number - 1;
+  const pos = indice.get(w.number);
   card(w);
   buttons.forEach((b, i) => b.setAttribute('aria-pressed', i === pos));
   reveal();
@@ -387,7 +392,7 @@ function open(w, same = false) {
   } catch {}
 }
 function reveal() {
-  const b = buttons[current.number - 1];
+  const b = buttons[indice.get(current.number)];
   if (!b.offsetWidth) return;
   const l = shelf.getBoundingClientRect(),
     r = b.getBoundingClientRect();
@@ -507,7 +512,7 @@ function exportCSV() {
       w.grams,
       w.ingredients,
       ...maniere[w.key].slice(5, 7),
-      ...TRIANGOLI[w.number - 1],
+      ...TRIANGOLI[indice.get(w.number)],
     ]);
   const s = rows
     .map((r) =>

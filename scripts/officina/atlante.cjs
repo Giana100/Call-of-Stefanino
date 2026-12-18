@@ -52,7 +52,8 @@ const js = buildSync({
   stdin: {
     contents: `import {disegna} from './src/dispensa/Etichetta.js';
 import {LISTINO} from './src/dispensa/Ricette.js';
-window.stampa=i=>disegna(LISTINO[i-1],0,1024).toDataURL('image/png');`,
+const perNumero = new Map(LISTINO.map(w=>[w.number,w]));
+window.stampa=i=>disegna(perNumero.get(i),0,1024).toDataURL('image/png');`,
     resolveDir: process.cwd(),
   },
   bundle: true,

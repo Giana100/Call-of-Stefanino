@@ -12,7 +12,7 @@ args=sys.argv[sys.argv.index('--')+1:]
 src=Path(args[0]).resolve()
 out=Path(args[1]).resolve()
 out.parent.mkdir(parents=True,exist_ok=True)
-limit=int(args[2]) if len(args)>2 else 85
+limit=int(args[2]) if len(args)>2 else None
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.context.preferences.filepaths.save_version=0
 scene=bpy.context.scene
@@ -21,6 +21,8 @@ scene.unit_settings.system='METRIC'
 scene.unit_settings.length_unit='MILLIMETERS'
 catal=json.loads((src/'matrici.json').read_text())
 pezzi=catal['modelli'][:limit]
+numeri=[art['numero'] for art in pezzi]
+assert numeri and numeri==sorted(set(numeri)), 'Numeri di banco mancanti, duplicati o fuori ordine'
 forniture=(src/'geometrie.bin').read_bytes()
 finiture={v:k for k,v in catal['M'].items()}
 def colore(n):
@@ -199,11 +201,11 @@ for j,(root,dim,center) in enumerate(layout):
     root.location=(cell_x*(col-(cols-1)/2)+center[1],-center[0],cell_z*((rows-1)/2-row)-center[2])
     root['Ingombro_mm']=list(map(float,dim*1000))
     root['Nella_collezione_02']='Attiva i ricambi per accedere alle parti di ricarica e alle trasformazioni.'
-if len(pezzi)==85:assert tot==catal['total'],(tot,catal['total'])
+if len(pezzi)==len(catal['modelli']):assert tot==catal['total'],(tot,catal['total'])
 bpy.context.view_layer.update()
 print('Verifica',len(layout),tot,'triangoli')
 
-# Studio predisposto per l'inquadratura di una delle 85 armi con i marcatori.
+# Ogni fotogramma mantiene il numero di banco della ricetta nel gioco.
 # Si usa la scena della rastrelliera anche per gli scatti individuali.
 scene.render.engine='CYCLES'
 scene.cycles.samples=32
@@ -241,10 +243,10 @@ def bank(name,col,en,dim,x,y,z):
 bank('Imposta • Sole',(1,.814,.63),62,(1.48,1.2),-1,-.3,-.78)
 bank('Imposta • Luce di banco',(1,.96,.87),78,(2.07,.49),.16,1.29,-1.66)
 bank('Imposta • Blu',(.58,.78,1),110,(1.75,.59),1.07,.92,-2.88)
-scene.frame_start=1;scene.frame_end=len(layout)
+scene.frame_start=numeri[0];scene.frame_end=numeri[-1]
 # Marcatori a fotogramma singolo. Nessun taglio o morph sui modelli.
 for j,(root,dim,center) in enumerate(layout):
-    i=j+1
+    i=root['Numero']
     # Rotazione inversa per ricostruire il centro del profilo.
     at=root.location+Vector((-center[1],center[0],center[2]))
     camdata=Vector((.47,-1.0,.335)).normalized()
@@ -273,7 +275,7 @@ for j,(root,dim,center) in enumerate(layout):
         driver=o.driver_add("hide_render").driver
         driver.type='SCRIPTED'
         driver.expression=f"frame != {i}"
-scene.frame_set(min(20,len(layout)))
+scene.frame_set(20 if 20 in numeri else numeri[0])
 # Vista ortografica della rastrelliera, colori originali anche in modalità solida.
 for screen in bpy.data.screens:
     for area in screen.areas:
@@ -291,7 +293,7 @@ for screen in bpy.data.screens:
         r.view_distance=max(cols*cell_x*.589,rows*cell_z*1.11)
         r.view_perspective='ORTHO'
 testo=bpy.data.texts.new("00   •   Come usare il banco")
-testo.write("""DISPENSA™   /   Stabilimento di Luco   /   Edizione 15 • La sagra
+testo.write("""DISPENSA™   /   Stabilimento di Luco   /   Edizione 17 • Le botteghe
 
 In modalità solida il banco mostra tutti gli articoli a grandezza naturale con i colori dei vertici.
 Attiva Anteprima materiali per vedere la stampa, la carta e le finiture.
