@@ -1,3 +1,4 @@
+import { pianoDiPosa, calore, spazio, soglia } from '../quartieri/Locali.js';
 import { group, Model, lit, soloFisica } from '../sistemi/Scena.js';
 import { fixtures } from '../sistemi/Serramenti.js';
 import { negozio, fondaco } from './Arredi.js';
@@ -7,6 +8,7 @@ const fasce = [0x485e59, 0x803b2d, 0x385469, 0x626150];
 function pavimento(b, g, p) {
   const { left: a, right: r, depth: d, mid: m } = b;
   g.box([m, -0.186, -d * 0.5], [r - a, 0.366, d + 0.058], 0x4b4238);
+  if (b.contrada) return pianoDiPosa(b, g, p);
   const n = Math.ceil((r - a) / 0.438),
     k = Math.ceil(d / 0.438);
   const w = (r - a) / n,
@@ -84,6 +86,11 @@ export function prepara(c, root, a) {
   const fondo = name === 'fondo',
     i = fondo ? b.tipo : name === 'edicola' ? 2 : name === 'jimmy' ? 1 : 0;
   const p = { muro: facce[i], scuro: fasce[i], terra: i === 2 ? 0x414c50 : 0x7f6357 };
+  if (b.contrada) {
+    p.muro = 0xd6cbb6;
+    p.scuro = b.contrada.tono;
+    p.terra = 0x97624c;
+  }
   const h = 2.86;
   const muro = (x, z, w, d, h, y = 0, color = p.muro) => {
     g.box([x, y + h / 2, z], [w, h, d], color);
@@ -145,6 +152,7 @@ export function prepara(c, root, a) {
       g.box([u, high + 0.052, v + 0.091 * dir], [w + 0.205, 0.111, 0.544], 0x563d33);
       g.box([u, low - 0.028, v + 0.103 * dir], [w + 0.124, 0.072, 0.538], low ? 0xb8a694 : 0x82776a);
       if (!low) g.box([u, -0.187, v + 0.206 * dir], [w + 0.09, 0.353, 0.324], 0x7b6c61);
+      if (!low && b.contrada) soglia(b, o, fit, g);
       // Il marciapiede dell'edicola scende di 38 cm verso est.
       if (name === 'edicola' && kind === 'door') {
         g.box([u, -0.292, 0.43], [w + 0.14, 0.212, 0.538], 0x9a8f7a);
@@ -166,9 +174,12 @@ export function prepara(c, root, a) {
     }
     lato(right);
   }
-  if (fondo) fondaco(c, b, fit, g, luci, p);
+  if (b.contrada) spazio(b, fit, g, luci);
+  else if (fondo) fondaco(c, b, fit, g, luci, p);
   else negozio(c, b, fit, g, luci, p);
-  g.mesh(node, undefined, true);
+  const materiale = b.contrada && !soloFisica() ? calore(b) : undefined;
+  g.mesh(node, materiale, true);
+  b.lampada = materiale?.userData.lampada;
   b.luci = luci.mesh(node, lit);
   b.oggetti = c.interactions.all.slice(first);
   return b;

@@ -1,3 +1,4 @@
+import { mete } from '../quartieri/Mete.js';
 import geo from '../geo.json' with { type: 'json' };
 import streets from './vie.json' with { type: 'json' };
 import { distance2 } from './Scena.js';
@@ -14,6 +15,7 @@ const legend = [
     ['H', sky, 'Scala o impalcatura'],
     ['◎', water, 'Tombino'],
     ['V', ivory, 'Bottega'],
+    ['1–5', '#99e2b0', 'Laboratori artigiani'],
     ['◇', '#eba6ff', 'Punto di servizio'],
   ],
   [
@@ -43,6 +45,30 @@ function clamp(n, a, b) {
 export class Atlante {
   constructor(c) {
     this.c = c;
+    const artigiani = $('meteArtigiani');
+    const gruppo = (attivo) => {
+      $('metePaese').setAttribute('aria-pressed', String(!attivo));
+      $('meteBotteghe').setAttribute('aria-pressed', String(attivo));
+      artigiani.hidden = !attivo;
+      $('meteBase').hidden = attivo;
+    };
+    $('metePaese').onclick = () => gruppo(false);
+    $('meteBotteghe').onclick = () => gruppo(true);
+    artigiani.replaceChildren(
+      ...Object.entries(mete).map(([k, a]) => {
+        const b = document.createElement('button');
+        b.dataset.meta = k;
+        b.dataset.n = a.zona;
+        b.title = a.mestiere;
+        const voce = document.createElement('span');
+        voce.textContent = a.name;
+        const via = document.createElement('em');
+        via.textContent = a.mestiere;
+        voce.append(via);
+        b.append(voce, document.createElement('small'));
+        return b;
+      }),
+    );
     const cv = (this.cv = $('atlas'));
     this.ctx = cv.getContext('2d');
     this.r = 1.5;
@@ -90,12 +116,15 @@ export class Atlante {
     const s = this.c.player.s,
       [val, jim, edi] = this.c.stores.stores,
       [x, z] = this.c.level.rangePoint;
-    this.places = { val, jim, edi, range: { x, z, name: 'Bersagli' } };
+    this.places = { val, jim, edi, ...mete, range: { x, z, name: 'Bersagli' } };
     this.x = s.x;
     this.z = s.z;
     this.r = 2.7;
     for (const [k, id] of Object.entries({ val: 'goVal', jim: 'goJim', edi: 'goEdi', range: 'goRan' })) {
       $(id).querySelector('small').textContent = round(sqrt(distance2(s, this.places[k]))) + ' m';
+    }
+    for (const b of $('meteArtigiani').children) {
+      b.querySelector('small').textContent = round(sqrt(distance2(s, mete[b.dataset.meta]))) + ' m';
     }
     this.layer(s.layer < 0);
   }
@@ -269,8 +298,8 @@ export class Atlante {
         }
       for (const q of c.props?.market || []) if (!q.disabled && !q.picked) marker(q, 'M', '#ffb75d');
       for (const q of Object.values(this.places)) {
-        const col = q.spec?.color || ivory;
-        marker(q, q.spec ? q.id[0].toUpperCase() : '×', col);
+        const col = q.mestiere ? '#99e2b0' : q.spec?.color || ivory;
+        marker(q, q.mestiere ? String(q.zona) : q.spec ? q.id[0].toUpperCase() : '×', col);
         if (r > 1.13) text(X(q.x), Z(q.z) - 15, q.name, col, 13);
       }
     } else {

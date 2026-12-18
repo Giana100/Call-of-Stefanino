@@ -1,3 +1,4 @@
+import { capanna } from './quartieri/Capanna.js';
 import { matrice, massimi } from './video/Profili.js';
 import { regolazioni } from './video/Regolatore.js';
 import { perimetro } from './fisica/Perimetro.js';
@@ -38,6 +39,8 @@ import { ferramenta } from './render/parti.js';
 import { caffe } from './render/caffe.js';
 import { cascata } from './render/cascate.js';
 import { sonde } from './render/sonde.js';
+import { contrade } from './quartieri/Contrade.js';
+import { varchiPubblici } from './notte/Piante.js';
 import { sezioni } from './render/Sezioni.js';
 import { rivesti } from './render/materia.js';
 import { preparaTexture } from './avvio/texture.js';
@@ -296,6 +299,7 @@ export async function createWorld(canvas, avvio, opzioni) {
   fermate(T, model, alt, extra);
   vicoloBlocked = correggiVicolo(T, model, alt, ripetuti);
   valeri(T, model, alt);
+  capanna(model);
   patina(T, model, alt);
   extraBlocked = collisions(extra);
   model.updateMatrixWorld(true);
@@ -326,14 +330,20 @@ export async function createWorld(canvas, avvio, opzioni) {
   avvio.stats.citofoni = accessi(kit, model, ripetuti, (scene.userData.infissi = []));
   avvio.stats.cordoli = strade(kit, model, alt);
   avvio.stats.terrazze = balconi(kit, model, wind, alt, (scene.userData.balconi = []));
-  const sopra = calpestio(model, alt);
-  avvio.stats.ripuliti = pota(ripetuti, sopra);
+  const suoloEsistente = calpestio(model, alt);
   const bins = cells(model, visibility(alt), input.livelli);
   if (sulPosto) scene.userData.campoDensita = campoDensita(alt);
   avvio.stats.gerarchia = bins.stats;
-  const ingressi = sezioni(bins);
   caffe(kit, alt);
   avvio.stats.finiture = kit.chiudi();
+  const contrada = contrade(model, bins, ripetuti, alt, roofs, scene.userData);
+  avvio.stats.quartieri = scene.userData.quartieri = contrada.stats;
+  const passaggi = sezioni(bins, varchiPubblici);
+  passaggi.attiva(true);
+  avvio.stats.aperture = passaggi.stats;
+  const ingressi = sezioni(bins);
+  const sopra = contrada.superficie(suoloEsistente);
+  avvio.stats.ripuliti = pota(ripetuti, sopra);
   const pratoVicino = prato(model, sopra, blocked, wind);
   const impronte = orme(model, sopra, alt);
   avvio.stats.rami = rami(model, ripetuti, wind);
@@ -346,6 +356,7 @@ export async function createWorld(canvas, avvio, opzioni) {
     Math.min(opzioni?.textureSize ?? 2048, coarse ? 1024 : 2048),
   );
   const gi = sonde(scene, renderer, pbr, fill);
+  Object.assign(gi.u, contrada.chiarore.uniformi);
   pbr.info.trattati = rivesti(model, pbr, gi, skyMat.uniforms, wind.stagione);
   pbr.info.ibl = !!gi.reflection;
   pbr.info.probes = 1024 * 1024;
@@ -411,6 +422,7 @@ export async function createWorld(canvas, avvio, opzioni) {
       if (bins.cull(cam, quality, rangeFactor, scene.fog?.density, transfer || forzaDettagli))
         shadowDirty = true;
       forzaDettagli = false;
+      if (contrada.aggiorna(bins.eye)) shadowDirty = true;
       sectorUpdate(cam);
       pratoVicino.update(bins.eye, scene.userData.atmosfera, field.conf.density);
       if (field.update(cam, bins.eye)) shadowDirty = true;
@@ -470,6 +482,7 @@ export async function createWorld(canvas, avvio, opzioni) {
     }
     if (aerial) camera.position.y = temp;
     if (bins.cull(camera, quality, range)) shadowDirty = true;
+    if (contrada.aggiorna(bins.eye)) shadowDirty = true;
     sectorUpdate(camera, range);
     field.update(camera, bins.eye);
     pratoVicino.update(bins.eye, scene.userData.atmosfera, field.conf.density);
@@ -501,6 +514,7 @@ export async function createWorld(canvas, avvio, opzioni) {
     skyMat,
     segni6,
     pbr,
+    chiarore: contrada.chiarore,
     gi,
     wind,
     bins,

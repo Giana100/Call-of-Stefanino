@@ -91,11 +91,22 @@ territorio sono stime con differenti gradi di affidabilità.
 Regione Toscana, Database Topografico 1:2.000 di Borgo San Lorenzo,
 voli 2009–2013 e riscontri 1997, CC BY 4.0. Ritaglio, selezione e
 adattamento di assi lineari, arredo, superfici, punti quotati e alberi.
-Regione Toscana, CTR 1:2.000, sezione 20401 del 1998, CC BY 3.0 IT.
+Fonte dei dati: Regione Toscana – DBT2K 048004 Borgo San Lorenzo 2009–2013.
+CARTA TECNICA DELLA REGIONE TOSCANA
+CTR 1:2.000, foglio 20401, volo 1998. CC BY 3.0 Unported.
 Ritaglio e confronto delle delimitazioni, sagome, strade e quote.
 https://www502.regione.toscana.it/geoscopio/servizi/wms/CARTOTECA.htm
 https://creativecommons.org/licenses/by/4.0/
-https://creativecommons.org/licenses/by/3.0/it/
+https://creativecommons.org/licenses/by/3.0/deed.it
+https://www502.regione.toscana.it/geonetwork/regione-toscana/api/records/r_toscan%3Ae2b206f6-c3cb-4942-9dd6-c62893ce6198
+
+Cinque contrade. Fonte dei dati: Regione Toscana – Ortofotocarta
+regionale in scala 1:2.000, CC BY, rt_ofc.2k13.32bit.
+21L11_2013_I4, 24/04/2013 e 21L19_2013_I4, 08/06/2013.
+Riscontro di corti e fasce vegetali nelle parti coperte. Filari,
+prospetti, coloriture e interni di fantasia realizzati per il gioco.
+Nessuna ortofoto, scheda o immagine stradale incorporata.
+https://geoblog.regione.toscana.it/-/disponibile-come-open-geodata-la-ortofotocarta-regionale-in-scala-1-2-000
 
 Regione Toscana, ortofoto 2024/25, livello rt_ofc.5k24.32bit.
 Consultazione per controlli di copertura e orientamento. Le foto

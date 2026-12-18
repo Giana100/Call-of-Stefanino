@@ -1,4 +1,5 @@
 // Esporta solo la geometria usata dal simulatore. Nessuna texture o dipendenza WebGL nel dyno.
+import { capanna } from '../src/quartieri/Capanna.js';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { rilievo } from './rilievo.mjs';
 import { serialize } from 'node:v8';
@@ -87,6 +88,7 @@ extra.push(...aggiungiMuri(T, scene, alt));
 botteghe(T, scene, alt, extra);
 for (const { x, z, id } of fermate) extra.push({ x, z, id, a: 0, w: 0.083, d: 0.083 });
 correggiVicolo(T, scene, alt);
+capanna(scene);
 if (process.argv.includes('--rilievo')) {
   mkdirSync('dist', { recursive: true });
   rilievo(scene, alt);

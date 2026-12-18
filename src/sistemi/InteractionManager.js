@@ -322,7 +322,7 @@ export class InteractionManager {
       const reach = dir.length() - 0.26;
       dir.normalize();
       if (reach > 0.25) {
-        if (this.c.notte?.attiva ? this.c.notte.raggio(this.ray, reach) : this.c.level.hit(this.ray, reach))
+        if (this.c.notte?.raggio ? this.c.notte.raggio(this.ray, reach) : this.c.level.hit(this.ray, reach))
           return;
         for (const a of this.local) {
           if (

@@ -190,7 +190,7 @@ export class PlayerTraversalSystem {
   }
   raycast(ray, reach) {
     const well = this.under.vis.hole.value;
-    let hit = this.c.notte?.attiva ? this.c.notte.raggio(ray, reach) : this.c.level.hit(ray, reach);
+    let hit = this.c.notte?.raggio ? this.c.notte.raggio(ray, reach) : this.c.level.hit(ray, reach);
     if (
       hit &&
       well.z > 0 &&

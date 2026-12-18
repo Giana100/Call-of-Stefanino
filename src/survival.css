@@ -1166,3 +1166,92 @@
     column-gap: 5px;
   }
 }
+/* La carta mantiene visibile un solo elenco di mete alla volta. */
+#sceltaMete {
+  display: flex;
+  gap: 2px;
+  margin: 8px 0 1px;
+  grid-column: 1/-1;
+}
+#mapBox #sceltaMete button {
+  justify-content: center;
+  min-height: 32px;
+  height: 3.7vh;
+  background: #0d181c;
+  color: var(--text, #e7e4d6);
+  font-size: 13px;
+  letter-spacing: 0.06em;
+}
+#mapBox #sceltaMete button[aria-pressed='true'] {
+  background: var(--amber);
+  color: #131b1d;
+}
+#mapBox #meteArtigiani button {
+  text-align: left;
+  height: clamp(43px, 6.3vh, 58px);
+  line-height: 1.12;
+}
+#meteArtigiani em {
+  font: 500 10px var(--mono);
+  letter-spacing: 0.052em;
+  display: block;
+  margin-top: 3px;
+  color: #acc6bd;
+  text-transform: uppercase;
+}
+#mapBox #legend {
+  margin-bottom: clamp(10px, 2.3vh, 21px);
+  gap: clamp(2px, 0.62vh, 8px);
+}
+#mapBox #meteArtigiani button::before {
+  content: attr(data-n);
+  color: #99e2b0;
+  width: 18px;
+  height: 18px;
+  line-height: 16px;
+  border: 1px solid #99e2b088;
+  border-radius: 50%;
+  font-family: var(--mono);
+  font-size: 11px;
+  flex-shrink: 0;
+  text-align: center;
+  margin-right: 8px;
+}
+#mapBox #meteArtigiani button span {
+  margin-right: auto;
+}
+#mapBox #legend b {
+  white-space: nowrap;
+  min-width: 29px;
+  width: 29px;
+  font-size: 14px;
+}
+#mapBox #legend span {
+  gap: 7px;
+  font-size: 13px;
+}
+#mapBox aside [hidden] {
+  display: none;
+}
+#meteBase:not([hidden]),
+#meteArtigiani:not([hidden]) {
+  display: contents;
+}
+#mapBox #mapHint {
+  margin-top: 11px;
+  line-height: 1.4;
+}
+@media (max-height: 735px) and (min-width: 751px) {
+  #mapBox #mapHint {
+    display: none;
+  }
+}
+@media (max-width: 750px) {
+  #mapBox #legend {
+    gap: 2px;
+    margin-bottom: 5px;
+  }
+  #mapBox #legend span {
+    font-size: 11px;
+  }
+}

@@ -1,3 +1,4 @@
+import { luoghi } from '../quartieri/Luoghi.js';
 import geo from '../geo.json' with { type: 'json' };
 
 // Quote e ascisse in metri lungo il prospetto del catasto. Gli interni
@@ -123,12 +124,20 @@ for (const [i, [id, edge, u, y, d, wave]] of fondi.entries()) {
 }
 export const tagli = ambienti.flatMap((a) => a.porte);
 
-export function tagliato(x, y, z) {
-  for (const a of tagli) {
+export const pubblici = luoghi.map((s) => ({
+  ...piano(s.nome, s.id, s.lato, s.y, s.a, s.b, s.fondo, s.aperture),
+  contrada: s,
+}));
+export const varchiPubblici = pubblici.flatMap((s) => s.porte);
+ambienti.push(...pubblici);
+const insieme = [...varchiPubblici, ...tagli];
+
+export function tagliato(x, y, z, notte = true) {
+  for (const a of notte ? insieme : varchiPubblici) {
     if (y < a.bottom || y > a.top) continue;
     const u = x - a.x,
       v = z - a.z;
-    if (Math.abs(u) > 1.5 || Math.abs(v) > 1.5) continue;
+    if (Math.abs(u) > a.hw + a.hd || Math.abs(v) > a.hw + a.hd) continue;
     if (Math.abs(u * a.m - v * a.n) < a.hw && Math.abs(u * a.n + v * a.m) < a.hd) return true;
   }
   return false;

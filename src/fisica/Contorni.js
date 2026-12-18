@@ -2,6 +2,7 @@ import geo from '../geo.json' with { type: 'json' };
 import dati from '../muri.json' with { type: 'json' };
 import fermate from '../fermate.json' with { type: 'json' };
 import rilievo from './rilievo.json' with { type: 'json' };
+import { filari } from '../quartieri/Filari.js';
 import { androne } from '../androni.js';
 import { limiteVicolo, paretiVicolo } from '../vicolo.js';
 
@@ -289,6 +290,17 @@ export class Contorni {
       this.aggiungi({ id, x, z, w, d: w, h, kind: 'palo', material: 'Ferro' });
     for (const { id, x, z } of fermate)
       this.aggiungi({ id, x, z, w: 0.083, d: 0.083, h: 2.4, kind: 'palo', material: 'Ferro' });
+    for (const { x, z, id, h } of filari)
+      this.aggiungi({
+        x,
+        z,
+        id,
+        w: 0.204,
+        d: 0.204,
+        h: Math.min(3.85, h * 0.807),
+        kind: 'tronco',
+        material: 'Legno',
+      });
     for (const p of geo.props) {
       const t = p.type;
       if (t === 'Albero DBT' || t === 'Cestini' || t === 'Dissuasori') {

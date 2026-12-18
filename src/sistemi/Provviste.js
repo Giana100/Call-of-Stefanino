@@ -336,7 +336,7 @@ export class Provviste {
       ray.direction.normalize();
       if (
         c.interactions.between(s, o) ||
-        (!s.layer && (c.notte?.attiva ? c.notte.raggio(ray, dist) : c.level.hit(ray, dist)))
+        (!s.layer && (c.notte?.raggio ? c.notte.raggio(ray, dist) : c.level.hit(ray, dist)))
       )
         continue;
       this.ritira(o, c);

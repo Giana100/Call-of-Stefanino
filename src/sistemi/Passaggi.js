@@ -57,7 +57,10 @@ export class Passaggi {
   }
   refresh(objects = this.world.interactions.solids) {
     const n = this.world.game?.piazza?.sfondati?.size || 0;
-    this.aperture = !!(this.world.engine.contorni && (n || this.world.notte?.attiva));
+    this.aperture = !!(
+      this.world.engine.contorni &&
+      (n || this.world.notte?.attiva || this.world.notte?.permanenti?.length)
+    );
     this.revisione = n + 65536 * (this.world.notte?.revisione || 0);
     for (const list of this.used) list.length = 0;
     this.used.length = 0;

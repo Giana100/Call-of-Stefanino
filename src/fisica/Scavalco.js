@@ -67,7 +67,9 @@ export function traiettoria(e, t, out) {
 function suolo(c, s, x, z, high) {
   if (s.layer < 0) return c.under.floor(x, z);
   if (s.indoor) return c.level.alt(x, z);
-  const h = c.level.alt(x, z);
+  // Un atterraggio dentro una bottega deve finire sul pavimento, anche
+  // quando il dislivello dalla strada eccede quello di un singolo gradino.
+  const h = max(c.level.alt(x, z), c.notte?.dentro?.(x, z)?.y ?? -Infinity);
   const roof = c.engine.roofs?.roof(x, z);
   return Number.isFinite(roof) && roof <= high + 0.14 && roof > h + 0.26 ? roof : h;
 }
@@ -175,7 +177,8 @@ export function scavalco(fisica, s, dx, dz, boost = 0) {
     top = max(top, hit.y);
   }
   const h = top - base,
-    classe = fascia(h, boost, conf);
+    // Dal coronamento di un muro a filo davanzale si entra abbassandosi.
+    classe = q.attraversa && h >= -0.254 && h <= conf.gradino ? 'rapido' : fascia(h, boost, conf);
   if (!classe || classe === 'passo') return;
   const high = classe === 'salita' || classe === 'presa',
     large = fine - a;
@@ -191,7 +194,11 @@ export function scavalco(fisica, s, dx, dz, boost = 0) {
   if (appoggia && !o.edificio && o.kind !== 'terreno') y = quota(o, x, z);
   else if (appoggia && abs(y - top) > 0.28) return;
   if (!Number.isFinite(y) || y < base - 1.95 || y > base + conf.presa + boost + 0.015) return;
-  if (!appoggia) y = fisica.sotto(clone, x, z, base, conf.gradino, y);
+  // Una finestra può dare su un muretto. Si accetta la sommità solo se è
+  // vicina alla quota del davanzale e offre un piano per entrambi i piedi.
+  const atterraggio = (u, v, terra) =>
+    fisica.sotto(clone, u, v, q.attraversa ? top : base, conf.gradino, terra);
+  if (!appoggia) y = atterraggio(x, z, y);
   if (s.layer >= 0 && !s.indoor) {
     const roof = c.engine.roofs?.roof(x, z);
     if (Number.isFinite(roof) && abs(roof - y) < 0.107) clone.layer = 1;
@@ -202,7 +209,10 @@ export function scavalco(fisica, s, dx, dz, boost = 0) {
     return;
   if (!appoggia)
     for (const k of [-1, 1]) {
-      const land = suolo(c, s, x + k * dz * 0.19, z - k * dx * 0.19, top);
+      const u = x + k * dz * 0.19,
+        v = z - k * dx * 0.19;
+      let land = suolo(c, s, u, v, top);
+      if (q.attraversa) land = atterraggio(u, v, land);
       if (!Number.isFinite(land) || land > y + 0.32 || land < y - 0.5) return;
     }
   // Le due mani richiedono una porzione utile di superficie, non il vertice
@@ -231,7 +241,7 @@ export function scavalco(fisica, s, dx, dz, boost = 0) {
     fence: o.kind === 'recinto',
     balcony: o.kind === 'balcony',
     fascia: classe,
-    cima: max(top, y) + 0.052,
+    cima: max(top, y, base) + 0.052,
     up: classe === 'presa' ? 0.59 : high ? 0.51 : 0.375,
     down: appoggia ? 0.88 : high ? 0.792 : 0.686,
     start: clamp((min(inizio, a) - R - 0.039) / d, 0, 0.55),

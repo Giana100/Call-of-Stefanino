@@ -2,6 +2,7 @@ import { Avvio } from './avvio/Avvio.js';
 import { preparaProgrammi } from './avvio/programmi.js';
 import { Cooperativa } from './online/Cooperativa.js';
 import { EQUIPMENT, FOOD, foodUnlocked } from './sistemi/Dispensa.js';
+import { mete } from './quartieri/Mete.js';
 import { Atlante } from './sistemi/Atlante.js';
 import { Interfaccia } from './sistemi/Interfaccia.js';
 import { gestisciPuntatore } from './puntatore.js';
@@ -519,7 +520,7 @@ function jumpTo(destination) {
     val: [68.35661, -137.95406, -0.806, 0.08, 'Valeri'],
     jim: [-156.1, 122.3, -0.922, 0.092, 'Bar Jimmy'],
   };
-  const [x, z, yaw, pitch, name] = spots[destination];
+  const [x, z, yaw, pitch, name] = spots[destination] ?? mete[destination].arrivo;
   player.moveTo(x, z, yaw, pitch);
   locationLabel(name);
   player.s.posture = 0;
@@ -529,6 +530,10 @@ $('toRange').onclick = $('goRan').onclick = () => jumpTo('range');
 $('home').onclick = $('goVal').onclick = () => jumpTo('val');
 $('goJim').onclick = () => jumpTo('jim');
 $('goEdi').onclick = () => jumpTo('edi');
+$('meteArtigiani').onclick = (e) => {
+  const k = e.target.closest('button')?.dataset.meta;
+  if (k && Object.hasOwn(mete, k)) jumpTo(k);
+};
 function action(code, down) {
   const k = Object.keys(binds).find((n) => binds[n] === code);
   if (!k) {

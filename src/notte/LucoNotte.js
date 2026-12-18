@@ -12,7 +12,9 @@ export class LucoNotte {
   constructor(c) {
     this.c = c;
     this.root = group(c.root, 'Luco · notturno');
-    this.locali = ambienti.map((a) => prepara(c, this.root, a));
+    this.botteghe = group(c.engine.scene ?? c.root, 'Le contrade · locali di gioco');
+    this.locali = ambienti.map((a) => prepara(c, a.contrada ? this.botteghe : this.root, a));
+    this.permanenti = this.locali.filter((a) => a.contrada);
     this.casse = this.locali.filter((b) => b.cassa).map((b) => b.cassa);
     this.mappa = new Map();
     this.tetti = passerelle(c);
@@ -44,9 +46,9 @@ export class LucoNotte {
     for (const o of this.cortili) o.disabled = !on;
     this.revisione++;
     for (const b of this.locali) {
-      for (const o of b.oggetti) o.disabled = !on;
+      for (const o of b.oggetti) o.disabled = !on && !b.contrada;
       b.luci.visible = true;
-      b.node.visible = !!on;
+      b.node.visible = !!on || !!b.contrada;
       b.apertura = 0;
       if (b.blocchi.length) this.serranda(b, 0);
     }
@@ -56,10 +58,11 @@ export class LucoNotte {
   // La facciata e i vetri originali sono sostituiti dalla sezione esplicita
   // in Interni, inclusi i tratti pieni, i davanzali e gli architravi.
   taglio(o, x, z) {
-    if (!this.attiva || (!o.p && !o.edificio)) return false;
+    if (!o.p && !o.edificio) return false;
     const list = this.mappa.get(cella(x, z));
     if (!list) return false;
     for (const b of list) {
+      if (!this.attiva && !b.contrada) continue;
       if (o.id !== b.id && o.kind !== 'infisso') continue;
       const u = (x - b.x) * b.m - (z - b.z) * b.n,
         v = (x - b.x) * b.n + (z - b.z) * b.m;
@@ -68,10 +71,10 @@ export class LucoNotte {
     return false;
   }
   dentro(x, z) {
-    if (!this.attiva) return;
     const list = this.mappa.get(cella(x, z));
     if (list)
       for (const b of list) {
+        if (!this.attiva && !b.contrada) continue;
         const u = (x - b.x) * b.m - (z - b.z) * b.n,
           v = (x - b.x) * b.n + (z - b.z) * b.m;
         if (u >= b.left && u <= b.right && v <= 0.037 && v >= -b.depth - 0.037) return b;
@@ -85,12 +88,12 @@ export class LucoNotte {
   raggio(r, d) {
     const level = this.c.level;
     let h = level.hit(r, d);
-    if (!this.attiva || !h) return h;
+    if (!h) return h;
     let salto = 0,
       ray;
     for (let j = 0; h && j < 24; j++) {
       const p = h.point;
-      if (!tagliato(p.x, p.y, p.z)) break;
+      if (!tagliato(p.x, p.y, p.z, this.attiva)) break;
       salto += h.distance + 0.016;
       if (salto >= d) return null;
       ray ??= r.clone();
@@ -131,16 +134,16 @@ export class LucoNotte {
     }
   }
   mostra(s, t) {
-    if (!this.attiva) return;
-    this.crolli.mostra(s);
+    if (this.attiva) this.crolli.mostra(s);
     const lim = this.c.low ? 48 : 92;
-    for (const b of this.locali) {
+    for (const b of this.attiva ? this.locali : this.permanenti) {
       b.node.visible = s.layer >= 0 && (b.cx - s.x) ** 2 + (b.cz - s.z) ** 2 < lim * lim;
       if (!b.node.visible) continue;
       b.luci.visible =
         this.ondata < 6 ||
         (b.name !== 'fondo' && this.ondata < 16) ||
         (Math.cos(b.x * 1.51 + t * 0.112) > 0.028 && sin(t * 11.37 + b.z) < 0.95);
+      if (b.lampada) b.lampada.value = Number(b.luci.visible);
     }
   }
 }

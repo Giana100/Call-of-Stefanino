@@ -132,7 +132,8 @@ test('Edizione notturna · due stanze simultanee, negozi, spari e ritorno alla g
   n.avvia(false);
   assert.equal(nb - a.ladders.list.length, n.tetti.aggiunte.length);
   assert.equal(np - a.ladders.bridges.length, n.tetti.ponti.length);
-  assert(n.locali.every((v) => v.oggetti.every((o) => o.disabled)));
+  assert(n.locali.filter((v) => !v.contrada).every((v) => v.oggetti.every((o) => o.disabled)));
+  assert(n.permanenti.every((v) => v.oggetti.every((o) => !o.disabled)));
   assert(!n.root.visible && b.notte.root.visible);
   const v = n.locali[0].porte[1],
     r = new Ray(placeNear({ ...v, y: n.locali[0].y }, 0, 0.86, 1.48), new Vector3(-v.n, 0, -v.m));

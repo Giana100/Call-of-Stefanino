@@ -1,6 +1,7 @@
 // Generatore dei livelli dei prospetti e dell'arredo di Luco. L'ordine
 // delle rettifiche coincide con il caricamento WebGL. Si codificano solo
 // indici. Un finestrino, ad esempio, continua a usare gli stessi vertici.
+import { capanna } from '../src/quartieri/Capanna.js';
 import * as T from 'three';
 import { MeshoptEncoder as enc, MeshoptSimplifier as simp } from 'meshoptimizer';
 import { readFileSync as read, writeFileSync as write } from 'node:fs';
@@ -48,6 +49,7 @@ function leggi() {
   rettifica(root);
   assert(rimuoviScala(T, byName));
   valeri(T, root, alt);
+  capanna(root);
   return root;
 }
 

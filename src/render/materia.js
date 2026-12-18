@@ -1,3 +1,4 @@
+import { lucePars, lucePorte } from '../quartieri/Lanterne.js';
 import { stagione, usoDelSuolo } from './stagioni.js';
 import { misuraVetri, vetriPars, vetrina } from './vetrine.js';
 import { Vector4, Vector2 } from 'three';
@@ -35,7 +36,7 @@ const materiali = {
   Campo: ['prato', 3.68, 3.68, 0.53, 0.58, 'prato', 0.04],
   Campagna: ['prato', 3.33, 3.33, 0.82, 0.63, 'prato', 0.02],
 };
-const vetri = new Set(['Serramenti', 'Cristalli auto', 'Vetro botteghe']);
+const vetri = new Set(['Serramenti', 'Cristalli auto', 'Vetro botteghe', 'Finestre di contrada']);
 const extra = new Set(['Vernice auto', 'Arredo', 'Dettagli', 'Alberi', 'Erbe', 'Siepe', 'Torrenti']);
 const world = `
   vec4 pos13=vec4(transformed,1.);
@@ -148,6 +149,14 @@ const relief = `
     diffuseColor.rgb*=1.-.32*l13Sole.y;
   #endif
 `;
+// Il colore più caldo dei soli vani abitati seleziona il tendaggio retroilluminato.
+// Il sole della stessa sonda regola l'intensità durante le transizioni di orario.
+const tende = `
+  float t16=dot(l13P.xz,vec2(.98,.68))*47.+.13*sin(3.*l13P.y);
+  float piega16=.827+.128*sin(t16)*(1.-smoothstep(1.,4.,fwidth(t16)));
+  float acceso16=(1.-smoothstep(.15,.67,l13Sole.x))*step(.012,vColor.r-vColor.b);
+  outgoingLight+=vec3(.459,.242,.081)*acceso16*piega16;
+`;
 const glass = `
   vec3 v13=normalize(vViewPosition);
   vec3 ray13=normalize(inverseTransformDirection(reflect(-v13,normal),viewMatrix));
@@ -198,6 +207,11 @@ export function rivesti(model, pbr, gi, sky, tempo = stagione()) {
       before = m.onBeforeCompile;
     const uniforms = { ...gi.u };
     let pars = 'varying vec3 l13P;\n' + sondaPars;
+    const sera =
+      gi.u.lanterne16 &&
+      ((layer && ['parete', 'vena', 'piano', 'prato', 'strada'].includes(cfg[5])) || m.name === 'Arredo');
+    const ghisa = sera && m.name === 'Ferro' && m.vertexColors;
+    if (sera) pars += lucePars + (ghisa ? '#define L16_GHISA\n' : '');
     if (layer) {
       const [name, x, y, mix, scale, orientation, tint] = cfg;
       pars += '#define L13_' + orientation.toUpperCase() + '\n' + header;
@@ -271,12 +285,19 @@ export function rivesti(model, pbr, gi, sky, tempo = stagione()) {
         .replace('#include <aomap_fragment>', '#include <aomap_fragment>\n' + sondaGI)
         .replace(
           '#include <opaque_fragment>',
-          (reflect ? glass + (shop ? vetrina : '') : leaf ? foglie : '') + '\n#include <opaque_fragment>',
+          (reflect
+            ? glass + (shop ? vetrina : m.name === 'Finestre di contrada' ? tende : '')
+            : leaf
+              ? foglie
+              : '') +
+            (sera ? lucePorte : '') +
+            '\n#include <opaque_fragment>',
         );
     };
     m.customProgramCacheKey = () =>
       id +
       '.luco13.' +
+      (sera ? (ghisa ? 'lume.' : 'sera.') : '') +
       (layer
         ? cfg[5] + '_' + (weather ? 'patina' : 'base') + (cfg[0] === 'lamiera' ? 'ferro' : '')
         : leaf

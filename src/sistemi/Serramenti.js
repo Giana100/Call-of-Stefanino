@@ -1,3 +1,4 @@
+import { MeshStandardMaterial } from 'three';
 import { urtaInfisso } from './Contatto.js';
 import { Model, V, group, place, lit } from './Scena.js';
 import { local, placeNear } from './InteractionManager.js';
@@ -8,6 +9,15 @@ const charcoal = 0x252929,
   bronze = 0xd2a450,
   dark = 0x583c2c;
 const down = [PI / 2, 0, 0];
+const vetrina = new MeshStandardMaterial({
+  name: 'Vetro chiaro',
+  color: 0x8fb3bf,
+  metalness: 0.16,
+  roughness: 0.145,
+  transparent: true,
+  opacity: 0.211,
+  depthWrite: false,
+});
 export function fixtures(c, base) {
   function point(x, z, y = 0) {
     const p = placeNear(base, x, z, y);
@@ -45,15 +55,16 @@ export function fixtures(c, base) {
       for (const v of [0.04, h * 0.5, h - 0.04]) panel.box([w / 2, v, 0], [w, 0.08, 0.071], dark);
       for (const u of [0.041, w * 0.5, w - 0.041]) panel.box([u, h / 2, 0], [0.082, h, 0.077], oak);
       glass.box([w * 0.5, h * 0.5, 0], [w - 0.116, h - 0.116, 0.018], 0x527d8d);
-      for (const s of [-1, 1])
-        for (let j = 0; j < 2; j++)
-          glass.box(
-            [w * 0.25 + j * w * 0.42, h * 0.66, 0.012 * s],
-            [0.062, h * 0.45, 0.004],
-            0x94b0bc,
-            [0, 0, -0.49],
-          );
-      pane = glass.mesh(node);
+      if (!base.contrada)
+        for (const s of [-1, 1])
+          for (let j = 0; j < 2; j++)
+            glass.box(
+              [w * 0.25 + j * w * 0.42, h * 0.66, 0.012 * s],
+              [0.062, h * 0.45, 0.004],
+              0x94b0bc,
+              [0, 0, -0.49],
+            );
+      pane = glass.mesh(node, base.contrada ? vetrina : undefined);
     } else if (shutter || secret) {
       const n = 19;
       for (let j = 0; j < n; j++) {
