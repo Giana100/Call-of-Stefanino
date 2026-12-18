@@ -47,8 +47,9 @@ const stampi = {
   ...automatiche,
 };
 const nuovi = { mortadella, uvetta, vinsanto, pizza, schiaccio, cantucci, filone };
-export function prepara(w, lod = 0, inserisci = true) {
+export function prepara(w, lod = 0, inserisci = true,grezzo=false) {
   const g = new Impasto(w, lod);
+  g.grezzo=grezzo;
   if (nuovi[w.key]) {
     nuovi[w.key](g);
     return g.finisci();

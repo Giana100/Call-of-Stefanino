@@ -4,8 +4,9 @@ import { dito, pollice } from './render/dita.js';
 import { tessileFPS, sporco, contatti } from './render/tessuto.js';
 import { EQUIPMENT, PRODUCTS_BY_ID } from './sistemi/Dispensa.js';
 import { inquadra } from './dispensa/Inquadratura.js';
+import { creaPioggia } from './moto/Dosatore.js';
 import { Dettagli } from './moto/Dettagli.js';
-import { solveArm, AnimationController } from './sistemi/AnimationController.js';
+import { solveArm, AnimationController, GRIPS } from './sistemi/AnimationController.js';
 import { creaScultura } from './officina.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 const V = T.Vector3,
@@ -347,24 +348,44 @@ function arm(scene, rig, side, tracce) {
     elbow = new V(),
     pole = new V(),
     shoulder = new V();
-  function pose(x, y, z, open, reach, fire, run, t, twist = 0) {
+  const presaQ = new T.Quaternion(),
+    assetto = new T.Euler();
+  function pose(x, y, z, open, reach, fire, run, t, twist = 0, vincolo) {
+    const p = vincolo?.p,
+      peso = vincolo?.peso ?? 0;
     hand.position.set(x, y, z);
     hand.rotation.set(
       (left ? -0.07 : -0.275) + reach * 0.21,
       side * (0.05 + reach * 0.24),
       -side * 0.065 - reach * 0.18 + twist,
     );
-    apertura.value = clamp(open, 0, 1);
+    if (peso > 0) {
+      presaQ.setFromEuler(assetto.set(p[3], p[4], p[5] + twist * 0.035, 'YZX'));
+      hand.quaternion.slerp(presaQ, peso);
+    }
+    apertura.value = clamp(peso > 0 ? mix(open, (p[6] + p[7] + p[8] + p[9]) * 0.25, peso) : open, 0, 1);
     fingers.list[thumb].rotation.x = 0.21 * open - 0.04 * fire;
     fingers.list[thumbTip].rotation.y = -side * (0.31 * open - 0.047 * fire);
     fingers.list[thumbTip].rotation.x = 0.15 * open;
     fingers.list[thumb].rotation.y = -side * 0.18 * open;
+    fingers.list[thumb].rotation.z = 0;
+    if (peso > 0) {
+      const a = fingers.list[thumb].rotation,
+        b = fingers.list[thumbTip].rotation;
+      a.x = mix(a.x, p[10], peso);
+      a.y = mix(a.y, p[11], peso);
+      a.z = p[12] * peso;
+      b.y = mix(b.y, p[13], peso);
+      b.x *= 1 - peso;
+    }
     for (let j = 0; j < 4; j++) {
       let [i, k, l] = knuckles[j],
         f = open * (1 - j * 0.06);
       if (!left && j === 0) f = Math.max(f, 0.2 - 0.26 * fire);
       f = clamp(f + 0.035 * Math.sin(5.2 * t + j * 1.65) * open, -0.15, 1.12);
-      fingers.list[i].rotation.y = -side * (0.365 * f + 0.011 * Math.sin(t * 3 + j));
+      if (peso > 0) f = mix(f, p[6 + j] - (j === 0 && !left ? 0.065 * fire : 0), peso);
+      if (vincolo?.libera) f = mix(f, 0.94, vincolo.libera);
+      fingers.list[i].rotation.y = -side * (0.365 * f + 0.011 * (1 - peso) * Math.sin(t * 3 + j));
       fingers.list[i].rotation.x = (1.5 - j) * 0.091 * f;
       fingers.list[k].rotation.y = -side * 0.893 * f;
       fingers.list[l].rotation.y = -side * 0.95 * f;
@@ -478,10 +499,11 @@ export function createViewmodel(variante = () => 0) {
     campioni.add(
       tortello.kit.base,
       pizza.kit.cell,
-      pizza.fx.slice,
+      pizza.fx.cheese[0],
       pizza.fx.crumb,
       tortello.fx.mist,
       vetro.kit.pieces[6],
+      creaPioggia(),
     );
     return campioni;
   }
@@ -707,7 +729,14 @@ export function createViewmodel(variante = () => 0) {
       state.action || state.climbing || state.grips || azione
         ? 0
         : (1 - busy) * (1 - check) * (1 - swap) * (1 - wall) * (1 - down) * (1 - vault);
-    inquadra(camera, EQUIPMENT[weapon].key, aim, libero);
+    const chiave = EQUIPMENT[weapon].key;
+    const fase =
+      azione?.kind === 'grenade' && azione.id === weapon
+        ? (azione.t - 0.208) / 0.64
+        : state.motionWeapon === weapon
+          ? state.motionAge / (GRIPS[chiave]?.[5] || 1)
+          : 1;
+    inquadra(camera, chiave, aim, libero, state, fase);
     rig.visible = !(EQUIPMENT[weapon].zoom && ads > 0.82);
     left.part.visible = right.part.visible = rig.visible;
     contatto.update(kit, rig, left, right);

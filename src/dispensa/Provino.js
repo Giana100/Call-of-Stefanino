@@ -1,8 +1,9 @@
 import { stampo } from './Modello.js';
 import { VARIANTI } from './Ricette.js';
+import {disegna} from './Etichetta.js';
 import { M } from './Impasto.js';
 
-// Anteprima ortografica del modello cooperativo, solo quando si apre lo zaino.
+// Anteprima ortografica del profilo dedicato alle icone, solo quando si apre lo zaino.
 // Il piccolo buffer di profondità evita un secondo contesto WebGL e non interferisce
 // con il gioco in rete, che continua ad aggiornarsi anche con il diario aperto.
 const grafica = new Map();
@@ -60,7 +61,9 @@ export function proietta(w, stile = 0, risoluzione = 1) {
     x1 = -Infinity,
     y1 = -Infinity;
   const mesh = [];
-  for (const [i, parte] of stampo(w, 1).parts.entries()) {
+  const l=96*risoluzione;
+  const inchiostro=typeof document==='object'||typeof OffscreenCanvas!=='undefined'?disegna(w,stile,l).getContext('2d').getImageData(0,0,l*3,l).data:null;
+  for (const [i, parte] of stampo(w, 6).parts.entries()) {
     if (!parte || i === 3) continue;
     const { pos, pivot, col, n, idx } = parte,
       p = new Float32Array(pos.length),
@@ -94,12 +97,13 @@ export function proietta(w, stile = 0, risoluzione = 1) {
         luce[j + h] = f * v + brillante + borde * (h === 2 ? 1 : 0.73);
       }
     }
-    mesh.push({ p, luce, idx });
+    mesh.push({p,luce,idx,col,uv:parte.uv,vetro:parte.trasparente});
   }
   const scala = min((larghezza - 13) / (x1 - x0), (altezza - 13) / (y1 - y0));
   const buffer = new Uint8ClampedArray(tot * 4),
     depth = new Float32Array(tot).fill(-Infinity);
-  for (const { p, luce, idx } of mesh) {
+  mesh.sort((a,b)=>(+!!a.vetro)-(+!!b.vetro));
+  for (const {p,luce,idx,col,uv,vetro} of mesh) {
     for (let i = 0; i < p.length; i += 3) {
       p[i] = (p[i] - (x0 + x1) / 2) * scala + larghezza / 2;
       p[i + 1] = (p[i + 1] - (y0 + y1) / 2) * scala + altezza / 2;
@@ -130,8 +134,20 @@ export function proietta(w, stile = 0, risoluzione = 1) {
             id = v * larghezza + u;
           if (depth[id] > z) continue;
           depth[id] = z;
-          for (let h = 0; h < 3; h++)
-            buffer[id * 4 + h] = round(luce[i + h] * o + luce[j + h] * m + luce[l + h] * n);
+          const tipo=col[idx[k]*4+3];
+          let pixel=-1;
+          if(inchiostro&&(tipo===15||tipo===31)){
+            const U=idx[k]*2,V=idx[k+1]*2,W=idx[k+2]*2;
+            const u=(uv[U]*o+uv[V]*m+uv[W]*n)/65535;
+            const v=(uv[U+1]*o+uv[V+1]*m+uv[W+1]*n)/65535;
+            pixel=4*(Math.min(l*3-1,Math.floor(l*3*u))+3*l*Math.min(l-1,Math.floor(l*(1-v))));
+          }
+          for (let h=0;h<3;h++){
+             const base=luce[i+h]*o+luce[j+h]*m+luce[l+h]*n;
+             const stampato=pixel<0?base:inchiostro[pixel+h]*(.3+.7*base/255);
+             const alpha=vetro&&buffer[id*4+3] ? .32 : 1;
+             buffer[id*4+h]=round((1-alpha)*buffer[id*4+h]+alpha*stampato);
+          }
           buffer[id * 4 + 3] = 255;
         }
     }

@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { contatti } from './Occlusione.js';
 import { prepara } from './Stampi.js';
 import { finisci } from './Finitura.js';
 const nomi = [
@@ -12,11 +13,24 @@ const nomi = [
   'Riserva',
 ];
 const banco = new Map();
+// Solo le versioni aperte su richiesta hanno un limite. Il precaricamento
+// delle tre forme usate in partita resta residente.
+const recenti = { 3: new Set(), 6: new Set() };
 export function deposita(id, lod, data) {
   banco.set(8 * id + lod, data);
 }
 export function stampo(w, lod) {
   const k = 8 * w.id + lod;
+  const ordine = recenti[lod];
+  if (ordine) {
+    ordine.delete(k);
+    ordine.add(k);
+    if (ordine.size > (lod === 3 ? 5 : 12)) {
+      const old = ordine.values().next().value;
+      ordine.delete(old);
+      banco.delete(old);
+    }
+  }
   if (!banco.has(k)) deposita(w.id, lod, prepara(w, lod));
   return banco.get(k);
 }
@@ -40,7 +54,7 @@ export function creaScultura(rig, w, uso = 'fps', variante = 0, limite) {
       g.setAttribute('position', new T.BufferAttribute(b.pos, 3));
       g.setAttribute('normal', new T.BufferAttribute(b.n, 3, true));
       g.setAttribute('ricetta', new T.BufferAttribute(b.col, 4, true));
-      g.setAttribute('uv', new T.BufferAttribute(b.uv, 2, true));
+      g.setAttribute('uv', new T.BufferAttribute(contatti(w.id, lod, index, b) || b.uv, 2, true));
       g.setIndex(new T.BufferAttribute(b.idx, 1));
       g.computeBoundingBox();
       g.computeBoundingSphere();

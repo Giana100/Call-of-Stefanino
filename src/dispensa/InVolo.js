@@ -6,8 +6,9 @@ import { traiettorie } from './Lanci.js';
 
 // Il baricentro della porzione coincide con la traiettoria calcolata dal server.
 // Dimensioni leggermente aumentate per seguire il lancio anche a distanza.
-function porzione(w) {
-  const b = stampo(w, 2).parts[1],
+export function porzione(w, indice = 1) {
+  const parti = stampo(w, 2).parts;
+  const b = parti[indice],
     g = new BufferGeometry(),
     color = new Color();
   const rgb = new Float32Array(b.pos.length);
@@ -26,6 +27,7 @@ function porzione(w) {
   g.setAttribute('normal', new BufferAttribute(b.n.slice(), 3, true));
   g.setAttribute('color', new BufferAttribute(rgb, 3));
   g.setIndex(new BufferAttribute(b.idx, 1));
+  if (indice !== 1) g.translate(...b.pivot.map((x, i) => (x - parti[1].pivot[i]) * 0.00149));
   if (w.key === 'pecorino') g.rotateZ(Math.PI / 2);
   return g;
 }
@@ -36,13 +38,10 @@ export function inVolo() {
     if (w.throwable) m[key] = porzione(w);
   }
   const a = [0, 0, 0];
-  {
-    const k = 'filone';
-    const l = 0.81;
-    const p = (m[k] = new Model().oval(a, [0.172, 0.173, l], 0xeeaf54, null, 13));
-    for (let j = -3; j <= 3; j++)
-      p.box([0, 0.079 - 0.0027 * j * j, 0.107 * l * j], [0.09, 0.017, 0.021], 0xffd78f, [0, 0.66, 0]);
-  }
+  // La stessa porzione della rastrelliera e delle mani, con il pivot della
+  // traiettoria mantenuto al centro e le estremità anteriore/posteriore in asse.
+  m.filone = porzione(PRODUCTS_BY_ID.filone).rotateY(Math.PI);
+  m.vetroGazzosa = porzione(PRODUCTS_BY_ID.gazzosa, 6);
   m.chianti = new Model()
     .oval(a, [0.217, 0.196, 0.307], 0x852136, null, 12)
     .oval([0.056, 0.021, 0.123], [0.105, 0.099, 0.18], 0xc53a65)

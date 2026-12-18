@@ -31,7 +31,7 @@ function part(b, i) {
 }
 const filtro = process.env.NUMERI?.split(',').map(Number);
 const modelli = LISTINO.filter((w) => !filtro || filtro.includes(w.number)).map((w) => {
-  const { parts, end, grip } = prepara(w, Number(process.env.PROFILO || 0));
+  const { parts, end, grip } = prepara(w, Number(process.env.PROFILO || 0),true,!!process.env.STAMPO_GREZZO);
   return {
     id: w.id,
     numero: w.number,

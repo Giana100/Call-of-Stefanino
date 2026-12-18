@@ -122,6 +122,7 @@ if(sD==1.||sD==2.||sD==28.){
   ril=.127;roughD=.65;
 }
 tinta*=max(.52,1.+v*.132+d*.096+vari*.137);
+if(sD!=15.&&sD!=31.) occl*=1.-.45*opUV.x;
 diffuseColor.rgb*=tinta*occl;
 `;
 const finitura = `

@@ -97,6 +97,7 @@ export function pinguinotto(g, p, rot, scala) {
   g.locale(p, rot, () => {
     pezzo(g, 'pinguino', [0, 0, 0], [], scala);
     if (!g.hi) {
+      for(const d of [-1,1])g.oliva([d*12*scala,0,6*scala],[12*scala,10*scala,22*scala],0xdf9126,M.crosta,13);
       g.oliva([0, 48 * scala, 0], [32 * scala, 48 * scala, 32 * scala], nero, M.pelle, 13);
       g.oliva([0, 44 * scala, 12 * scala], [27 * scala, 41 * scala, 28 * scala], osso, M.porcellana, 10);
       g.oliva([0, 91 * scala, 5 * scala], [33 * scala, 29 * scala, 31 * scala], nero, M.pelle, 13);

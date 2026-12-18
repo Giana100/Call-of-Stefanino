@@ -1,5 +1,8 @@
 import * as T from 'three';
 import { aggiornaDosatore, creaPioggia } from '../moto/Dosatore.js';
+import { aggancio, afferraBoccone, secondaPresa, trattieni } from '../moto/Prese.js';
+import { cerniere } from '../moto/Cerniere.js';
+import { distanzaPolsi } from '../moto/Percorsi.js';
 import { Manualita } from '../moto/Manualita.js';
 const { sin, cos, min, max, PI, exp } = Math;
 const { clamp, lerp } = T.MathUtils;
@@ -256,7 +259,7 @@ export class AnimationController {
           cell.rotation.x += arc * 2.4;
         }
         if (k === 'lampredotto') {
-          slide.rotation.y = this.time * 1.6;
+          slide.rotation.y = 0.023 * sin(this.time * 1.6);
           slide.position.y += sin(this.time * 4.5) * 6 + beat * 45;
         }
       }
@@ -269,23 +272,23 @@ export class AnimationController {
         rig.position.x -= 156 * arc * side;
         rig.position.y += 112 * curve - 34 * arc;
         rig.position.z -= 93 * arc;
-        if (!heavy) left[1] -= 88 + wave(f, 0.2, 1) * 43;
+        if (!heavy && k === 'salame') left[1] -= 88 + wave(f, 0.2, 1) * 43;
       }
       if (k === 'uvetta') {
         aggiornaDosatore(kit, reload, s.ammo ?? s.mag?.[tool.id]);
         this.spin += dt * (0.23 + 18 * (s.kick || 0));
         slide.rotation.z = this.spin;
         const pour = smooth(reload, 0.24, 0.48) - smooth(reload, 0.64, 0.8);
-        const lift = smooth(reload, 0.04, 0.28) - smooth(reload, 0.7, 0.94);
+        const lift = smooth(reload, 0.096, 0.31) - smooth(reload, 0.68, 0.903);
         rig.rotation.z += raise * 0.72;
         rig.rotation.y += raise * 0.16;
-        pack.visible = reload > 0.05 && reload < 0.91;
+        pack.visible = reload > 0.096 && reload < 0.905;
         if (pack.visible) {
-          pack.position.set(-245 + lift * 92 + pour * 120, -365 + lift * 586 + pour * 3, -115 - lift * 11);
+          pack.position.set(-232 + lift * 69 + pour * 130, -498 + lift * 732 + pour * 3, -115 - lift * 11);
           pack.rotation.z = -0.22 - 2.51 * pour;
-          left = [pack.position.x - 30, pack.position.y + 4, pack.position.z - 3];
-          lRot = -0.42 * pour;
-          open = 1 - lift;
+          // Il vincolo della presa viene risolto sul volume della confezione.
+          lRot = 0;
+          open = 0;
           if (!kit.raisins) {
             const raisins = creaPioggia();
             kit.root.add(raisins);
@@ -346,11 +349,19 @@ export class AnimationController {
         if (k === 'filone' || k === 'grissini' || k === 'balestra') {
           slide.position.z += arc * 47 + raise * 39;
           cell.position.z += active ? -173 * wave(f, 0, 0.43) : 0;
-          cell.position.y += 95 * tube;
-          cell.position.x -= 177 * retreat;
-          cell.rotation.z += raise * 0.35;
-          left[1] += 202 * tube;
-          left[0] -= 180 * retreat;
+          if (k === 'filone' && reload) {
+            const carica = smooth(reload, 0.242, 0.389) - smooth(reload, 0.636, 0.812);
+            cell.position.y += 115 * carica;
+            cell.position.x -= 171 * retreat;
+            cell.rotation.z += 0.21 * carica;
+            open = lRot = 0;
+          } else if (k !== 'filone') {
+            cell.position.y += 95 * tube;
+            cell.position.x -= 177 * retreat;
+            cell.rotation.z += raise * 0.35;
+            left[1] += 202 * tube;
+            left[0] -= 180 * retreat;
+          }
           if (k === 'grissini' || k === 'balestra') {
             slide.scale.z = 1 - 0.52 * beat;
             slide.position.z -= 52 * beat;
@@ -358,14 +369,13 @@ export class AnimationController {
         } else if (k === 'mortadella') {
           slide.rotation.z += beat * 0.155;
           cell.position.z -= 114 * arc;
-          left[1] += beat * 112;
+          open = 0; // La maniglia è avvitata al telaio.
           rig.position.z += beat * 62;
         } else if (k === 'cantucci') {
           slide.position.z += beat * 49;
-          left[2] += beat * 49;
-          cell.position.y += 87 * retreat;
-          left[1] += raise * 127;
-          left[0] -= 56 * raise;
+          left[2] += beat * 2;
+          // Il vassoio resta nella guida. Si reinserisce il singolo cantuccio.
+          if (reload) open = lRot = 0;
         } else if (k === 'zuppa') {
           slide.rotation.z = -1.2 * max(beat, tube);
           slide.position.y += max(beat, tube) * 98;
@@ -407,8 +417,7 @@ export class AnimationController {
         }
       } else if (toss && raise) {
         cell.position.y -= 132 * raise;
-        left[1] -= 120 * raise;
-        right[1] -= 122 * raise;
+        // Le due prese viaggiano con il cartoccio, anche in manutenzione.
       }
       if (k === 'salame') {
         slide.rotation.y = 0.2 * sin(this.time * 4.3);
@@ -424,6 +433,7 @@ export class AnimationController {
         lean,
       );
       ({ open, rOpen, lRot, rRot } = state);
+      cerniere(kit, k, s.motionWeapon === s.weapon ? life : 8, reload, s.inspect, s.rare);
       rig.position.x *= clamp(aspect / 1.05, 0.6, 1);
     }
     if (lean > 0.002) {
@@ -499,15 +509,37 @@ export class AnimationController {
       }
       if (s.swap) {
         const v = s.swap * s.swap;
-        left[0] -= 64 * v;
+        left[0] -= 104 * v;
         left[1] -= 41 * v;
         left[2] += 83 * v;
         open = Math.max(open, 0.76 * v);
         lRot += v * 0.54;
         rig.position.y -= v * 40;
       }
-      L.pose(...left, open, lean, s.kick || 0, s.sprint || 0, this.time, lRot);
-      R.pose(...right, rOpen, lean, s.kick || 0, s.sprint || 0, this.time, rRot);
+      const [rr, ll] = GRIPS[k];
+      if (k === 'foto' && life < 1.1 && s.motionWeapon === s.weapon && !(s.inspect > 0 || reload > 0)) {
+        left[0] = ll[0];
+        left[1] = ll[1];
+        left[2] = ll[2];
+        open = 0;
+      }
+      let vs = aggancio(tool, 1, left, ll, lean, open);
+      if (vs && kit.details?.pinza && lean < 0.002) vs = afferraBoccone(vs, left, kit.details.pinza);
+      let vd = aggancio(tool, 0, right, rr, lean, rOpen);
+      if (lean < 0.002 && vs && (k === 'uvetta' || k === 'cantucci' || k === 'filone'))
+        vs = secondaPresa(vs, left, k, kit, reload, s.inspect || 0);
+      if (lean < 0.002 && (tool.throwable || k === 'lampredotto') && reload) {
+        const dy = kit.cell.position.y - kit.cell.userData.home.y;
+        left[1] += dy;
+        right[1] += dy;
+      }
+      if (lean < 0.002) {
+        vs = trattieni(k, 1, vs, left, kit, reload, s.inspect > 0 ? 1 - s.inspect : 0, s.rare);
+        if (k === 'doppi') vd = trattieni(k, 0, vd, right, kit, reload, 0, false);
+      }
+      if (lean < 0.002 && !s.taratura) distanzaPolsi(s, tool, reload, left, right);
+      L.pose(...left, open, lean, s.kick || 0, s.sprint || 0, this.time, lRot, vs);
+      R.pose(...right, rOpen, lean, s.kick || 0, s.sprint || 0, this.time, rRot, vd);
       muzzle
         .set(0, k === 'caffe' ? -31 : k === 'gorgonzola' || k === 'viola' ? 6 : -78, kit.end)
         .applyQuaternion(rig.quaternion)

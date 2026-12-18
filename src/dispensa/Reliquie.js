@@ -148,7 +148,7 @@ function mucca(g) {
       37,
       (a, d) => 1 - 0.091 * cos(4 * a),
     );
-    for (let i = 0; i < 16; i++)
+    if(g.mid)for (let i = 0; i < 16; i++)
       g.locale([0, 0, 0], [0, i * PI * 0.125, 0], () => {
         const a = i * PI * 0.125;
         g.oliva(
@@ -269,7 +269,7 @@ function sagra(g) {
         if (i !== 4) {
           g.corda(
             [
-              [0, 134, z + 18.5],
+              [g.hi?0:f*1.16, 134, z + 18.5],
               [f * 127, 89, z + 18.5],
               [f * 129, 65, z + 18.5],
             ],
@@ -396,7 +396,7 @@ function cinta(g) {
   g.grip = -231;
   telaio(g, -125, 344, -126);
   presa(g, -216, -151);
-  g.oliva([0, -17, -172], [103, 91, 155], 0x27302a, M.pelle, 36);
+  g.oliva([0, -17, -172], [103, 91, 155], 0x27302a, M.pelle, g.mid?36:g.uso===5?72:53);
   g.oliva([0, -14, -117], [107, 95, 49], 0xe2dcbd, M.tessuto, 32);
   g.gruppo(1, () => {
     g.oliva([0, -2, -35], [97, 86, 85], 0x3b3934, M.pelle, 37);

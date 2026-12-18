@@ -17,12 +17,16 @@ const target = new Vector3(),
   pole = new Vector3(),
   point = new Vector3();
 function clearKit(a) {
-  a.model?.root.traverse((n) => {
-    if (n.isMesh) {
-      n.geometry.dispose();
-      n.material.dispose();
-    }
-  });
+  const materiali = new Set();
+  for (const kit of a.profili?.values() || [])
+    kit.root.traverse((n) => {
+      if (n.isMesh) {
+        n.geometry.dispose();
+        materiali.add(n.material);
+      }
+    });
+  for (const m of materiali) m.dispose();
+  a.profili?.clear();
   a.pivot.clear();
   a.model = null;
 }
@@ -103,7 +107,7 @@ class Sopravvissuto {
     this.mirage.visible = false;
     this.tag.hidden = !value;
   }
-  arms(p, s, dt) {
+  arms(p, s, dt, lod = 0) {
     const t = s.doing || 0,
       lancio = s.action === 'grenade',
       mischia = s.action === 'melee';
@@ -113,7 +117,16 @@ class Sopravvissuto {
     if (this.w !== id) {
       clearKit(this);
       this.w = id;
-      this.model = creaScultura(this.pivot, tool, 'squadra');
+      this.profili ??= new Map();
+    }
+    // Stessa isteresi del corpo, comprese ottiche e risoluzione. Conserva
+    // un solo set di livelli per compagno e l'ultimo articolo in mano.
+    const livello = Math.min(2, lod);
+    const prima = this.model;
+    this.model = this.profili.get(livello);
+    if (!this.model) {
+      this.model = creaScultura(this.pivot, tool, ['squadra', 'medio', 'lontano'][livello]);
+      this.profili.set(livello, this.model);
       this.model.root.scale.setScalar(0.001);
       this.model.root.rotation.y = PI;
       this.model.root.traverse((n) => {
@@ -123,6 +136,14 @@ class Sopravvissuto {
         }
       });
     }
+    if (prima && prima !== this.model) {
+      prima.root.visible = false;
+      this.model.dalColpo = prima.dalColpo;
+      this.model.segni = prima.segni;
+      this.model.identita = prima.identita;
+      this.model.movimento.copy(prima.movimento);
+    }
+    this.model.root.visible = true;
     const fired = this.shot !== null && s.fire > this.shot;
     this.shot = s.fire;
     squadra(this.model, tool, dt, s, fired);
@@ -305,8 +326,6 @@ class Sopravvissuto {
         );
     }
     this.pivot.visible = armed;
-    if (armed) this.arms(k, s, dt);
-    else this.shot = lobby ? null : s.fire;
     this.gesto.hide();
     const distanza = point.set(s.x, s.feet + 1.45, s.z).distanceTo(c.engine.cam.position);
     const lod = this.body.dettaglio(
@@ -314,6 +333,8 @@ class Sopravvissuto {
       c.engine.cam,
       c.engine.renderer.domElement.height,
     );
+    if (armed) this.arms(k, s, dt, lod);
+    else this.shot = lobby ? null : s.fire;
     this.outline.geometry = this.body.mesh.geometry;
     if (e) this.gesto.render(this.body, dt, time, this.id, k, e);
     else

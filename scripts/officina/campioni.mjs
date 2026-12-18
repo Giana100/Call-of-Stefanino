@@ -30,6 +30,8 @@ export async function camera(root, w, h, fn, ext = '') {
       contents: `
   import * as T from 'three';
   import {SetFotografico} from './src/dispensa/Set.js';
+  import {installaContatti} from './src/dispensa/Occlusione.js';
+  window.setContatti=s=>installaContatti(Uint8Array.from(atob(s),x=>x.charCodeAt(0)).buffer);
   import {installaDettaglio} from './src/dispensa/Satinatura.js';
   import {LISTINO} from './src/dispensa/Ricette.js';
   window.LISTINO=LISTINO;
@@ -100,6 +102,10 @@ export async function camera(root, w, h, fn, ext = '') {
       );
     }
     await p.addScriptTag({ content: bundle.outputFiles[0].text });
+    if(!process.env.PRIMA && !process.env.SENZA_CONTATTI){
+      const {gunzipSync}=await import('node:zlib');
+      await p.evaluate(data=>window.setContatti(data),gunzipSync(await readFile('assets/contatti.bin')).toString('base64'));
+    }
     const maps = await Promise.all(
       ['map', 'normal', 'mask'].map(async (k) => [
         k,

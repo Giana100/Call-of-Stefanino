@@ -134,7 +134,7 @@ export function ciliegia(g, p, r, c = 0xdf261c) {
   const [x, y, z] = p;
   g.corda(
     [
-      [x, y + r * 0.77, z],
+      [x, y + r * 0.77, z, r*.093],
       [x - 4, y + 1.74 * r, z - 3],
       [x + r * 0.45, y + 2.34 * r, z],
     ],

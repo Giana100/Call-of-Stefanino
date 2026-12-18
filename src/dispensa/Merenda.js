@@ -663,7 +663,7 @@ function popcorn(g) {
     for (let i = 0; i < (g.hi ? 35 : g.mid ? 17 : 7); i++) {
       const a = i * 2.4,
         d = 74 * sqrt(g.rnd()),
-        p = [d * cos(a), 64 + (75 - d) * 0.49, -86 + d * sin(a)];
+        p = [d * cos(a), (g.mid?64:54) + (75 - d) * 0.49, -86 + d * sin(a)];
       g.oliva(p, [15, 16, 14], 0xffe197, M.mollica, 13);
       if (g.mid)
         for (let j = 0; j < 2; j++)

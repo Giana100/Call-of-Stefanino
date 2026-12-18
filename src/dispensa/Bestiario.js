@@ -79,6 +79,7 @@ function mimetico(g) {
     g.locale([0, -29, -66], [0.02, -2.3, 0], () => {
       pezzo(g, 'camaleonte', [0, 0, 0], [], 1.36);
       if (!g.hi) {
+        g.oliva([0,5,-15],[18,23,34],verde,M.foglia,11);
         g.oliva([0, 25, -24], [24, 21, 39], 0x6aa52e, M.foglia, 18);
         g.oliva([0, 29, 25], [26, 23, 28], verde, M.foglia, 17);
         g.anello([0, 29, -77], 22, 7, 0xa6cd39, M.foglia, 'x', 24, 6);

@@ -1,7 +1,7 @@
 """Controllo isolato del banco. Blender --background --factory-startup --python-exit-code 1 --python scripts/officina/riscontro.py -- dati file.json [numeri].
 Non crea datablock e non scrive sul .blend aperto. Coordinate del gioco in millimetri.
 """
-import sys, json, math
+import sys, json, math, os
 from pathlib import Path
 import numpy as np
 from mathutils.bvhtree import BVHTree
@@ -78,7 +78,7 @@ def audit(source, dest=None, numbers=None):
                 bars=ranks[:,0].astype('i8')*len(pos)+ranks[:,1]
                 closed=bool((np.unique(bars,return_counts=True)[1]==2).all())
                 volume=float(np.einsum('ij,ij->i',norm[subset],a[subset]-mid).sum()/6)
-                isole.append(dict(id=iso,i=indice,min=vertices.min(0),max=vertices.max(0),v=vertices,f=tri,style=style,centro=centro(vertices),tree=None,volume=volume,chiusa=closed,primo=int(unique[0])))
+                isole.append(dict(id=iso,i=indice,min=vertices.min(0),max=vertices.max(0),v=vertices,f=tri,style=style,centro=centro(vertices),tree=None,volume=volume,chiusa=closed,indices=unique,primo=int(unique[0])))
         low=np.min([v[0] for v in bounds],axis=0)
         high=np.max([v[1] for v in bounds],axis=0)
         parent=list(range(len(isole)))
@@ -146,8 +146,24 @@ def audit(source, dest=None, numbers=None):
                     limit=d;migliore=[i,j,*v]
             if migliore:
                 separati.append(dict(isole=g,mm=round(float(limit),3),punti=migliore))
+        # I profili economici inscrivono la superficie nel solido principale.
+        # Riappoggia SOLO gli insiemi staccati dal corpo principale. Le due
+        # impugnature dei Doppi sono indipendenti per costruzione.
+        rettifiche=[]
+        if os.getenv('RIAPPOGGIA') and art['chiave']!='doppi':
+            separati_set={int(i) for d in separati for i in d['isole']}
+            for d in separati:
+                i,j,x,y=d['punti']
+                if not .71<d['mm']<12 or j in separati_set:continue
+                isole_da_muovere=[isole[k] for k in d['isole']]
+                if any(t['i']==6 or (art['chiave']=='uvetta' and t['i']==1) for t in isole_da_muovere):continue
+                v=(np.array(y)-np.array(x))*(1-.17/d['mm'])
+                for idx in sorted(set(t['i'] for t in isole_da_muovere)):
+                    u=np.unique(np.concatenate([s['indices'] for s in isole_da_muovere if s['i']==idx]))
+                    intervalli=[int(z) for arr in np.split(u,np.flatnonzero(np.diff(u)>1)+1) for z in (arr[0],arr[-1]+1)]
+                    rettifiche.append([idx,next(a['vertici'] for a in registro if a['gruppo']==idx),*fmt(v),*intervalli])
         pezzi=[dict(id=o['id'],i=o['i'],v=o['primo'],materiale=o['style'],min=fmt(o['min']),max=fmt(o['max']),volume=round(o['volume'],3),chiusa=o['chiusa'],triangoli=len(o['f'])) for o in isole]
-        out.append(dict(id=art['id'],numero=art['numero'],nome=art['nome'],chiave=art['chiave'],dimensioni=fmt(high-low),min=fmt(low),max=fmt(high),origine=[0,0,0],impugnatura=art['grip'],uscita=art['end'],parti=registro,componenti=pezzi,incastri=incroci,traGruppi=movimenti,adiacenti=adesioni,duplicati=medesimo,distacchi=separati))
+        out.append(dict(id=art['id'],numero=art['numero'],nome=art['nome'],chiave=art['chiave'],dimensioni=fmt(high-low),min=fmt(low),max=fmt(high),origine=[0,0,0],impugnatura=art['grip'],uscita=art['end'],parti=registro,componenti=pezzi,incastri=incroci,traGruppi=movimenti,adiacenti=adesioni,duplicati=medesimo,distacchi=separati,appoggi=rettifiche))
         print(art['numero'],art['chiave'],len(isole),len(incroci),len(separati),medesimo,flush=True)
     if dest: Path(dest).write_text(json.dumps(out,separators=(',',':')))
     return out

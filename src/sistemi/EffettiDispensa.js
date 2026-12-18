@@ -97,9 +97,22 @@ export class EffettiDispensa {
   constructor(c) {
     this.c = c;
     this.root = group(c.root, 'Dispensa · traiettorie');
+    const { vetroGazzosa, ...forme } = inVolo();
     this.flying = Object.fromEntries(
-      Object.entries(inVolo()).map(([k, m]) => [k, new Batch(this.root, m, LOOT.rollingLimit, matte)]),
+      Object.entries(forme).map(([k, m]) => [k, new Batch(this.root, m, LOOT.rollingLimit, matte)]),
     );
+    // Due superfici, un solo buffer delle trasformazioni. Flacone e
+    // contenuto seguono la medesima parabola anche sugli altri client.
+    this.bottiglie = new Batch(this.root, vetroGazzosa, LOOT.rollingLimit, matte);
+    const vetro = this.bottiglie.mesh;
+    vetro.material = new T.MeshStandardMaterial({
+      color: 0x9eead7,
+      transparent: true,
+      opacity: 0.31,
+      roughness: 0.17,
+      depthWrite: false,
+    });
+    vetro.instanceMatrix = this.flying.gazzosa.mesh.instanceMatrix;
     this.assaggi = Object.create(null);
     for (const [k, m] of Object.entries(bricioleInVolo())) {
       const b = (this.assaggi[k] = new Batch(
@@ -198,6 +211,7 @@ export class EffettiDispensa {
     this.cursor = 0;
     for (const v of [
       ...Object.values(this.flying),
+      this.bottiglie,
       ...this.vassoi,
       this.spores,
       this.rings,
@@ -522,6 +536,8 @@ export class EffettiDispensa {
             v.age * (v.key === 'schiaccio' || v.key === 'pizza' ? 0.2 : 7),
           );
       }
+    this.bottiglie.n = this.flying.gazzosa.n;
+    this.bottiglie.flush();
     for (const b of Object.values(this.flying)) b.flush();
     for (const a of this.arcs)
       if (a.live) {

@@ -66,7 +66,7 @@ const carica = {
   caffe: [81, -58, -556, 0.277, 0.33, 0.064],
   filone: [149, 8, -537, 0.11, 0.521, 0.021],
   uvetta: [128, -106, -533, 0.072, 0.421, 0.021],
-  cantucci: [123, 8, -492, 0.264, 0.48, 0.039],
+  cantucci: [115, -26, -534, 0.272, 0.345, 0.119],
 };
 function mira(P, A, pose, k) {
   for (let j = 0; j < 3; j++) P.setComponent(j, lerp(P.getComponent(j), pose[j], k));
@@ -288,7 +288,9 @@ export class Manualita {
         cell.rotation.z += 0.12 * w * sin(13 * inspect);
         cell.position.y += w * (rare ? 90 : 19);
         cell.rotation.x += rare ? 2 * PI * smooth((inspect - 0.31) / 0.4) : 0;
-        move(R, w, -1, -112, -45);
+        move(R, w, -1, -141, -45);
+        R[0] += 32 * Math.sin(w * PI);
+        R[1] -= 36 * Math.sin(w * PI);
         move(L, w, -121, -157, -76);
         params.rOpen = w * 0.62;
         params.open = w;
@@ -301,10 +303,9 @@ export class Manualita {
       case 'pizza': {
         const reach = arc(inspect, 0.162, 0.32, 0.638, 0.829),
           pull = arc(inspect, 0.315, 0.573, 0.658, 0.737);
-        const tip = [-28 - 93 * pull, -61 + 118 * pull, -53 + 11 * pull];
-        move(L, reach, tip[0] - 32, tip[1] - 11, tip[2]);
-        params.lRot += 0.44 * reach;
-        params.open = reach * 0.34;
+        const tip = [-84 - 66 * pull, -66 + 96 * pull, -37 + 23 * pull];
+        P.y -= 24 * reach;
+        if (reach > 0) fx.pinza = { tip, reach };
         fx.filante(cell, tip, pull);
         const catchUp = sin(PI * saturate(m / 0.18));
         cell.rotation.z += 0.137 * catchUp;
@@ -316,7 +317,7 @@ export class Manualita {
           P.x -= 56 * bite;
           const hide = arc(inspect, 0.731, 0.806, 0.907, 0.988);
           A.y += sin(31 * inspect) * 0.14 * hide;
-          cell.rotation.y += PI * smooth((inspect - 0.769) / 0.131);
+          cell.rotation.y += PI * sin(PI * smooth((inspect - 0.769) / 0.202));
           fx.bite.value = arc(inspect, 0.605, 0.631, 0.92, 1);
           fx.crumbs([-19, -78, 49], (inspect - 0.632) * 3.4, 0.91);
           cue('crumb', 0.84, 0.73, 0, 0.62);
@@ -324,10 +325,9 @@ export class Manualita {
         break;
       }
       case 'filone': {
-        cell.position.x -= maintenance * 13;
-        cell.position.z += 79 * arc(reload, 0.06, 0.34, 0.504, 0.669);
-        cell.rotation.y += 0.39 * maintenance;
-        L[2] += 85 * maintenance;
+        const sospeso = arc(reload, 0.34, 0.457, 0.602, 0.718);
+        cell.position.z += 66 * sospeso;
+        cell.rotation.y += 0.289 * sospeso;
         const lock = pulse(reload, 0.544, 0.696);
         P.y -= 17 * lock;
         A.x += 0.116 * lock;
@@ -386,7 +386,7 @@ export class Manualita {
         for (const [i, f] of fx.flaps.entries())
           f.rotation.z = (i ? -1 : 1) * 2.19 * arc(reload, 0.158, 0.263, 0.753, 0.86);
         const meter = arc(inspect, 0.266, 0.436, 0.623, 0.738);
-        move(L, meter, -47, 8, -128);
+        move(L, meter, -112, 8, -128);
         params.lRot += 0.628 * meter;
         A.z += 0.45 * meter;
         if (rare) fx.crumbs([0, 34, -123], (inspect - 0.384) * 2.21, 1.3, 1.86);
@@ -397,19 +397,19 @@ export class Manualita {
       }
       case 'cantucci': {
         const arm = arc(inspect, 0.176, 0.295, 0.756, 0.901),
-          grab = arc(inspect, 0.294, 0.477, 0.55, 0.752),
+          grab = Math.max(arc(inspect, 0.294, 0.477, 0.55, 0.752), arc(reload, 0.274, 0.406, 0.573, 0.787)),
           eat = rare ? arc(inspect, 0.423, 0.523, 0.564, 0.71) : 0;
         const dolce = fx.cookie;
         const h = dolce.userData.home;
         const pos = [
-          h.x - 101 * grab * grab,
-          h.y + 64 * grab - 98 * eat + cell.position.y - cell.userData.home.y,
+          h.x - 119 * grab * grab,
+          h.y + 83 * grab - 98 * eat + cell.position.y - cell.userData.home.y,
           h.z + 50 * grab * grab + eat * 284,
         ];
         dolce.position.fromArray(pos);
         dolce.visible = !rare || inspect < 0.584 || inspect > 0.928;
-        dolce.rotation.set(0.59 * grab, 0.132 * grab, -0.43 * grab);
-        move(L, arm, pos[0] - 42, pos[1] - 5, pos[2]);
+        dolce.rotation.set(0.54 * grab, 0.087 * grab, (reload ? 0.46 : -0.16) * grab);
+        // Il polso sinistro segue il biscotto dal bordo del cartoccio.
         params.lRot += 0.66 * arm;
         A.z += 0.463 * check;
         if (rare) {
@@ -481,9 +481,9 @@ export class Manualita {
         cell.position.z += 42 * dance;
         cell.position.y += 1.2 * dance;
         cell.rotation.z += dance * 2.82;
-        move(L, dance, -100, -67, -186);
-        params.lRot += 0.68 * dance;
-        R[1] -= 19 * dance;
+        // La forma scorre sulla culla. Il telaio resta su entrambe le
+        // impugnature e l'operatore lo inclina per mostrare la targhetta.
+        params.lRot += 0.065 * dance;
         if (rare) {
           P.y -= pulse(inspect, 0.416, 0.722) * 68;
           A.x += 0.46 * pulse(inspect, 0.411, 0.792);
@@ -590,7 +590,7 @@ export class Manualita {
         slide.position.y += 41 * raise;
         slide.rotation.z -= 0.299 * raise;
         P.z += 22 * raise;
-        move(L, raise, -41, 23, -62);
+        move(L, raise, -127, 24, -68);
         fx.steam([-43, 10, -49], now * 1.31, raise * 0.84);
         if (rare) {
           P.x += 39 * sin(inspect * 41) * check;

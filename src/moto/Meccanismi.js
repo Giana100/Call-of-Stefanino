@@ -207,7 +207,7 @@ export function meccanica(kit, item, d, dt, m, reload, alt, inspect = 0, rare = 
       cell.quaternion.copy(posaDado).multiply(assettoDado(cell.geometry, numero));
       cell.rotateX(TAU * (1 - r) + TAU * smooth((inspect - 0.24) / 0.48));
       cell.rotateY(TAU * 2 * (1 - r) + TAU * smooth((inspect - 0.24) / 0.48));
-      cell.position.x -= 58 * raise;
+      cell.position.x -= 56 * raise;
       slide.rotation.x += 0.82 * pulse(m, 0, 0.18) + 0.66 * raise;
       pack.visible = (numero >= 2 && numero <= 5 && m < 0.86) || !!(rare && check);
       pack.scale.z = max(0.01, windowed(m, 0.02, 0.14, 0.72, 0.86), rare ? check : 0);
@@ -323,7 +323,12 @@ export function risistema(kit) {
     o.visible = o !== kit.pack;
   }
 }
+import { cerniere } from './Cerniere.js';
 export function squadra(kit, tool, dt, s, fired) {
+  sincronizza(kit, tool, dt, s, fired);
+  cerniere(kit, tool.key, kit.dalColpo, s.reload, s.inspect, s.rare, false);
+}
+function sincronizza(kit, tool, dt, s, fired) {
   const item = tool.key;
   const v = s.aspetto || 0;
   if (kit.identita !== v) {
@@ -364,6 +369,10 @@ export function squadra(kit, tool, dt, s, fired) {
 // Anche il banco mostra il funzionamento degli snodi. Gli stati sono
 // dimostrativi e non modificano la partita o gli sblocchi dell'operatore.
 export function dimostra(kit, tool, dt, u) {
+  riproduci(kit, tool, dt, u);
+  cerniere(kit, tool.key, 8, 0, 1 - u, true, false);
+}
+function riproduci(kit, tool, dt, u) {
   risistema(kit);
   const k = tool.key,
     i = sin(PI * u);

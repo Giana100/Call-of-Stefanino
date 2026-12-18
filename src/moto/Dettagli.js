@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { smooth, windowed, saturate, wrap } from './Archivio.js';
+import {boccone,mozzarella} from './Boccone.js';
 import { V } from './Appoggi.js';
 const { sin, cos, PI, max, min, abs } = Math,
   { lerp, clamp } = T.MathUtils;
@@ -124,11 +125,10 @@ export class Dettagli {
     this.k = k;
     this.versato = gocce.includes(k);
     if (k === 'pizza') {
-      this.cheese = Array.from({ length: 4 }, () =>
-        shape(group, new T.CylinderGeometry(0.78, 1.46, 1, 6), 0xffecad),
+      this.cheese = Array.from({ length: 12 }, () =>
+        shape(group, new T.CylinderGeometry(.91, 1.1, 1, 6), 0xffecad),
       );
-      this.slice = shape(group, new T.SphereGeometry(1, 11, 7), 0xc93f25, 0.4);
-      this.slice.scale.set(13, 4, 12);
+      this.slice=boccone(kit,group);
       // Il taglio segue la stessa coordinata del bordo, anche se il disco ruota sotto le mani.
       const m = kit.cell.material,
         old = m.onBeforeCompile,
@@ -252,6 +252,7 @@ export class Dettagli {
   clear() {
     for (const child of this.root.children) child.visible = false;
     if (this.bite) this.bite.value = 0;
+    this.pinza=null;
   }
   crumbs(start, t, amount = 1, life = 1) {
     const mesh = this.crumb;
@@ -305,22 +306,6 @@ export class Dettagli {
     m.instanceMatrix.needsUpdate = true;
   }
   filante(cell, tip, t) {
-    if (t < 0.012) return;
-    this.slice.visible = true;
-    this.slice.position.fromArray(tip);
-    this.slice.rotation.z = t * 0.5;
-    for (let i = 0; i < 4; i++) {
-      const mesh = this.cheese[i],
-        amount = 1 - smooth((t - 0.75 - 0.044 * i) / 0.106);
-      mesh.visible = amount > 0.008;
-      p.copy(cell.position).add(v.set(-35 + 4.18 * i, 13, -2.144 * i));
-      q.copy(this.slice.position);
-      q.x += 3.1 * (i - 2);
-      q.lerp(p, 1 - amount);
-      mesh.position.lerpVectors(p, q, 0.5);
-      v.subVectors(q, p);
-      mesh.scale.set(1.2 - 0.71 * t, v.length(), 1.2 - 0.71 * t);
-      mesh.quaternion.setFromUnitVectors(up, v.normalize());
-    }
+    if(t>.004)mozzarella(this,cell,tip,t);
   }
 }

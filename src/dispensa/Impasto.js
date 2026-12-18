@@ -77,6 +77,8 @@ function matrice(m, [x, y, z], [a = 0, b = 0, c = 0]) {
     );
   });
 }
+import distanziali from '../../assets/distanziali.json' with { type: 'json' };
+import appoggi from '../../assets/appoggi.json' with { type: 'json' };
 import { rifinisci } from './Cuciture.js';
 class Insieme {
   constructor() {
@@ -527,11 +529,27 @@ export class Impasto {
     });
   }
   finisci() {
+    const parts = this.parts.map((b, i) => (i === 3 && [2, 5, 6].includes(this.uso) ? null : b.finisci()));
+    const id = this.w.id * 8 + this.uso;
+    for (const elenco of [appoggi[id], distanziali[id]])
+      if (elenco && !this.grezzo)
+        for (const [i, n, x, y, z, ...coppie] of elenco) {
+          const b = parts[i];
+          if (!b || b.pos.length !== 3 * n) continue;
+          // Lo spostamento è rigido in mm e riguarda solo gli intervalli di
+          // vertici solidali. Il pivot dell'animazione rimane invariato.
+          for (let j = 0; j < coppie.length; j += 2)
+            for (let k = coppie[j] * 3; k < coppie[j + 1] * 3; k += 3) {
+              b.pos[k] += x;
+              b.pos[k + 1] += y;
+              b.pos[k + 2] += z;
+            }
+        }
     return {
       end: this.end,
       grip: this.grip,
       inserti: this.inserzioni || 0,
-      parts: this.parts.map((b, i) => (i === 3 && [2, 5, 6].includes(this.uso) ? null : b.finisci())),
+      parts,
     };
   }
 }

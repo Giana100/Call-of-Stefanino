@@ -131,6 +131,7 @@ const { online, standalone } = archivio(page, release, [
   { name: 'campioni', format: 'ima1', url: 'assets/suono/luco.bin' },
   { name: 'sonde', format: 'gi-rgba.gz', url: 'assets/sonde.bin' },
   { name: 'basis', format: 'wasm.gz', url: 'assets/superfici/basis.wasm.gz' },
+  { name: 'contatti', format: 'aod1.gz', url: 'assets/contatti.bin' },
   { name: 'campagna', format: 'ggx16f.gz', url: 'assets/superfici/campagna.f16.gz' },
   ...superfici.map((name) => ({
     name: 'pbr/' + name,

@@ -17,6 +17,7 @@ import {
   SRGBColorSpace,
   CompressedCubeTexture,
 } from 'three';
+import {installaContatti} from '../dispensa/Occlusione.js';
 import { installaDettaglio } from '../dispensa/Satinatura.js';
 import { espandi } from './gzip.js';
 
@@ -170,8 +171,9 @@ export async function preparaTexture(avvio, renderer, initialLimit = 2048) {
     registry = [],
     surfaces = {};
   const jobs = [...extra.keys()].filter((k) => k.startsWith('pbr/'));
-  const env = Promise.all([panoramica(extra.get('campagna')), sonde(extra.get('sonde'))]);
+  const env = Promise.all([panoramica(extra.get('campagna')), sonde(extra.get('sonde')),extra.has('contatti')?espandi(extra.get('contatti')).then(installaContatti):null]);
   extra.delete('sonde');
+  extra.delete('contatti');
   extra.delete('campagna');
   const config = formati((name) => renderer.extensions.has(name));
   const small = navigator.deviceMemory && navigator.deviceMemory <= 4;

@@ -450,7 +450,7 @@ function cartoccio(g, tonda) {
   if (tonda) {
     g.corda(
       [
-        [-9, 4, -69],
+        [-9, 4, -69,1.52],
         [-13, 52, -69],
       ],
       1.52,
