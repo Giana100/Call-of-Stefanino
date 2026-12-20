@@ -8,6 +8,8 @@ import { ZombieAIController, chooseType } from './sistemi/ZombieAIController.js'
 import { LimbDamageSystem } from './sistemi/LimbDamageSystem.js';
 import { RegiaOrda } from './sistemi/RegiaOrda.js';
 import { HordeDirector, mutateBoss } from './sistemi/HordeDirector.js';
+import { capo } from './boscaioli/Posti.js';
+import { NOMI } from './boscaioli/Nomi.js';
 export { ORDA };
 import { FlowField } from './infettiNav.js';
 import { CharacterVariantSystem } from './infettiRig.js';
@@ -407,14 +409,19 @@ export class ZombieManager {
       return;
     }
     if (!a.honey && this.paths?.advance(a, p, dt, this)) return;
-    if (a.boss && !a.stun && !a.disarmato && !a.swing) {
-      const cue = this.team && !a.echo && a.special >= 0.84;
-      a.special -= dt * richiamo(a);
-      if (cue && a.special < 0.84) this.emit('omen', eventData(a));
-      if (a.special < 0.84) a.cast = min(1, 1 - a.special / 0.84);
-      if (a.special <= 0) {
-        this.skill(a, p);
-        return;
+    // Un assalto già partito finisce prima del preavviso. Il corpo a corpo
+    // continuo non deve però congelare la ricarica di una specialità.
+    if (a.boss && !a.stun && !a.disarmato) {
+      if (a.swing && a.special >= 0.84) a.special = max(0.84, a.special - dt * richiamo(a));
+      else if (!a.swing) {
+        const cue = this.team && !a.echo && a.special >= 0.84;
+        a.special -= dt * richiamo(a);
+        if (cue && a.special < 0.84) this.emit('omen', eventData(a));
+        if (a.special < 0.84) a.cast = min(1, 1 - a.special / 0.84);
+        if (a.special <= 0) {
+          this.skill(a, p);
+          return;
+        }
       }
     }
     if (!a.sleep && !a.dormiente && this.shout <= 0 && d < 8 && a.age > 1) {
@@ -473,8 +480,11 @@ export class ZombieManager {
     }
     const range = distanzaAssalto(a),
       near = d < range + 0.286;
-    attacca(this, a, p, dt);
+    const deviato = this.bosco?.esca && this.bosco.devia(a);
+    if (deviato) interrompi(a);
+    else if (!a.cast || a.swing) attacca(this, a, p, dt);
     const reachable =
+      !deviato &&
       near &&
       a.sees &&
       Math.abs(a.y - (p.feet ?? a.y)) < 1.15 &&
@@ -625,10 +635,10 @@ export class ZombieManager {
           const x = a.x - b.x,
             z = a.z - b.z,
             d2 = x * x + z * z,
-            gap = 0.318 * (a.scale * a.size + b.scale * b.size);
+            gap = max(0.51, 0.318 * (a.scale * a.size + b.scale * b.size));
           if (d2 >= gap * gap) continue;
           const d = Math.sqrt(d2);
-          const step = Math.min(0.139, gap - d),
+          const step = Math.min(d < 0.39 ? 0.24 : 0.139, gap - d),
             dx = d ? (x / d) * step : step,
             dz = d ? (z / d) * step : 0;
           if (!pass && step > 0.041 && hypot(a.vx - b.vx, a.vz - b.vz) > 1.26) {
@@ -650,6 +660,37 @@ export class ZombieManager {
           this.nudge(a, d ? (step * x) / d : step, d ? (step * z) / d : 0);
         }
       }
+    }
+    // Le spinte successive possono richiudere la fila contro gli spigoli.
+    // Riusa solo le coppie del secondo passaggio. Trasferisci all'altro
+    // corpo lo spostamento che il muro impedisce di assorbire.
+    for (let k = 0; k < 3; k++) {
+      let stretto = false;
+      for (const a of actors) {
+        if (a.dead || a.regia || !a.nearby) continue;
+        for (const b of a.nearby) {
+          if (b.regia || b.dead || (b.edge && a.edge)) continue;
+          const x = a.x - b.x,
+            z = a.z - b.z,
+            q = x * x + z * z;
+          if (q >= 0.455 * 0.455) continue;
+          stretto = true;
+          const d = Math.sqrt(q),
+            nx = d ? x / d : 1,
+            nz = d ? z / d : 0;
+          const ax = a.x,
+            az = a.z,
+            bx = b.x,
+            bz = b.z;
+          const l = 0.461 - d;
+          this.nudge(a, nx * l * 0.5, nz * l * 0.5);
+          const res = l - nx * (a.x - ax) - nz * (a.z - az);
+          this.nudge(b, -res * nx, -res * nz);
+          const resto = res + nx * (b.x - bx) + nz * (b.z - bz);
+          if (resto > 0.001) this.nudge(a, nx * resto, nz * resto);
+        }
+      }
+      if (!stretto) break;
     }
   }
   update(dt, p) {
@@ -775,6 +816,7 @@ export class Incubo {
     this.zombies.rng = Number.isFinite(seed) ? stream(seed ^ 327) : this.random;
     this.bosses.random = Number.isFinite(seed) ? stream(seed ^ 196317) : this.random;
     this.zombies.team?.scale();
+    this.volto = capo(Number.isFinite(seed) ? seed : Math.floor(this.random() * 2147483647));
     this.spawn = seconds ? 0 : 0.84;
     this.prossimo = seconds <= 240 ? 0 : seconds <= 600 ? 1 : 2;
     this.prepara(forcedBossId);
@@ -785,6 +827,11 @@ export class Incubo {
     this.atteso = sfida(numero);
     const obj = (this.nextBoss = this.bosses.prepare(pericolo(this.atteso), id));
     obj.ruolo = numero === 2 ? 'finale' : numero < 2 ? 'mini' : 'apocalisse';
+    if (numero === 2) {
+      obj.volto = this.volto;
+      obj.name = NOMI[obj.volto].nome + ' · il contagio';
+      obj.line = '«' + NOMI[obj.volto].frasi[0] + '»';
+    }
     obj.at = this.atteso;
   }
   // La prova di carico riempie lo stesso pool usato in sopravvivenza.

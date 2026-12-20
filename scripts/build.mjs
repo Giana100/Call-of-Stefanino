@@ -63,6 +63,8 @@ const css =
   txt('src/paese/banchi.css') +
   txt('src/paese/menu.css') +
   txt('src/dispensa/studio.css') +
+  txt('src/boscaioli/album.css') +
+  txt('src/boscaioli/compagnia.css') +
   (process.argv.includes('--lab') ? txt('src/online/controllo.css') : '');
 const code =
   '/*\n' +
@@ -127,6 +129,9 @@ const superfici = [
 ];
 const { online, standalone } = archivio(page, release, [
   { name: 'livelli', format: 'lod1', url: 'assets/livelli.bin' },
+  { name: 'vociBosco', format: 'ima1', url: 'assets/boscaioli/voci.bin' },
+  { name: 'compagnia', format: 'lbc1.gz', url: 'assets/boscaioli/compagnia.bin' },
+  { name: 'vicini', format: 'lbc1.gz', url: 'assets/boscaioli/vicini.bin' },
   { name: 'paese', format: 'ima1', url: 'assets/suono/paese.bin' },
   { name: 'battute', format: 'ima1', url: 'assets/suono/battute.bin' },
   { name: 'campioni', format: 'ima1', url: 'assets/suono/luco.bin' },

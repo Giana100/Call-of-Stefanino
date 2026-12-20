@@ -1,3 +1,4 @@
+import { Figura, preparaBoscaioli } from './boscaioli/Officina.js';
 import { Avvio } from './avvio/Avvio.js';
 import { preparaProgrammi } from './avvio/programmi.js';
 import { Cooperativa } from './online/Cooperativa.js';
@@ -629,6 +630,7 @@ function action(code, down) {
 }
 document.addEventListener('keydown', (e) => {
   if (officina) return;
+  if (manager?.session?.album?.aperto) return manager.session.album.tasto(e);
   if (frontespizio.tasto(e)) return;
   if (banco.acceso) {
     if (e.code === 'Escape') banco.fine(false);
@@ -959,7 +961,7 @@ function hud(dt, s) {
   let ctx = s.layer || s.climbing ? '' : level.context(s);
   if (manager.night && ctx !== 'Scavalca') ctx = '';
   if (manager.loot.near) ctx = 'Apri deposito';
-  ctx = manager.session.interactions?.prompt || ctx;
+  ctx = manager.session.interactions?.near?.compagno ? '' : manager.session.interactions?.prompt || ctx;
   const line =
     ctx && !displayLoot
       ? '<kbd>' + pretty(ctx === 'Scavalca' ? binds.jump : binds.interact) + '</kbd>' + ctx
@@ -1048,6 +1050,11 @@ function tick(t) {
   const dt = Math.min(0.06, Math.max(0.001, (ms || 16.67) * 0.001));
   if (officina) {
     officina.frame(dt);
+    requestAnimationFrame(tick);
+    return;
+  }
+  if (manager?.session?.album?.aperto) {
+    manager.session.album.frame(dt);
     requestAnimationFrame(tick);
     return;
   }
@@ -1161,11 +1168,19 @@ async function init() {
   resize();
   vm.customize(profile);
   avvio.update(6, 0.48);
+  await preparaBoscaioli(avvio.extra);
   player.update(0.016, {}, opt);
   vm.update(0.016, player.s);
   manager = new GameModeManager(engine, level, audio, progress, profile, opt, display);
   const session = manager.session;
-  audio.prepara(session, avvio.extra.get('campioni'), avvio.extra.get('battute'), avvio.extra.get('paese'));
+  audio.prepara(
+    session,
+    avvio.extra.get('campioni'),
+    avvio.extra.get('battute'),
+    avvio.extra.get('paese'),
+    avvio.extra.get('vociBosco'),
+  );
+  avvio.extra.delete('vociBosco');
   avvio.extra.delete('paese');
   avvio.extra.delete('battute');
   avvio.extra.delete('campioni');
@@ -1280,6 +1295,7 @@ async function init() {
   avvio.finish();
   if (typeof __LUCO_LAB__ !== 'undefined' && __LUCO_LAB__ && location.hostname === '127.0.0.1')
     window.L = {
+      Figura,
       mira,
       get officina() {
         return officina;

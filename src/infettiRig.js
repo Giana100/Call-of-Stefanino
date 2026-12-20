@@ -955,6 +955,7 @@ export class CharacterVariantSystem {
     const dettaglio = this.lodScale * zoom;
     list.length = 0;
     for (const a of actors) {
+      if (a.volto && a.boss) continue;
       if (!a.dead && (a.baked || a.sospeso)) continue;
       const distance = cam ? Math.hypot(a.x - cam.position.x, a.z - cam.position.z) : a.playerDistance;
       if (distance > Math.max(163, Math.min(390, 163 * zoom)) && p) continue;

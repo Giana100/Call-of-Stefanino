@@ -6,6 +6,7 @@ const voci = [
   'play',
   'multi',
   'armamento',
+  'boscaioli',
   'preferenze',
   'person',
   'records',
@@ -114,6 +115,13 @@ function testo(id, c) {
         'Opzioni',
         'Regola grafica, audio e comandi. Personalizza la mira e il movimento della visuale.',
         'Modifica',
+      ];
+    case 'boscaioli':
+      return [
+        'Collezione   /   ' + $('totaliB').textContent,
+        'I Boscaioli',
+        'Scopri chi hai incontrato a Luco. Ruota il modello, ascolta le battute e scegli la divisa per la prossima notte.',
+        'Sfoglia',
       ];
     case 'armamento':
       return [

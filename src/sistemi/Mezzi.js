@@ -45,18 +45,20 @@ function stripe(m, lo, hi, tint) {
   m.quad([-w, b, a], [-v, y, x], [v, y, x], [w, b, a], tint);
 }
 function car(type, paint, danno) {
-  const [length, width] = VEHICLES[type],
+  // Lo stesso ingombro della compatta, con abitacolo accessibile al posto guida.
+  const i10 = type === 'i10';
+  const [length, width] = VEHICLES[i10 ? 'panda2' : type],
     w = width / 2,
     L = length / 2;
   const old = type === 'panda',
     long = type === 'berlina',
     high = type === 'panda2';
-  const roof = old ? 1.419 : high ? 1.537 : 1.382,
-    lower = high ? 0.918 : 0.872,
+  const roof = i10 ? 1.508 : old ? 1.419 : high ? 1.537 : 1.382,
+    lower = i10 ? 0.894 : high ? 0.918 : 0.872,
     back = -L + 0.138,
     front = L - 0.848;
-  const rearTop = back + (long ? 0.514 : old ? 0.147 : 0.327),
-    tip = front - (long ? 0.65 : old ? 0.311 : 0.441);
+  const rearTop = back + (long ? 0.514 : i10 ? 0.444 : old ? 0.147 : 0.327),
+    tip = front - (long ? 0.65 : i10 ? 0.613 : old ? 0.311 : 0.441);
   const rearAxle = back + 0.496,
     frontAxle = L - 0.619;
   const m = new Model(),
@@ -87,7 +89,29 @@ function car(type, paint, danno) {
         );
       }
   }
-  m.box([0, lower + 0.141, (back + tip) / 2 + 0.398], [width - 0.42, 0.32, tip - back - 0.742], shadow);
+  if (i10) {
+    m.box([0, lower - 0.021, 0.745], [1.36, 0.255, 0.37], rubber);
+    for (const side of [-1, 1]) {
+      m.box([side * 0.397, 1.011, -0.215], [0.438, 0.429, 0.117], frame, [0.13, 0, 0]);
+      m.box([side * 0.397, 1.274, -0.253], [0.227, 0.151, 0.12], rubber, [0.13, 0, 0]);
+      m.box([side * 0.619, 0.652, 1.789], [0.23, 0.037, 0.041], white, [0, side * 0.371, -side * 0.34]);
+      m.oval([side * 0.568, 0.452, 1.761], [0.133, 0.115, 0.063], rubber);
+      m.oval([side * 0.568, 0.452, 1.804], [0.08, 0.078, 0.043], cream);
+    }
+    for (let j = 0; j < 12; j++) {
+      const a = (j * PI) / 6;
+      m.box([-0.397 + 0.162 * cos(a), 0.949 + 0.162 * sin(a), 0.478], [0.094, 0.021, 0.026], rubber, [
+        0,
+        0,
+        a + PI / 2,
+      ]);
+    }
+    m.box([-0.397, 0.949, 0.483], [0.32, 0.056, 0.037], frame);
+    m.oval([0, 0.724, L - 0.013], [0.082, 0.047, 0.023], chrome);
+    for (let j = 0; j < 3; j++)
+      m.box([0, 0.346 + j * 0.052, L - 0.008], [0.95 - j * 0.12, 0.038, 0.034], rubber);
+  } else
+    m.box([0, lower + 0.141, (back + tip) / 2 + 0.398], [width - 0.42, 0.32, tip - back - 0.742], shadow);
   for (const s of [-1, 1]) {
     m.box([s * 0.274, lower - 0.04, L - 0.032], [0.195, 0.042, 0.039], chrome);
     m.box([s * 0.333, lower + 0.069, front - 0.112], [0.492, 0.014, 0.026], frame, [0.025, 0, 0.13]);
@@ -123,7 +147,7 @@ function car(type, paint, danno) {
       pt(front, lower, bottom),
     ];
     const aperta = danno?.lato === s;
-    if (aperta) {
+    if (aperta || (i10 && s < 0)) {
       side[2] = pt((tip + rearTop) / 2, roof, top);
       side[3] = pt((back + front) / 2, lower, bottom);
     }

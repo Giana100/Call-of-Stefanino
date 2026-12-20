@@ -1,3 +1,7 @@
+import { Comparsa } from '../boscaioli/Comparsa.js';
+import { Registro } from '../boscaioli/Registro.js';
+import { Album } from '../boscaioli/Album.js';
+import { Compagnia } from '../boscaioli/Compagnia.js';
 import { ProdigiFX } from '../alba/ProdigiFX.js';
 import { Risposta } from './Risposta.js';
 import { Incontri } from '../paese/Incontri.js';
@@ -70,6 +74,10 @@ export class Sessione {
     this.provviste = new Provviste(this);
     this.notte = new LucoNotte(this);
     this.incontri = new Incontri(this);
+    this.bosco = new Compagnia(this);
+    this.registro = new Registro();
+    this.album = new Album(this, this.registro);
+    this.comparsa = new Comparsa(this);
     this.paese = new Paese(this);
     this.torce = new Torce(this);
     this.terrore = new HorrorDirector(this);
@@ -120,6 +128,8 @@ export class Sessione {
     this.shops = new ShopManager(run, this.radar, this.game, this.events, this.loadout);
     for (const i of STARTERS) diary?.add('equipment', EQUIPMENT[i].key);
     this.loadout.inizia(this);
+    this.passaggi?.refresh();
+    this.bosco.avvia(this.seed, night);
     this.risposta.avvia();
     this.gui?.reset();
   }
@@ -143,6 +153,8 @@ export class Sessione {
     this.ladders.reset();
     this.incontri.reset();
     this.paese.reset();
+    this.comparsa.reset();
+    this.bosco.reset();
     this.interactions.reset();
     this.notte.avvia(false);
     this.passaggi?.refresh(this.interactions.local);
@@ -187,6 +199,7 @@ export class Sessione {
         this.prodigiFx.mostra(d);
         return;
       case 'kill':
+        this.bosco.missioni(d);
         this.combat.prodigi.ucciso(d);
         d.money = r.killed(d);
         this.provviste.premio(d);
@@ -274,6 +287,7 @@ export class Sessione {
     this.interactions.tick(dt, s);
     // Dopo l'aggiornamento di ante, mobili e traffico, prima dei percorsi.
     this.passaggi?.refresh(this.interactions.local);
+    this.bosco.tick(dt);
     this.combat.prodigi.tick(dt, s);
     this.combat.tick(clock, s);
     this.xp.tick(dt, s);
@@ -289,6 +303,7 @@ export class Sessione {
     this.ladders.draw(s);
     apriVarchi(this.engine.bins, this.game.piazza);
     this.prodigiFx.tick(dt, s);
+    this.comparsa.tick(dt, s);
     this.fx.tick(dt, s);
     this.stores.tick(dt, s);
     this.radar.tick(dt, s);

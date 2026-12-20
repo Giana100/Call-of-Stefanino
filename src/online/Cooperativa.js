@@ -481,6 +481,8 @@ export class Cooperativa {
       if (before?.phase !== 'play' || this.page) {
         this.screen('');
         this.ui.play();
+        const varianti = this.c.registro?.attivi;
+        if (varianti && Object.keys(varianti).length) this.act('tinte', { varianti });
       }
     } else if (r.phase === 'over') {
       if (this.page !== 'fallen') {

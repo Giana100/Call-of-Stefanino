@@ -1,3 +1,4 @@
+import { BOSCAIOLI } from '../src/boscaioli/Nomi.js';
 import { PRODUCTS_BY_ID } from '../src/sistemi/Dispensa.js';
 import { Lanci } from './Lanci.js';
 import { classifica, dati } from './Resoconto.js';
@@ -55,6 +56,7 @@ export class Partita {
   }
   start() {
     this.game.start(0, null, this.room.players.get(this.room.leader)?.profile, this.seed);
+    this.world.bosco.avvia(this.seed);
   }
   summary() {
     const s = this.state;
@@ -127,6 +129,13 @@ export class Partita {
   }
   action(p, m) {
     if (!p.actor) return 'locked';
+    if (m.do === 'tinte') {
+      if (!m.varianti || typeof m.varianti !== 'object') return 'invalid';
+      p.actor.looks = Object.fromEntries(
+        BOSCAIOLI.map((b) => [b.id, m.varianti[b.id]]).filter(([, v]) => v === 1 || v === 2),
+      );
+      return null;
+    }
     if (m.do === 'observe' && p.actor.life === 'dead' && this.actors.get(m.to)?.active) {
       p.actor.observe = m.to;
       return null;
@@ -265,6 +274,7 @@ export class Partita {
       return;
     }
     if (k === 'kill') {
+      this.world.bosco.missioni(d);
       this.world.provviste.premio(d);
       const mob = this.z.actors.find((a) => a.serialNo === d.serial);
       const killer = actor || this.actors.get(mob?.owner);
@@ -354,6 +364,7 @@ export class Partita {
       this.source = null;
     }
     this.world.actor = this.people.find((a) => a.active) || this.people[0];
+    this.world.bosco.tick(dt);
     this.orda.advance(dt);
     this.carico?.();
     this.aid.tick(dt);

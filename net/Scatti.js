@@ -3,6 +3,7 @@ import { info, horde, pack, subset } from '../src/online/Pacchetti.js';
 import { angolo } from '../src/online/Protocollo.js';
 const { round } = Math;
 const n = (x) => round((x || 0) * 1000) / 1000;
+import { pacco as paccoBosco } from '../src/boscaioli/Stato.js';
 export function giocatore(a) {
   const { s, c, p, stats } = a,
     r = c.run;
@@ -103,6 +104,7 @@ export function persona(a) {
     lv: r.lv,
     cimeli: r.cimeli,
     aiuto: r.aiuto,
+    idromiele: r.idromiele || 0,
     offertaUsata: !!r.offertaUsata,
     earned: r.economy.earned,
     speedBonus: r.teamSpeed || 1,
@@ -258,6 +260,7 @@ export function fotografia(sim, p, full = false, batch = null) {
     spell: sim.spells.active,
     cast: sim.spells.cast,
     world: sim.world.packet(p, full),
+    bosco: paccoBosco(sim.world.bosco, a, observer, last, full, sim.n),
     spawn,
     gone,
   };

@@ -1,3 +1,4 @@
+import { Compagnia } from '../src/boscaioli/Compagnia.js';
 import { Incontri } from '../src/paese/Incontri.js';
 import { LucoNotte } from '../src/notte/LucoNotte.js';
 import { Provviste } from '../src/sistemi/Provviste.js';
@@ -96,6 +97,7 @@ export class Mondo {
     for (const [i, o] of this.interactions.all.entries()) o.netIndex = i;
     this.changes = new Aggiornamenti(this);
     this.passaggi = new Passaggi(this);
+    this.bosco = new Compagnia(this);
   }
   get player() {
     return this.actor?.player;
@@ -135,6 +137,7 @@ export class Mondo {
     c.rng = this.rng;
     c.provviste = this.provviste;
     c.incontri = this.incontri;
+    c.bosco = this.bosco;
     c.loot.nuovoUid = () => ++this.serialDrop;
     c.loot.prize = (...args) => this.loot.prize(...args);
     c.loot.take = (o, s) => this.take(a, o);

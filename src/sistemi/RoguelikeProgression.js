@@ -166,6 +166,7 @@ export class RoguelikeProgression {
     );
   }
   get magnet() {
+    if (this.timers.fiuto) return 24;
     return this.syn.risonanza && this.timers.vortice
       ? 38
       : (RUN.baseMagnet +
@@ -181,7 +182,7 @@ export class RoguelikeProgression {
   get cadence() {
     return (
       (this.syn.dogana && this.timers.caffe ? 1.4 : 1) *
-      (1 + (this.aiuto.rapido || 0)) *
+      (1 + (this.aiuto.rapido || 0) + (this.timers.motore ? 0.35 : 0)) *
       (1 + (this.timers.adrenaline ? 0.04 * this.lv.adrenaline : 0)) *
       (this.timers.frenzy ? 1.55 : 1)
     );
@@ -388,6 +389,7 @@ export class RoguelikeProgression {
         (1 - 0.04 * lv.armor) *
         (this.syn.zanna && this.correndo ? 0.85 : 1) *
         (1 - (this.aiuto.difesa || 0)) *
+        (this.aiuto.riparo ? 0.5 : 1) *
         (this.syn.boar ? 0.75 : 1) *
         (t.armor ? 0.55 : 1) *
         (t.blessing ? 0.72 : 1),

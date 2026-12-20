@@ -26,7 +26,8 @@ export class Parcheggio {
     for (const [i, item] of points.auto.entries()) {
       const b = location(c, this.root, 'Bagagliaio', item);
       const type = ['panda2', 'panda', 'berlina'][i % 3];
-      const { m, lid, hinge } = vehicle(type, (i * 5 + 3) % 9);
+      const modello = (b.modello = i === 0 ? 'i10' : type);
+      const { m, lid, hinge } = vehicle(modello, (i * 5 + 3) % 9);
       const [l, w] = VEHICLES[type],
         L = l * 0.5;
       b.y = leaning(b.node, b, c.level, L * 0.64);
@@ -35,7 +36,7 @@ export class Parcheggio {
       b.normale = m.mesh(b.node, steel, true);
       const perdita = (b.relitti = abbandono(i, l, w));
       if (!soloFisica() && (perdita.urto || perdita.lato)) {
-        b.rottame = vehicle(type, (i * 5 + 3) % 9, perdita).m.mesh(b.node, steel, true);
+        b.rottame = vehicle(modello, (i * 5 + 3) % 9, perdita).m.mesh(b.node, steel, true);
         b.rottame.visible = false;
       }
       const lampadine = new Model();

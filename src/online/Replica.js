@@ -26,6 +26,7 @@ const nemici = [
   'animazioneVarco',
 ];
 // I campioni vecchi sono trattenuti solo fino a quando attraversano il tempo di disegno.
+import { applica as applicaBosco } from '../boscaioli/Stato.js';
 export class Traccia {
   constructor() {
     this.points = [];
@@ -183,6 +184,8 @@ export class Replica {
     if (u.lv) Object.assign(r.lv, u.lv);
     r.cimeli = u.cimeli || {};
     r.aiuto = u.aiuto || {};
+    r.powers.bonus = (r.aiuto.fortuna || 0) * 0.15;
+    r.idromiele = u.idromiele;
     r.offertaUsata = u.offertaUsata;
     r.synergies.discover(r.lv, r.cimeli);
     r.teamSpeed = u.speedBonus;
@@ -323,6 +326,7 @@ export class Replica {
     if (m.piazza) c.game.piazza?.applica(m.piazza);
     c.notte.avanza(m.seconds);
     this.scene.packet(m);
+    if (c.bosco) applicaBosco(c.bosco, m, this.net.me);
     let missing = false;
     for (const data of m.spawn) {
       if (this.horde.has(data[0])) continue;
@@ -359,6 +363,7 @@ export class Replica {
   }
 
   event(k, d) {
+    if (k === 'bosco') return this.c.comparsa?.segnale(d);
     if (k === 'prodigio') return this.c.prodigiFx.mostra(d);
     this.host.aid.event(k, d);
     this.scene.event(k, d);

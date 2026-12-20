@@ -151,6 +151,11 @@ export function fixtures(c, base) {
         );
         c.interactions.animate(s, window ? 'window' : 'lever', p, () => toggle(s), shutter ? 0.95 : 0.63);
       },
+      apriAlleato(a) {
+        if (window || secret || door.open || door.broken || door.blocco || door.t > 0 || door.disabled)
+          return;
+        toggle(a);
+      },
       force(a) {
         if (door.open || door.broken) return;
         urtaInfisso(a, door, () => {

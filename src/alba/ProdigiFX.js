@@ -97,17 +97,18 @@ export class ProdigiFX {
     this.ora += dt;
     if ((this.refresh -= dt) <= 0) {
       this.refresh = 0.09;
-      this.senso.hidden = !l.senso;
-      if (l.senso) {
+      const grado = Math.max(l.senso, r.timers.segnale ? 4 : 0);
+      this.senso.hidden = !grado;
+      if (grado) {
         const f = this.segnali;
         f.fill(0);
         for (const a of c.game.zombies.actors) {
           if (a.dead || a.layer !== s.layer) continue;
           const d = hypot(a.x - s.x, a.z - s.z);
-          if (d > 6 * l.senso) continue;
+          if (d > 6 * grado) continue;
           const j = Math.round(((atan2(a.x - s.x, s.z - a.z) - s.yaw) * 12) / giro);
           const i = ((j % 12) + 12) % 12;
-          f[i] = max(f[i], 1 - (0.72 * d) / (6 * l.senso));
+          f[i] = max(f[i], 1 - (0.72 * d) / (6 * grado));
         }
         this.aghi.forEach((el, i) => {
           el.style.opacity = f[i].toFixed(2);
