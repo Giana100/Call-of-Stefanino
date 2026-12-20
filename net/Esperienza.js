@@ -1,4 +1,4 @@
-import { RUN } from '../src/sistemi/bilanciamento.js';
+import { RUN, expOrda } from '../src/sistemi/bilanciamento.js';
 import { send } from './Stanze.js';
 const { min, max, abs, round, hypot, sin, cos } = Math;
 export class Esperienza {
@@ -51,13 +51,10 @@ export class Esperienza {
     if (!Number.isFinite(raw) || raw <= 0) return 0;
     const { sim } = this;
     const bonus = 1 + min(0.4, 0.05 * this.ranks('spirit'));
-    const value = max(
-      1,
-      round(
-        (raw * bonus * (source?.c.run.multiplier || 1)) /
-          (combat ? Math.sqrt(max(1, sim.orda.factor?.volume || 1)) : 1),
-      ),
-    );
+    const base = raw * bonus * (source?.c.run.multiplier || 1);
+    const value = combat
+      ? expOrda(this, base, sim.elapsed, this.points, sim.orda.factor?.volume)
+      : max(1, round(base));
     const before = this.level;
     this.points += value;
     while (this.points >= this.threshold) {
@@ -156,7 +153,7 @@ export class Esperienza {
           (s.x - o.x) ** 2 + (s.z - o.z) ** 2 > a.c.run.magnet ** 2
         )
           continue;
-        const xp = this.earn(o.xp, a, true);
+        const xp = this.earn(o.xp, a, o.kind !== 'boss');
         if (a.c.run.syn.spuntino) a.c.run.heal(8);
         send(a.p.peer, 'note', { k: 'xp', d: { xp, sound: true } });
         this.orbs.delete(id);

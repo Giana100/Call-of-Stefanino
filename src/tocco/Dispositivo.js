@@ -6,6 +6,9 @@ export function periferiche(w = globalThis) {
   const ios =
     /iP(ad|od|hone)/.test(ua) || (/Macintosh/.test(ua) && n.maxTouchPoints > 1 && !/Chrome\//.test(ua));
   const android = /Android/i.test(ua);
+  // Include iPad con sito desktop, Safari e le WebView basate su WebKit.
+  const webkit =
+    ios || (/AppleWebKit\//.test(ua) && !/(Chrome|Chromium|Edg|OPR)\//.test(ua) && /Macintosh/.test(ua));
   const touch = n.maxTouchPoints > 0 || media('(any-pointer:coarse)') || media('(pointer:coarse)');
   const mouse = media('(any-pointer:fine)') || media('(hover:hover)');
   const mobile =
@@ -16,6 +19,7 @@ export function periferiche(w = globalThis) {
   return {
     mobile,
     ios,
+    webkit,
     android,
     touch,
     mouse,

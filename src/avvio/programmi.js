@@ -1,5 +1,6 @@
 import { Color, Group, InstancedMesh, Mesh, PlaneGeometry, SkinnedMesh, WebGLRenderTarget } from 'three';
 import { luceSquadra, sagoma, ritratto, ombra, Miraggio } from '../online/Ritratto.js';
+import { portatile } from '../video/Profili.js';
 import { stampo } from '../dispensa/Modello.js';
 import { creaScultura } from '../officina.js';
 import { EQUIPMENT, FOOD, PRODUCTS_BY_ID, STARTERS } from '../sistemi/Dispensa.js';
@@ -9,6 +10,7 @@ import { EQUIPMENT, FOOD, PRODUCTS_BY_ID, STARTERS } from '../sistemi/Dispensa.j
 export async function preparaProgrammi(avvio, manager, vm, player) {
   const { engine: e, level } = manager;
   const { renderer: r, scene, cam } = e;
+  if (portatile(manager.opt)) return preparaSchermo(avvio, manager, vm, player);
   const lampade = scene.getObjectByName('Luci del borgo');
   const old = lampade.visible,
     offscreen = new WebGLRenderTarget(8, 8);
@@ -211,4 +213,105 @@ async function audioPromise(manager) {
     const { audio, foley } = manager.session;
     await Promise.all([audio?.prime?.(), foley.preparaEffetti()]);
   } catch {}
+}
+
+// Sul telefono una compile() dell'intero villaggio invia anche i programmi
+// per interni, boss, luci e mezzi invisibili. Sui dispositivi con coda GPU
+// limitata un singolo invio può far scadere il contesto prima del menu.
+async function preparaSchermo(avvio, manager, vm, player) {
+  const e = manager.engine,
+    { renderer: r, scene, cam } = e,
+    gl = r.getContext();
+  const inizio = performance.now(),
+    misure = (avvio.stats.pipelines = []);
+  const priming = audioPromise(manager);
+  const fatto = new Set();
+  const pausa = () => new Promise((ok) => setTimeout(ok, 4));
+  const controlla = () => {
+    if (avvio.interrotto || gl.isContextLost()) throw Error('Contesto grafico interrotto');
+  };
+  const collega = async () => {
+    gl.flush();
+    const ultimo = r.info.programs.at(-1);
+    for (const p of r.info.programs) {
+      if (fatto.has(p)) continue;
+      controlla();
+      const prima = performance.now();
+      // Alcuni driver aggiornano COMPLETION_STATUS_KHR solo dopo il primo
+      // draw. Una sola attesa per gruppo, poi sincronizzazione esplicita.
+      if (p === ultimo && !p.isReady()) {
+        await pausa();
+        controlla();
+      }
+      p.getUniforms();
+      p.getAttributes();
+      fatto.add(p);
+      if (performance.now() - prima > 11) await pausa();
+    }
+    controlla();
+  };
+  async function visibili(radice, camera, da, a) {
+    const start = performance.now(),
+      set = new Set(),
+      lista = [];
+    radice.traverseVisible((o) => {
+      if (!(o.isMesh || o.isLine || o.isSprite || o.isPoints) || !o.material) return;
+      const m = o.material;
+      const chiave = [
+        Array.isArray(m) ? m.map((v) => v.id).join(',') : m.id,
+        o.type,
+        !!o.isInstancedMesh,
+        !!o.instanceColor,
+        !!o.isSkinnedMesh,
+        !!o.geometry?.attributes?.color,
+      ].join('.');
+      if (set.has(chiave)) return;
+      set.add(chiave);
+      lista.push(o);
+    });
+    // Il gruppo è solo una vista. La gerarchia, gli scheletri e le matrici
+    // dei nodi restano nella scena, che fornisce anche le luci della camera.
+    const gruppo = new Group();
+    gruppo.visible = false;
+    gruppo.traverse = (fn) => gruppo.children.forEach(fn);
+    let inizio = performance.now();
+    for (let i = 0; i < lista.length;) {
+      controlla();
+      gruppo.children = lista.slice(i, i + 5);
+      i += gruppo.children.length;
+      r.compile(gruppo, camera, radice);
+      if (r.info.programs.length > fatto.size) {
+        await collega();
+      }
+      if (performance.now() - inizio > 13 || i === lista.length) {
+        avvio.update(7, da + ((a - da) * i) / lista.length);
+        await pausa();
+        inizio = performance.now();
+      }
+    }
+    gruppo.children = [];
+    misure.push(Math.round(performance.now() - start));
+  }
+  const buffer = new WebGLRenderTarget(8, 8);
+  try {
+    vm.update(0, player.s);
+    await visibili(vm.scene, vm.camera, 0, 0.15);
+    r.setRenderTarget(e.hdr ? buffer : null);
+    await visibili(scene, cam, 0.15, 0.75);
+    r.setRenderTarget(null);
+    avvio.update(7, 0.78);
+    await pausa();
+    e.touchShadow();
+    e.draw(0.016, player.s, vm);
+    avvio.update(7, 0.92);
+    await collega();
+    await priming;
+    avvio.stats.programs = r.info.programs.length;
+    avvio.stats.shaderMs = Math.round(performance.now() - inizio);
+    avvio.update(7, 1);
+  } finally {
+    r.setRenderTarget(null);
+    buffer.dispose();
+    e.touchShadow();
+  }
 }

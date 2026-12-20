@@ -63,7 +63,7 @@ export class Controllo {
     box.hidden = true;
     box.innerHTML = `<div><div class="netTitle"><b>F9   /   Server di sviluppo</b><button id="closeLab">Chiudi</button></div>
       <div class="netReadout"></div><div class="netPeers"></div>
-      <div class="netActions"><label>RTT simulato <select aria-label="RTT simulato" id="lagSelect"><option value="0">Nessuno</option><option value="100">100 ms</option><option value="200">200 ms</option><option value="400">400 ms</option></select></label><button id="lagDrop">Disconnetti 5 s</button><button id="lagLong">Disconnetti 30 s</button><button id="lagResume">Riconnetti</button></div><div class="netActions netCommands"></div><p>Controlli di stanza riservati al caposquadra. Il carico include boss, UAV, temporale e protezione. Per uscire dal carico seleziona un’ondata.</p></div>`;
+      <div class="netActions"><label>RTT simulato <select aria-label="RTT simulato" id="lagSelect"><option value="0">Nessuno</option><option value="100">100 ms</option><option value="200">200 ms</option><option value="400">400 ms</option></select></label><button id="lagDrop">Disconnetti 5 s</button><button id="lagLong">Disconnetti 30 s</button><button id="lagResume">Riconnetti</button></div><div class="netActions netCommands"></div><p>Controlli di stanza riservati al caposquadra. Il carico include boss, UAV, temporale e protezione. Per uscire dal carico seleziona un minuto di gioco.</p></div>`;
     this.values = items.map((title) => {
       const cell = node(box.querySelector('.netReadout'), 'div');
       node(cell, 'small', title);

@@ -19,12 +19,17 @@ import {
 } from 'three';
 import { installaContatti } from '../dispensa/Occlusione.js';
 import { installaDettaglio } from '../dispensa/Satinatura.js';
+import { periferiche } from '../tocco/Dispositivo.js';
 import { espandi } from './gzip.js';
 
 // ETC1S contiene due piani di intensità indipendenti per le normali.
 // Scegli un formato WebGL nativo prima di transcodificare. Lo stesso archivio
 // viene usato anche da chi non ha alcuna estensione di compressione.
-export function formati(has) {
+export function formati(has, webkit = false) {
+  // Su WebKit il supporto dichiarato non garantisce il caricamento delle
+  // catene ETC/ASTC tramite Metal. Conserva KTX2 sul disco e in rete e
+  // consegna i livelli già decodificati al driver, con limite a 1024 px.
+  if (webkit) return { mode: 'RGBA', base: 13, mask: 13, albedo: RGBAFormat, other: RGBAFormat };
   if (has('WEBGL_compressed_texture_s3tc') && has('WEBGL_compressed_texture_s3tc_srgb'))
     return { mode: 'BC1/3', base: 2, mask: 3, albedo: RGB_S3TC_DXT1_Format, other: RGBA_S3TC_DXT5_Format };
   if (has('WEBGL_compressed_texture_etc'))
@@ -180,7 +185,7 @@ export async function preparaTexture(avvio, renderer, initialLimit = 2048) {
   extra.delete('contatti');
   extra.delete('campagna');
   const maxAniso = renderer.capabilities.getMaxAnisotropy();
-  const config = formati((name) => renderer.extensions.has(name));
+  const config = formati((name) => renderer.extensions.has(name), periferiche().webkit);
   const small = navigator.deviceMemory && navigator.deviceMemory <= 4;
   const limit = Math.min(
     renderer.capabilities.maxTextureSize,

@@ -35,6 +35,20 @@ export const RUN = {
   damageCooldown: 0.54,
   hardLanding: 10.2,
 };
+// Il valore dei nemici comuni scende gradualmente quando si supera il ritmo
+// della notte. Le frazioni vengono sommate, anche con otto giocatori, per non
+// arrotondare ogni goccia per eccesso o azzerare l'EXP dei piccoli ritrovamenti.
+// Boss, esplorazione, incarichi e doni conservano il premio pieno.
+export function expOrda(conto, valore, secondi, punti, volume = 1) {
+  const minuti = secondi / 60;
+  const scarto = Math.max(0, conto.level - 1 + punti / conto.threshold - 3.16 * minuti);
+  const peso = 1 / (1 + (scarto / (0.64 + 0.142 * minuti)) ** 2);
+  const somma = (conto.frazione ?? 0) + (valore * peso) / Math.max(1, volume) ** 0.8;
+  const intero = Math.floor(somma);
+  conto.frazione = somma - intero;
+  return intero;
+}
+
 export const RARITIES = [
   ['Comune', 55, '#f7f5e8'],
   ['Non comune', 25, '#89de8d'],

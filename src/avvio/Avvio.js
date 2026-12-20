@@ -95,6 +95,7 @@ export class Avvio {
     this.interval = setInterval(rotate, 4200);
   }
   update(n, f = 0) {
+    if (this.interrotto) return;
     const a = this.stats,
       idx = n - 1;
     if (n !== this.last) {
@@ -146,6 +147,7 @@ export class Avvio {
     }
   }
   async fase(n) {
+    if (this.interrotto) throw Error('Contesto grafico interrotto');
     this.update(n, 0);
     await pause();
   }

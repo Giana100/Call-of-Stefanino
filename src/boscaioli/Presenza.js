@@ -112,9 +112,23 @@ export class Presenza {
       co = this.c.bosco;
     const via = o.stato === 'via',
       ceduto = o.stato === 'ko';
-    const pausa = o.scade ? Math.max(0, Math.min(1, (o.scade - t) / 0.8)) : 1;
+    let pausa = o.scade ? max(0, min(1, (o.scade - t) / 0.8)) : 1;
+    // Una retromarcia del giocatore può precedere il passo laterale.
+    // Sfuma soltanto il compagno sovrapposto alla camera, mai un nemico.
+    if (!boss && !doppio && o.stato === 'attivo' && d < 2.65) {
+      const s = this.c.player.s;
+      const x = p.x - s.x,
+        z = p.z - s.z;
+      if (o.layer === s.layer && abs(p.y - s.feet) < 1.48) {
+        const fronte = sin(s.yaw) * x - cos(s.yaw) * z;
+        const lato = abs(x * cos(s.yaw) + z * sin(s.yaw));
+        const centro = fronte > 0 ? min(1, max(0, (lato - 0.18) / 0.47, (fronte - 1.1) / 1.29)) : 1;
+        pausa *= min(centro * 0.78 + 0.22, max(0, min(1, (hypot(x, z) - 0.38) / 0.59)));
+      }
+    }
     if (f.m.transparent !== (pausa < 1 || doppio)) {
       f.m.transparent = pausa < 1 || doppio;
+      f.m.depthWrite = !f.m.transparent;
       f.m.needsUpdate = true;
     }
     if (!doppio) f.m.opacity = pausa;

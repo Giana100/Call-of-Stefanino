@@ -90,3 +90,31 @@ test('Avvio · carichi disgiunti e nessun atlante o modello da desktop su telefo
   );
   assert.deepEqual(r, { totale: 14, cache: 6, rete: 8 });
 });
+
+test('WebKit · stessa cache KTX2, invio RGBA alla GPU e mip fino a 1024 pixel', async () => {
+  const { periferiche } = await import('../src/tocco/Dispositivo.js');
+  const { capienze } = await import('../src/avvio/Scelta.js');
+  const { formati } = await import('../src/avvio/texture.js');
+  const renderer = { capabilities: { maxTextureSize: 16384 }, extensions: { has: () => true } };
+  for (const ua of [
+    'iPhone AppleWebKit/605.1.15',
+    'Macintosh AppleWebKit/605.1.15 Version/26 Safari/605.1.15',
+    'iPad AppleWebKit/605.1 CriOS/130',
+  ]) {
+    const d = periferiche({ navigator: { userAgent: ua, maxTouchPoints: 5, hardwareConcurrency: 8 } });
+    assert.equal(d.webkit, true);
+    const x = capienze(renderer, d);
+    assert.equal(x.limite, 1024);
+    assert.equal(x.compresso, false);
+    assert.equal(formati(() => true, d.webkit).mode, 'RGBA');
+  }
+  const amd = periferiche({
+    navigator: {
+      userAgent: 'Android AppleWebKit/537 Chrome/151.0 Mobile Safari/537.36',
+      hardwareConcurrency: 8,
+    },
+  });
+  assert.equal(amd.webkit, false);
+  assert.equal(capienze(renderer, amd).limite, 2048);
+  assert.notEqual(formati(() => true, amd.webkit).mode, 'RGBA');
+});

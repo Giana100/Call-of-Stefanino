@@ -2,7 +2,7 @@ import { ottieni } from '../alba/Cimeli.js';
 import { PowerUpManager, POWER_UPS, CARDS } from './PowerUpManager.js';
 import { SynergyManager, COMBINAZIONI } from './SynergyManager.js';
 import { EconomyManager } from './EconomyManager.js';
-import { RUN, REWARDS } from './bilanciamento.js';
+import { RUN, REWARDS, expOrda } from './bilanciamento.js';
 
 const { min, max, round } = Math;
 export class RoguelikeProgression {
@@ -263,7 +263,8 @@ export class RoguelikeProgression {
   gain(value, combat = false) {
     if (this.sharedGain) return this.sharedGain(value, combat);
     if (!(value > 0 && Number.isFinite(value)) || this.ended || !this.night) return 0;
-    const amount = round(value * this.multiplier);
+    const base = value * this.multiplier;
+    const amount = combat ? expOrda(this, base, this.time, this.xp) : round(base);
     this.xp += amount;
     while (this.xp >= this.threshold) {
       this.xp -= this.threshold;
@@ -308,8 +309,11 @@ export class RoguelikeProgression {
     if (this.night && xpEnabled) {
       if (drop) {
         const immediata = round(xp * 0.4);
-        this.gain(immediata, true);
+        this.gain(immediata, kind !== 'boss');
         this.emit('orb', { ...drop, xp: xp - immediata, kind });
+      } else if (kind === 'challenge') {
+        const ottenuta = this.gain(xp, true);
+        this.emit('challenge', { name: 'Sei in fila', xp: ottenuta });
       } else this.gain(xp);
     }
     if (kind === 'boss' && this.night)
@@ -342,7 +346,6 @@ export class RoguelikeProgression {
     if (this.combo === 6 && !this.challenge) {
       this.challenge = 1;
       this.reward('challenge');
-      this.emit('challenge', { name: 'Sei in fila', xp: REWARDS.challenge[1] });
     }
     return money;
   }

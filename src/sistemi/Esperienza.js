@@ -79,7 +79,7 @@ export class Esperienza {
         a.z += z * k;
         a.y += (y + 0.8) * k;
         if (d < 0.52) {
-          xp += r.gain(a.value);
+          xp += r.gain(a.value, a.kind !== 'boss');
           if (r.syn.spuntino) r.heal(8);
           a.live = false;
           continue;

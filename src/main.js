@@ -43,7 +43,11 @@ import { Mira } from './alba/Mira.js';
 const mira = new Mira();
 const avvio = new Avvio({ salvato: videoSalvato, save });
 const report = (e) => {
-  if (!avvio.stats.ready) avvio.fail();
+  if (avvio.interrotto) return;
+  if (!avvio.stats.ready) {
+    avvio.fail();
+    document.getElementById('recuperoVideo')?.remove();
+  }
   $('fail').hidden = false;
   $('fail').textContent = e?.message?.startsWith('Download di Luco')
     ? e.message
@@ -1023,14 +1027,30 @@ addEventListener('memorypressure', riduciCarico);
 game.addEventListener('webglcontextlost', (e) => {
   e.preventDefault();
   perso = true;
+  avvio.stats.interruzioni = (avvio.stats.interruzioni || 0) + 1;
+  // Non c'è ancora una sessione da ripristinare. Lascia accessibile il
+  // pulsante Riprova anche quando il driver non invia contextrestored.
+  if (!avvio.stats.ready) {
+    avvio.interrotto = true;
+    if (portatile(opt)) {
+      try {
+        sessionStorage.setItem('luco.riavvioVideo', '1');
+      } catch {}
+    }
+    avvio.fail();
+    recupero.remove();
+    $('fail').hidden = false;
+    $('fail').textContent = 'Avvio grafico interrotto. Tocca Riprova per ripartire dai dati salvati.';
+    return;
+  }
   if (banco.acceso) banco.fine(false);
   if (mode === 'play') pause();
   else resetInput();
   document.body.append(recupero);
   engine?.smontaVideo(vm);
-  avvio.stats.interruzioni = (avvio.stats.interruzioni || 0) + 1;
 });
 game.addEventListener('webglcontextrestored', () => {
+  if (avvio.interrotto) return;
   // Dopo il ripristino WebGL riassocia il canvas alla stessa partita.
   queueMicrotask(() => {
     perso = false;
@@ -1108,6 +1128,17 @@ function track(ms) {
   nframes = windowMs = maxDt = 0;
 }
 function tick(t) {
+  // Alcuni browser segnalano contextlost dopo il draw che l'ha causato.
+  // Mantieni l'animazione in attesa senza nascondere altri errori di rendering.
+  try {
+    disegnaFrame(t);
+  } catch (e) {
+    if (!avvio.stats.ready || (!perso && !engine?.renderer.getContext().isContextLost())) throw e;
+    last = 0;
+    requestAnimationFrame(tick);
+  }
+}
+function disegnaFrame(t) {
   if (perso) {
     last = 0;
     requestAnimationFrame(tick);
@@ -1412,6 +1443,7 @@ async function init() {
       false;
   text('startText', 'Esplorazione');
   frontespizio.inizia(session);
+  if (avvio.interrotto) return;
   $('menu').classList.add('ready');
   tick(performance.now());
   avvio.finish(engine, opt);

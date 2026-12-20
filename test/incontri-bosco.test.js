@@ -188,3 +188,18 @@ test('Diario personale, varianti, schede di rete complete e incrementali non dup
   invia(false);
   assert.equal(replica.lista.length, 0);
 });
+
+test('Alleati · liberano il mirino e restano su superfici percorribili mentre si mira dal Valeri', () => {
+  const { b, w, a, s } = mondo();
+  const o = b.lista.find((q) => q.posto === 'Valeri');
+  assert(b.recluta(o, a));
+  Object.assign(o, punto(s.x, s.z - 1.63, w));
+  o.tempoSquadra = 3;
+  s.yaw = 0;
+  for (let i = 0; i < 45; i++) {
+    b.tick(1 / 30);
+    assert(!w.passaggi.blocked(o.x, o.z));
+  }
+  assert(Math.abs(o.x - s.x) > 0.85 || o.z > s.z + 0.55, [o.x, o.z, s.x, s.z].join(' '));
+  assert(dist(s, o) < 4);
+});

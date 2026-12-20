@@ -218,7 +218,14 @@ export class Impasto {
         this.fasce(last, first, n);
         break;
       }
-      const [d, r, l = r, cc = col, ss = s] = P[j],
+      // Le sezioni hanno da due a cinque coordinate. Leggi direttamente
+      // quelle presenti, senza creare un iteratore per ogni anello su iOS.
+      const sez = P[j],
+        d = sez[0],
+        r = sez[1],
+        l = sez[2] === undefined ? r : sez[2],
+        cc = sez[3] === undefined ? col : sez[3],
+        ss = sez[4] === undefined ? s : sez[4],
         row = [];
       for (let i = 0; i < (r || l ? n : 1); i++) {
         const a = (i * TAU) / n,

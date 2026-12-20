@@ -1,6 +1,6 @@
 import { stream } from '../sistemi/bilanciamento.js';
 import { BOSCAIOLI, NOMI, indizio, breve } from './Nomi.js';
-import { posti, dist, spazio, capo, xyz, mescola } from './Posti.js';
+import { posti, dist, spazio, capo, xyz, mescola, libero } from './Posti.js';
 import { guarda, segui, valico } from './Sentieri.js';
 import { attiva, ordinario, presenti, benefici, valido } from './Specialita.js';
 const { hypot, cos, sin, min, max, round, floor, abs, atan2 } = Math;
@@ -512,7 +512,7 @@ export class Compagnia {
       guarda(o, s.x, s.z, dt);
       return;
     }
-    const rx = (o.turno % 2 ? 1 : -1) * (1.16 + 0.55 * floor(((o.turno - 1) % 8) / 2));
+    const rx = (o.turno % 2 ? 1 : -1) * (1.56 + 0.55 * floor(((o.turno - 1) % 8) / 2));
     const dx = cos(s.yaw) * rx,
       dz = sin(s.yaw) * rx;
     const avanti = r === 'punta' || r === 'esca' || r === 'fiuto' ? 1.21 : -1.33;
@@ -535,7 +535,8 @@ export class Compagnia {
         o.preda = presenti(c, o, r === 'punta' ? 6 : 3)[0];
     }
     if (o.preda && !o.preda.dead && stesso(s, o.preda, 6.75)) target = o.preda;
-    segui(this.w, o, c, target, dt, target === p ? 0.64 : target === s ? 1.45 : 1.1);
+    const lato = sgombra(this.w, this.membri, o, s);
+    segui(this.w, o, c, lato || target, dt, lato ? 0.19 : target === p ? 0.51 : target === s ? 1.45 : 1.1);
     if (o.edge) return;
     if (o.carica <= 0 && o.tempo <= 0 && o.resto > 2.61) {
       const sempre = ['cassano', 'tiziano', 'matteo', 'npc3', 'niccolo', 'simone', 'atleta'].includes(o.id);
@@ -618,6 +619,43 @@ export class Compagnia {
     }
     if (this.lista.some((o) => o.elimina)) this.lista = this.lista.filter((o) => !o.elimina);
     benefici(this);
+  }
+}
+// Un alleato che si trova tra il tiratore e il bersaglio si sposta sul
+// fianco più vicino. Il lato rimane stabile durante il passo, anche se il
+// giocatore gira di colpo. Non si forza mai il passaggio attraverso un muro.
+function sgombra(w, membri, o, s) {
+  if (o.layer !== s.layer || s.climbing || s.traverse) return;
+  for (const a of membri) {
+    const q = a.s;
+    if (!a.active || o.layer !== q.layer || abs(o.y - q.feet) > 1.8) continue;
+    const x = o.x - q.x,
+      z = o.z - q.z;
+    if (x * x + z * z > 15) continue;
+    const f = sin(q.yaw),
+      g = cos(q.yaw),
+      avanti = x * f - z * g,
+      lato = x * g + z * f;
+    if (avanti < -0.55 || abs(lato) > 0.85 + max(0, avanti) * 0.077) continue;
+    const verso = abs(lato) > 0.13 ? Math.sign(lato) : o.turno % 2 ? 1 : -1;
+    for (const k of [verso, -verso, 0]) {
+      const distanza = k ? max(0.18, avanti - 0.28) : -1.63;
+      const dx = k * (1.5 + max(0, avanti) * 0.1);
+      const p = {
+        x: q.x + dx * g + f * distanza,
+        z: q.z + dx * f - g * distanza,
+        layer: q.layer,
+        feet: q.feet,
+        yaw: q.yaw,
+        vx: q.vx,
+        vz: q.vz,
+      };
+      if (!libero(w, p.x, p.z, q.layer, q.feet)) continue;
+      if (q.layer === 0 && !w.passaggi.line(o.x, o.z, p.x, p.z)) continue;
+      if (q.layer === -1 && !w.under.line(o, p)) continue;
+      if (q.layer === 1 && !a.c.paths.roofLine(o.x, o.z, p.x, p.z)) continue;
+      return p;
+    }
   }
 }
 function liberoVicino(w, s, p) {

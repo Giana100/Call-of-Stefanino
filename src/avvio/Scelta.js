@@ -26,16 +26,17 @@ export function calcolaPeso(files, blocco, presente) {
 export function capienze(renderer, dev = periferiche()) {
   const gl = renderer.extensions;
   const compresso =
-    gl.has('WEBGL_compressed_texture_astc') ||
-    gl.has('WEBGL_compressed_texture_etc') ||
-    (gl.has('WEBGL_compressed_texture_s3tc') && gl.has('WEBGL_compressed_texture_s3tc_srgb'));
+    !dev.webkit &&
+    (gl.has('WEBGL_compressed_texture_astc') ||
+      gl.has('WEBGL_compressed_texture_etc') ||
+      (gl.has('WEBGL_compressed_texture_s3tc') && gl.has('WEBGL_compressed_texture_s3tc_srgb')));
   const maxTextureSize = renderer.capabilities.maxTextureSize;
-  const ridotto = !compresso || (dev.memoria > 0 && dev.memoria <= 4);
+  const ridotto = (!compresso && !dev.webkit) || (dev.memoria > 0 && dev.memoria <= 4);
   return {
     maxTextureSize,
     compresso,
     ridotto,
-    limite: Math.min(2048, maxTextureSize, ridotto ? 1024 : 2048),
+    limite: Math.min(2048, maxTextureSize, ridotto || !compresso ? 1024 : 2048),
   };
 }
 export function elenco(m, opt, limite = 2048, presente = new Set()) {
@@ -104,7 +105,13 @@ export async function scegliAvvio({ manifest, cache, free, opt, renderer, salvat
   const livelli = mobile ? PORTATILI : PROFILI;
   const profili = mobile ? TITOLI : DESKTOP;
   const temp = { ...opt };
-  if (mobile && !salvato) imposta(temp, 'preset', scegliPortatile(dev, cap));
+  let ripresa = false;
+  try {
+    ripresa = mobile && sessionStorage.getItem('luco.riavvioVideo') === '1';
+    sessionStorage.removeItem('luco.riavvioVideo');
+  } catch {}
+  if (ripresa) imposta(temp, 'preset', PORTATILI[0]);
+  else if (mobile && !salvato) imposta(temp, 'preset', scegliPortatile(dev, cap));
   for (const id of livelli) {
     const fps = mobile ? ' · ' + FPS_MOBILE[livelli.indexOf(id)] + ' FPS' : '';
     scelta.add(new Option(profili[id] + fps, id));
@@ -128,11 +135,14 @@ export async function scegliAvvio({ manifest, cache, free, opt, renderer, salvat
       : 'Usa i dettagli già salvati sul dispositivo.';
 
     const limite = !cache || free < completo.rete * 1.2 + 4 * 1024 * 1024;
-    $('preloadAvviso').textContent = limite
-      ? 'Spazio locale limitato. Alcuni dati resteranno solo in memoria.'
-      : navigator.onLine === false
-        ? 'Sei offline. Puoi usare i dati già salvati.'
-        : '';
+    $('preloadAvviso').textContent =
+      ripresa && temp.preset === PORTATILI[0]
+        ? 'Grafica ridotta per il riavvio. Puoi cambiarla anche dal menu.'
+        : limite
+          ? 'Spazio locale limitato. Alcuni dati resteranno solo in memoria.'
+          : navigator.onLine === false
+            ? 'Sei offline. Puoi usare i dati già salvati.'
+            : '';
   };
   scelta.onchange = () => {
     imposta(temp, 'preset', scelta.value);

@@ -610,7 +610,7 @@ export class Interfaccia {
         this.notice('Schivata', 'Colpo evitato', 'wind');
         break;
       case 'challenge':
-        this.notice('Sfida completata', d.name + ' · +' + d.xp + ' EXP', 'bolt');
+        this.notice('Sfida completata', d.name + (d.xp > 0 ? ' · +' + d.xp + ' EXP' : ''), 'bolt');
         break;
       case 'pickup':
         this.notice(RARITIES[d.rank]?.name || 'Dispensa', EQUIPMENT[d.id].name, 'bread', true);

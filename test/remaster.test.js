@@ -53,6 +53,28 @@ test('Banco · corrispondenza delle ombre di Blender e degli inchiostri su FPS e
       }
   assert.equal(n, attesi);
 });
+test('Banco · sezioni e indici validi su tutti i livelli usati dal banco e dal riepilogo mobile', () => {
+  for (let livello = 0; livello <= 6; livello++)
+    for (const w of FOOD) {
+      const { parts } = prepara(w, livello);
+      assert.ok(parts.some((b) => b?.idx.length > 0));
+      for (const [i, b] of parts.entries()) {
+        if (!b) continue;
+        const nome = `${w.key} / ${livello} / ${i}`;
+        const n = b.pos.length / 3;
+        assert.ok(
+          Number.isInteger(n) && b.n.length === n * 3 && b.uv.length === n * 2 && b.col.length === n * 4,
+          nome,
+        );
+        for (const v of [b.pivot, b.pos, b.n, b.col, b.uv]) assert.ok(v.every(Number.isFinite), nome);
+        assert.ok(
+          b.idx.length % 3 === 0 && b.idx.every((x) => Number.isInteger(x) && x >= 0 && x < n),
+          nome,
+        );
+      }
+    }
+});
+
 test('Banco · la porzione in volo riusa il pane e la Gazzosa conserva il vetro', () => {
   const m = inVolo();
   assert.equal(m.filone.index.count, prepara(PRODUCTS_BY_ID.filone, 2).parts[1].idx.length);

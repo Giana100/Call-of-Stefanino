@@ -272,12 +272,6 @@
     :is(i, b) {
     display: none;
   }
-  .mano #hud:has(#sceltaVeloce:not([hidden])) #compagniHud {
-    top: calc(var(--su) + 66 * var(--u));
-    width: calc(108 * var(--u));
-    overflow: hidden;
-    flex-wrap: nowrap;
-  }
   .mano #hud #sceltaVeloce {
     top: calc(var(--su) + 49 * var(--u));
     width: clamp(293px, 47vw, 612px);
@@ -323,13 +317,6 @@
   }
   .mano #hud:has(#cue:not([hidden])) #ruotaTouch {
     top: 39%;
-  }
-  .mano #hud #compagniHud,
-  .mano #hud:has(#teammates:not([hidden])) #compagniHud {
-    left: calc(var(--sx) + 114 * var(--u));
-    max-width: 53vw;
-    top: calc(var(--su) + 166 * var(--u));
-    flex-wrap: wrap;
   }
   .mano #hud #incontroHud,
   .mano #hud:has(#teammates:not([hidden])) #incontroHud,

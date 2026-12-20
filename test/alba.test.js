@@ -84,7 +84,7 @@ test('Alba · progressione di riferimento a piedi, ritmo variabile e cristalli r
     r = new Run({
       random: stream(14),
       emit: (k, v) => {
-        if (k === 'orb' && gr() < 0.78) r.gain(v.xp);
+        if (k === 'orb' && gr() < 0.78) r.gain(v.xp, v.kind !== 'boss');
       },
     });
   const attesi = {
@@ -192,4 +192,42 @@ test('Cooperativa · effetti veri sul server, dati personali anche dopo un pacch
   assert.equal(u.lv.zeus, 1);
   assert.equal(g.people[1].c.run.lv.zeus, 0);
   assert(r.syn.rapace);
+});
+
+test('Alba · cristalli in eccesso, frazioni conservate e ricompense piene lontano dall’orda', () => {
+  const r = new Run({ random: stream(9217) });
+  r.time = 30;
+  r.level = 8;
+  assert.equal(r.gain(3, true), 0);
+  assert(r.frazione > 0 && r.frazione < 1);
+  for (let i = 0; i < 20; i++) r.gain(3, true);
+  assert(r.xp > 0 && r.xp < 4);
+  const resto = r.frazione;
+  assert.equal(r.gain(13), 13);
+  assert.equal(r.frazione, resto);
+  r.time = 200;
+  assert.equal(r.gain(3, true), 3);
+  r.upgrade('scholar');
+  assert.equal(r.gain(10, true), 11);
+});
+test('Alba · concatenazioni e raccolta del 100% con forti bonus non esauriscono le carte', () => {
+  const r = new Run({
+    random: stream(399),
+    emit: (k, v) => {
+      if (k === 'orb') r.gain(v.xp, v.kind !== 'boss');
+    },
+  });
+  for (let t = 1; t <= 1800; t++) {
+    r.tick(1);
+    r.esplora(1, { x: t * 3, z: t / 2 });
+    for (let i = 0; i < (Math.floor(t / 83) % 10) + 1; i++) {
+      if (t >= 80 || (i === 0 && t % 2 === 0)) r.killed({ tier: i % 2 ? 'common' : 'special' });
+    }
+    if (t === 240 || t === 600 || t === 900) r.killed({ boss: true });
+    if (t % 120 === 0) r.upgrade('scholar');
+    if (t === 600) assert(r.level >= 30 && r.level <= 40, r.level);
+    if (t === 900) assert(r.level >= 45 && r.level <= 60, r.level);
+  }
+  assert(r.level >= 80);
+  assert.equal(r.pending.length, r.level - 1 + 3);
 });

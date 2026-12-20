@@ -44,48 +44,59 @@
   font-size: 0.96em;
 }
 .mano #hud #compagniHud {
-  font-size: max(10px, calc(11 * var(--u)));
-  top: var(--latoT);
-  left: var(--margineS);
-  display: flex;
-  gap: 0.24em;
-  flex-direction: row;
-  flex-wrap: wrap;
-  width: calc(236 * var(--u));
+  font-size: clamp(10px, calc(11 * var(--u)), 15px);
+  top: var(--y-gruppo, var(--latoT));
+  left: var(--x-gruppo, var(--margineS));
+  display: grid;
+  grid-template-columns: max-content max-content;
+  gap: 0.26em;
+  width: max-content;
+}
+.mano
+  #hud
+  #compagniHud:is([data-forma='pila'], [data-forma='colonna'], :not(:has(> .compagnoHud:nth-child(2)))) {
+  grid-template-columns: max-content;
 }
 .mano #hud .compagnoHud {
-  width: calc(114 * var(--u));
-  padding-right: 0.25em;
-  gap: 0.3em;
+  background: linear-gradient(90deg, #0c1318d9, #102421ac);
+  width: 12.7em;
+  padding-right: 0.36em;
+  gap: 0.34em;
 }
 .mano #hud .compagnoHud img {
-  width: 2.25em;
-  height: 2.85em;
+  width: 2.5em;
+  height: 3.15em;
+}
+.mano #hud .compagnoHud > div {
+  min-width: 0;
+  grid-template-columns: 1fr auto;
+  column-gap: 0.25em;
 }
 .mano #hud .compagnoHud b {
   font-size: 1.12em;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
+.mano #hud .compagnoHud i {
+  height: 2px;
+  margin: 0.18em 0;
+}
+.mano #hud .compagnoHud output,
 .mano #hud .compagnoHud em {
-  display: none;
+  white-space: nowrap;
+  font-size: 0.85em;
 }
 .mano #hud .compagnoHud small {
-  font-size: 0.79em;
-  grid-column: span 2;
+  font-size: 0.94em;
+  white-space: nowrap;
 }
-.mano #hud:has(#incontroHud:not([hidden])) #compagniHud {
-  top: calc(var(--su) + 69 * var(--u));
-  left: calc(var(--sx) + 105 * var(--u));
-  flex-wrap: nowrap;
+.mano #hud #compagniHud:is([data-forma='breve'], [data-forma='colonna']) .compagnoHud {
+  width: 9.7em;
+  padding: 0.18em 0.28em;
+  border-radius: 0.15em;
 }
-.mano #hud:has(#incontroHud:not([hidden])) .compagnoHud :is(img, i, small) {
+.mano #hud #compagniHud:is([data-forma='breve'], [data-forma='colonna']) .compagnoHud img {
   display: none;
-}
-.mano #hud:has(#incontroHud:not([hidden])) .compagnoHud {
-  width: auto;
-  padding: 0.2em;
-}
-.mano #hud:has(#incontroHud:not([hidden])) .compagnoHud output {
-  padding-left: 0.4em;
 }
 .mano #hud #perks {
   left: 50%;
@@ -142,6 +153,28 @@
 .mano #hud:has(#obiettivo:not([hidden])) #notices {
   top: calc(var(--su) + 72 * var(--u));
   right: calc(var(--dx) + 65 * var(--u));
+}
+@media (orientation: landscape) {
+  .mano.sinistraT #hud :is(#notices, #obiettivo) {
+    right: auto;
+    left: calc(var(--sx) + 118 * var(--u));
+  }
+  .mano.sinistraT #hud:has(#obiettivo:not([hidden])) #notices {
+    right: auto;
+    left: calc(var(--sx) + 65 * var(--u));
+  }
+  .mano #hud:has(#compagniHud:not([hidden])) #cue:not(.danger) span {
+    display: none;
+  }
+  .mano[data-dita='4']:not(.sinistraT) #hud :is(#notices, #obiettivo) {
+    right: calc(var(--dx) + 170 * var(--u));
+  }
+  .mano[data-dita='4'].sinistraT #hud :is(#notices, #obiettivo) {
+    left: calc(var(--sx) + 170 * var(--u));
+  }
+  .mano[data-dita='4'] #hud :is(#notices, #obiettivo) {
+    max-width: max(100px, min(20vw, calc(50vw - var(--dx) - 222 * var(--u))));
+  }
 }
 .mano #notices .gainNote {
   font-size: 1em;
@@ -276,22 +309,6 @@
   bottom: var(--giu);
   right: var(--margineD);
   font-size: 10px;
-}
-.mano #hud:has(#teammates:not([hidden])) #compagniHud {
-  left: calc(var(--sx) + 105 * var(--u));
-  top: calc(var(--su) + 68 * var(--u));
-  flex-wrap: nowrap;
-}
-.mano #hud:has(#teammates:not([hidden])) .compagnoHud {
-  width: auto;
-  min-width: calc(74 * var(--u));
-  padding: 0.14em;
-}
-.mano #hud:has(#teammates:not([hidden])) .compagnoHud :is(img, small) {
-  display: none;
-}
-.mano #hud:has(#teammates:not([hidden])) .compagnoHud output {
-  padding-left: 0.32em;
 }
 .mano #hud:has(#teammates:not([hidden])) #incontroHud,
 .mano #hud:has(#teammates:not([hidden])) #ritrovamento {
@@ -608,9 +625,6 @@
     width: 52vw;
     left: var(--margineS);
   }
-  .mano #hud #compagniHud {
-    width: 44vw;
-  }
   .mano #hud #teammates {
     grid-template-columns: repeat(2, 21vw);
   }
@@ -743,9 +757,6 @@
 }
 .mano #hud:has(#sceltaVeloce:not([hidden])) #teammates .memberBox {
   padding-block: 0;
-}
-.mano #hud:has(#sceltaVeloce:not([hidden])) #compagniHud {
-  width: calc(115 * var(--u));
 }
 .mano #hud:has(#incontroHud:not([hidden])) #cue span {
   display: none;
