@@ -372,3 +372,21 @@ body.calibrando13 #perf {
     zoom: 0.9;
   }
 }
+.profili13.portatili {
+  grid-template-columns: repeat(4, 1fr);
+}
+@media (max-width: 560px) {
+  .profili13.portatili {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+#recuperoVideo {
+  position: fixed;
+  z-index: 999999;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #111714e8;
+  color: #f4e8ce;
+  font: 700 22px var(--head);
+}

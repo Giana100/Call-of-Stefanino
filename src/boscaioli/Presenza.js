@@ -91,7 +91,8 @@ export class Presenza {
   }
   usa(key, o, dt, d, t, boss = false, doppio = false) {
     let f = this.modelli.get(key);
-    const k = this.c.low ? 1 : 0;
+    const velocita = this.c.engine.video?.animazioni ?? 1;
+    const k = this.c.low || velocita < 0.6 ? 1 : 0;
     const lod = d > (k ? 13 : 25) && !boss ? 2 : d < (boss ? 26 : k ? 3.3 : 7.5) && HD() ? 0 : 1;
     if (!f || f.id !== o.id) {
       f?.chiudi();
@@ -153,7 +154,9 @@ export class Presenza {
           : 0;
       f.posa(az, u, this.ora - f.ultima, regard, o.parla > t ? 0.5 + 0.5 * sin(this.ora * 38) : 0);
       f.ultima = this.ora;
-      f.prossima = this.ora + (d < 7 || boss ? 0 : lod === 2 ? (k ? 0.16 : 0.086) : k ? 0.072 : 0.034);
+      f.prossima =
+        this.ora +
+        (d < 7 || boss ? 0 : lod === 2 ? (k ? 0.16 : 0.086) : k ? 0.072 : 0.034) / Math.max(0.65, velocita);
     }
     if (!doppio) {
       const v = o.id === 'cassano' ? 0.76 : 1;

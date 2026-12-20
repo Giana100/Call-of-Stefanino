@@ -1,5 +1,7 @@
 import { capanna } from './quartieri/Capanna.js';
-import { matrice, massimi } from './video/Profili.js';
+import { tascabile } from './render/tascabile.js';
+import { limitiAutomatici, limitiPortatili } from './video/Portatile.js';
+import { matrice, massimi, portatile } from './video/Profili.js';
 import { regolazioni } from './video/Regolatore.js';
 import { perimetro } from './fisica/Perimetro.js';
 import { Contorni } from './fisica/Contorni.js';
@@ -52,7 +54,7 @@ const $ = (s) => document.getElementById(s),
   v = (...a) => new T.Vector3(...a);
 const clamp = T.MathUtils.clamp,
   D = Math.PI / 180;
-const coarse = false;
+let coarse = false;
 let nav,
   model,
   scene,
@@ -95,7 +97,7 @@ function blocked(x, z) {
   const k = Math.floor((z + 850) * 2) * 4000 + Math.floor((x + 1000) * 2);
   return vicoloBlocked(x, z, extraBlocked(x, z) || (androne(x, z) ?? !!(nav[k >> 3] & (1 << (k % 8)))));
 }
-function build() {
+function costruisciRenderer() {
   renderer = new T.WebGLRenderer({
     canvas: world,
     antialias: !coarse,
@@ -107,6 +109,9 @@ function build() {
   renderer.shadowMap.type = T.PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;
   renderer.info.autoReset = false;
+}
+function build() {
+  costruisciRenderer();
   scene = new T.Scene();
   luci6 = luciSerali(T, scene, lamps6, shops6);
   cam = new T.PerspectiveCamera(49, innerWidth / innerHeight, 0.15, 5200);
@@ -129,7 +134,7 @@ function build() {
   scene.add(sky);
   scene.fog = new T.FogExp2(0xd4e1df, 0.0034);
   ombre = cascata(renderer);
-  sulPosto = cinema(T, renderer, coarse, ombre);
+  sulPosto = coarse ? tascabile(T, renderer) : cinema(T, renderer, false, ombre);
   sun = ombre.sun;
   fill = new T.HemisphereLight();
   scene.add(fill, sun);
@@ -290,10 +295,13 @@ function prepareModel() {
   model.updateMatrixWorld(true);
 }
 export async function createWorld(canvas, avvio, opzioni) {
-  const input = await avvio.assets();
+  coarse = portatile(opzioni || {});
   world = canvas;
   build();
-  resize(1);
+  const input = await avvio.assets(opzioni, renderer);
+  const memoriaLimitata = navigator.deviceMemory > 0 && navigator.deviceMemory <= 4;
+  profilo = massimi(opzioni ?? matrice('medium'), renderer.capabilities, memoriaLimitata);
+  resize(opzioni?.resolution ?? 1);
   model = await unpack(input);
   input.glb = input.map = null;
   avvio.update(4, 0.83);
@@ -340,7 +348,7 @@ export async function createWorld(canvas, avvio, opzioni) {
   avvio.stats.terrazze = balconi(kit, model, wind, alt, (scene.userData.balconi = []));
   const suoloEsistente = calpestio(model, alt);
   const bins = cells(model, visibility(alt), input.livelli);
-  if (sulPosto) scene.userData.campoDensita = campoDensita(alt);
+  if (sulPosto && !coarse) scene.userData.campoDensita = campoDensita(alt);
   avvio.stats.gerarchia = bins.stats;
   caffe(kit, alt);
   avvio.stats.finiture = kit.chiudi();
@@ -358,11 +366,7 @@ export async function createWorld(canvas, avvio, opzioni) {
   const field = istanze(model, ripetuti, wind, visibility(alt));
   avvio.stats.istanze = field.stats;
   await avvio.fase(5);
-  const pbr = await preparaTexture(
-    avvio,
-    renderer,
-    Math.min(opzioni?.textureSize ?? 2048, coarse ? 1024 : 2048),
-  );
+  const pbr = await preparaTexture(avvio, renderer, profilo.worldTextures);
   const gi = sonde(scene, renderer, pbr, fill);
   Object.assign(gi.u, contrada.chiarore.uniformi);
   pbr.info.trattati = rivesti(model, pbr, gi, skyMat.uniforms, wind.stagione);
@@ -388,10 +392,28 @@ export async function createWorld(canvas, avvio, opzioni) {
   function adatta(opt, step = 0) {
     const update = regolazioni(opt, step);
     Object.assign(video, profilo, update);
+    if (coarse) {
+      const l = limitiAutomatici(opt, step);
+      const vis = limitiPortatili(opt.baseVideo, l.dettaglio);
+      video.detail = vis.detail;
+      video.geometry = vis.geometry;
+      video.luci = l.luci;
+      video.animazioni = profilo.animazioni * l.velocita;
+      video.worldTextures = Math.min(profilo.worldTextures, l.texture, pbr.info.limit);
+      video.fpsTextures = Math.min(profilo.fpsTextures, l.texture);
+      video.shadows = l.ombre;
+      ombre.tune(l.ombre);
+      scene.userData.limiteFanali = l.luci;
+      scene.userData.fanali.forEach(({ light }, i) => {
+        light.visible = i < profilo.luci;
+      });
+      pbr.select(video.worldTextures, opt.aniso);
+      details = l.dettaglio > 0;
+    }
     scene.userData.particelle = update.particles;
-    field.conf.level = profilo.detail;
+    field.conf.level = video.detail;
     field.conf.density = update.foliage;
-    bins.eye.base = profilo.geometry;
+    bins.eye.base = video.geometry;
     rangeFactor = profilo.view * update.range;
     forzaDettagli = true;
     field.refresh();
@@ -402,13 +424,13 @@ export async function createWorld(canvas, avvio, opzioni) {
     // Anche le viste di ispezione possono fornire solo le vecchie tre qualità.
     const opt = { ...matrice(['potato', 'medium', 'high'][raw.quality]), ...raw };
     quality = +opt.quality;
-    profilo = massimi(opt, renderer.capabilities, coarse || navigator.deviceMemory <= 4);
+    profilo = massimi(opt, renderer.capabilities, memoriaLimitata);
     wind.stagione.set(opt.season);
-    pbr.select(profilo.worldTextures, opt.aniso);
+    if (!coarse) pbr.select(profilo.worldTextures, opt.aniso);
     details = opt.lod > 0;
     if (evening !== !!opt.evening) changeLight();
     scene.fog.density = [0.006, 0.0043, 0.0037][quality] * profilo.haze;
-    ombre.tune(opt.shadows);
+    if (!coarse) ombre.tune(opt.shadows);
     resize(opt.resolution);
     adatta(opt);
     shadowDirty = true;
@@ -529,8 +551,12 @@ export async function createWorld(canvas, avvio, opzioni) {
     ingressi,
     portali: gates,
     field,
-    hdr: !!sulPosto,
-    film: sulPosto,
+    get hdr() {
+      return !!sulPosto;
+    },
+    get film() {
+      return sulPosto;
+    },
     sectors,
     geoView,
     prime: sectors.prime,
@@ -539,7 +565,9 @@ export async function createWorld(canvas, avvio, opzioni) {
     },
     scene,
     cam,
-    renderer,
+    get renderer() {
+      return renderer;
+    },
     model,
     roofs,
     draw,
@@ -561,6 +589,27 @@ export async function createWorld(canvas, avvio, opzioni) {
     resize,
     get ratio() {
       return ratio;
+    },
+    smontaVideo(vm) {
+      // Rimuove gli ascoltatori di rilascio quando appartengono ancora
+      // al vecchio contesto. Geometrie CPU e stato partita restano vivi.
+      const materiali = new Set();
+      for (const root of [scene, vm?.scene])
+        root?.traverse((o) => {
+          if (o.isInstancedMesh) o.dispatchEvent({ type: 'dispose' });
+          if (o.material)
+            for (const m of Array.isArray(o.material) ? o.material : [o.material]) materiali.add(m);
+        });
+      for (const m of materiali) if (renderer.properties.has(m)) m.dispose();
+      renderer.dispose();
+    },
+    ripristina(opt, step) {
+      costruisciRenderer();
+      ombre.riprendi(renderer);
+      sulPosto = coarse ? tascabile(T, renderer) : cinema(T, renderer, false, ombre);
+      adatta(opt, step);
+      resize(video.resolution);
+      shadowDirty = forzaDettagli = true;
     },
     touchShadow: () => (shadowDirty = true),
   };

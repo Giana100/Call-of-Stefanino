@@ -952,7 +952,7 @@ export class CharacterVariantSystem {
           )
         : -0.32;
     const zoom = cam ? scalaOttica(cam, this.engine.renderer?.domElement?.height || 1080) : 1;
-    const dettaglio = this.lodScale * zoom;
+    const dettaglio = this.lodScale * zoom * Math.max(0.64, this.engine.video?.animazioni ?? 1);
     list.length = 0;
     for (const a of actors) {
       if (a.volto && a.boss) continue;
@@ -1029,7 +1029,10 @@ export class CharacterVariantSystem {
     if (!a.studioPose && (high || driver.next <= t || driver.stamp < 0)) {
       driver.sample(a, t, lod, this.ground);
       if (!high) {
-        const hz = lod === 2 ? 30 : lod === 3 ? 15 : 7.5;
+        const hz = Math.max(
+          4,
+          (lod === 2 ? 30 : lod === 3 ? 15 : 7.5) * (this.engine.video?.animazioni ?? 1),
+        );
         const phase = (a.serialNo * 0.618034) % 1;
         driver.next = (Math.floor(t * hz + phase) + 1.00001 - phase) / hz;
       } else driver.next = t;

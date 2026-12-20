@@ -47,7 +47,7 @@ export const opt = {
   ambience: 0.54,
   fx: 0.84,
   ...saved.opt,
-  ...videoDati(saved.opt ?? {}),
+  ...videoDati(saved.opt ?? {}, periferiche()),
 };
 export const binds = ripristinaComandi(saved.binds);
 const gearFields = ['cloth', 'vest', 'gloves', 'accent', 'gear'];

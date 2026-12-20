@@ -1,12 +1,16 @@
 import { inizio, ritmo } from '../moto/RegoleOrda.js';
 import { stream } from '../sistemi/bilanciamento.js';
-import { matrice, NOMI, PROFILI } from './Profili.js';
+import { PORTATILI, FPS_MOBILE } from './Portatile.js';
+import { matrice, portatile, NOMI, PROFILI } from './Profili.js';
 import { riepilogo } from './Regolatore.js';
 // Rotta breve ripetuta per ogni profilo. Non avvia una partita e non salva punteggi.
 export function consiglia(misure, traguardo, hz = 60) {
   const possibile = Math.min(traguardo || hz, hz);
   const f = misure.filter((x) => x.fps > 0 && Number.isFinite(x.p95));
-  const sostenuti = f.filter((x) => x.fps >= possibile * 0.922 && x.p95 <= 1430 / possibile);
+  const sostenuti = f.filter((x) => {
+    const target = Math.min(hz, FPS_MOBILE[PORTATILI.indexOf(x.id)] ?? possibile);
+    return x.fps >= target * 0.922 && x.p95 <= 1430 / target;
+  });
   return sostenuti.at(-1) ?? f.slice().sort((a, b) => b.fps - a.fps || a.p95 - b.p95)[0];
 }
 export class BancoProva {
@@ -18,6 +22,7 @@ export class BancoProva {
     if (this.acceso) return;
     Object.assign(this, { engine, manager, opt, vm, player, orologio, done });
     this.acceso = true;
+    this.profili = portatile(opt) ? PORTATILI : PROFILI;
     this.risultati = [];
     this.sagome = [];
     const centro = { x: 68.35, z: -137.95, yaw: 2.56, pitch: 0 };
@@ -69,7 +74,7 @@ export class BancoProva {
     }
     this.tratto = 0;
     this.passo = 0;
-    this.id = PROFILI[this.sequenza];
+    this.id = this.profili[this.sequenza];
     const p = matrice(this.id);
     this.q = p.quality;
     this.manager.game.zombies.rig.lodScale = this.q === 0 ? 0.71 : 1;
@@ -116,7 +121,7 @@ export class BancoProva {
     if (this.passo > 1.17 && this.lista.length >= this.inizio + 4) {
       if (this.tratto === 1) {
         this.risultati.push({ id: this.id, ...riepilogo(this.lista) });
-        if (++this.sequenza === PROFILI.length) {
+        if (++this.sequenza === this.profili.length) {
           this.fine(true);
           return;
         }
@@ -130,7 +135,7 @@ export class BancoProva {
       }
     }
     const t0 = this.tratto + Math.min(1, this.passo / 1.17);
-    this.progress.style.width = (100 * (this.sequenza + t0 / 2)) / PROFILI.length + '%';
+    this.progress.style.width = (100 * (this.sequenza + t0 / 2)) / this.profili.length + '%';
     this.campioni.textContent =
       this.sequenza +
       1 +

@@ -17,7 +17,7 @@ import {
   SRGBColorSpace,
   CompressedCubeTexture,
 } from 'three';
-import {installaContatti} from '../dispensa/Occlusione.js';
+import { installaContatti } from '../dispensa/Occlusione.js';
 import { installaDettaglio } from '../dispensa/Satinatura.js';
 import { espandi } from './gzip.js';
 
@@ -171,10 +171,15 @@ export async function preparaTexture(avvio, renderer, initialLimit = 2048) {
     registry = [],
     surfaces = {};
   const jobs = [...extra.keys()].filter((k) => k.startsWith('pbr/'));
-  const env = Promise.all([panoramica(extra.get('campagna')), sonde(extra.get('sonde')),extra.has('contatti')?espandi(extra.get('contatti')).then(installaContatti):null]);
+  const env = Promise.all([
+    panoramica(extra.get('campagna')),
+    sonde(extra.get('sonde')),
+    extra.has('contatti') ? espandi(extra.get('contatti')).then(installaContatti) : null,
+  ]);
   extra.delete('sonde');
   extra.delete('contatti');
   extra.delete('campagna');
+  const maxAniso = renderer.capabilities.getMaxAnisotropy();
   const config = formati((name) => renderer.extensions.has(name));
   const small = navigator.deviceMemory && navigator.deviceMemory <= 4;
   const limit = Math.min(
@@ -228,7 +233,7 @@ export async function preparaTexture(avvio, renderer, initialLimit = 2048) {
     for (const item of registry) {
       const { chain, tex } = item;
       const i = livello(chain, size);
-      const filter = Math.min(aniso, renderer.capabilities.getMaxAnisotropy());
+      const filter = Math.min(aniso, maxAniso);
       if (item.first !== i || filter !== tex.anisotropy) {
         if (item.first !== i) {
           tex.dispose();

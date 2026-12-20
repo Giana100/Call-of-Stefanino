@@ -113,6 +113,12 @@ async function avviaChrome(endpoint, profile, job, width, height, misura) {
         for (const q of a.params.value)
           if (q.name.includes('GC') || q.name.includes('CompileShader')) events.push(q);
       } else if (a.method === 'Tracing.tracingComplete') events.push('fine');
+      else if (
+        a.method === 'Log.entryAdded' &&
+        process.env.LUCO_GL &&
+        /WebGL|INVALID/i.test(a.params.entry.text)
+      )
+        errors.push(a.params.entry.text.slice(0, 240));
       else if (a.method === 'Runtime.exceptionThrown')
         errors.push(
           String(a.params.exceptionDetails.exception?.description || a.params.exceptionDetails.text).slice(
@@ -200,6 +206,7 @@ async function avviaChrome(endpoint, profile, job, width, height, misura) {
     }
     await send('Runtime.enable');
     await send('Page.enable');
+    if (process.env.LUCO_GL) await send('Log.enable');
     await send('Network.enable');
     if (offline)
       await send('Network.emulateNetworkConditions', {

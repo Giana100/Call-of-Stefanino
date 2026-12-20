@@ -1,4 +1,5 @@
-import { imposta, NOMI, TRAGUARDI, PRIORITA, VOCI } from './Profili.js';
+import { FPS_MOBILE, opzioniPortatili, TITOLI } from './Portatile.js';
+import { imposta, portatile, DESKTOP, NOMI, TRAGUARDI, PRIORITA, VOCI } from './Profili.js';
 import { consiglia } from './BancoProva.js';
 const labels = ['Minime', 'Basse', 'Medie', 'Alte', 'Ultra'];
 const poco = ['No', 'Bassa', 'Media', 'Alta'];
@@ -29,10 +30,14 @@ function add(p, tag, txt = '', cls = '') {
   return n;
 }
 export function pannello(body, opt, save, change, prova) {
+  const mobile = portatile(opt);
+  const voci = mobile ? opzioniPortatili(VOCI) : VOCI;
+  const traguardi = mobile ? FPS_MOBILE : TRAGUARDI;
   const row = add(body, 'div', '', 'profili13');
   const buttons = {};
   const widgets = new Map();
-  for (const [k, t] of Object.entries(NOMI)) {
+  row.classList.toggle('portatili', mobile);
+  for (const [k, t] of Object.entries(mobile ? { ...TITOLI, custom: NOMI.custom } : DESKTOP)) {
     const b = (buttons[k] = add(row, 'button', t));
     b.dataset.profile = k;
     b.onclick = () => set('preset', k);
@@ -45,7 +50,11 @@ export function pannello(body, opt, save, change, prova) {
     const name = add(label, 'span', t);
     let el;
     if (labels) {
-      const options = values || VOCI[k] || [false, true];
+      const options = values || voci[k] || [false, true];
+      if (mobile && ['resolution', 'particles', 'foliage'].includes(k)) labels = options.map(perc);
+      if (mobile && k === 'reflections') labels = ['Statici', 'Semplificati', 'Suolo', 'Dinamici mirati'];
+      if (mobile && k === 'shadows') labels = ['Semplificate', ...labels.slice(1)];
+      labels = labels.slice(0, options.length);
       el = add(label, 'select');
       for (const [i, title] of labels.entries()) el.add(new Option(title, String(options[i])));
       el.onchange = () => set(k, options[el.selectedIndex]);
@@ -70,7 +79,7 @@ export function pannello(body, opt, save, change, prova) {
   }
   add(a, 'h3', 'Prestazioni');
   for (const spec of [
-    ['goal', 'Limite FPS', TRAGUARDI.map((x) => (x ? x + ' FPS' : 'Illimitati')), TRAGUARDI],
+    ['goal', 'Limite FPS', traguardi.map((x) => (x ? x + ' FPS' : 'Illimitati')), traguardi],
     ['dynamic', 'Risoluzione dinamica', flag],
     ['priority', 'Riduci prima', Object.values(PRIORITA), Object.keys(PRIORITA)],
     ['resolution', 'Scala di partenza', VOCI.resolution.map(perc)],
@@ -89,7 +98,7 @@ export function pannello(body, opt, save, change, prova) {
     bench,
     'p',
     puo
-      ? 'Circa 12 s fra gli infetti al Valeri e i tetti durante il temporale.'
+      ? (mobile ? 'Circa 8' : 'Circa 12') + ' s fra gli infetti al Valeri e i tetti durante il temporale.'
       : 'La prova è disponibile dal menu principale tra una partita e l’altra.',
   );
   const breve = add(bench, 'div', '', 'esito13'),
@@ -132,9 +141,16 @@ export function pannello(body, opt, save, change, prova) {
     use.hidden = pick.id === opt.preset;
     use.onclick = () => set('preset', pick.id);
   }
-  add(a, 'small', 'F10   /   Prestazioni e viste diagnostiche', 'richiamo13');
+  add(
+    a,
+    'small',
+    mobile
+      ? 'Le prestazioni si adattano al carico del dispositivo quando la risoluzione dinamica è attiva.'
+      : 'F10   /   Prestazioni e viste diagnostiche',
+    'richiamo13',
+  );
   add(b, 'h3', 'Qualità di rendering');
-  for (const spec of scelte) campo(b, spec);
+  for (const spec of scelte) if (!mobile || !['dof', 'grain', 'blur'].includes(spec[0])) campo(b, spec);
   function sync() {
     for (const [id, el] of Object.entries(buttons)) el.setAttribute('aria-pressed', id === opt.preset);
     for (const fn of widgets.values()) fn();

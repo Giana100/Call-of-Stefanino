@@ -30,6 +30,7 @@
     "test:presagi": "node scripts/build.mjs --fast --lab && node test/presagi.mjs",
     "test:assalto": "node scripts/build.mjs --fast --lab && node test/assalto.mjs",
     "test:risposta": "node scripts/build.mjs --fast --lab && node test/risposta.mjs",
+    "test:grafica-mobile": "node scripts/build.mjs --fast --lab && node test/grafica-mobile.mjs",
     "test:mobile": "node scripts/build.mjs --fast --lab && node test/mobile.mjs && node test/controller.mjs",
     "test:crossplay": "node scripts/build.mjs --fast --lab && node test/crossplay.mjs",
     "test:menu": "node scripts/build.mjs --fast --lab && node test/menu.mjs",

@@ -1,3 +1,5 @@
+import { CaricoContinuo } from './Portatile.js';
+import { portatile } from './Profili.js';
 const min = Math.min,
   max = Math.max;
 const sequenze = {
@@ -115,26 +117,37 @@ export function regolazioni(opt, step) {
 }
 export class Regolatore {
   constructor() {
+    this.carico = new CaricoContinuo();
     this.reset();
   }
   reset() {
+    this.carico.reset();
     this.step = this.stretti = this.ampi = this.franco = 0;
   }
-  valuta(fps, opt, hz = 60) {
+  alleggerisci() {
+    this.carico.memoria();
+    this.step = max(this.step, this.carico.minimo);
+    this.ampi = 0;
+    return this.step;
+  }
+  valuta(fps, opt, hz = 60, heap) {
     if (!opt.dynamic || !opt.goal || !Number.isFinite(fps) || fps <= 0) return false;
     const q = fps / min(opt.goal, hz);
-    if (this.franco) {
+    const minimo = portatile(opt) ? this.carico.registra(q, heap) : 0;
+    if (this.franco && this.step >= minimo) {
       this.franco--;
       return false;
     }
     this.stretti = q < 0.921 ? this.stretti + 1 : 0;
     this.ampi = q > 0.982 ? this.ampi + 1 : 0;
-    const n =
+    const n = max(
+      minimo,
       this.stretti >= 2
         ? min(12, this.step + (q < 0.685 ? 2 : 1))
         : this.ampi >= 5
           ? max(0, this.step - 1)
-          : this.step;
+          : this.step,
+    );
     if (n === this.step) return false;
     this.step = n;
     this.stretti = this.ampi = 0;

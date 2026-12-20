@@ -22,6 +22,7 @@ import { vetrina } from './arsenale.js';
 import { ProgressionManager } from './catalogo.js';
 import { Studio } from './moto/Studio.js';
 import { Officina } from './dispensa/Officina.js';
+import { portatile } from './video/Profili.js';
 import { Cadenza, Regolatore } from './video/Regolatore.js';
 import { BancoProva } from './video/BancoProva.js';
 import { Diagnosi } from './video/Diagnosi.js';
@@ -76,7 +77,13 @@ const servizio = {
     if (!engine) return '';
     const p = engine.pbr.info,
       canvas = engine.renderer.domElement;
-    const volume = engine.hdr ? 'HDR' : 'Profilo compatibile senza HDR';
+    const volume = portatile(opt)
+      ? engine.film?.stats?.hdr
+        ? 'Mobile HDR'
+        : 'Mobile'
+      : engine.hdr
+        ? 'HDR'
+        : 'Profilo compatibile senza HDR';
     const cap = p.error ? 'Materiali incorporati' : 'Ambiente fino a ' + p.selected + ' px';
     return (
       canvas.width +
@@ -234,7 +241,7 @@ const mouse = gestisciPuntatore(game, {
   },
 });
 function play(daEsc = false) {
-  if (!engine || !player || $('play').disabled) return;
+  if (perso || !engine || !player || $('play').disabled) return;
   const fresh = !started;
   mode = 'play';
   controls(true);
@@ -991,6 +998,50 @@ function hud(dt, s) {
   $('score').hidden = manager.night || !level.near(s);
   text('score', 'BERSAGLI    ' + s.scores.filter(Boolean).length + ' / 5   ·   ' + s.hits + ' CENTRI');
 }
+let perso = false;
+const recupero = document.createElement('div');
+recupero.id = 'recuperoVideo';
+recupero.setAttribute('role', 'status');
+recupero.textContent = 'Ripristino della grafica in corso…';
+function adattaCarico(step) {
+  if (!engine) return;
+  const prev = engine.video.fpsTextures;
+  engine.adatta(opt, step);
+  if (prev !== engine.video.fpsTextures) vm?.regola(engine.video.fpsTextures);
+}
+function riduciCarico() {
+  if (portatile(opt) && !perso && engine) {
+    adattaCarico(regolatore.alleggerisci());
+    engine.pbr.rilascia?.();
+  }
+}
+addEventListener('memorypressure', riduciCarico);
+game.addEventListener('webglcontextlost', (e) => {
+  e.preventDefault();
+  perso = true;
+  if (banco.acceso) banco.fine(false);
+  if (mode === 'play') pause();
+  else resetInput();
+  document.body.append(recupero);
+  engine?.smontaVideo(vm);
+  avvio.stats.interruzioni = (avvio.stats.interruzioni || 0) + 1;
+});
+game.addEventListener('webglcontextrestored', () => {
+  // Dopo il ripristino WebGL riassocia il canvas alla stessa partita.
+  queueMicrotask(() => {
+    perso = false;
+    last = windowMs = nframes = 0;
+    cadenza.reset();
+    if (engine) {
+      if (portatile(opt)) regolatore.alleggerisci();
+      engine.ripristina(opt, regolatore.step);
+      vm?.regola(engine.video.fpsTextures);
+    }
+    resetInput();
+    recupero.remove();
+    avvio.stats.ripristini = (avvio.stats.ripristini || 0) + 1;
+  });
+});
 function track(ms) {
   if (ms <= 0) return;
   windowMs += ms;
@@ -1009,7 +1060,8 @@ function track(ms) {
   manager.game.zombies.rig.adjust(relativo, opt.quality);
   manager.session.low =
     opt.quality === 0 || (opt.dynamic && (relativo < 47 || (manager.session.low && relativo < 57)));
-  if (!diagnosi?.viste.id && regolatore.valuta(fps, opt, cadenza.hz)) engine.adatta(opt, regolatore.step);
+  if (!diagnosi?.viste.id && regolatore.valuta(fps, opt, cadenza.hz, performance.memory))
+    adattaCarico(regolatore.step);
   const canvas = engine.renderer.domElement;
   statText =
     fps.toFixed(1) +
@@ -1052,6 +1104,11 @@ function track(ms) {
   nframes = windowMs = maxDt = 0;
 }
 function tick(t) {
+  if (perso) {
+    last = 0;
+    requestAnimationFrame(tick);
+    return;
+  }
   if (banco.acceso) {
     try {
       banco.avanza(t);

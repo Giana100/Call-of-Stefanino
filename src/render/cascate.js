@@ -77,6 +77,12 @@ export function cascata(renderer) {
     stats,
     tune,
     update,
+    riprendi(r) {
+      renderer = r;
+      force = true;
+      previous = null;
+      map.needsUpdate = true;
+    },
     invalidate() {
       force = true;
     },

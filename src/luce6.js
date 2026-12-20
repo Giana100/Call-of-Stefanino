@@ -112,6 +112,7 @@ export function luciSerali(T, scene, lamps = [], shops = []) {
     slots.push({ light, src: null, f: 0 });
   }
   const nearest = [];
+  let limite = slots.length;
   function select(camera) {
     nearest.length = 0;
     for (const a of sources) {
@@ -131,7 +132,7 @@ export function luciSerali(T, scene, lamps = [], shops = []) {
       nearest.push(a);
     }
     nearest.sort((a, b) => a.score - b.score);
-    nearest.length = Math.min(nearest.length, slots.length);
+    nearest.length = Math.min(nearest.length, limite);
     for (const a of nearest) {
       const end = a.shop ? 36 : 55;
       a.goal = 1 - T.MathUtils.smoothstep(camera.distanceTo(a.p), end * 0.54, end);
@@ -143,6 +144,17 @@ export function luciSerali(T, scene, lamps = [], shops = []) {
     spentoLocale,
     rintocchi;
   return function aggiorna(camera, evening) {
+    const taglio = scene.userData.limiteFanali ?? slots.length;
+    if (taglio !== limite) {
+      limite = taglio;
+      here.x = 1e5;
+      for (let i = taglio; i < slots.length; i++) {
+        const slot = slots[i];
+        if (slot.src) slot.src.held = false;
+        slot.src = null;
+        slot.f = slot.light.intensity = 0;
+      }
+    }
     const spenti = scene.userData.buio;
     if (
       rintocchi !== scene.userData.rintocchi ||
@@ -186,12 +198,13 @@ export function luciSerali(T, scene, lamps = [], shops = []) {
       here.copy(camera);
     }
     let active = fade.value < 1;
-    for (const slot of slots) {
+    for (let i = 0; i < limite; i++) {
+      const slot = slots[i];
       const { src, light } = slot;
       // Per pochi istanti l'ultimo fanale illumina il volto di taglio.
       // Riusa il punto luce esistente per non cambiare gli shader compilati.
       const figura = scene.userData.ribalta;
-      if (figura && slot === slots.at(-1)) {
+      if (figura && i === limite - 1) {
         if (src) src.held = false;
         slot.src = null;
         slot.f = 0;
