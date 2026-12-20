@@ -162,4 +162,3 @@ if __name__=='__main__':
  args=a.parse_args(sys.argv[sys.argv.index('--')+1:])
  assert bpy.app.background,'Lanciare in un nuovo processo Blender in background'
  run()
-

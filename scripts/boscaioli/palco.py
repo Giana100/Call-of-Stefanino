@@ -101,4 +101,3 @@ def trasferisci(ob,col):
  for src in list(ob.users_collection):
   src.objects.unlink(ob)
  col.objects.link(ob)
-

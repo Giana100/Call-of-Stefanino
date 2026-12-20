@@ -66,4 +66,3 @@ header=json.dumps([hz,512,indice],separators=(',',':')).encode()
 file=Path('assets/boscaioli/voci.bin')
 file.write_bytes(b'IMA1'+struct.pack('<I',len(header))+header+data)
 print(len(indice),file.stat().st_size)
-

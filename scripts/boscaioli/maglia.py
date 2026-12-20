@@ -139,4 +139,3 @@ class Maglia:
    self.chiudi(row,punto(0,y*s,0),c,s>0,j)
  def linea(self,a,b,r,c,n=None):self.tube([a,b],r,c,n)
  def bilancia(self,a,b,t):return (a,b,clamp(t))
-

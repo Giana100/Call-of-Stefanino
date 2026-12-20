@@ -183,4 +183,3 @@ def posa(c,a,u):
   elif c.prop in ['accetta','martello','ombrello','cazzuola'] and a=='ritratto':
    d['Attrezzo']=(-17,0,0)
  return d
-

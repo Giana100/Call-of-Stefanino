@@ -34,4 +34,3 @@ def crea(i):
  c.donna=c.id in ['camilla','anna','ilaria','elena','npc3']
  return c
 SCHEDE=[crea(i) for i in range(len(righe))]
-

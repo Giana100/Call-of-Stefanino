@@ -331,4 +331,3 @@ def genera(g):
   if amount>.003:g.weights[k]=('Testa','Muso',amount)
  from arnesi import attrezzo
  attrezzo(g)
-
