@@ -1,3 +1,5 @@
+import { Fiera } from '../alba/Fiera.js';
+import { Tesori } from '../alba/Tesori.js';
 import { Comparsa } from '../boscaioli/Comparsa.js';
 import { Registro } from '../boscaioli/Registro.js';
 import { Album } from '../boscaioli/Album.js';
@@ -75,6 +77,8 @@ export class Sessione {
     this.notte = new LucoNotte(this);
     this.incontri = new Incontri(this);
     this.bosco = new Compagnia(this);
+    this.tesori = new Tesori(this);
+    this.fiera = new Fiera(this);
     this.registro = new Registro();
     this.album = new Album(this, this.registro);
     this.comparsa = new Comparsa(this);
@@ -130,6 +134,7 @@ export class Sessione {
     this.loadout.inizia(this);
     this.passaggi?.refresh();
     this.bosco.avvia(this.seed, night);
+    this.tesori.avvia(this.seed, night, test?.online);
     this.risposta.avvia();
     this.gui?.reset();
   }
@@ -155,6 +160,8 @@ export class Sessione {
     this.paese.reset();
     this.comparsa.reset();
     this.bosco.reset();
+    this.tesori.reset();
+    this.fiera.reset();
     this.interactions.reset();
     this.notte.avvia(false);
     this.passaggi?.refresh(this.interactions.local);
@@ -259,6 +266,7 @@ export class Sessione {
         break;
       case 'pickup': {
         r.stat.oggetti++;
+        r.armi.add(d.id);
         const tool = EQUIPMENT[d.id];
         gesto(s, 'raccogli', 0.63, d.id);
         this.manager.items.push(tool.name);
@@ -288,6 +296,7 @@ export class Sessione {
     // Dopo l'aggiornamento di ante, mobili e traffico, prima dei percorsi.
     this.passaggi?.refresh(this.interactions.local);
     this.bosco.tick(dt);
+    this.tesori.tick(dt);
     this.combat.prodigi.tick(dt, s);
     this.combat.tick(clock, s);
     this.xp.tick(dt, s);
@@ -304,6 +313,7 @@ export class Sessione {
     apriVarchi(this.engine.bins, this.game.piazza);
     this.prodigiFx.tick(dt, s);
     this.comparsa.tick(dt, s);
+    this.fiera.tick(dt, s);
     this.fx.tick(dt, s);
     this.stores.tick(dt, s);
     this.radar.tick(dt, s);

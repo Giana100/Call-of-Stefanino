@@ -1,3 +1,4 @@
+import { rapporto } from '../alba/Rapporto.js';
 import { colori, mmss } from './Protocollo.js';
 import { CARDS } from '../sistemi/PowerUpManager.js';
 const $ = (id) => document.getElementById(id);
@@ -69,9 +70,14 @@ export function fine(host, r) {
     $('endTitles').replaceChildren();
     $('endTime').textContent =
       (r.estratto ? 'Estrazione riuscita   /   ' : 'Ultimo rapporto   /   ') + mmss(r.elapsed);
+    $('fallen').querySelector('h2').textContent = r.estratto ? 'Estrazione riuscita' : 'Luco è caduta';
     $('endLine').textContent =
-      (rows.length === 1 ? 'Uno è entrato.' : rows.length + ' sono entrati.') +
-      ' Nessuno è tornato a casa. Il Valeri è ancora aperto.';
+      (rows.length === 1 ? 'Un giocatore' : rows.length + ' giocatori') +
+      '　/　' +
+      (r.estratto ? 'In salvo oltre il paese.' : 'Il Valeri è ancora aperto.');
+    const mia = rows.find((a) => a.id === host.net.me);
+    $('miaAlba').replaceChildren();
+    if (mia?.rendiconto) rapporto($('miaAlba'), mia.rendiconto, host.c, { online: true });
     tabella($('endStats'), rows, host);
     for (const a of awards) {
       const q = rows.find((q) => q.id === a.id);
@@ -90,7 +96,7 @@ export function fine(host, r) {
     host.c.foley.chord(0.55, [1, 0.85, 0.74, 0.62]);
   }
   for (const [action, id, line] of [
-    ['again', 'againRoom', 'Rivincita'],
+    ['again', 'againRoom', 'Riprova'],
     ['lobby', 'backRoom', 'Torna alla lobby'],
   ]) {
     const count = r.choice?.filter(([p, k]) => k === action).length || 0;

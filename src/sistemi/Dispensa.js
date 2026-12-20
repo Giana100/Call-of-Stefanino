@@ -66,6 +66,7 @@ export class Loadout {
   }
   inizia(c) {
     this.ctx = c;
+    for (const id of [...this.items, ...this.granate]) if (id != null) c.run?.armi?.add(id);
     const s = c.player.s;
     s.mag.fill(0);
     for (const id of this.items) s.mag[id] = this.orePiccole ? 4 : EQUIPMENT[id].capacity;

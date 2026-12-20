@@ -1,3 +1,4 @@
+import { riceviTesori } from '../alba/Bottino.js';
 import { leggiRitmo } from '../sistemi/RegiaOrda.js';
 import { durataAttacco, BATTUTA } from '../sistemi/Contatto.js';
 import { gesto } from '../moto/Repertorio.js';
@@ -327,6 +328,8 @@ export class Replica {
     c.notte.avanza(m.seconds);
     this.scene.packet(m);
     if (c.bosco) applicaBosco(c.bosco, m, this.net.me);
+    this.guida = m.guida;
+    if (c.tesori) riceviTesori(c.tesori, m);
     let missing = false;
     for (const data of m.spawn) {
       if (this.horde.has(data[0])) continue;
@@ -363,6 +366,7 @@ export class Replica {
   }
 
   event(k, d) {
+    if (k === 'fiera') return this.c.fiera?.segnale(d);
     if (k === 'bosco') return this.c.comparsa?.segnale(d);
     if (k === 'prodigio') return this.c.prodigiFx.mostra(d);
     this.host.aid.event(k, d);

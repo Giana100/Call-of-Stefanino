@@ -1,3 +1,5 @@
+import { bilancio } from './alba/Bilancio.js';
+import { rapporto } from './alba/Rapporto.js';
 import { usura, TRAMONTO, orologio } from './alba/Tempo.js';
 import { EQUIPMENT } from './sistemi/Dispensa.js';
 import { evacuato } from './sistemi/Calendario.js';
@@ -306,34 +308,32 @@ export class GameModeManager {
   finish() {
     const points = Math.floor(this.t * 2 + this.kills * 100 + this.bosses * 1000 + this.items.length * 300);
     const r = this.session.run;
-    r.end();
+    const stato = this.game.state;
+    this.session.registro.salva();
+    const d = bilancio(this.session, stato.seconds, this.kills, this.bosses);
     const record = this.test ? this.progress.data.record : this.progress.record(points);
-    const root = $('results');
-    root.replaceChildren();
-    for (const [k, v] of [
-      ['Fase', TRAMONTO[this.game.state.chapter]?.name],
-      ['Tempo', durata(this.t)],
-      ['Eliminati', this.kills],
-      ['Boss sconfitti', this.bosses],
-      ['Eliminato da', this.killer],
-      ['Livello / serie', r.level + ' / ' + r.bestCombo],
-      ['Punteggio', points],
-      ['Record', record],
-    ]) {
-      const row = document.createElement('div'),
-        small = document.createElement('small'),
-        b = document.createElement('b');
-      small.textContent = k;
-      b.textContent = v;
-      row.append(small, b);
-      root.append(row);
-    }
+    const el = $('over');
+    el.classList.toggle('salvi', stato.estratto);
+    el.querySelector('h2').textContent = stato.estratto
+      ? 'Estrazione riuscita'
+      : stato.finale
+        ? 'Oltre l’alba'
+        : 'Luco è caduta';
+    el.querySelector('.eyebrow').textContent = 'Luco fino all’alba　 /　 ' + TRAMONTO[stato.chapter].name;
+    rapporto($('results'), d, this.session, { valido: !this.test });
     set(
       $('lootList'),
-      this.test
-        ? 'Prova F9 · Record invariato'
-        : r.economy.earned + ' Stefanini guadagnati   ·   ' + this.items.length + ' ritrovamenti',
+      (stato.estratto
+        ? 'In salvo sulla corriera'
+        : this.killer
+          ? 'Eliminato da ' + this.killer
+          : 'Fine partita') +
+        '　·　' +
+        points +
+        ' punti　·　Record ' +
+        record,
     );
+    r.end();
     this.sound.reset();
   }
 }

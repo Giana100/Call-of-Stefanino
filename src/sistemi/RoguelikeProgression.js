@@ -37,6 +37,9 @@ export class RoguelikeProgression {
     this.vitalizio = 0;
     this.registro = [];
     this.storia = [];
+    this.volti = new Set();
+    this.armi = new Set();
+    this.acquisti = [];
     this.timers = Object.create(null);
     this.hp = 100;
     this.level = 1;
@@ -386,6 +389,7 @@ export class RoguelikeProgression {
     }
     let value = round(
       amount *
+        (t.malocchio ? 1.35 : 1) *
         (1 - 0.04 * lv.armor) *
         (this.syn.zanna && this.correndo ? 0.85 : 1) *
         (1 - (this.aiuto.difesa || 0)) *

@@ -87,7 +87,7 @@ export class Cooperativa {
        <section id="brief" hidden><small id="survivors"></small><h2 id="countdown"></h2><p id="cinemaLine"></p><button id="skipRoom">Vota per saltare</button></section>
        <section id="fallen" hidden><div class="fallSheet">
           <small id="endTime"></small><h2>Luco è caduta</h2><p id="endLine"></p>
-          <div class="resultsScroll" id="endStats"></div><section id="endTitles"></section>
+          <div class="resultsScroll" id="endStats"></div><section id="endTitles"></section><div id="miaAlba"></div>
           </div><footer><button id="againRoom" class="yes">Rivincita</button><button id="backRoom">Torna alla lobby</button><button id="changeRoom">Cambia personaggio</button><button data-leave>Esci dalla stanza</button></footer></section>
        <section id="book" class="recruit" hidden><small>ARCHIVIO PERSONALE</small><h2>Statistiche</h2><p id="recordsText"></p><button data-leave>Menu principale</button></section>
      </div>

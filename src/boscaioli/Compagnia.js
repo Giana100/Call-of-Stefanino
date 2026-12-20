@@ -232,7 +232,13 @@ export class Compagnia {
   cerca(c, s, choose) {
     if (!this.attiva || !this.limite) return;
     for (const o of this.lista) {
-      if (!statoLibero(o) || !stesso(o, s, 3.28)) continue;
+      if (
+        o.evento ||
+        this.w.tesori?.missione?.gruppo.includes(o.serial) ||
+        !statoLibero(o) ||
+        !stesso(o, s, 3.28)
+      )
+        continue;
       const quiz = o.requisito === 'quiz' && !o.esito ? indizio[o.id] : null;
       const frase = quiz ? 'Rispondi · ' + quiz[s.ads > 0.4 ? 2 : 1] : richiesta(o, c);
       choose(
@@ -260,6 +266,7 @@ export class Compagnia {
       c.coop ||
       a.c !== c ||
       !this.lista.includes(o) ||
+      o.evento ||
       !statoLibero(o) ||
       !stesso(o, s, 3.36) ||
       r.ended ||
@@ -331,6 +338,7 @@ export class Compagnia {
     o.variante = this.sim ? a.looks?.[o.id] || 0 : this.w.registro?.variante(o.id) || 0;
     this.avvisa(o, 'ingresso', 0);
     r.stat.reclute++;
+    r.volti.add(o.id);
     if (r.syn.festa) for (const q of this.membri) if (q.active) q.c.run.heal(45);
     benefici(this);
     return true;
@@ -530,9 +538,7 @@ export class Compagnia {
     segui(this.w, o, c, target, dt, target === p ? 0.64 : target === s ? 1.45 : 1.1);
     if (o.edge) return;
     if (o.carica <= 0 && o.tempo <= 0 && o.resto > 2.61) {
-      const sempre = ['cassano', 'tiziano', 'matteo', 'npc3', 'niccolo', 'simone', 'atleta'].includes(
-        o.id,
-      );
+      const sempre = ['cassano', 'tiziano', 'matteo', 'npc3', 'niccolo', 'simone', 'atleta'].includes(o.id);
       if (
         sempre ||
         presenti(c, o, 19).length ||
@@ -580,8 +586,10 @@ export class Compagnia {
       if (sim) {
         sim.world.actor = sim.source = a;
       }
-      if (o.stato === 'libero') this.libero(o, dt);
-      else if (o.stato === 'attivo') this.assisti(o, a, dt);
+      if (o.stato === 'libero') {
+        if (!(o.evento && this.w.tesori?.missione?.id === 'scorta' && this.w.tesori.missione.stadio))
+          this.libero(o, dt);
+      } else if (o.stato === 'attivo') this.assisti(o, a, dt);
       else {
         if (o.scade <= this.t) o.elimina = true;
         o.tempo = max(0, o.tempo - dt);

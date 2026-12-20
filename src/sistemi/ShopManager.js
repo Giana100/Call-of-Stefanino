@@ -204,6 +204,7 @@ export class ShopManager {
       result = this.forecast.name + ' · ' + this.forecast.ability;
     }
     if (r.syn.convenienza) r.gain(cost * 0.2);
+    r.acquisti?.push({ id, at: r.time });
     r.emit('purchase', { shop, id, result, cost });
     return { ok: true, cost, result };
   }

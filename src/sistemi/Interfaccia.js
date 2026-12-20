@@ -707,6 +707,8 @@ export class Interfaccia {
       ['grace', 'Invulnerabile'],
       ['ghost', 'Ghost'],
       ['frost', 'Brina'],
+      ['malocchio', 'Malocchio · danni subiti +35%'],
+      ['caffe', 'Caffè +35%'],
     ])
       if (r.timers[k] > 0) active.push(t + ' ' + Math.ceil(r.timers[k]) + 's');
     if (r.lv.dash) active.push('Dash ' + (r.dashes || Math.ceil(r.timers.dash || 0) + 's'));

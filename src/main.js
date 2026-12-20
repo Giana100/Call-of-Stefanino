@@ -662,6 +662,7 @@ document.addEventListener('keydown', (e) => {
     return;
   }
   if (online?.key(e)) return;
+  if (mode === 'play' && manager.session?.fiera.tasto(e)) return;
   const urna = mode === 'play' && manager.session?.game.piazza?.proposte;
   if (urna && /^(Digit|Numpad)[1-5]$/.test(e.code) && !e.metaKey && !e.altKey && !e.ctrlKey) {
     e.preventDefault();
@@ -1142,7 +1143,7 @@ function tick(t) {
     hud(dt, s);
     track(ms);
     if (net) online.hud?.(dt, s);
-    else if (manager.hp <= 0) gameOver();
+    else if (manager.hp <= 0 || manager.game.state.estratto) gameOver();
     else if (
       !manager.session.incontro.finale &&
       manager.session.combat.catastrophe < 2.85 &&

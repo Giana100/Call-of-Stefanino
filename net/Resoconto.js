@@ -1,3 +1,4 @@
+import { bilancio } from '../src/alba/Bilancio.js';
 const { floor, round } = Math;
 const premi = [
   ['MVP del Mugello', 'Punteggio complessivo', (q) => q.score],
@@ -15,7 +16,7 @@ const premi = [
     (q) => q.downs / (1 + q.kills + q.revives * 3 + q.assists),
   ],
 ];
-export function dati(a) {
+export function dati(a, fine = false) {
   const r = a.c.run,
     s = a.stats;
   return {
@@ -23,6 +24,7 @@ export function dati(a) {
     name: a.p.profile.name,
     slot: a.slot,
     ...s,
+    rendiconto: fine === true ? bilancio(a.c, a.sim.elapsed, s.kills, s.bosses) : undefined,
     meters: floor(s.meters),
     emotes: floor(s.emotes),
     critical: floor(s.critical),
@@ -41,7 +43,7 @@ export function dati(a) {
   };
 }
 export function classifica(sim) {
-  const rows = [...sim.retired, ...sim.people.map(dati)].sort(
+  const rows = [...sim.retired, ...sim.people.map((a) => dati(a, true))].sort(
     (a, b) => b.score - a.score || b.revives - a.revives || a.id - b.id,
   );
   const awards = [];

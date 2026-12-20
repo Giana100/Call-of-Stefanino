@@ -1,0 +1,162 @@
+#obiettivo,
+#strada,
+#bussolaAlba {
+  position: absolute;
+  color: #fff9e4;
+  text-shadow: 0 1px 3px #0a110cbc;
+  letter-spacing: normal;
+  font:
+    600 clamp(14px, 1.1vw, 18px)/1.2 barlow,
+    sans-serif;
+  pointer-events: none;
+}
+#obiettivo {
+  top: 4.8vh;
+  right: 3.45vw;
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 0.18em;
+  width: clamp(245px, 21.5vw, 361px);
+  background: linear-gradient(90deg, #12211fda, #0a1915a7);
+  padding: 0.76em 1em;
+  border-left: 2px solid #ffcd68;
+}
+#obiettivo b,
+#obiettivo em,
+#obiettivo span {
+  grid-column: span 2;
+}
+#obiettivo b {
+  font: 800 1.61em/1 var(--head);
+  text-transform: uppercase;
+}
+#obiettivo small,
+#obiettivo output,
+#obiettivo em {
+  font: 600 0.73em/1.32 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.066em;
+  color: #ffd68b;
+}
+#obiettivo em {
+  margin-top: 0.25em;
+  font-size: 0.698em;
+  letter-spacing: 0.02em;
+  color: #d2edb0;
+}
+#obiettivo output {
+  text-align: right;
+  font-size: 0.83em;
+}
+#obiettivo.ultimo {
+  border-color: #ff986b;
+}
+#obiettivo.ultimo output {
+  color: #ff936a;
+}
+#bussolaAlba {
+  left: 0;
+  top: 0;
+  will-change: transform;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.52em;
+}
+#bussolaAlba i {
+  display: block;
+  width: 1.03em;
+  height: 1.03em;
+  transform: rotate(45deg);
+  border: 2px solid #ffdf86;
+  background: #554421d0;
+  box-shadow: 0 0 9px #21130780;
+}
+#bussolaAlba.lato i {
+  transform: rotate(var(--a));
+  background: #ffe296;
+  clip-path: polygon(50% 0, 100% 100%, 50% 72%, 0 100%);
+}
+#bussolaAlba.vicino {
+  opacity: 0;
+}
+#bussolaAlba span {
+  font: 700 0.76em/1.25 var(--mono);
+  color: #ffe79f;
+  white-space: nowrap;
+  padding: 0.18em 0.52em;
+  background: #19211cbe;
+}
+#strada {
+  top: 15%;
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  min-width: 32em;
+}
+#strada strong {
+  display: block;
+  font: 800 1.66em var(--head);
+  text-transform: uppercase;
+}
+#strada > div {
+  display: flex;
+  justify-content: center;
+  gap: 3px;
+  margin-top: 0.25em;
+}
+#strada button {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  gap: 0.25em 0.41em;
+  font:
+    600 0.98em/1 barlow,
+    sans-serif;
+  min-width: 10.1em;
+  background: #0e1d1de0;
+  padding: 0.75em;
+  border: 1px solid #eee8cc52;
+  color: #fff9e4;
+  text-align: left;
+}
+#strada button kbd {
+  color: #fbd287;
+  font: 600 0.86em var(--mono);
+}
+#strada button small {
+  grid-column: span 2;
+  color: #efdcb9;
+  font-size: 0.84em;
+}
+#strada button.scelta {
+  border-color: #e6ffa4;
+  background: #d9f299;
+  color: #142019;
+}
+#strada button.scelta kbd {
+  color: inherit;
+}
+#strada.scelto {
+  top: 10.5%;
+}
+#strada.scelto small,
+#strada.scelto strong,
+#strada.invitato > div {
+  display: none;
+}
+#strada.scelto button {
+  padding: 0.5em 0.64em;
+  min-width: 6.6em;
+}
+#hud.coopView #obiettivo {
+  top: 12.5%;
+}
+@media (max-height: 700px) {
+  #obiettivo {
+    font-size: 12px;
+  }
+  #obiettivo em {
+    display: none;
+  }
+}

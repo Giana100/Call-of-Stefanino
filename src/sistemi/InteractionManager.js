@@ -380,6 +380,7 @@ export class InteractionManager {
         0.39,
       );
     this.c.incontri?.cerca(this.c, s, choose);
+    this.c.tesori?.cerca(this.c, s, choose);
     this.c.bosco?.cerca(this.c, s, choose);
     const provviste = this.c.provviste;
     if (provviste)

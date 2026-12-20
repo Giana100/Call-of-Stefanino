@@ -65,6 +65,8 @@ const css =
   txt('src/dispensa/studio.css') +
   txt('src/boscaioli/album.css') +
   txt('src/boscaioli/compagnia.css') +
+  txt('src/alba/fiera.css') +
+  txt('src/alba/rapporto.css') +
   (process.argv.includes('--lab') ? txt('src/online/controllo.css') : '');
 const code =
   '/*\n' +

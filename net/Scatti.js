@@ -1,3 +1,4 @@
+import { inviaTesori } from '../src/alba/Bottino.js';
 import { aspetto } from '../src/brigata/Aspetto.js';
 import { info, horde, pack, subset } from '../src/online/Pacchetti.js';
 import { angolo } from '../src/online/Protocollo.js';
@@ -260,6 +261,8 @@ export function fotografia(sim, p, full = false, batch = null) {
     spell: sim.spells.active,
     cast: sim.spells.cast,
     world: sim.world.packet(p, full),
+    fiera: inviaTesori(sim.world.tesori, last, full, sim.n),
+    guida: s.finale ? sim.guida() : undefined,
     bosco: paccoBosco(sim.world.bosco, a, observer, last, full, sim.n),
     spawn,
     gone,

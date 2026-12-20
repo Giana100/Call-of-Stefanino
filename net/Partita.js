@@ -57,6 +57,7 @@ export class Partita {
   start() {
     this.game.start(0, null, this.room.players.get(this.room.leader)?.profile, this.seed);
     this.world.bosco.avvia(this.seed);
+    this.world.tesori.avvia(this.seed);
   }
   summary() {
     const s = this.state;
@@ -100,7 +101,7 @@ export class Partita {
     if (!temp) {
       if (!a.waiting && !this.result) {
         if (this.retired.length >= 64) this.retired.shift();
-        this.retired.push(dati(a));
+        this.retired.push(dati(a, true));
         this.retiredDevices.add(a.p.device);
       }
       a.c.combat.banda.reset();
@@ -127,6 +128,10 @@ export class Partita {
   drop(a) {
     if (!this.aid.carry(a)) this.world.drop(a);
   }
+  guida() {
+    const v = this.people.filter((a) => a.p.peer && a.active);
+    return (v.find((a) => a.id === this.room.leader) || v[0])?.id;
+  }
   action(p, m) {
     if (!p.actor) return 'locked';
     if (m.do === 'tinte') {
@@ -141,6 +146,10 @@ export class Partita {
       return null;
     }
     if (!p.actor?.active || p.actor.helping || p.actor.carry) return 'locked';
+    if (m.do === 'percorso') {
+      if (p.id !== this.guida()) return 'locked';
+      return this.world.tesori.scegli(p.actor.c, m.scelta) ? null : 'invalid';
+    }
     if (m.do === 'voto') return this.game.piazza?.vota(p.id, m.urna, m.scelta) ? null : 'invalid';
     if (m.do === 'equip' && p.actor.active && p.actor.c.loadout.items.includes(m.id)) {
       p.actor.player.equip(m.id);
@@ -206,6 +215,7 @@ export class Partita {
     }
     if (k === 'pickup') {
       a.c.run.stat.oggetti++;
+      a.c.run.armi.add(d.id);
       if (d.rank >= 4) a.stats.legend++;
       this.room.event('pickup', { id: a.id, item: d.id, rank: d.rank, code: d.code });
       return;
@@ -365,6 +375,7 @@ export class Partita {
     }
     this.world.actor = this.people.find((a) => a.active) || this.people[0];
     this.world.bosco.tick(dt);
+    this.world.tesori.tick(dt);
     this.orda.advance(dt);
     this.carico?.();
     this.aid.tick(dt);

@@ -1,0 +1,238 @@
+#over.box {
+  --luce: #ffbd74;
+  width: min(1210px, 95vw);
+  height: min(91dvh, 990px);
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  background:
+    radial-gradient(ellipse at 94% -21%, #86543045, transparent 50%),
+    linear-gradient(125deg, #1a2222f9, #0c1717fa 61%);
+  padding: clamp(19px, 3.8dvh, 59px) clamp(21px, 3.2vw, 52px);
+  border-color: #c8cec531;
+}
+#over.box.salvi {
+  --luce: #def887;
+  background:
+    radial-gradient(ellipse at 94% -21%, #77904233, transparent 50%),
+    linear-gradient(125deg, #1b302df9, #0b1718fc 61%);
+}
+#over .eyebrow,
+#lootList {
+  font: 600 clamp(11px, 0.84vw, 15px)/1.22 var(--mono);
+  letter-spacing: 0.054em;
+  text-transform: uppercase;
+  color: var(--luce);
+}
+#over h2 {
+  font: 800 clamp(39px, 7.2dvh, 84px)/0.96 var(--head);
+  letter-spacing: -0.012em;
+  text-transform: uppercase;
+  margin: 0.13em 0 0.4em;
+}
+#results.rapportoAlba,
+#miaAlba.rapportoAlba {
+  --positivo: #d9f6a0;
+  display: grid;
+  grid-template-columns: minmax(0, 0.94fr) minmax(0, 1.13fr);
+  gap: clamp(17px, 3vw, 48px);
+  font:
+    500 clamp(14px, 1.03vw, 18px)/1.2 barlow,
+    sans-serif;
+  color: #f0f3e7;
+  margin: 0;
+  touch-action: pan-y;
+  letter-spacing: 0;
+}
+#miaAlba.rapportoAlba {
+  margin-top: 2em;
+}
+#results.rapportoAlba {
+  flex: 1;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #dbe9c85f transparent;
+  padding-right: 0.72em;
+}
+.occhielloAlba {
+  text-transform: uppercase;
+  font: 600 0.78em/1.11 var(--mono);
+  letter-spacing: 0.08em;
+  color: #cce1da;
+  padding-bottom: 0.62em;
+  border-bottom: 1px solid #dae9e34a;
+  white-space: pre-wrap;
+}
+.numeriAlba {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.21em 0.34em;
+  margin: 0.63em 0;
+}
+.misuraAlba {
+  padding: 0.6em 0.18em 0.56em 0;
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  gap: 0.23em;
+  border-bottom: 1px solid #dae9e31c;
+}
+.misuraAlba span {
+  font-size: 0.92em;
+  color: #cdcfbd;
+}
+.misuraAlba strong {
+  font: 700 2.08em/1 var(--head);
+  white-space: nowrap;
+}
+#results .misuraAlba small,
+.misuraAlba small {
+  font: 600 0.67em/1.2 var(--mono);
+  color: #95a8a5;
+  letter-spacing: 0.014em;
+  text-transform: uppercase;
+}
+#results .misuraAlba.migliore small,
+.misuraAlba.migliore small {
+  color: var(--positivo);
+}
+.misuraAlba:nth-child(-n + 4) strong {
+  color: var(--positivo);
+  font-size: 2.72em;
+}
+.distintiviAlba {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.38em;
+  margin: 0.7em 0 1.18em;
+  color: #c2cfbf;
+}
+.sigilloAlba {
+  display: flex;
+  align-items: center;
+  gap: 0.58em;
+  min-height: 2.34em;
+  padding: 0.32em 0.66em 0.32em 0.45em;
+  border: 1px solid #d1dbcb1f;
+  border-left: 2px solid var(--colore);
+  background: #789a9117;
+  color: #f1f1e7;
+  font:
+    600 0.92em/1.05 barlow,
+    sans-serif;
+}
+.sigilloAlba .sign {
+  height: 1.5em;
+  width: 1.5em;
+  stroke: var(--colore);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+}
+.sigilloAlba strong {
+  color: var(--colore);
+  font: 600 0.84em var(--mono);
+}
+.amicoAlba {
+  padding: 0 0.8em 0 0;
+}
+.amicoAlba img {
+  height: 2.51em;
+  width: 2.51em;
+  background: linear-gradient(128deg, #ffffff04, var(--colore));
+}
+.attrezzoAlba {
+  flex: 0 0 24%;
+  min-width: 92px;
+  color: var(--colore);
+  text-align: center;
+  font-size: 0.83em;
+  font-weight: 600;
+  line-height: 1.12;
+}
+.attrezzoAlba.passato {
+  opacity: 0.72;
+}
+.attrezzoAlba canvas {
+  display: block;
+  width: 100%;
+  height: 4.2em;
+  object-fit: contain;
+  background: radial-gradient(#9dad9a39, transparent 70%);
+  margin-bottom: 0.21em;
+}
+#lootList {
+  font-size: clamp(10px, 0.82vw, 14px);
+  padding: 0.86em 0 0.42em;
+  margin: 0;
+}
+#over .decision {
+  margin: 0.87em 0 0;
+  gap: 0.67em;
+}
+#over .decision button {
+  height: clamp(38px, 6.2dvh, 77px);
+  font: 700 clamp(16px, 2.5dvh, 30px)/1 var(--head);
+  background: #ffffff0a;
+  border: 1px solid #e6ede04d;
+  color: #e8e9e5;
+}
+#over .decision button:hover {
+  background: #ffffff25;
+}
+#over #retry {
+  background: #d9f99b;
+  color: #12221b;
+  border: 0;
+}
+#over #retry:hover {
+  background: #edfebd;
+}
+@media (max-width: 1050px) {
+  #results.rapportoAlba,
+  #miaAlba.rapportoAlba {
+    font-size: 13px;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.4em;
+  }
+  .numeriAlba {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .misuraAlba:nth-child(-n + 4) strong {
+    font-size: 2em;
+  }
+}
+@media (max-width: 680px) {
+  #results.rapportoAlba,
+  #miaAlba.rapportoAlba {
+    grid-template-columns: 1fr;
+    gap: 0.55em;
+  }
+  #over .decision button {
+    padding: 0.29em 0.45em;
+  }
+}
+@media (max-height: 580px) {
+  #over.box {
+    height: 100dvh;
+    max-height: none;
+    width: 100%;
+    padding: max(env(safe-area-inset-top), 10px) max(env(safe-area-inset-right), 4vw)
+      max(env(safe-area-inset-bottom), 10px) max(env(safe-area-inset-left), 4vw);
+  }
+  #over h2 {
+    font-size: 31px;
+    margin: 0.1em 0 0.38em;
+  }
+  #over .eyebrow {
+    display: none;
+  }
+  #over .decision {
+    margin: 0.43em 0 0;
+  }
+  #lootList {
+    padding: 0.55em 0 0;
+  }
+}

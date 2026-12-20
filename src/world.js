@@ -182,6 +182,14 @@ function registra(o) {
   if (!ruolo || !distanza) throw Error('Dati di istanza incompleti ' + o.name);
   const a = o.instanceMatrix.array.slice(),
     m = o.material;
+  // Il salice alla fermata ricadeva fin sotto gli occhi dei passeggeri.
+  // Potatura laterale identica sui tre LOD. Il fusto resta nella stessa aiuola.
+  if (ruolo === 'tronco' || ruolo === 'fronde') {
+    for (let i = 0; i < a.length; i += 16) {
+      if (Math.abs(a[i + 12] - 48.81) > 0.05 || Math.abs(a[i + 14] + 100.71) > 0.05) continue;
+      for (const k of [0, 1, 2, 8, 9, 10]) a[i + k] *= 0.44;
+    }
+  }
   o.instanceMatrix.setUsage(T.DynamicDrawUsage);
   o.frustumCulled = false;
   o.castShadow = ruolo !== 'prato';

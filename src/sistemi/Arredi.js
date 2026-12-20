@@ -154,6 +154,7 @@ export function bell(c, b) {
         pull,
         () => {
           b.sound();
+          c.tesori?.occasioni.suona(s);
           c.run.discover('Campanile di San Pietro');
         },
         0.71,
