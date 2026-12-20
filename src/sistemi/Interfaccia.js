@@ -1,3 +1,4 @@
+import { dettaglio } from '../tocco/Rapide.js';
 import { orologio } from '../alba/Tempo.js';
 import { Sportello } from '../paese/Sportello.js';
 import { provino } from '../dispensa/Provino.js';
@@ -118,10 +119,15 @@ export class Interfaccia {
   action(a) {
     if (this.pane.hidden) return;
     if (this.page === 'banco' && a !== 'leave') return this.sportello.azione(a);
+    if (this.page === 'cards' && this.ctx.controlli?.touch) {
+      if (a.startsWith('card')) return dettaglio(this.ctx, this.pane, this.ctx.run.hand, +a.slice(4));
+      if (a.startsWith('scegli')) a = 'card' + a.slice(6);
+    }
     if (this.ctx.coop?.host.panelAction(a)) return;
     const c = this.ctx,
       r = c.run;
     if (this.page === 'cards') {
+      if (a === 'leave' && c.coop) return this.leave();
       if (a === 'reroll') {
         if (r.reroll()) {
           c.foley.chord(0.78, [1, 0.91, 1.25]);
@@ -205,13 +211,15 @@ export class Interfaccia {
       (hand.special ? 'Carta speciale' : 'Livello ' + id2(hand.level)) +
       '</h2><p>' +
       (c.coop
-        ? 'La squadra continua a giocare · T per rimandare'
+        ? c.controlli?.touch
+          ? 'La squadra continua a giocare'
+          : 'La squadra continua a giocare · T per rimandare'
         : 'Scegli una carta per riprendere la partita') +
       (r.pending.length > 1 ? ' · Altre scelte ' + (r.pending.length - 1) : '') +
       '</p></div>' +
       '<div class="deck">' +
       list +
-      '</div><div class="wallet">' +
+      '</div><div class="confermaT" hidden><div><b></b><span></span></div><button type="button">Conferma</button></div><div class="wallet">' +
       balance(r) +
       (c.coop ? button('leave', 'Più tardi', 'T') : '') +
       '<button data-do="reroll" ' +

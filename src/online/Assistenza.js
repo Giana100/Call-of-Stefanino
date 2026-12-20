@@ -5,7 +5,7 @@ const label = (k) => k.replace(/^Key/, '').replace(/^Digit/, '');
 const text = (n, s) => {
   if (n.textContent !== s) n.textContent = s;
 };
-const crawl = ['forward', 'back', 'left', 'right'];
+const crawl = ['forward', 'back', 'left', 'right', 'asseX', 'asseY'];
 export class Assistenza {
   constructor(host) {
     this.host = host;
@@ -178,6 +178,13 @@ export class Assistenza {
     if ((v.help || down) && (this.beat -= dt) <= 0) {
       this.beat = v.help ? 0.71 : max(0.48, min(1.18, v.bleed * 0.087));
       c.foley.play('switch', null, 0.39, v.help ? 1.16 : 0.54);
+    }
+    if (c.controlli?.touch) {
+      if (dead) line = 'Rientro tra ' + Math.max(0, ceil(v.ritorno - r.last.time)) + ' s';
+      else if (down && !v.helper && !v.carriedBy) line = 'Chiama aiuto o striscia al riparo';
+      else if (v.carry) line = 'Posa il compagno per rianimarlo';
+      else if (v.help) line = 'Continua a premere　·　' + Math.round(v.progress * 100) + ' %';
+      else if (r.you.hint && !down) line = 'Tieni premuto per rianimare';
     }
     text(this.title, title);
     text(this.copy, line);

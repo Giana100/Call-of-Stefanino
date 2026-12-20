@@ -361,6 +361,15 @@ class Sopravvissuto {
     if (lobby) {
       const dense = this.host.room.players.length > 4;
       tag.classList.toggle('dense', dense);
+      if (dense) {
+        // In verticale i nomi su due file restano leggibili anche in otto.
+        const n = this.host.room.players.indexOf(p);
+        if (n !== this.posizione) {
+          this.posizione = n;
+          tag.style.setProperty('--fila', n < 4 ? 0 : 1);
+          tag.style.setProperty('--posto', n % 4);
+        }
+      }
       tag.classList.toggle('isReady', p.ready);
       tag.classList.toggle('absent', !p.online);
       const line = p.online

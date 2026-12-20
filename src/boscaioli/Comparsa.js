@@ -100,7 +100,7 @@ export class Comparsa {
       return;
     }
     const gui = c.gui,
-      key = gui?.pretty(gui.binds.interact) || 'F';
+      key = c.controlli?.pad ? 'X' : gui?.pretty(gui.binds.interact) || 'F';
     const b = NOMI[o.id],
       r = c.run;
     const l = richiesta(o, c),

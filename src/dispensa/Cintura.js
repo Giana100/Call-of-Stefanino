@@ -29,7 +29,7 @@ const piccolo = {
   anguria: 'Anguria',
   mozzarella: 'Mozzarella',
 };
-const icona = (w) =>
+export const icona = (w) =>
   '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.65"><path d="' +
   (icone[w.key] ?? (w.melee ? icone.lama : w.oneUse || w.capacity >= 48 ? icone.pesante : icone.arma)) +
   '"/></svg>';

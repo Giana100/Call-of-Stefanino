@@ -67,6 +67,10 @@ const css =
   txt('src/boscaioli/compagnia.css') +
   txt('src/alba/fiera.css') +
   txt('src/alba/rapporto.css') +
+  txt('src/tocco/comandi.css') +
+  txt('src/tocco/editor.css') +
+  txt('src/tocco/schermi.css') +
+  txt('src/tocco/insieme.css') +
   (process.argv.includes('--lab') ? txt('src/online/controllo.css') : '');
 const code =
   '/*\n' +

@@ -1,3 +1,4 @@
+import { periferiche } from './tocco/Dispositivo.js';
 import { combinazioneOpera } from './superficie.js';
 import { videoDati } from './video/Profili.js';
 import { pannello } from './video/Impostazioni.js';
@@ -14,12 +15,13 @@ export const profile = {
   ...avatarDefaults,
   ...saved.profile,
 };
+const mobile = periferiche().mobile;
 export const opt = {
-  combattimento: 0,
+  combattimento: mobile ? 1 : 0,
   aiutoMira: 0.46,
-  cambioAuto: false,
-  ricaricaAuto: false,
-  scavalcaAuto: false,
+  cambioAuto: mobile,
+  ricaricaAuto: mobile,
+  scavalcaAuto: mobile,
   rapidaCarte: false,
   sensitivity: 1,
   airControl: 0.36,
@@ -314,7 +316,8 @@ export function menu(avatar, onchange, prova) {
           body.append(aiuto);
         }
       }
-    } else if (i === 3) {
+    } else if (i === 5) prova.tocco?.(body);
+    else if (i === 3) {
       for (const [k, t] of Object.entries(labels)) {
         const b = button(pretty(binds[k]), () => {
           if (capture) section(3);

@@ -211,6 +211,7 @@ export class Squadra {
         this.slots.set(p.id, b);
       }
       b.box.style.order = p.slot;
+      b.box.classList.toggle('locale', p.id === this.host.net.me);
       put(b.title, (room.leader === p.id ? '★ ' : '') + p.profile.name);
       b.box.classList.toggle('absent', !p.online);
     }

@@ -132,7 +132,14 @@ async function avviaChrome(endpoint, profile, job, width, height, misura) {
     }
   });
   let count = 0;
-  const open = async (pathname = '', w = width, h = height, saved = null, context = null) => {
+  const open = async (
+    pathname = '',
+    w = width,
+    h = height,
+    saved = null,
+    context = null,
+    telefono = null,
+  ) => {
     const url = endpoint + pathname,
       serial = ++count;
     const { browserContextId } = offline
@@ -201,7 +208,23 @@ async function avviaChrome(endpoint, profile, job, width, height, misura) {
         downloadThroughput: 0,
         uploadThroughput: 0,
       });
-    await size(w, h);
+    if (telefono) {
+      await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 10 });
+      if (telefono.userAgent)
+        await send('Emulation.setUserAgentOverride', {
+          userAgent: telefono.userAgent,
+          platform: telefono.platform || 'Android',
+        });
+      await send('Emulation.setDeviceMetricsOverride', {
+        width: w,
+        height: h,
+        deviceScaleFactor: telefono.dpr || 1,
+        mobile: true,
+        screenWidth: w,
+        screenHeight: h,
+      });
+      if (telefono.inset) await send('Emulation.setSafeAreaInsetsOverride', { insets: telefono.inset });
+    } else await size(w, h);
     if (saved)
       await send('Page.addScriptToEvaluateOnNewDocument', {
         source:
@@ -258,6 +281,7 @@ async function avviaChrome(endpoint, profile, job, width, height, misura) {
       log,
       close,
       ready,
+      targetId,
       sessionId,
       browserContextId,
     };

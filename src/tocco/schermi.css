@@ -1,0 +1,829 @@
+/* Schede e indicazioni di partita */
+.mano #hud {
+  --margineS: calc(var(--sx) + 13 * var(--u));
+  --margineD: calc(var(--dx) + 13 * var(--u));
+  --latoT: calc(var(--su) + 96 * var(--u));
+}
+.mano #hud #incontroHud,
+.mano #hud #compagniHud:not([hidden]) + #incontroHud {
+  left: calc(var(--sx) + 73 * var(--u));
+  right: auto;
+  top: calc(var(--su) + 88 * var(--u));
+  width: min(28vw, calc(212 * var(--u)));
+  padding: 0.55em 0.68em;
+  gap: 0.27em;
+  font-size: max(10px, calc(11 * var(--u)));
+  transform: none;
+  line-height: 1.1;
+  background: linear-gradient(105deg, #0b171af2, #101d1de8);
+  border-radius: 4px;
+}
+.mano #incontroHud .boscoTesta img {
+  width: 3.1em;
+  height: 3.1em;
+}
+.mano #incontroHud .boscoTesta b {
+  font-size: 1.6em;
+}
+.mano #incontroHud .boscoTesta small {
+  font-size: 0.88em;
+  letter-spacing: 0.03em;
+}
+.mano #incontroHud :is(p, kbd, .boscoRispondi div) {
+  display: none;
+}
+.mano #incontroHud h4 {
+  letter-spacing: 0;
+  margin: 0;
+  font-size: 0.82em;
+}
+.mano #incontroHud .boscoRispondi {
+  border: 0;
+  color: var(--rango);
+  padding: 0.1em 0 0;
+  font-size: 0.96em;
+}
+.mano #hud #compagniHud {
+  font-size: max(10px, calc(11 * var(--u)));
+  top: var(--latoT);
+  left: var(--margineS);
+  display: flex;
+  gap: 0.24em;
+  flex-direction: row;
+  flex-wrap: wrap;
+  width: calc(236 * var(--u));
+}
+.mano #hud .compagnoHud {
+  width: calc(114 * var(--u));
+  padding-right: 0.25em;
+  gap: 0.3em;
+}
+.mano #hud .compagnoHud img {
+  width: 2.25em;
+  height: 2.85em;
+}
+.mano #hud .compagnoHud b {
+  font-size: 1.12em;
+}
+.mano #hud .compagnoHud em {
+  display: none;
+}
+.mano #hud .compagnoHud small {
+  font-size: 0.79em;
+  grid-column: span 2;
+}
+.mano #hud:has(#incontroHud:not([hidden])) #compagniHud {
+  top: calc(var(--su) + 69 * var(--u));
+  left: calc(var(--sx) + 105 * var(--u));
+  flex-wrap: nowrap;
+}
+.mano #hud:has(#incontroHud:not([hidden])) .compagnoHud :is(img, i, small) {
+  display: none;
+}
+.mano #hud:has(#incontroHud:not([hidden])) .compagnoHud {
+  width: auto;
+  padding: 0.2em;
+}
+.mano #hud:has(#incontroHud:not([hidden])) .compagnoHud output {
+  padding-left: 0.4em;
+}
+.mano #hud #perks {
+  left: 50%;
+  bottom: calc(var(--giu) + 73 * var(--u));
+  transform: translateX(-50%);
+  font:
+    650 max(10px, calc(11 * var(--u))) barlow,
+    sans-serif;
+  letter-spacing: 0;
+  text-align: center;
+  width: 33vw;
+  white-space: pre-line;
+}
+.mano #hud #roll {
+  left: 50%;
+  top: calc(var(--su) + 57 * var(--u));
+  transform: translateX(-50%);
+  font: 750 max(11px, calc(15 * var(--u))) var(--head);
+  letter-spacing: 0.04em;
+}
+.mano #hud #notices,
+.mano #hud #obiettivo {
+  top: calc(var(--su) + 9 * var(--u));
+  right: calc(var(--dx) + 118 * var(--u));
+  width: min(23vw, calc(194 * var(--u)));
+  font-size: max(10px, calc(12 * var(--u)));
+}
+.mano #hud #obiettivo {
+  gap: 0.16em;
+  padding: 0.5em 0.66em;
+  border-radius: 4px;
+}
+.mano #hud #obiettivo b {
+  font-size: 1.25em;
+  line-height: 1.05;
+}
+.mano #hud #obiettivo :is(em, small) {
+  display: none;
+}
+.mano #hud #obiettivo output {
+  grid-area: 1/2;
+  font-size: 0.88em;
+}
+.mano #hud #obiettivo b {
+  grid-area: 1/1;
+}
+.mano #hud #bussolaAlba {
+  font-size: max(11px, calc(12 * var(--u)));
+  gap: 0.27em;
+}
+.mano #hud #bussolaAlba span {
+  font-size: 0.85em;
+}
+.mano #hud:has(#obiettivo:not([hidden])) #notices {
+  top: calc(var(--su) + 72 * var(--u));
+  right: calc(var(--dx) + 65 * var(--u));
+}
+.mano #notices .gainNote {
+  font-size: 1em;
+  padding: 0.34em 0.62em;
+  gap: 0.55em;
+  line-height: 1.1;
+  border-radius: 3px;
+  letter-spacing: 0;
+}
+.mano #notices .gainNote b {
+  font-size: 1.24em;
+  margin: 0 0 0.16em;
+}
+.mano #notices .gainNote svg {
+  width: 1.8em;
+  height: 1.8em;
+  flex-basis: 1.8em;
+}
+.mano #hud :is(#tide, #subtitles) {
+  letter-spacing: 0;
+  font:
+    600 max(11px, calc(12 * var(--u)))/1.14 barlow,
+    sans-serif;
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  max-width: 38vw;
+}
+.mano #hud #subtitles {
+  bottom: calc(var(--giu) + 105 * var(--u));
+  border-radius: 4px;
+  background: #0c171bbf;
+  padding: 0.31em 0.65em;
+  width: max-content;
+}
+.mano #hud #tide {
+  top: calc(var(--su) + 79 * var(--u));
+}
+.mano #hud #strada {
+  top: calc(var(--su) + 58 * var(--u));
+  font-size: max(11px, calc(13 * var(--u)));
+  min-width: 0;
+}
+.mano #hud #strada strong {
+  font-size: 1.3em;
+}
+.mano #hud #strada button {
+  padding: 0.51em 0.6em;
+  text-align: center;
+  min-width: min(9.18em, 27vw);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 3.41em;
+  border-radius: 4px;
+}
+.mano #hud:has(#strada:not([hidden])) :is(#roll, #tide) {
+  display: none;
+}
+.mano #hud #boss {
+  top: calc(var(--su) + 51 * var(--u));
+  font-size: max(13px, calc(16 * var(--u)));
+}
+.mano #hud #cue {
+  top: 28%;
+  line-height: 1.1;
+  width: 52vw;
+}
+.mano #hud #cue strong {
+  font-size: max(20px, calc(29 * var(--u)));
+}
+.mano #hud #cue small {
+  font-size: max(10px, calc(11 * var(--u)));
+}
+.mano #hud #cue span {
+  font:
+    600 max(12px, calc(14 * var(--u))) barlow,
+    sans-serif;
+  margin: 0;
+  letter-spacing: 0;
+}
+.mano #hud #ritrovamento {
+  left: calc(var(--sx) + 78 * var(--u));
+  top: var(--latoT);
+  right: auto;
+  bottom: auto;
+  transform: none;
+  width: min(27vw, calc(230 * var(--u)));
+  font-size: max(11px, calc(12 * var(--u)));
+  padding: 0.6em;
+}
+.mano #hud #ritrovamento footer {
+  display: none;
+}
+.mano #hud #ritrovamento strong {
+  font-size: 1.35em;
+}
+.mano #hud:has(#boss:not([hidden])) #roll,
+.mano #hud:has([data-comando='cards']:not([hidden])) #perks {
+  display: none;
+}
+.mano #hud #teammates {
+  top: var(--latoT);
+  left: var(--margineS);
+  grid-auto-flow: row;
+  grid-template-columns: repeat(2, calc(102 * var(--u)));
+  grid-template-rows: auto;
+  gap: 2px;
+}
+.mano #hud #teammates .memberBox {
+  width: auto;
+  border-radius: 1px;
+  padding: 2px 4px;
+  gap: 0;
+}
+.mano #hud #teammates .memberBox img,
+.mano #hud #teammates .memberBox svg {
+  display: none;
+}
+.mano #hud #teammates .memberBox strong {
+  font-size: max(11px, calc(12 * var(--u)));
+}
+.mano #hud #teammates .memberBox span {
+  font-size: max(9px, calc(10 * var(--u)));
+}
+.mano #hud #teammates .memberBox i,
+.mano #hud #teammates .memberBox b {
+  height: 2px;
+}
+.mano #hud #feedOnline {
+  top: auto;
+  bottom: var(--giu);
+  right: var(--margineD);
+  font-size: 10px;
+}
+.mano #hud:has(#teammates:not([hidden])) #compagniHud {
+  left: calc(var(--sx) + 105 * var(--u));
+  top: calc(var(--su) + 68 * var(--u));
+  flex-wrap: nowrap;
+}
+.mano #hud:has(#teammates:not([hidden])) .compagnoHud {
+  width: auto;
+  min-width: calc(74 * var(--u));
+  padding: 0.14em;
+}
+.mano #hud:has(#teammates:not([hidden])) .compagnoHud :is(img, small) {
+  display: none;
+}
+.mano #hud:has(#teammates:not([hidden])) .compagnoHud output {
+  padding-left: 0.32em;
+}
+.mano #hud:has(#teammates:not([hidden])) #incontroHud,
+.mano #hud:has(#teammates:not([hidden])) #ritrovamento {
+  left: calc(var(--sx) + 110 * var(--u));
+}
+.mano #hud:has(:is(#incontroHud, #ritrovamento):not([hidden])) #teammates {
+  grid-template-columns: calc(90 * var(--u));
+}
+.mano #hud:has(:is(#incontroHud, #ritrovamento):not([hidden])) #teammates .memberBox {
+  padding: 1px 3px;
+}
+.mano #hud:has(:is(#incontroHud, #ritrovamento):not([hidden])) #teammates .memberBox i {
+  display: none;
+}
+.mano #hud #radioChat.writing,
+.mano #hud #proposal {
+  z-index: 9;
+  pointer-events: auto;
+}
+.mano #hud #proposal button {
+  min-height: 38px;
+}
+
+.telefono #overlay {
+  padding: var(--su) var(--dx) var(--giu) var(--sx);
+  backdrop-filter: none;
+  background: #071113cc;
+}
+.telefono #overlay > .box {
+  max-width: 100%;
+  max-height: calc(100dvh - var(--su) - var(--giu) - 8px);
+  overscroll-behavior: contain;
+}
+.telefono #survivalPanel {
+  max-height: calc(100dvh - var(--su) - var(--giu));
+  overscroll-behavior: contain;
+}
+.telefono #survivalPanel kbd {
+  display: none;
+}
+.telefono #survivalPanel :is(.wallet, .confermaT) button {
+  font: 800 clamp(14px, 4.6dvh, 20px)/1 var(--head);
+  padding: 0 0.87em;
+  min-height: clamp(35px, 10.2dvh, 54px);
+  border-radius: 4px;
+  white-space: nowrap;
+  text-transform: uppercase;
+}
+.telefono .wallet {
+  gap: 0.5em;
+  font-size: clamp(11px, 3.5dvh, 17px);
+  margin: 0 0.1em;
+}
+.telefono .confermaT {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1em;
+  text-align: left;
+  margin: 0.1em;
+  grid-column: 1/-1;
+  line-height: 1.1;
+  font-size: clamp(12px, 3.5dvh, 18px);
+}
+.telefono .confermaT button,
+.telefono #survivalPanel .confermaT button:hover {
+  background: #ddffa7;
+  color: #10231d;
+  padding-inline: 1.4em;
+}
+.telefono .confermaT b {
+  display: block;
+  color: var(--rango);
+  font: 700 1.2em/1.1 var(--head);
+}
+.telefono #survivalPanel .drawing:has(.confermaT:not([hidden])) .wallet {
+  display: none;
+}
+.telefono #survivalPanel .offer[aria-pressed='true'] {
+  box-shadow:
+    0 0 0 2px var(--accent),
+    inset 0 0 58px var(--ink);
+  color: #fff;
+  transform: translateY(-2px);
+}
+.telefono #survivalPanel .offer:not([aria-pressed='true']):hover {
+  box-shadow:
+    inset 0 0 0 1px #ffe2,
+    inset 0 3px var(--accent);
+  transform: none;
+  color: inherit;
+}
+.telefono #survivalPanel .drawing {
+  width: 97%;
+  margin: 1dvh auto;
+}
+.telefono .drawing .seal b,
+.telefono .drawing .overline {
+  display: none;
+}
+.telefono .drawing .rollHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.4em;
+  text-align: left;
+  margin: 0;
+}
+.telefono #survivalPanel .drawing .rollHead h2 {
+  font-size: clamp(20px, 7.2dvh, 43px) !important;
+}
+.telefono .rollHead p {
+  font:
+    600 clamp(12px, 3.5dvh, 18px)/1.1 barlow,
+    sans-serif;
+  margin: 0 !important;
+  text-align: right;
+}
+.telefono #survivalPanel .drawing .grade {
+  display: block;
+  letter-spacing: 0;
+  padding: 0;
+  font:
+    700 clamp(10px, 2.77dvh, 15px)/1.07 barlow,
+    sans-serif;
+  text-transform: none;
+}
+.telefono #survivalPanel .drawing .cardLine {
+  justify-content: center;
+}
+.telefono #survivalPanel .drawing :is(small, .levelLine) {
+  font: 600 clamp(9px, min(1.3vw, 2.9dvh), 14px)/1.05 var(--mono);
+  letter-spacing: 0.02em;
+}
+@media (orientation: landscape) {
+  .telefono .drawing .deck {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: clamp(5px, 1vw, 14px);
+    margin: 2dvh 0;
+  }
+  .telefono .drawing .offer {
+    display: flex;
+    align-items: center;
+    justify-content: start;
+    gap: 1.15dvh;
+    text-align: center;
+    padding: 2.6dvh 0.87vw 2.2dvh;
+    min-height: clamp(163px, 64dvh, 515px);
+    border-radius: 5px;
+  }
+  .telefono .drawing .offer:before {
+    inset: 4px;
+  }
+  .telefono .drawing .offer .seal {
+    width: min(57%, 14dvh);
+    height: auto;
+    aspect-ratio: 1;
+    margin: 0;
+    flex-shrink: 0;
+  }
+  .telefono .drawing .offer h3 {
+    font-size: clamp(13px, min(2.36vw, 5.26dvh), 31px);
+    min-height: 2em;
+    overflow-wrap: anywhere;
+    display: grid;
+    align-content: center;
+    line-height: 1;
+  }
+  .telefono .drawing .offer p {
+    font:
+      600 clamp(10px, min(1.69vw, 3.52dvh), 18px)/1.14 barlow,
+      sans-serif;
+    color: #eef1e5;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+  }
+  .telefono .drawing .offer .grade {
+    margin-top: auto;
+  }
+  .telefono #pause {
+    width: min(94%, 700px);
+    padding: clamp(10px, 2.9vh, 24px) clamp(13px, 3vw, 31px);
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 18px;
+    align-items: center;
+  }
+  .telefono #pause h2 {
+    grid-area: 1/1;
+    font: 800 30px/1 var(--head);
+    margin: 0;
+  }
+  .telefono #pause .eyebrow {
+    text-align: right;
+    grid-area: 1/2;
+    font-size: 10px;
+  }
+  .telefono #pause #continue {
+    grid-column: span 2;
+    margin: 1.8vh 0;
+    width: 100%;
+    height: clamp(36px, 11vh, 55px);
+    font-size: 20px;
+  }
+  .telefono #pause > button:not(.start) {
+    font-size: clamp(15px, 4.64vh, 22px);
+    height: clamp(35px, 10.8vh, 52px);
+    padding: 0 4px;
+    text-align: left;
+  }
+  .telefono #pause #recap {
+    grid-column: span 2;
+    font-size: clamp(11px, 3.55vh, 16px);
+    margin: 1.6vh 0 0;
+  }
+}
+@media (orientation: landscape) and (max-height: 355px) {
+  .telefono .drawing .offer {
+    padding: 2.3dvh 1vw;
+    gap: 0.83dvh;
+    min-height: 58dvh;
+  }
+  .telefono .drawing .offer .seal {
+    width: min(52%, 11.4dvh);
+  }
+  .telefono .drawing .deck {
+    margin: 1.45dvh 0;
+  }
+  .telefono #survivalPanel .rollHead p {
+    font-size: 11px;
+  }
+}
+@media (orientation: portrait) {
+  .telefono #survivalPanel .drawing .rollHead h2 {
+    font-size: clamp(21px, 7.5vw, 36px) !important;
+    white-space: nowrap;
+  }
+  .telefono .drawing .deck {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1vh;
+    margin: 1.8vh 0;
+  }
+  .telefono .drawing .offer {
+    display: grid;
+    grid-template-columns: min(15vw, 10vh) 1fr 24%;
+    padding: 12px;
+    gap: 5px 8px;
+    text-align: left;
+    align-items: center;
+    min-height: 12dvh;
+  }
+  .telefono .drawing .offer h3 {
+    grid-area: 1/2;
+    display: block;
+    min-height: 0;
+    font-size: clamp(16px, 4.6vw, 23px);
+  }
+  .telefono .drawing .offer .seal {
+    grid-area: 1/1/4/2;
+    width: 100%;
+  }
+  .telefono .drawing .offer .grade {
+    grid-area: 3/2;
+    justify-self: start;
+  }
+  .telefono .drawing .offer .cardLine {
+    grid-area: 1/3;
+  }
+  .telefono .drawing .offer .levelLine {
+    grid-area: 2/3;
+    justify-self: center;
+  }
+  .telefono .drawing .offer p {
+    grid-area: 2/2;
+    text-wrap: pretty;
+    font-size: clamp(12px, 3.17vw, 16px);
+    line-height: 1.12;
+  }
+  .telefono .rollHead p {
+    font-size: 12px;
+  }
+  .telefono .confermaT {
+    position: sticky;
+    bottom: 0;
+    background: #121b1c;
+    padding: 10px 7px;
+    font-size: 13px;
+    z-index: 3;
+  }
+  .telefono .wallet .funds small {
+    display: none;
+  }
+  .telefono #survivalPanel :is(.wallet, .confermaT) button {
+    padding-inline: 0.65em;
+    font-size: 16px;
+    min-height: 43px;
+  }
+  .mano #hud :is(#notices, #obiettivo) {
+    top: calc(var(--su) + 99 * var(--u));
+    left: auto;
+    right: var(--margineD);
+    width: 46vw;
+  }
+  .mano #hud:has(#obiettivo:not([hidden])) #notices {
+    top: calc(var(--su) + 168 * var(--u));
+    right: var(--margineD);
+  }
+  .mano #hud #incontroHud,
+  .mano #hud #compagniHud:not([hidden]) + #incontroHud,
+  .mano #hud:has(#teammates:not([hidden])) #incontroHud {
+    top: calc(var(--su) + 172 * var(--u));
+    width: 52vw;
+    left: var(--margineS);
+  }
+  .mano #hud #compagniHud {
+    width: 44vw;
+  }
+  .mano #hud #teammates {
+    grid-template-columns: repeat(2, 21vw);
+  }
+  .mano #hud #subtitles {
+    max-width: 80vw;
+    bottom: 39%;
+  }
+  .mano #hud #perks {
+    bottom: calc(var(--giu) + 126 * var(--u));
+    max-width: 31vw;
+    font-size: 10px;
+  }
+  .mano #hud #strada {
+    top: calc(var(--su) + 122 * var(--u));
+  }
+  .mano #hud #boss {
+    top: calc(var(--su) + 148 * var(--u));
+    width: 58%;
+  }
+  .mano #hud #tide,
+  .mano #hud #roll {
+    top: calc(var(--su) + 146 * var(--u));
+  }
+  .mano #hud #ritrovamento {
+    width: 51vw;
+    left: var(--margineS);
+    top: calc(var(--su) + 180 * var(--u));
+  }
+}
+
+/* Il canvas segue la zona utile della finestra, senza tagliare i controlli. */
+.telefono #mapBox {
+  padding: 12px 15px;
+  width: min(100%, 1120px);
+}
+.telefono #mapBox header {
+  gap: 1em;
+  margin-bottom: 9px;
+}
+.telefono #mapBox .close {
+  top: 2px;
+  right: 6px;
+  width: 42px;
+  height: 42px;
+}
+.telefono #mapBox h2 {
+  margin: 0;
+}
+.telefono #mapBox .eyebrow {
+  display: none;
+}
+.telefono #mapBox .chart {
+  gap: 1em;
+}
+.telefono #mapBox .pan {
+  left: 4px;
+  bottom: 4px;
+}
+.telefono #mapBox .pan button {
+  padding: 0.4em;
+}
+@media (orientation: landscape) {
+  .telefono #mapBox .chart {
+    flex-direction: row;
+    --alto: min(calc(100dvh - var(--su) - var(--giu) - 81px), 700px);
+  }
+  .telefono #mapBox #mapArea {
+    height: var(--alto);
+    flex: 1;
+  }
+  .telefono #mapBox .chart aside {
+    display: block;
+    overflow: auto;
+    overscroll-behavior: contain;
+    max-height: var(--alto);
+    padding-bottom: 10px;
+    width: min(33vw, 265px);
+  }
+  .telefono #mapBox #legend {
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    margin: 0 0 0.8em;
+  }
+  .telefono #mapBox #legend span {
+    font-size: 11px;
+    gap: 0.26em;
+  }
+}
+.mano .compagnia13 {
+  z-index: 5;
+}
+.mano .compagnia13 .scheda13 {
+  top: calc(var(--su) + 54 * var(--u));
+  left: 50%;
+  transform: translateX(-50%);
+  right: auto;
+  width: min(72vw, 300px);
+  padding: 0.5em;
+  border-radius: 4px;
+  font-size: max(10px, calc(11.5 * var(--u)));
+}
+.mano .scheda13 > div {
+  pointer-events: auto;
+  grid-template-columns: 1fr auto;
+  min-height: calc(36 * var(--u));
+  padding: 0;
+  font:
+    700 max(12px, calc(14 * var(--u))) barlow,
+    sans-serif;
+}
+.mano .scheda13 kbd {
+  display: none;
+}
+.mano .compagnia13 .marchio13 {
+  bottom: calc(var(--giu) + 121 * var(--u));
+  padding: 0.35em 0.7em;
+  font-size: max(10px, calc(11 * var(--u)));
+}
+.mano .compagnia13 .polaroid13 {
+  top: calc(var(--su) + 57 * var(--u));
+  right: var(--margineD);
+  width: calc(96 * var(--u));
+  font-size: 9px;
+}
+.mano #hud:has(#sceltaVeloce:not([hidden])) :is(#incontroHud, #cue, #roll, #tide, #notices) {
+  display: none;
+}
+.mano #hud:has(#sceltaVeloce:not([hidden])) #teammates {
+  grid-template-columns: calc(90 * var(--u));
+}
+.mano #hud:has(#sceltaVeloce:not([hidden])) #teammates .memberBox {
+  padding-block: 0;
+}
+.mano #hud:has(#sceltaVeloce:not([hidden])) #compagniHud {
+  width: calc(115 * var(--u));
+}
+.mano #hud:has(#incontroHud:not([hidden])) #cue span {
+  display: none;
+}
+.mano #hud #ruotaTouch {
+  animation: avvertiT 4s both;
+}
+@keyframes avvertiT {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  10%,
+  80% {
+    opacity: 1;
+  }
+}
+#editorT {
+  background-color: #0f1d24fc;
+}
+
+/* Cinque sezioni nel menu. Fascia e marchio non competono per lo spazio. */
+@media (orientation: landscape) and (max-height: 515px) {
+  #menu {
+    --lato: max(3.9vw, var(--sx), var(--dx));
+  }
+  #menu #fascia {
+    top: var(--su);
+  }
+  #menu #hub #colonna {
+    top: calc(41px + var(--su));
+    bottom: calc(var(--piede) + 3px);
+    transform: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  #menu[data-input='touch'] #hub #colonna {
+    bottom: calc(2px + var(--giu));
+  }
+  #menu #hub #marchio {
+    margin-bottom: 2.2dvh;
+  }
+  #menu #hub h1 {
+    font-size: min(7.61vw, 12.9dvh);
+  }
+  #menu #hub #principali {
+    min-height: 0;
+    flex: 0 1 auto;
+    display: flex;
+    flex-direction: column;
+  }
+  #menu #hub #principali button {
+    min-height: 0;
+    height: 10.2dvh;
+    flex: 1 1 10.2dvh;
+    padding-block: 0;
+  }
+  #menu[data-input='touch'] #hub #principali button {
+    height: 11.2dvh;
+    flex-basis: 11.2dvh;
+  }
+  #menu #hub #extra {
+    flex-shrink: 0;
+    margin-top: 0.8dvh;
+  }
+  #menu[data-input='touch'] #hub #destinazione {
+    bottom: max(6dvh, var(--giu));
+  }
+}
+@media (orientation: landscape) and (max-height: 320px) {
+  #menu #hub .mugello {
+    display: none;
+  }
+  #menu #hub #marchio {
+    margin-bottom: 1.4dvh;
+  }
+  #menu #extra button {
+    min-height: 30px;
+  }
+}

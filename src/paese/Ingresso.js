@@ -257,8 +257,8 @@ export function ingresso({ stato, binds, pretty, opt }) {
     let j = i;
     if (tasto === 'ArrowDown' || tasto === 'ArrowUp')
       j = (i + (tasto === 'ArrowDown' ? 1 : -1) + voci.length) % voci.length;
-    if (tasto === 'ArrowRight') j = [7, 7, 7, 7, 5, 6, 7, 8, 0, 0][i];
-    if (tasto === 'ArrowLeft') j = [8, 8, 8, 8, 3, 4, 5, 0, 7, 8][i];
+    if (tasto === 'ArrowRight') j = [8, 8, 8, 8, 8, 6, 7, 8, 9, 0, 0][i];
+    if (tasto === 'ArrowLeft') j = [9, 9, 9, 9, 9, 4, 5, 6, 0, 8, 9][i];
     if (tasto === 'Home') j = 0;
     if (tasto === 'End') j = voci.length - 1;
     scegli(voci[j]);
@@ -364,6 +364,7 @@ export function ingresso({ stato, binds, pretty, opt }) {
     prossimo.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
   function frame(ora) {
+    if (stato().mode === 'squad' && c?.controlli?.pad) return;
     if (!c || document.hidden || (menu.inert && $('overlay').hidden) || !document.hasFocus()) return;
     const home = hub();
     if (menu.classList.contains('quieto') !== ridotto()) menu.classList.toggle('quieto', ridotto());

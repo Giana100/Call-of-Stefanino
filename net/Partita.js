@@ -146,6 +146,14 @@ export class Partita {
       return null;
     }
     if (!p.actor?.active || p.actor.helping || p.actor.carry) return 'locked';
+    if (m.do === 'risposta') {
+      const a = p.actor;
+      if (a.s.action || a.s.rapida || ![0, 1].includes(m.scelta)) return 'invalid';
+      const o = this.world.nearby(a)?.compagno;
+      if (o?.serial !== m.serial || !o || o.requisito !== 'quiz' || o.esito) return 'range';
+      this.world.bosco.usa(a.c, a.s, o, m.scelta);
+      return null;
+    }
     if (m.do === 'percorso') {
       if (p.id !== this.guida()) return 'locked';
       return this.world.tesori.scegli(p.actor.c, m.scelta) ? null : 'invalid';

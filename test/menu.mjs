@@ -49,7 +49,7 @@ await laboratorio((origin) =>
     await snap(out + 'principale');
     assert.deepEqual(
       await ev("Array.from(document.querySelectorAll('#principali b')).map(a=>a.textContent)"),
-      ['Gioca', 'Cooperativa', 'Armeria', 'Opzioni'],
+      ['Gioca', 'Cooperativa', 'Armeria', 'I Boscaioli', 'Opzioni'],
     );
     assert.equal(await ev('L.c.audio.context?.state==="running"'), false);
     await premuto('Tab', 9);
@@ -77,6 +77,13 @@ await laboratorio((origin) =>
     await qui('campione');
     await esc();
     await qui('armamento');
+    await premuto('ArrowDown', 40);
+    await qui('boscaioli');
+    await premuto('Enter', 13);
+    await wait('L.c.album.aperto');
+    assert.equal(await ev('document.querySelectorAll("#grigliaB>button").length'), 21);
+    await esc();
+    await qui('boscaioli');
     await premuto('ArrowDown', 40);
     await qui('preferenze');
     await premuto('Space', 32);

@@ -29,7 +29,7 @@ export class Canale {
       'beforeend',
       `<div id="radioChat" hidden>
         <small>Stanza privata</small><div id="privateLines"></div>
-        <form id="lineForm"><input id="say" maxlength="190" placeholder="Scrivi alla squadra…" autocomplete="off" aria-label="Messaggio alla squadra"><button>Invia</button></form>
+        <form id="lineForm"><input id="say" maxlength="190" placeholder="Scrivi alla squadra…" autocomplete="off" aria-label="Messaggio alla squadra"><button>Invia</button><button hidden id="chiudiChat" type="button" aria-label="Chiudi chat">×</button></form>
       </div>
       <div id="proposal" hidden><b></b><span></span><button id="nod">Y · Accetta</button><button id="shake">N · Rifiuta</button></div>`,
     );
@@ -37,6 +37,7 @@ export class Canale {
     $('talkRoom').onclick = () => this.open();
     $('shake').onclick = () => this.answer(false);
     $('nod').onclick = () => this.answer(true);
+    $('chiudiChat').onclick = () => this.releaseChat();
     $('lineForm').onsubmit = (e) => {
       e.preventDefault();
       this.submit();
@@ -93,6 +94,7 @@ export class Canale {
     const el = $('radioChat');
     el.classList.add('writing');
     el.hidden = false;
+    $('chiudiChat').hidden = !this.host.c.controlli?.compatto;
     $('say').focus({ preventScroll: true });
     $('privateLines').scrollTop = 100000;
   }

@@ -305,6 +305,8 @@ export class Foley {
     this.hapticPower = value;
     this.hapticAt = now + 64;
     try {
+      if (this.c.controlli?.touch && this.c.controlli.config.vibra && value > 0.18)
+        navigator.vibrate?.(Math.min(54, Math.round(time * 0.52)));
       for (const pad of navigator.getGamepads?.() || []) {
         const v = pad?.vibrationActuator;
         if (v?.playEffect) {

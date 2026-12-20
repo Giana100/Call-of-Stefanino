@@ -63,6 +63,9 @@ export class Ruota {
     $('gesturesRoom').onclick = () => this.open('emote');
     this.index = -1;
   }
+  get touch() {
+    return document.documentElement.classList.contains('telefono');
+  }
   get openNow() {
     return !!this.mode;
   }
@@ -133,7 +136,11 @@ export class Ruota {
     const off = node(tip, 'button', 'Annulla');
     off.onclick = () => this.close();
     if (emote && this.page === 2 && this.others.length > 1) {
-      const b = node(tip, 'button', 'Cambia compagno · ' + this.host.nomeTasto('interact'));
+      const b = node(
+        tip,
+        'button',
+        this.touch ? 'Cambia compagno' : 'Cambia compagno · ' + this.host.nomeTasto('interact'),
+      );
       b.onclick = () => this.change();
     }
     this.x = this.y = 0;
@@ -148,12 +155,14 @@ export class Ruota {
     document.querySelector('#disc .core small').textContent = emote ? plates[this.page] : 'Squadra';
     document.querySelector('#disc .core strong').textContent = title;
     document.querySelector('#disc .core span').textContent =
-      emote && k >= DUE
+      emote && this.page === 2
         ? k === 22
           ? 'Invita il gruppo'
           : partner?.profile.name || 'Servono due persone'
         : index < 0
-          ? 'Muovi il mouse'
+          ? this.touch
+            ? 'Tocca una voce'
+            : 'Muovi il mouse'
           : '';
     this.pieces.forEach((b, i) => b.classList.toggle('selected', i === index));
     const cursor = $('pickAt');

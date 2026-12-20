@@ -1,0 +1,730 @@
+/* Anche le schermate della squadra rispettano le aree sicure.
+   Le colonne sono indipendenti dalla risoluzione del canvas 3D. */
+.telefono #squad {
+  --alto-sala: calc(100dvh - var(--su) - var(--giu));
+  --larga-sala: calc(100vw - var(--sx) - var(--dx));
+}
+.telefono #squad #lineup,
+.telefono #squad #fallen,
+.telefono #board {
+  padding: max(9px, var(--su)) max(12px, var(--dx)) max(9px, var(--giu)) max(12px, var(--sx));
+}
+.telefono #squad .recruit {
+  max-height: calc(var(--alto-sala) - 16px);
+  width: min(450px, calc(var(--larga-sala) - 38px));
+  left: max(5vw, calc(var(--sx) + 8px));
+  top: calc(var(--su) + 0.5 * var(--alto-sala));
+  overscroll-behavior: contain;
+}
+.telefono #squad #lineup button,
+.telefono #squad #lineup .callInvite button {
+  min-width: 38px;
+  min-height: 39px;
+  border-radius: 4px;
+}
+.telefono #squad #lineup #shareRoom {
+  background: #24443d;
+  border-color: #8ce3c9a8;
+  color: #cbfff4;
+}
+.telefono #squad #lineup .callBase nav {
+  gap: 5px;
+}
+.telefono #squad #lineup nav kbd {
+  display: none;
+}
+.telefono #squad #lineup #startRoom {
+  min-width: 0;
+}
+.telefono #roomSettings > div {
+  padding: max(10px, var(--su)) max(14px, var(--dx)) max(10px, var(--giu)) max(14px, var(--sx));
+  max-width: 100%;
+}
+.telefono #roomSettings button,
+.telefono #board button {
+  min-height: 38px;
+  min-width: 40px;
+}
+.telefono #roomSettings select,
+.telefono #board select {
+  font-size: 16px;
+  min-height: 36px;
+}
+.telefono #board {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+.telefono #board > div {
+  max-height: 100%;
+  max-width: 100%;
+  width: 1050px;
+  overscroll-behavior: contain;
+}
+.telefono #board .boardTitle {
+  position: sticky;
+  top: -13px;
+  background: #0f191e;
+  padding: 0.3em 0;
+  z-index: 1;
+}
+.telefono #board .boardFooter {
+  padding-block: 0.45em;
+}
+.telefono #squad #fallen .fallSheet {
+  overscroll-behavior: contain;
+}
+.telefono #squad #fallen footer button {
+  min-height: 38px;
+}
+.telefono #squad #skipRoom {
+  bottom: max(var(--giu), 4vh);
+}
+@media (max-height: 520px) {
+  .telefono #squad #lineup .callBase nav {
+    flex-wrap: nowrap;
+  }
+  .telefono #squad #lineup .callOverview {
+    padding: 1px 0 4px;
+    margin-bottom: 5px;
+    letter-spacing: 0;
+  }
+  .telefono #squad #lineup .callInvite button span,
+  .telefono #squad #lineup nav button span,
+  .telefono #squad #lineup nav :is(#styleRoom, #rulesRoom) svg {
+    display: none;
+  }
+  .telefono #squad #lineup nav button {
+    height: 38px;
+    padding: 0 clamp(3px, 1.1vw, 11px);
+    font-size: clamp(13px, 1.7vw, 16px);
+  }
+  .telefono #squad #lineup .callInvite button {
+    width: 39px;
+    padding: 0;
+  }
+  .telefono #squad #lineup #readyRoom {
+    min-width: 76px;
+  }
+  .telefono #squad .recruit {
+    padding: 14px 19px;
+    gap: 7px;
+  }
+  .telefono #squad .recruit > p {
+    padding: 0;
+    line-height: 1.18;
+  }
+  .telefono #squad .recruit h2 {
+    font-size: 34px;
+    margin: 0;
+  }
+  .telefono #squad .recruit > button,
+  .telefono #squad #preview button {
+    padding-block: 8px;
+    min-height: 39px;
+  }
+  .telefono .formation {
+    padding: 3px;
+    min-width: 0;
+  }
+  .telefono .formation b {
+    display: none;
+  }
+}
+@media (max-width: 740px) and (orientation: landscape) {
+  .telefono #squad #lineup nav button {
+    padding-inline: 5px;
+    font-size: 12px;
+  }
+  .telefono #squad #lineup .callOverview > div:first-child,
+  .telefono #squad #lineup .callQuality {
+    display: none;
+  }
+  .telefono #squad #lineup .callBase nav {
+    gap: 3px;
+  }
+  .telefono #squad #lineup #readyRoom {
+    min-width: 53px;
+  }
+  .telefono #squad .recruit {
+    width: min(385px, calc(var(--larga-sala) - 33px));
+  }
+}
+@media (orientation: portrait) and (max-width: 670px) {
+  .telefono #squad #lineup .callHeader {
+    gap: 5px;
+  }
+  .telefono #squad #lineup .callBase nav {
+    display: grid;
+    grid-template-columns: 37px 1.37fr 1.08fr repeat(3, 1fr);
+  }
+  .telefono #squad #lineup .callBase nav button {
+    padding: 2px 1px;
+    font-size: clamp(11px, 3.27vw, 16px);
+    margin: 0;
+    height: 43px;
+  }
+  .telefono #squad #lineup .callBase nav #readyRoom {
+    grid-column: 1/-1;
+    margin: 0;
+    width: 100%;
+    font-size: 18px;
+  }
+  .telefono #squad #lineup .callBase nav:has(#startRoom:not([hidden])) #readyRoom {
+    grid-column: 1/4;
+  }
+  .telefono #squad #lineup .callBase nav #startRoom {
+    grid-column: 4/-1;
+    margin: 0;
+    width: 100%;
+    font-size: 18px;
+  }
+  .telefono .callHeader {
+    flex-wrap: wrap;
+  }
+  .telefono .callHeader .roomIdentity {
+    flex: 1;
+  }
+  .telefono #squad #lineup .callState {
+    width: 100%;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 5px;
+  }
+  .telefono #squad #lineup #presence {
+    margin: 0;
+  }
+  .telefono #squad #lineup #occupied {
+    gap: 2px;
+    margin-left: 0;
+  }
+  .telefono #squad #lineup #readyCount {
+    margin-left: auto;
+    letter-spacing: 0;
+  }
+  .telefono #squad #lineup #occupied b {
+    width: 6.3vw;
+  }
+  .telefono #board .trades {
+    display: flex;
+    flex-direction: column;
+  }
+}
+
+/* In partita la salute locale è già accanto alla mappa. */
+.mano #hud #teammates .memberBox.locale,
+.mano #hud #teammates .memberBox canvas {
+  display: none;
+}
+.mano #hud #teammates .memberBox {
+  letter-spacing: 0;
+  min-height: max(13px, calc(15 * var(--u)));
+}
+.mano #hud #teammates .memberBox.speaking {
+  background: #21412eeb;
+}
+.mano #hud #teammates .memberBox.speaking strong:before {
+  content: '◖ ';
+}
+.mano #hud.coopView #cue:not(.danger) {
+  max-width: 40vw;
+  left: 50%;
+}
+.mano #hud.coopView #cue:not(.danger) strong {
+  font-size: max(21px, calc(28 * var(--u)));
+}
+.mano #hud.coopView #cue:not(.danger) span {
+  font-size: max(11px, calc(13 * var(--u)));
+}
+.mano #hud:has(#sceltaVeloce:not([hidden])) :is(#ritrovamento, #strada.scelto, #subtitles) {
+  display: none;
+}
+.mano #hud:has(#strada:not([hidden], .scelto)) #cue {
+  display: none;
+}
+.mano #hud #sceltaVeloce footer button {
+  min-height: max(32px, calc(34 * var(--u)));
+}
+.mano #hud #sceltaVeloce > div {
+  grid-template-columns: repeat(5, minmax(0, 1fr)) max(31px, 2.8em);
+}
+.mano #hud #sceltaVeloce b {
+  overflow-wrap: anywhere;
+}
+@media (orientation: landscape) {
+  .mano #hud #teammates {
+    grid-template-columns: repeat(2, calc(88 * var(--u)));
+    top: calc(var(--su) + 96 * var(--u));
+  }
+  .mano #hud:has(:is(#incontroHud, #ritrovamento, #sceltaVeloce):not([hidden])) #teammates {
+    grid-template-columns: calc(82 * var(--u));
+    width: max-content;
+  }
+  .mano #hud:has(:is(#incontroHud, #ritrovamento, #sceltaVeloce):not([hidden])) #teammates .memberBox {
+    min-height: 10px;
+    padding-block: 0;
+  }
+  .mano
+    #hud:has(:is(#incontroHud, #ritrovamento, #sceltaVeloce):not([hidden]))
+    #teammates
+    .memberBox
+    :is(i, b) {
+    display: none;
+  }
+  .mano #hud:has(#sceltaVeloce:not([hidden])) #compagniHud {
+    top: calc(var(--su) + 66 * var(--u));
+    width: calc(108 * var(--u));
+    overflow: hidden;
+    flex-wrap: nowrap;
+  }
+  .mano #hud #sceltaVeloce {
+    top: calc(var(--su) + 49 * var(--u));
+    width: clamp(293px, 47vw, 612px);
+  }
+  .mano #hud #sceltaVeloce > div button {
+    padding-block: 0.32em;
+  }
+  .mano #hud #sceltaVeloce footer {
+    padding: 2px 4px;
+    line-height: 1.03;
+  }
+  .mano #hud:has([data-comando='interact']:not([hidden])) #sceltaVeloce svg {
+    display: none;
+  }
+  .mano #hud:has(#boss:not([hidden])) #sceltaVeloce {
+    top: calc(var(--su) + 83 * var(--u));
+  }
+  .mano #hud:has(#boss:not([hidden])) #sceltaVeloce svg {
+    display: none;
+  }
+}
+@media (orientation: portrait) {
+  .mano #hud #teammates,
+  .mano #hud:has(:is(#sceltaVeloce, #ritrovamento, #incontroHud):not([hidden])) #teammates {
+    grid-template-columns: calc(91 * var(--u));
+  }
+  .mano #hud #teammates .memberBox {
+    min-height: 11px;
+    padding-block: 1px;
+  }
+  .mano #hud #teammates .memberBox :is(i, b) {
+    display: none;
+  }
+  .mano #hud :is(#notices, #obiettivo) {
+    width: 54%;
+    max-width: calc(100vw - var(--sx) - var(--dx) - 161 * var(--u));
+    right: calc(var(--dx) + 58 * var(--u));
+  }
+  .mano #hud #ruotaTouch {
+    top: 48%;
+    font-size: 10px;
+    max-width: 76vw;
+  }
+  .mano #hud:has(#cue:not([hidden])) #ruotaTouch {
+    top: 39%;
+  }
+  .mano #hud #compagniHud,
+  .mano #hud:has(#teammates:not([hidden])) #compagniHud {
+    left: calc(var(--sx) + 114 * var(--u));
+    max-width: 53vw;
+    top: calc(var(--su) + 166 * var(--u));
+    flex-wrap: wrap;
+  }
+  .mano #hud #incontroHud,
+  .mano #hud:has(#teammates:not([hidden])) #incontroHud,
+  .mano #hud #ritrovamento,
+  .mano #hud:has(#teammates:not([hidden])) #ritrovamento {
+    top: calc(var(--su) + 232 * var(--u));
+    left: 50%;
+    width: min(76vw, 330px);
+    transform: translateX(-50%);
+  }
+  .mano #hud #sceltaVeloce {
+    top: calc(var(--su) + 228 * var(--u));
+    width: calc(98vw - var(--sx) - var(--dx));
+  }
+  .mano #hud #strada {
+    top: calc(var(--su) + 218 * var(--u));
+  }
+  .mano #hud #strada button {
+    min-width: 27vw;
+  }
+  .mano #hud #strada button small {
+    display: none;
+  }
+  .mano #hud.coopView #cue:not(.danger) {
+    max-width: 66vw;
+    top: 34%;
+  }
+  .mano #hud:has(:is(#incontroHud, #ritrovamento):not([hidden])) #cue {
+    display: none;
+  }
+}
+
+/* La composizione della squadra deve rimanere leggibile con otto operatori. */
+.ally.formation.dense {
+  width: min(9.45vw, 18.6dvh);
+  padding: 3px 1px;
+}
+.ally.formation.dense strong {
+  max-width: 96%;
+  font-size: clamp(13px, 1.3vw, 21px);
+}
+.ally.formation.dense small {
+  max-width: 98%;
+  white-space: nowrap;
+  overflow: hidden;
+}
+@media (max-height: 480px) {
+  .telefono .ally.formation.dense small {
+    display: none;
+  }
+}
+@media (orientation: portrait) and (max-width: 675px) {
+  .telefono .ally.formation.dense {
+    top: calc(29% + var(--fila) * 32px) !important;
+    --dispo: calc(100vw - var(--sx) - var(--dx) - 10px);
+    left: calc(var(--sx) + 5px + (var(--posto) + 0.5) * var(--dispo) / 4) !important;
+    width: calc(var(--dispo) / 4 - 3px);
+    height: 27px;
+  }
+  .telefono .ally.formation.dense strong {
+    font-size: clamp(12px, 3.6vw, 18px);
+  }
+  .telefono .ally.formation.dense::after {
+    display: none;
+  }
+  .telefono .ally.formation.dense.isReady {
+    background: #16372cf7;
+  }
+}
+.mano #hud #teammates .memberBox > div > div:not(:first-child) {
+  margin-top: 0;
+}
+.mano #hud #teammates .memberBox > div > div:last-child {
+  display: none;
+}
+.mano #hud #teammates .memberBox {
+  padding: 1px 3px;
+  gap: 0;
+}
+.mano #hud #teammates .memberBox strong {
+  line-height: 1;
+}
+.mano #hud #teammates .memberBox > div > div:first-child {
+  gap: 1px;
+}
+.mano #hud #teammates .memberBox > div > div:nth-child(2) {
+  height: 2px;
+}
+.mano #hud #teammates {
+  gap: 1px 2px;
+}
+.mano #hud #teammates:has(.memberBox:nth-child(6)) {
+  top: calc(var(--su) + 92 * var(--u));
+}
+.telefono #board kbd,
+.telefono #wheelTip span {
+  display: none;
+}
+.telefono #board #scoreRows {
+  overflow: auto;
+  min-height: min(46dvh, 250px);
+  flex-shrink: 0;
+}
+.telefono #wheelTip {
+  left: var(--sx);
+  right: var(--dx);
+  bottom: max(6px, var(--giu));
+  gap: 4px;
+}
+.telefono #wheelTip button {
+  padding: 4px 9px;
+  min-height: 39px;
+  font-size: clamp(13px, 4dvh, 19px);
+}
+.telefono #wheel {
+  --disc: min(74dvh, 85vw, 490px);
+}
+.telefono #disc {
+  bottom: 4%;
+}
+.telefono #disc .core strong {
+  font-size: clamp(16px, 4.6dvh, 26px);
+}
+.telefono #disc .core span {
+  font-size: clamp(9px, 2dvh, 14px);
+}
+.telefono #radioChat.writing {
+  left: max(1vw, var(--sx));
+  max-width: calc(100vw - var(--sx) - var(--dx) - 20px);
+  width: min(420px, 89vw);
+  padding: 9px;
+  bottom: auto;
+  top: max(5vh, var(--su));
+}
+.telefono #radioChat.writing input {
+  font-size: 16px;
+}
+.telefono #radioChat.writing #chiudiChat {
+  margin-left: 5px;
+  min-width: 40px;
+  background: #1e333c;
+  color: #fff;
+}
+.telefono #radioChat.writing #lineForm {
+  gap: 6px;
+}
+@media (orientation: landscape) and (max-height: 420px) {
+  .telefono #wheel {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 7vw;
+    --disc: min(86dvh, 51vw);
+    padding-bottom: var(--giu);
+  }
+  .telefono #disc {
+    bottom: auto;
+  }
+  .telefono #wheelTip {
+    position: static;
+    flex-direction: column;
+    align-items: stretch;
+    max-width: 27vw;
+  }
+  .telefono #sectors button {
+    min-height: 35px;
+  }
+}
+
+@media (orientation: landscape) {
+  .mano #hud #teammates:has(.memberBox:nth-child(6)) {
+    left: calc(var(--sx) + 69 * var(--u));
+  }
+  .mano #hud:has(:is(#incontroHud, #ritrovamento, #sceltaVeloce):not([hidden])) #teammates {
+    left: calc(var(--sx) + 12 * var(--u));
+  }
+  .mano
+    #hud:has(:is(#incontroHud, #ritrovamento, #sceltaVeloce):not([hidden]))
+    #teammates:has(.memberBox:nth-child(6)) {
+    left: calc(var(--sx) + 69 * var(--u));
+    grid-template-columns: calc(71 * var(--u));
+  }
+  .mano #hud:has(#teammates .memberBox:nth-child(6)) :is(#incontroHud, #ritrovamento) {
+    left: calc(var(--sx) + 145 * var(--u));
+    max-width: calc(190 * var(--u));
+  }
+  .mano[data-dita='3'] #hud #teammates,
+  .mano[data-dita='4'] #hud #teammates {
+    grid-template-columns: calc(75 * var(--u));
+  }
+  .mano
+    #hud:has(#teammates:not([hidden]))
+    #teammates
+    .memberBox
+    > div
+    > div:nth-child(2):has(i:not([style])) {
+    display: none;
+  }
+}
+
+/* Sul telefono diamo la precedenza a decisioni, chiamate e soccorsi. */
+.mano #hud.coopView #feedOnline {
+  bottom: auto;
+  top: calc(var(--su) + 56 * var(--u));
+  right: calc(var(--dx) + 64 * var(--u));
+  max-width: 25vw;
+}
+.mano #feedOnline > div {
+  font-size: clamp(10px, calc(11 * var(--u)), 14px);
+  line-height: 1.1;
+  padding: 2px 4px;
+}
+.mano #feedOnline > div:not(:last-child),
+.mano
+  #hud:has(:is(#incontroHud, #ritrovamento, #obiettivo, #sceltaVeloce, #strada, #aid):not([hidden]))
+  #feedOnline,
+.mano #hud:has(#incontroHud:not([hidden])) #cue,
+.mano #hud #teammates:has(.memberBox:nth-child(5)) ~ #cue span,
+.mano #hud:has(#teammates:not([hidden])) #cue span {
+  display: none;
+}
+@media (orientation: portrait) {
+  .mano #hud.coopView #feedOnline {
+    top: calc(var(--su) + 159 * var(--u));
+    max-width: 48vw;
+  }
+}
+
+/* Invito durante la partita. Le tre dotazioni si scelgono senza perdere
+   di vista il pulsante di ingresso, anche in landscape basso. */
+@media (orientation: landscape) and (max-height: 650px) {
+  .telefono #squad #entrance:has(#preview:not([hidden]) #lateRoom:not([hidden])) {
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: min(794px, calc(var(--larga-sala) - 21px));
+    grid-template-columns: 1.05fr 1fr;
+    gap: 6px clamp(9px, 2vw, 24px);
+    padding: clamp(8px, 3.3dvh, 21px);
+    grid-template-rows: auto 1fr auto auto;
+    align-items: center;
+  }
+  .telefono #preview:not([hidden]):has(#lateRoom:not([hidden])) {
+    display: contents;
+  }
+  .telefono #preview #lateRoom {
+    grid-column: 2;
+    grid-row: 1/5;
+    min-width: 0;
+    margin: 0;
+  }
+  .telefono #squad #preview #lateBuilds button {
+    font-size: clamp(12px, 3.48dvh, 17px);
+    padding: 0.47em 0.72em;
+    min-height: 40px;
+    line-height: 1.07;
+  }
+  .telefono #squad #preview #lateBuilds b {
+    font-size: 1.25em;
+    margin-bottom: 0.14em;
+  }
+  .telefono #squad #preview:has(#lateRoom:not([hidden])) #peekText {
+    padding: 0;
+    margin: 0;
+    align-self: start;
+    font-size: clamp(12px, 4dvh, 17px);
+    line-height: 1.28;
+    max-height: min(29dvh, 146px);
+    overflow: auto;
+    overflow-wrap: anywhere;
+  }
+  .telefono #squad #preview:has(#lateRoom:not([hidden])) #peekCode {
+    font-size: clamp(21px, 7.2dvh, 32px);
+  }
+  .telefono #squad #preview:has(#lateRoom:not([hidden])) :is(#joinRoom, #otherCode) {
+    margin: 0;
+    min-height: 39px;
+  }
+  .telefono #squad #entrance:has(#preview:not([hidden]) #lateRoom:not([hidden])) > [data-leave] {
+    grid-column: 1;
+  }
+  .telefono #squad #entrance:has(#preview:not([hidden]) #lateRoom:not([hidden])) #otherCode,
+  .telefono #squad #entrance:has(#preview:not([hidden]) #lateRoom:not([hidden])) > [data-leave] {
+    font-size: 15px;
+    padding: 5px;
+  }
+  .telefono #squad #lateRoom legend {
+    font-size: clamp(14px, 4.1dvh, 20px);
+  }
+  .telefono #squad #lateRoom small {
+    display: block;
+  }
+}
+
+/* Chi è a terra può ancora strisciare. In osservazione le due azioni
+   cambiano compagno e non si portano dietro inventario e armi. */
+.mano
+  #hud:is([data-life='down'], [data-life='dead'])
+  :is(
+    .tascaTouch,
+    #expTouch,
+    #perks,
+    #roll,
+    #cue,
+    #tide,
+    #strada,
+    #incontroHud,
+    #ritrovamento,
+    #bussolaAlba
+  ) {
+  display: none;
+}
+.mano #hud[data-aid]:not([data-aid='']) #aid {
+  min-width: min(32vw, calc(215 * var(--u)));
+  max-width: min(64vw, calc(324 * var(--u)));
+  bottom: calc(var(--giu) + 90 * var(--u));
+  padding: 0.54em 0.83em;
+  gap: 0.65em;
+  font-size: max(10px, calc(12 * var(--u)));
+  line-height: 1;
+  text-align: left;
+  border-radius: 4px;
+}
+.mano #hud #aid strong {
+  font-size: 1.46em;
+}
+.mano #hud #aid i {
+  font-size: 2.25em;
+}
+.mano #hud #aid span {
+  font:
+    600 1.1em/1.1 barlow,
+    sans-serif;
+}
+.mano #hud #aid div div {
+  margin-top: 0.31em;
+}
+.mano #hud #aid b {
+  height: 3px;
+}
+.mano #hud[data-life='dead'] #aid,
+.mano #hud[data-life='down'] #aid {
+  bottom: calc(var(--giu) + 17 * var(--u));
+}
+.mano #hud[data-life='dead'] #aid {
+  text-align: center;
+  max-width: 40vw;
+}
+.mano #hud[data-life='dead'] #tocco .azioneTouch:is([data-comando='interact'], [data-comando='alt']) {
+  top: auto !important;
+  bottom: calc(17 * var(--u)) !important;
+  transform: none !important;
+  width: calc(132 * var(--u)) !important;
+  height: calc(47 * var(--u)) !important;
+}
+.mano #hud[data-life='dead'] #tocco [data-comando='alt'] {
+  left: calc(16 * var(--u)) !important;
+}
+.mano #hud[data-life='dead'] #tocco [data-comando='interact'] {
+  left: auto !important;
+  right: calc(16 * var(--u));
+}
+.mano #hud[data-life='dead'] #tocco .azioneTouch svg {
+  display: none;
+}
+@media (orientation: portrait) {
+  .mano #hud[data-life='dead'] #aid,
+  .mano #hud[data-life='down'] #aid {
+    max-width: 88vw;
+    text-align: center;
+  }
+  .mano #hud[data-life='dead'] #aid {
+    bottom: calc(var(--giu) + 83 * var(--u));
+  }
+}
+
+.mano #hud[data-aid='spectator']:not([data-aid='']) #aid,
+.mano #hud[data-life='down']:not([data-aid='']) #aid {
+  bottom: calc(var(--giu) + 17 * var(--u));
+}
+.mano #hud[data-aid]:not([data-aid='']) #subtitles {
+  bottom: auto;
+  top: calc(var(--su) + 60 * var(--u));
+  max-width: min(50vw, 280px);
+}
+.mano #hud[data-life='dead'] #subtitles {
+  bottom: calc(var(--giu) + 102 * var(--u));
+  top: auto;
+}
+@media (orientation: portrait) {
+  .mano #hud[data-aid='spectator']:not([data-aid='']) #aid {
+    bottom: calc(var(--giu) + 89 * var(--u));
+  }
+  .mano #hud[data-aid]:not([data-aid='']) #subtitles {
+    bottom: 45%;
+    top: auto;
+    max-width: 76vw;
+  }
+}

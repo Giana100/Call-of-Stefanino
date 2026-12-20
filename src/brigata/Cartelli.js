@@ -102,6 +102,14 @@ export class Cartelli {
     this.domanda.textContent = 'Che si fa di questo coglione?';
     this.righe = VOTI.map((line, i) => {
       const l = element(this.scheda, 'div');
+      l.setAttribute('role', 'button');
+      l.onclick = () => {
+        const urna = c.game.piazza?.proposte;
+        if (!urna || !c.controlli?.gioco) return;
+        if (c.coop) c.coop.host.act('voto', { urna: urna.id, scelta: i });
+        else c.game.piazza.vota(0, urna.id, i);
+        urna.scelto = i;
+      };
       element(l, 'kbd').textContent = String(i + 1);
       element(l, 'span').textContent = line;
       return [l, element(l, 'b')];

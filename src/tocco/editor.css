@@ -1,0 +1,244 @@
+.configT {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid #fdffed1f;
+  padding: 8px 0;
+}
+.configT p,
+.guidaT p {
+  font:
+    550 13px/1.36 barlow,
+    sans-serif;
+  color: #d1dfd6;
+  margin: 0.3em 0 0.66em;
+}
+.configT strong,
+.guidaT b {
+  font: 750 1.2em var(--head);
+  text-transform: uppercase;
+}
+#modificaTocco,
+#editorT .barraEditor button {
+  background: #d9ffa8;
+  color: #18211d;
+  padding: 0 0.87em;
+  min-height: 41px;
+  border-radius: 4px;
+  text-transform: uppercase;
+  font: 700 17px var(--head);
+  white-space: nowrap;
+}
+.guidaT {
+  padding: 12px 5px;
+}
+.toccoRiga output {
+  margin-left: auto;
+  color: var(--amber);
+  font: 600 12px var(--mono);
+}
+#editorT {
+  position: fixed;
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  padding: 0;
+  inset: 0;
+  overflow: hidden;
+  border: none;
+  background-color: #0f1d24d9;
+  background-image:
+    linear-gradient(#c0e6b814 1px, transparent 1px), linear-gradient(90deg, #c0e6b814 1px, transparent 1px);
+  background-size: 24px 24px;
+  color: #f6fff2;
+  overscroll-behavior: none;
+}
+#editorT::backdrop {
+  background: #0001;
+}
+#editorT .spazioEditor {
+  outline: 1px dashed #f3fdd643;
+}
+#editorT .tastoTouch.selezionato {
+  outline: 2px solid #ddffa2;
+  outline-offset: 3px;
+  z-index: 9;
+  box-shadow: 0 0 12px #bcff9255;
+}
+#editorT .barraEditor {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  top: max(9px, var(--su));
+  z-index: 12;
+  background: #142423f5;
+  box-shadow: 0 6px 32px #0009;
+  border: 1px solid #e4ffcd65;
+  border-radius: 7px;
+  width: min(calc(100vw - var(--sx) - var(--dx) - 12px), 650px);
+  padding: 7px 11px 8px;
+  display: grid;
+  gap: 7px;
+}
+#editorT .barraEditor.giu {
+  top: auto;
+  bottom: max(9px, var(--giu));
+}
+.barraEditor > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.barraEditor select {
+  width: 25%;
+  background: #071715;
+  min-height: 35px;
+  border: 1px solid #fff3;
+  border-radius: 3px;
+  font-size: 16px;
+}
+.barraEditor label {
+  flex: 1;
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1fr auto;
+  min-width: 0;
+  gap: 0.16em 0.4em;
+  font:
+    600 13px barlow,
+    sans-serif;
+  letter-spacing: 0;
+}
+.barraEditor label output {
+  font: 500 11px var(--mono);
+  color: #e6ffb9;
+  grid-area: 1/2;
+}
+.barraEditor label input {
+  grid-column: span 2;
+  margin: 0;
+  width: 100%;
+  height: 22px;
+  accent-color: #cdf78b;
+}
+.barraEditor small {
+  flex: 1;
+  font-size: 12px;
+  color: #ffc983;
+}
+#editorT .barraEditor button {
+  min-height: 35px;
+  font-size: 16px;
+}
+#editorT .barraEditor button:not(:last-child) {
+  background: #eafffc12;
+  color: #fffeec;
+}
+@media (max-width: 520px) {
+  #editorT .barraEditor > div {
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+  #editorT .barraEditor select {
+    width: 100%;
+  }
+  #editorT .barraEditor label {
+    flex: auto;
+    width: 45%;
+  }
+  #editorT .barraEditor small {
+    width: 100%;
+    flex: none;
+    text-align: center;
+  }
+}
+
+.telefono #settings,
+.telefono #settings.video13 {
+  width: min(100%, 880px);
+  padding: clamp(8px, 2vh, 18px) min(3vw, 26px);
+  height: min(calc(100dvh - var(--su) - var(--giu) - 6px), 850px);
+  max-height: none;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.telefono #settings h2,
+.telefono #settings.video13 h2 {
+  font-size: clamp(24px, 6.5dvh, 38px);
+  margin: 0;
+  line-height: 1.12;
+}
+.telefono #settings .eyebrow {
+  display: none;
+}
+.telefono #settings .close {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  top: 0;
+  right: 3px;
+  line-height: 1;
+}
+.telefono #settings #sections {
+  margin: 1vh 0 0;
+  gap: 3px;
+  overflow-x: auto;
+  flex-shrink: 0;
+}
+.telefono #settings #sections button {
+  min-width: 46px;
+  padding: 6px 2px;
+  min-height: 35px;
+  font-size: clamp(12px, 2.3vw, 17px);
+}
+.telefono #settings #settingsBody {
+  flex: 1;
+  max-height: none;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.telefono #settings #settingsBody > .setting {
+  min-height: 44px;
+  font-size: clamp(13px, 2.16vw, 16px);
+  gap: 6px;
+  padding-block: 4px;
+}
+.telefono #settings #settingsBody .setting select {
+  max-width: 47%;
+  font-size: 16px;
+}
+.telefono #settingsBody .setting input[type='range'] {
+  width: 35%;
+  max-width: 220px;
+}
+.telefono #settingsBody .setting input[type='checkbox'] {
+  width: 24px;
+  height: 24px;
+}
+.telefono #settings .closePanel {
+  height: clamp(35px, 9vh, 49px);
+  margin: 6px 0 0;
+  flex-shrink: 0;
+  align-self: flex-end;
+  min-width: 120px;
+  width: 30%;
+  font-size: 18px;
+}
+.telefono #settingsBody .configT {
+  gap: 5px;
+}
+.telefono .configT p {
+  font-size: 12px;
+}
+.telefono #modificaTocco {
+  font-size: 15px;
+}
+.telefono #mapBox #atlas {
+  touch-action: none;
+}

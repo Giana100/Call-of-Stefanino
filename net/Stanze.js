@@ -268,6 +268,10 @@ export class Stanza {
     do {
       this.seed = seed();
     } while (last === this.seed);
+    if (this.hub.debug && this.prossimoSeme != null) {
+      this.seed = this.prossimoSeme;
+      delete this.prossimoSeme;
+    }
     this.phase = 'countdown';
     this.until = 0;
     this.deadline = this.hub.now() + 28000;

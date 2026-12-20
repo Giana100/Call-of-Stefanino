@@ -36,6 +36,8 @@ import { menu, binds, profile, opt, pretty } from './menu.js';
 const $ = (s) => document.getElementById(s),
   game = $('game'),
   D = Math.PI / 180;
+import { Comandi } from './tocco/Comandi.js';
+import { save } from './menu.js';
 import { Mira } from './alba/Mira.js';
 const mira = new Mira();
 const avvio = new Avvio();
@@ -56,8 +58,10 @@ addEventListener('unhandledrejection', (e) => report(e.reason));
 const cadenza = new Cadenza(),
   regolatore = new Regolatore(),
   banco = new BancoProva();
+let controlli;
 const servizio = {
   banco,
+  tocco: (body) => controlli?.editor.impostazioni(body),
   consenti: () => mode === 'menu' && !started && !online?.playing,
   esegui: (done) => {
     if (!servizio.consenti()) return done(null);
@@ -202,6 +206,7 @@ function panel(name = '') {
 }
 function resetInput() {
   mira.reset();
+  controlli?.reset();
   disarmaUscita();
   if (regia) regia.keys = {};
   keys = {};
@@ -236,28 +241,32 @@ function play(daEsc = false) {
   panel();
   resetInput();
   game.focus({ preventScroll: true });
-  mouse.entra(daEsc === true);
+  if (!controlli || controlli.mouse) mouse.entra(daEsc === true);
+  else mouse.esci();
   if (!mouse.attesa) audio.unlock();
   audio.volume(opt.master, opt.ambience, opt.fx);
   if (fresh) {
     started = true;
     if (!manager.night) locationLabel('Valeri');
-    display(
-      manager.night
-        ? pretty(binds.interact) +
-            '  Interagisci    /    ' +
-            (manager.session.coop ? 'J' : pretty(binds.journal)) +
-            '  Zaino e diario    /    ' +
-            pretty(binds.cycle) +
-            '  Dotazione'
-        : pretty(binds.map) +
-            '   Mappa    /    Esc   Pausa    /    ' +
-            pretty(binds.cycle) +
-            '   Dotazione    /    ' +
-            pretty(binds.inspect) +
-            '   Ispeziona',
-      3.5,
-    );
+    if (!controlli?.touch)
+      display(
+        controlli?.pad
+          ? 'A  Salto　 /　 X  Interagisci　 /　 LT  Mira　 /　 RT  Attacca'
+          : manager.night
+            ? pretty(binds.interact) +
+              '  Interagisci    /    ' +
+              (manager.session.coop ? 'J' : pretty(binds.journal)) +
+              '  Zaino e diario    /    ' +
+              pretty(binds.cycle) +
+              '  Dotazione'
+            : pretty(binds.map) +
+              '   Mappa    /    Esc   Pausa    /    ' +
+              pretty(binds.cycle) +
+              '   Dotazione    /    ' +
+              pretty(binds.inspect) +
+              '   Ispeziona',
+        3.5,
+      );
   }
   if (profile.name !== $('username').textContent) $('username').textContent = profile.name;
   vm.customize(profile);
@@ -629,7 +638,7 @@ function action(code, down) {
   keys[k] = down;
 }
 document.addEventListener('keydown', (e) => {
-  if (officina) return;
+  if (officina || controlli?.editor?.aperto) return;
   if (manager?.session?.album?.aperto) return manager.session.album.tasto(e);
   if (frontespizio.tasto(e)) return;
   if (banco.acceso) {
@@ -661,6 +670,7 @@ document.addEventListener('keydown', (e) => {
     e.preventDefault();
     return;
   }
+  if (controlli?.rapide.tasto(e)) return;
   if (online?.key(e)) return;
   if (mode === 'play' && manager.session?.fiera.tasto(e)) return;
   const urna = mode === 'play' && manager.session?.game.piazza?.proposte;
@@ -802,6 +812,7 @@ const disarmaUscita = proteggiPartita(
   binds,
 );
 document.addEventListener('mousedown', (e) => {
+  if (e.sourceCapabilities?.firesTouchEvents || (!controlli?.mouse && mode === 'play')) return;
   if (online?.mouse(e, true)) {
     if (e.target === game || e.button === 1) e.preventDefault();
     return;
@@ -816,12 +827,13 @@ document.addEventListener('mousedown', (e) => {
   action('Mouse' + e.button, true);
 });
 document.addEventListener('mouseup', (e) => {
+  if (e.sourceCapabilities?.firesTouchEvents || (!controlli?.mouse && mode === 'play')) return;
   if (online?.mouse(e, false)) return;
   if (mode === 'play') action('Mouse' + e.button, false);
 });
 document.addEventListener('mousemove', (e) => {
   if (online?.radio.writing || online?.radio.wheel.move(e)) return;
-  if (mode === 'play' && !mouse.attesa && (mouse.catturato || e.target === game)) {
+  if (mode === 'play' && controlli?.mouse && !mouse.attesa && (mouse.catturato || e.target === game)) {
     const dx = e.movementX,
       dy = e.movementY;
     if (Math.abs(dx) + Math.abs(dy) < 1250) {
@@ -894,6 +906,7 @@ function hud(dt, s) {
     (s.reload >= 0 ? s.reload : s.drawPower || (guard ? s.shield / 180 : s.ammo / s.maxAmmo)) +
     ')';
   $('endurance').style.transform = 'scaleX(' + s.stamina + ')';
+  controlli?.hud(dt, s, manager.loot.near ? 'Apri deposito' : level.context(s));
   if ((lastHud -= dt) > 0) return;
   lastHud = 0.036;
   const fixed = !tool.renewable && !tool.oneUse;
@@ -965,7 +978,14 @@ function hud(dt, s) {
   ctx = manager.session.interactions?.near?.compagno ? '' : manager.session.interactions?.prompt || ctx;
   const line =
     ctx && !displayLoot
-      ? '<kbd>' + pretty(ctx === 'Scavalca' ? binds.jump : binds.interact) + '</kbd>' + ctx
+      ? '<kbd>' +
+        (controlli?.pad
+          ? ctx === 'Scavalca'
+            ? 'A'
+            : 'X'
+          : pretty(ctx === 'Scavalca' ? binds.jump : binds.interact)) +
+        '</kbd>' +
+        ctx
       : '';
   if ($('context').innerHTML !== line) $('context').innerHTML = line;
   $('score').hidden = manager.night || !level.near(s);
@@ -1064,6 +1084,7 @@ function tick(t) {
     requestAnimationFrame(tick);
     return;
   }
+  controlli?.frame(dt);
   if (diagnosi?.aperto) diagnosi.inizia(mode);
   if (view === 'arsenal') showroom.frame(dt);
   if (mode === 'menu' || (mode === 'squad' && !online?.playing)) frontespizio.frame(t);
@@ -1147,9 +1168,12 @@ function tick(t) {
     else if (
       !manager.session.incontro.finale &&
       manager.session.combat.catastrophe < 2.85 &&
-      manager.session.run.deal()
+      mode === 'play' &&
+      manager.session.run.deal() &&
+      (!opt.rapidaCarte || controlli?.pad)
     )
       pause('cards');
+    controlli?.rapide.aggiorna();
   }
   if (diagnosi?.aperto) diagnosi.fine(t, ms, online);
   requestAnimationFrame(tick);
@@ -1188,6 +1212,42 @@ async function init() {
   regia = new Regia(session);
   session.atlas = new Atlante(session);
   session.gui = new Interfaccia(session, { pause, play, binds, pretty, toMenu });
+  controlli = session.controlli = new Comandi(session, {
+    save,
+    play,
+    pause,
+    closePanel,
+    skipIntro,
+    action,
+    map,
+    display,
+    binds,
+    pretty,
+    resetInput,
+    get mode() {
+      return mode;
+    },
+    get view() {
+      return view;
+    },
+    get online() {
+      return online;
+    },
+    keys: () => keys,
+    auto: () => mira.auto,
+    cambia(cattura) {
+      resetInput();
+      if (cattura) mouse.entra();
+      else {
+        mouse.esci();
+        audio.unlock();
+      }
+    },
+    guarda(x, y, sensitivity) {
+      if ((Math.abs(x) + Math.abs(y)) * sensitivity > 1.5) mira.manuale(0.18);
+      player.look(x, y, { sensitivity });
+    },
+  });
   const z = manager.game.zombies;
   z.rig.prime(profile);
   session.operatore.start(profile);
@@ -1298,6 +1358,7 @@ async function init() {
     window.L = {
       Figura,
       mira,
+      controlli,
       get officina() {
         return officina;
       },

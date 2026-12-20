@@ -56,6 +56,10 @@ export function prova(p, m) {
   const r = p.room,
     g = r.game;
   if (!r.hub.debug || p.id !== r.leader) return;
+  if (m.op === 'seme' && r.phase === 'lobby' && Number.isInteger(m.seed)) {
+    r.prossimoSeme = m.seed >>> 0;
+    return;
+  }
   if (m.op === 'bots') {
     const count = min(r.settings.max, max(1, Number.isInteger(m.count) ? m.count : 8));
     for (let i = r.players.size; i < count; i++) artificial(r, p);
@@ -119,6 +123,32 @@ export function prova(p, m) {
   if (m.op === 'kit' && Number.isInteger(m.item) && EQUIPMENT[m.item]?.food) {
     a.c.loadout.pickup(EQUIPMENT[m.item], a.player, a.c.run);
     if (a.c.loadout.items.includes(m.item)) a.player.equip(m.item, true);
+  }
+  // Solo loopback. Colloca il collaudatore nella visuale prevista, senza
+  // saltare i controlli di distanza e di attivazione del gioco.
+  if (m.op === 'visita') {
+    const { bosco, tesori } = g.world;
+    const o =
+      m.kind === 'amico'
+        ? bosco.lista.find((q) => q.posto === 'Valeri')
+        : m.kind === 'frigo'
+          ? tesori.lista.find((q) => q.tipo === 'frigo' && !q.layer && !q.evento)
+          : tesori.uscita;
+    if (!o || o.layer) return;
+    const phi = m.kind === 'frigo' ? o.yaw : 0;
+    const x = o.x + Math.sin(phi) * 1.64,
+      z = o.z + Math.cos(phi) * 1.64;
+    a.player.moveTo(x, z, -phi, m.kind === 'frigo' ? -0.43 : -0.17);
+    a.s.layer = 0;
+    a.s.feet = a.s.groundY = g.world.level.alt(x, z);
+    a.moveID++;
+    a.resetInput(true);
+    a.c.engine.cam.updateMatrixWorld();
+  }
+  if (m.op === 'esaurito' && a.life === 'down') a.bleed = 0.06;
+  if (m.op === 'colpo' && g.state.phase === 'boss') {
+    const t = g.state.boss;
+    if (t?.ruolo === 'finale' && t.body && !t.dead) g.z.limbs.apply(t, 1e7, 1, { area: true });
   }
   if (m.op === 'money') for (const q of g.people) q.c.run.economy.balance = 5000;
   if (m.op === 'xp') g.experience?.earn(87);

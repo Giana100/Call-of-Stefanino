@@ -73,18 +73,34 @@ export class Atlante {
     this.ctx = cv.getContext('2d');
     this.r = 1.5;
     this.under = false;
+    // Mantiene il punto sotto le dita durante lo zoom. Quando si
+    // solleva un dito il trascinamento prosegue dalla posizione corrente.
+    const contatti = new Map();
+    const estremi = () => {
+      const [a, b = a] = contatti.values();
+      if (!a) return null;
+      const r = cv.getBoundingClientRect();
+      return {
+        x: (a.x + b.x) * 0.5 - r.left,
+        y: (a.y + b.y) * 0.5 - r.top,
+        d: hypot(a.x - b.x, a.y - b.y),
+      };
+    };
     cv.onpointerdown = (e) => {
-      this.origin = [e.clientX, e.clientY, this.x, this.z];
+      contatti.set(e.pointerId, { x: e.clientX, y: e.clientY });
       cv.setPointerCapture(e.pointerId);
     };
     cv.onpointermove = (e) => {
-      if (!this.origin) return;
-      const [x, y, u, v] = this.origin;
-      this.x = u - (e.clientX - x) / this.r;
-      this.z = v - (e.clientY - y) / this.r;
-      this.draw();
+      if (!contatti.has(e.pointerId)) return;
+      const a = estremi();
+      contatti.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      const b = estremi();
+      this.x -= (b.x - a.x) / this.r;
+      this.z -= (b.y - a.y) / this.r;
+      if (a.d > 12 && b.d > 12) this.zoom(b.d / a.d, b.x, b.y);
+      else this.draw();
     };
-    cv.onlostpointercapture = () => (this.origin = null);
+    cv.onlostpointercapture = cv.onpointercancel = cv.onpointerup = (e) => contatti.delete(e.pointerId);
     cv.onwheel = (e) => {
       e.preventDefault();
       this.zoom(Math.exp(clamp(-e.deltaY * 0.0022, -0.51, 0.51)), e.offsetX, e.offsetY);

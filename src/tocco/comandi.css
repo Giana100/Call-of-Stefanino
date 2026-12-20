@@ -1,0 +1,584 @@
+:root {
+  --sx: env(safe-area-inset-left, 0px);
+  --dx: env(safe-area-inset-right, 0px);
+  --su: env(safe-area-inset-top, 0px);
+  --giu: env(safe-area-inset-bottom, 0px);
+  --u: 1px;
+}
+.telefono,
+.telefono body {
+  overscroll-behavior: none;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+.telefono body {
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.telefono :is(input, textarea) {
+  -webkit-user-select: text;
+  user-select: text;
+}
+.telefono button {
+  touch-action: manipulation;
+}
+.inCampo.mano :is(#game, #hud, #tocco, #tocco *),
+#editorT :is(.spazioEditor, .tastoTouch) {
+  touch-action: none;
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+.mano
+  #hud
+  :is(
+    #context,
+    #message,
+    #tool,
+    #direction,
+    #ledger,
+    #purse,
+    #count,
+    #bodyhp,
+    #infected,
+    #vitals,
+    #teamUpgrade,
+    #scopeMap,
+    #mouseInfo,
+    #discovery
+  ) {
+  display: none;
+}
+#tocco {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: auto;
+  color: #fffeef;
+  overflow: hidden;
+}
+#bordoTouch,
+.spazioEditor {
+  position: absolute;
+  inset: var(--su) max(6px, var(--dx)) max(4px, var(--giu)) max(6px, var(--sx));
+  letter-spacing: 0;
+  --panna: #fff9e8;
+  --luce: #ffba53;
+  --lime: #d5fc92;
+}
+#tocco .tastoTouch,
+#editorT .tastoTouch {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  transform: translate(-50%, -50%);
+  opacity: var(--opacita);
+  background: linear-gradient(160deg, #14232498, #141c1fa6);
+  border: 1.5px solid #ffffefd1;
+  box-shadow:
+    0 1px 3px #04111475,
+    inset 0 0 0 2px #070d1480;
+  color: var(--panna);
+  font-family: barlow, sans-serif;
+  letter-spacing: 0;
+  font-weight: 700;
+  outline-offset: 0;
+  line-height: 1.05;
+  text-shadow: 0 1px 2px #091213;
+}
+.tastoTouch svg {
+  height: 51%;
+  width: 54%;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 1px #16202399);
+}
+.cerchioTouch {
+  border-radius: 50%;
+}
+#tocco [data-comando='fire'] {
+  background: radial-gradient(#59300dc9, #3f301b9a 65%, #ffad35 66%, #ffca74 69%, #413b1cb3 70%);
+  border: 1px solid #ffce7d;
+  color: #ffcf7b;
+  box-shadow: 0 2px 7px #10171266;
+}
+#tocco [data-comando='fire'] svg {
+  width: 49%;
+  height: 49%;
+  stroke-width: 2.3;
+}
+#tocco [data-comando='stick'],
+#editorT [data-comando='stick'] {
+  background: radial-gradient(
+    circle,
+    #0a0f158a 44%,
+    #f8f8ea94 45%,
+    #04121b77 46%,
+    #0b1c228a 69%,
+    #fefff091 70%
+  );
+  border: 1px solid #ffffec94;
+}
+[data-comando='stick'] .pomello {
+  background: radial-gradient(100% 80% at 50% 25%, #fffae6ee, #ffe3ba9c 100%);
+  width: 43%;
+  height: 43%;
+  border: 1.5px solid #fffcf1;
+  border-radius: 100%;
+  box-shadow: 0 3px 12px #170e1261;
+}
+[data-comando='stick']:before,
+[data-comando='stick']:after {
+  content: '';
+  width: 9%;
+  height: 9%;
+  border-top: 2px solid #fffcf4;
+  border-left: 2px solid #fffcf4;
+  position: absolute;
+  top: 9%;
+  transform: rotate(45deg);
+}
+[data-comando='stick']:after {
+  top: 14%;
+  opacity: 0.55;
+}
+[data-comando='stick'] .riservaT {
+  position: absolute;
+  top: 107%;
+  width: 69%;
+  height: 5%;
+  max-height: 7px;
+  background: #122229ce;
+  outline: 1px solid #10242161;
+  transform: skew(-15deg);
+}
+[data-comando='stick'] .riservaT b,
+.lineaTouch i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-origin: left;
+  background: #fffae6;
+}
+#tocco :is([data-comando='stick'].veloce, [data-comando='stick'].premuto) {
+  opacity: 0.88;
+  background-color: #0c1513a3;
+}
+#tocco [data-comando='stick'].veloce .pomello {
+  border-color: var(--luce);
+}
+#tocco [data-comando='stick'].stanco .riservaT b {
+  background: #f94;
+}
+#tocco .tastoTouch:is(.bloccato, .premuto):not([data-comando='stick']) {
+  background: #ffbb53e8;
+  border-color: var(--panna);
+  color: #122120;
+  opacity: 1;
+  text-shadow: none;
+}
+#tocco .esaurito {
+  opacity: 0.48;
+}
+#tocco :is([data-comando='pause'], [data-comando='menu'], [data-comando='pin']) {
+  background: #0b191bd9;
+  border: 1px solid #fff7de70;
+  border-radius: calc(8 * var(--u));
+}
+#tocco [data-comando='dash'] span {
+  position: absolute;
+  bottom: 1%;
+  right: 1%;
+  font: 700 1.16em/1 var(--mono);
+  padding: 0.15em 0.28em;
+  background: #182723;
+  border-radius: 4px;
+  color: var(--lime);
+}
+#tocco .tastoTouch.azioneTouch,
+#editorT .tastoTouch.azioneTouch {
+  display: flex;
+  justify-content: center;
+  gap: 0.6em;
+  background: #132528ed;
+  border-radius: 5px;
+  border: 1px solid var(--luce);
+  opacity: var(--opacita);
+  color: var(--panna);
+  text-align: left;
+  padding: 0 0.63em;
+  line-height: 1.1;
+}
+.tastoTouch.azioneTouch svg {
+  flex: 0 0 2.1em;
+  width: 2.1em;
+  color: var(--luce);
+}
+.tastoTouch.azioneTouch span {
+  font-size: max(12px, 1.32em);
+  overflow: hidden;
+  max-height: 2.22em;
+  text-overflow: ellipsis;
+}
+#tocco :is(.tastoTouch.soccorso, .tastoTouch[data-comando='cards']) {
+  background: var(--lime);
+  color: #16231d;
+  border-color: #fbffdd;
+  text-shadow: none;
+}
+#tocco [data-comando='cards'] svg,
+#tocco .soccorso svg {
+  color: #163515;
+}
+#tocco .tastoTouch.tascaTouch,
+#editorT .tastoTouch.tascaTouch {
+  border-color: #e0e5c562;
+  border-width: 1px;
+  box-shadow: 0 1px 3px #0006;
+  border-radius: 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  text-align: left;
+  padding: 0 0.55em;
+  background: #0c181bea;
+  gap: 0.2em;
+  overflow: hidden;
+}
+#tocco .tastoTouch.tascaTouch.inUso {
+  border-color: var(--rango);
+  box-shadow: inset 0 2.5px var(--rango);
+  background: #0c181bf9;
+  opacity: min(1, calc(var(--opacita) + 0.13));
+}
+.tascaTouch b {
+  font-size: max(10px, 1.12em);
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+  color: var(--rango);
+}
+.tascaTouch span {
+  font: 700 max(10px, 1.29em)/1 var(--mono);
+  letter-spacing: -0.05em;
+}
+.tascaTouch i {
+  position: absolute;
+  bottom: 0.3em;
+  right: 0.33em;
+  font: 700 1em var(--mono);
+  color: #d7deca8a;
+  line-height: 1;
+}
+#tocco .tascaTouch.vuoto {
+  opacity: 0.47;
+}
+.tascaTouch svg {
+  width: 82%;
+  height: 80%;
+  min-height: 18px;
+  display: block;
+}
+#tocco [data-comando='map'] {
+  border: 1.5px solid #fff2c5b3;
+  overflow: hidden;
+  box-shadow: 0 2px 8px #0b151961;
+}
+#mappaTouch {
+  display: block;
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.menuAzioni {
+  position: absolute;
+  right: calc(12 * var(--u));
+  top: calc(58 * var(--u));
+  max-height: 78%;
+  width: min(95%, calc(342 * var(--u)));
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  background: #0a1719ef;
+  border: 1px solid #fff3;
+  gap: 3px;
+  padding: 5px;
+  z-index: 7;
+  pointer-events: auto;
+}
+.menuAzioni button {
+  min-height: calc(45 * var(--u));
+  font:
+    700 max(13px, calc(16 * var(--u)))/1 barlow,
+    sans-serif;
+  background: #fff1;
+  color: #fff6dc;
+}
+.menuAzioni button:active {
+  background: var(--luce);
+  color: #12201c;
+}
+.sinistraT .menuAzioni {
+  right: auto;
+  left: calc(12 * var(--u));
+}
+
+#quadroTouch {
+  pointer-events: none;
+  font: 700 max(11px, calc(12 * var(--u))) var(--mono);
+  letter-spacing: -0.025em;
+}
+#tempoTouch,
+#valoriTouch,
+#expTouch,
+#ruotaTouch {
+  position: absolute;
+  text-shadow: 0 1px 3px #091010;
+}
+#tempoTouch,
+#expTouch,
+#ruotaTouch {
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+}
+#tempoTouch {
+  top: calc(6 * var(--u));
+  line-height: 1;
+  display: grid;
+  gap: 0.3em;
+  min-width: 10em;
+  background: linear-gradient(90deg, transparent, #141f229c 21%, #141f229c 79%, transparent);
+  padding: 0.1em 1.45em 0.4em;
+}
+#tempoTouch b {
+  font: 800 2em/1 var(--head);
+  letter-spacing: 0.04em;
+}
+#tempoTouch span {
+  font:
+    700 1em/1 barlow,
+    sans-serif;
+}
+#valoriTouch {
+  top: calc(14 * var(--u));
+  left: var(--bordo-mappa);
+  width: calc(104 * var(--u));
+  background: linear-gradient(90deg, #0c191dc7, #14202366);
+  border-radius: 3px;
+  padding: calc(4 * var(--u)) calc(6 * var(--u));
+}
+.sinistraT #valoriTouch {
+  left: auto;
+  right: var(--bordo-mappa);
+}
+#valoriTouch > div:first-child {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+#hpTouch {
+  font: 800 1.56em/1 var(--head);
+}
+#lvTouch {
+  font-size: 1.05em;
+  color: var(--lime);
+}
+#soldiTouch {
+  display: block;
+  font: 700 1.06em/1.1 var(--head);
+  letter-spacing: 0.07em;
+}
+.lineaTouch {
+  height: max(3px, calc(4 * var(--u)));
+  background: #101720be;
+  margin: 0.32em 0;
+}
+#valoriTouch .lineaTouch i {
+  background: var(--lime);
+}
+#valoriTouch.ferito .lineaTouch i {
+  background: #ff7d55;
+}
+#expTouch {
+  bottom: calc(55 * var(--u));
+  width: calc(266 * var(--u));
+  font-size: max(9px, 0.87em);
+}
+#expTouch .lineaTouch {
+  height: max(2px, calc(3 * var(--u)));
+  margin: 1px 0;
+}
+#expTouch .lineaTouch i {
+  background: var(--luce);
+}
+#ruotaTouch {
+  top: 24%;
+  width: max-content;
+  max-width: 95%;
+  padding: 8px;
+  background: #0b171ba8;
+}
+.mano #hud #strada {
+  z-index: 5;
+}
+.mano #hud #strada button,
+.mano #hud #sceltaVeloce button {
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+.mano #hud #strada kbd,
+.mano #hud #sceltaVeloce kbd {
+  display: none;
+}
+#sceltaVeloce {
+  position: absolute;
+  top: 12%;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+  width: clamp(369px, 42vw, 660px);
+  letter-spacing: 0;
+  font:
+    650 14px/1.1 barlow,
+    sans-serif;
+}
+#sceltaVeloce > div {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr) 0.4fr;
+  gap: 3px;
+}
+#sceltaVeloce button {
+  background: linear-gradient(#0f1f20f7, #14231dea);
+  padding: 0.38em 0.19em;
+  text-align: center;
+  display: grid;
+  place-items: center;
+  position: relative;
+  gap: 0.15em;
+  border-top: 2px solid var(--offerta, #b3e18e);
+  color: #fff9ee;
+}
+#sceltaVeloce svg {
+  width: 1.56em;
+  height: 1.56em;
+  color: var(--offerta);
+}
+#sceltaVeloce i {
+  font: 650 0.82em var(--mono);
+  color: var(--offerta);
+}
+#sceltaVeloce kbd {
+  position: absolute;
+  left: 4px;
+  top: 4px;
+}
+#sceltaVeloce footer {
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+  background: #0a171ae6;
+  padding: 0.32em 0.5em;
+}
+#sceltaVeloce footer button {
+  min-height: 2.5em;
+  padding: 0 0.66em;
+  flex-shrink: 0;
+}
+#sceltaVeloce footer span {
+  flex: 1;
+}
+#sceltaVeloce .presa,
+#sceltaVeloce button[data-rapida='si'] {
+  background: #ddf8a8;
+  color: #112117;
+}
+#sceltaVeloce .presa :is(i, svg) {
+  color: #183624;
+}
+.mano #sceltaVeloce {
+  width: clamp(309px, 49vw, 630px);
+  top: calc(var(--su) + 52 * var(--u));
+  font-size: max(10px, calc(11.5 * var(--u)));
+}
+@media (orientation: portrait) {
+  .mano #sceltaVeloce {
+    width: 93%;
+    top: calc(var(--su) + 118 * var(--u));
+  }
+  #tempoTouch {
+    top: calc(66 * var(--u));
+    left: calc(100 * var(--u));
+    transform: none;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 4px;
+    background: #0c161c87;
+  }
+  #tempoTouch b {
+    font-size: 1.38em;
+  }
+  .sinistraT #tempoTouch {
+    left: auto;
+    right: calc(100 * var(--u));
+  }
+}
+
+.esterno #hud #tocco,
+.esterno #hud #tocco .tastoTouch {
+  pointer-events: none;
+}
+.esterno #hud #tocco [data-comando='pause'] {
+  pointer-events: auto;
+}
+.esterno #tocco .tastoTouch.cerchioTouch:not([data-comando='map'], [data-comando='pause']) {
+  display: none;
+}
+.esterno #tocco .tastoTouch.azioneTouch:not([data-comando='cards']) {
+  left: 50% !important;
+  top: 61% !important;
+  height: calc(33 * var(--u)) !important;
+  width: auto !important;
+}
+.esterno #tocco .tastoTouch.azioneTouch[data-comando='alt'] {
+  top: 71% !important;
+}
+.esterno #tocco .tastoTouch.azioneTouch svg {
+  display: none;
+}
+.esterno #tocco [data-comando='interact']:before {
+  content: 'F';
+  color: var(--luce);
+}
+.esterno.conPad #tocco [data-comando='interact']:before {
+  content: 'X';
+}
+.esterno.conPad #tocco [data-comando='alt']:before {
+  content: 'LT + X';
+}
+.esterno #tocco [data-comando='cards'] {
+  top: auto !important;
+  bottom: calc(60 * var(--u));
+}
+.esterno.conPad #tocco [data-comando='cards']:before {
+  content: '↑';
+}
+.esterno #tocco .tastoTouch.azioneTouch span {
+  font-size: max(11px, calc(14 * var(--u)));
+}
+.esterno.conPad #tocco .tascaTouch[data-comando='two'] i {
+  font-size: 0;
+}
+.esterno.conPad #tocco .tascaTouch[data-comando='two'] i:before {
+  content: 'Y';
+  color: #ffecb7;
+  font: 700 12px var(--mono);
+}
+.esterno #hud .boscoRispondi kbd {
+  display: inline-block;
+}
+.esterno #hud:has([data-comando='interact']:not([hidden])) #subtitles {
+  bottom: calc(var(--giu) + 71 * var(--u));
+}
