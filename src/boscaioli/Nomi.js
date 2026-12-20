@@ -458,3 +458,28 @@ export const indizio = {
   lorenzo: ['Che ci metto sulla pizza del cinghiale?', 'Un ombrello', 'Le ghiande', 1],
 };
 export const breve = (id) => NOMI[id]?.nome || '';
+// Sintesi per il riquadro vicino al mirino su schermi piccoli. I valori
+// completi, compresi bonus di coppia e tempi, restano nel registro.
+export const SINTESI = {
+  andrea: '+18 armatura · spinta entro 7 m',
+  camilla: '+24 PV · rallenta per 4 s',
+  francesco: '7 bersagli · recupera il dash',
+  italo: '6 criceti in attacco per 5 s',
+  leonardo: 'Stordisce entro 10 m per 2 s',
+  lorenzo: 'Pizza, gelo, copie o EXP',
+  matteo: 'Blocco di 4 s · 1 cambio carte',
+  anna: '+15 PV · invulnerabili per 2 s',
+  cassano: 'Fiuta tesori · cristalli a 24 m',
+  ilaria: '+35 PV · scioglie il gelo',
+  elena: 'Metà danni entro 5 m per 6 s',
+  atleta: 'Scatto gratuito per 5 s',
+  npc1: 'Ferma e respinge fino a 5 nemici',
+  npc2: 'Attira gli infetti entro 15 m',
+  npc3: 'Apre casse entro 36 m',
+  npc4: '3 scariche sugli infetti',
+  niccolo: '+40% a una statistica per 8 s',
+  pietro: 'Stordisce e colpisce entro 8 m',
+  simone: 'Rifornisce · +35% cadenza per 5 s',
+  stefano: '3 fendenti · difesa col cane',
+  tiziano: '+1 idromiele · +12 PV al gruppo',
+};

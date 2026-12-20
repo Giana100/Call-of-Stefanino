@@ -1,4 +1,5 @@
 // Codice identico nel Worker e nella via di riserva per i browser che lo bloccano.
+import { applicaAtlante } from './Atlante.js';
 import { espandi } from './gzip.js';
 import { leggiLivelli } from './livelli.js';
 import { MeshoptDecoder as decoder } from 'meshoptimizer/decoder';
@@ -80,5 +81,6 @@ export async function paese(input) {
   const compressed = input.formato === 'meshopt-1';
   if (compressed) await decoder.ready;
   const result = compressed ? ricostruisci(data) : trasposto(data);
+  if (input.atlante) applicaAtlante(result.glb, input.atlante);
   return { ...result, catalog, livelli };
 }

@@ -38,10 +38,10 @@ const $ = (s) => document.getElementById(s),
   game = $('game'),
   D = Math.PI / 180;
 import { Comandi } from './tocco/Comandi.js';
-import { save } from './menu.js';
+import { save, videoSalvato } from './menu.js';
 import { Mira } from './alba/Mira.js';
 const mira = new Mira();
-const avvio = new Avvio();
+const avvio = new Avvio({ salvato: videoSalvato, save });
 const report = (e) => {
   if (!avvio.stats.ready) avvio.fail();
   $('fail').hidden = false;
@@ -148,6 +148,7 @@ function configure(k) {
     cadenza.reset();
     windowMs = nframes = 0;
     engine?.tune(opt);
+    if (k === 'video') avvio.dettagli?.programma(580);
     vm?.regola(engine.video.fpsTextures);
     if (manager) manager.session.low = opt.quality === 0;
   }
@@ -1007,7 +1008,10 @@ function adattaCarico(step) {
   if (!engine) return;
   const prev = engine.video.fpsTextures;
   engine.adatta(opt, step);
-  if (prev !== engine.video.fpsTextures) vm?.regola(engine.video.fpsTextures);
+  if (prev !== engine.video.fpsTextures) {
+    vm?.regola(engine.video.fpsTextures);
+    if (prev < engine.video.fpsTextures) avvio.dettagli?.programma(1300);
+  }
 }
 function riduciCarico() {
   if (portatile(opt) && !perso && engine) {
@@ -1410,7 +1414,7 @@ async function init() {
   frontespizio.inizia(session);
   $('menu').classList.add('ready');
   tick(performance.now());
-  avvio.finish();
+  avvio.finish(engine, opt);
   if (typeof __LUCO_LAB__ !== 'undefined' && __LUCO_LAB__ && location.hostname === '127.0.0.1')
     window.L = {
       Figura,

@@ -728,3 +728,42 @@
     max-width: 76vw;
   }
 }
+.mano:not(.esterno) #hud #incontroHud {
+  left: var(--x-incontro, var(--margineS)) !important;
+  top: var(--y-incontro, var(--latoT)) !important;
+  transform: none !important;
+}
+.mano:not(.esterno) #hud #incontroHud.libero .boscoRispondi {
+  display: none;
+}
+@media (orientation: landscape) {
+  .mano #hud #incontroHud {
+    padding: 0.45em 0.61em;
+  }
+  .mano #hud #incontroHud .boscoTesta {
+    gap: 0.55em;
+  }
+  .mano #hud #incontroHud .boscoDono {
+    font-size: max(10px, 1em);
+  }
+}
+.mano #hud #incontroHud.stretta .boscoDono {
+  display: none;
+}
+.mano #hud #incontroHud.stretta .boscoSintesi {
+  display: block !important;
+}
+.mano #hud #incontroHud.minima strong {
+  display: none;
+}
+.mano #hud #incontroHud.minima .boscoTesta img {
+  width: 2.45em;
+  height: 2.45em;
+}
+.mano #hud #incontroHud.minima .boscoTesta b {
+  font-size: 1.35em;
+}
+.mano #hud #incontroHud.minima {
+  gap: 0.16em;
+  padding: 0.35em 0.45em;
+}

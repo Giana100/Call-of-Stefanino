@@ -322,3 +322,272 @@
     margin-top: 12px;
   }
 }
+
+#attesa {
+  padding-inline: max(6.5vw, env(safe-area-inset-left)) max(6.5vw, env(safe-area-inset-right));
+  padding-block: max(4vh, env(safe-area-inset-top)) max(4vh, env(safe-area-inset-bottom));
+}
+#attesa.scegli .avvioFondo {
+  display: none;
+}
+#attesa.scegli {
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+#attesa.scegli .cartolina:after {
+  background:
+    linear-gradient(0deg, #080e0dfc 1%, #0b120fbe 19%, #11150e10 64%),
+    linear-gradient(110deg, #070c0bbb, #211e1011 70%), linear-gradient(#07100e91, transparent 20%);
+}
+#scaricamento {
+  width: min(100%, 980px);
+  font:
+    600 clamp(14px, 1.08vw, 18px)/1.2 barlow,
+    sans-serif;
+}
+.preTesta,
+.preTesta > div,
+.preDati,
+.preDati > span {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.preTesta,
+.preDati {
+  justify-content: space-between;
+}
+.preTesta small,
+.preDati,
+.preScelte b,
+#datiAvvio {
+  font: 500 clamp(11px, 0.94vw, 14px) var(--mono);
+  letter-spacing: 0.035em;
+}
+.preTesta small {
+  color: var(--amber);
+}
+#datiAvvio {
+  letter-spacing: 0;
+}
+#avvioVideo {
+  padding: 10px 14px;
+  background: #101914df;
+  font:
+    700 16px barlow,
+    sans-serif;
+  color: #fffbe9;
+  border: 1px solid #d9dfc782;
+  border-radius: 0;
+  min-width: 215px;
+}
+#avvioVideo:focus-visible,
+#scaricamento button:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+.preScelte {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin: 13px 0 16px;
+}
+.preScelte button {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  column-gap: 12px;
+  row-gap: 7px;
+  padding: clamp(18px, 2.3vh, 32px) clamp(16px, 1.6vw, 30px);
+  text-align: left;
+  color: #fffcea;
+  border: 1px solid #e0e6d593;
+  background: #111913df;
+  white-space: normal;
+  line-height: 1.08;
+  text-shadow: none;
+  touch-action: manipulation;
+}
+.preScelte span {
+  font: 800 clamp(26px, 2.2vw, 39px)/1 var(--head);
+  text-transform: uppercase;
+}
+.preScelte b {
+  font-weight: 600;
+  text-transform: uppercase;
+  color: #ffc691;
+}
+.preScelte small {
+  font:
+    600 clamp(14px, 1.06vw, 17px)/1.13 barlow,
+    sans-serif;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.preScelte svg {
+  grid-column: 2;
+  grid-row: 1/4;
+  align-self: center;
+  stroke: currentColor;
+  stroke-width: 2.7;
+  fill: none;
+  width: clamp(25px, 2.6vw, 40px);
+}
+#preRapido {
+  background: var(--amber);
+  color: #151813;
+  border-color: var(--amber);
+}
+#preRapido b {
+  color: #332517;
+}
+#scaricamento button:active {
+  filter: brightness(0.8);
+}
+@media (hover: hover) {
+  #scaricamento button:hover {
+    filter: brightness(1.15);
+    border-color: #fff;
+  }
+}
+.preDati {
+  color: #cfcec1;
+  letter-spacing: 0.02em;
+}
+.preDati b {
+  font-weight: 500;
+  color: #fff;
+  white-space: nowrap;
+}
+#preloadAvviso:not(:empty) {
+  color: #ffd9a6;
+  padding-top: 10px;
+}
+@media (orientation: landscape) and (max-height: 610px) {
+  #attesa {
+    padding: max(2.8vh, env(safe-area-inset-top)) max(4.5vw, env(safe-area-inset-right))
+      max(3.3vh, env(safe-area-inset-bottom)) max(4.5vw, env(safe-area-inset-left));
+  }
+  #attesa.scegli .avvioLogo {
+    font-size: min(11vw, 14.6vh);
+    padding: 7px 0;
+  }
+  .preScelte {
+    margin: 7px 0 10px;
+    gap: 9px;
+  }
+  .preScelte button {
+    padding: 12px;
+    gap: 5px;
+  }
+  .preScelte small {
+    font-size: clamp(12px, 1.7vw, 15px);
+  }
+  .preScelte span {
+    font-size: clamp(20px, 3.3vw, 30px);
+  }
+  .preTesta small,
+  .preDati,
+  .preScelte b,
+  #datiAvvio {
+    font-size: clamp(10px, 1.37vw, 13px);
+  }
+  #avvioVideo {
+    padding: 6px 8px;
+    min-width: 175px;
+  }
+  .preTesta > div,
+  .preDati,
+  .preDati > span {
+    gap: 6px;
+  }
+}
+@media (max-height: 340px) and (orientation: landscape) {
+  #attesa.scegli .avvioLogo .avvioLuco {
+    display: none;
+  }
+}
+@media (max-width: 640px) and (orientation: portrait) {
+  #attesa.scegli .avvioLogo {
+    padding-block: 18px;
+    font-size: min(18vw, 11vh);
+  }
+  .preTesta > div,
+  .preDati {
+    align-items: flex-start;
+    gap: 4px;
+    flex-direction: column;
+  }
+  .preTesta > div {
+    max-width: 40%;
+  }
+  .preTesta small,
+  #datiAvvio,
+  .preDati {
+    font-size: 10px;
+  }
+  #avvioVideo {
+    min-width: 0;
+    max-width: 60%;
+    padding: 10px 6px;
+  }
+  .preScelte {
+    grid-template-columns: 1fr;
+    gap: 8px;
+    margin-block: 12px;
+  }
+  .preScelte button {
+    padding: 15px 14px;
+    row-gap: 6px;
+  }
+  .preDati > span {
+    gap: 6px;
+  }
+}
+@media (max-height: 650px) and (orientation: portrait) {
+  #attesa {
+    padding: 3vh 5vw max(3vh, env(safe-area-inset-bottom));
+  }
+  .preScelte button {
+    padding: 11px 12px;
+  }
+  .preScelte span {
+    font-size: 22px;
+  }
+  .preScelte small {
+    font-size: 13px;
+  }
+}
+
+.segnoLuco.aggiunte > span:not(#finitureAvvio) {
+  display: none !important;
+}
+#finitureAvvio:not([hidden]) {
+  display: block !important;
+  color: #d7ef8a;
+  letter-spacing: 0.055em;
+}
+.aggiungiHome {
+  min-height: 54px;
+  display: flex;
+  gap: 15px;
+  align-items: center;
+}
+#aggiungiHome {
+  min-height: 40px;
+  padding: 8px 16px;
+  border: 1px solid var(--amber);
+  font:
+    700 16px/1.13 barlow,
+    sans-serif;
+  background: #151a1c;
+  color: #ffbd76;
+}
+.guidaHome {
+  font:
+    600 16px/1.35 barlow,
+    sans-serif;
+  color: #f3e6c8;
+  margin: 10px auto 0;
+}

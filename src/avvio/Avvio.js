@@ -1,3 +1,6 @@
+import { Dettagli } from './Dettagli.js';
+import { preparaPBR } from './Strati.js';
+import { scegliAvvio, impronte } from './Scelta.js';
 import { deposito, spazio, scarica } from './archivio.js';
 import { preparaGeometria } from './lavoro.js';
 import { PROTOCOLLO } from '../online/Protocollo.js';
@@ -55,6 +58,7 @@ const pause = () =>
     });
   });
 async function presenza() {
+  if (navigator.onLine === false) return;
   const stop = new AbortController(),
     timer = setTimeout(() => stop.abort(), 4700);
   try {
@@ -71,7 +75,8 @@ async function presenza() {
   }
 }
 export class Avvio {
-  constructor() {
+  constructor(preferenze = {}) {
+    this.preferenze = preferenze;
     this.overlay = el('attesa');
     this.host = document.querySelector('meta[name="luco-rete"]')?.content;
     this.stats = { steps: [], ready: false, phase: 1 };
@@ -144,7 +149,7 @@ export class Avvio {
     this.update(n, 0);
     await pause();
   }
-  async assets() {
+  async assets(opt, renderer) {
     await this.fase(1);
     const manifest = JSON.parse(el('manifesto').textContent);
     if (this.host && this.host !== manifest.version)
@@ -158,9 +163,45 @@ export class Avvio {
     if (!this.host) put('Rete', embedded ? 'Gioco offline' : 'Gioco locale');
     await this.fase(2);
     const [cache, free] = embedded ? [null, Infinity] : await Promise.all([deposito(), spazio()]);
-    const files = embedded || this.host ? manifest.web : manifest.statico;
+    let files = embedded || this.host ? manifest.web : manifest.statico;
+    this.conserva = impronte(manifest);
+    if (!embedded && this.host && manifest.ridotti) {
+      const start = performance.now();
+      const { modo, cap, piano } = await scegliAvvio({
+        manifest,
+        cache,
+        free,
+        opt,
+        renderer,
+        salvato: this.preferenze.salvato,
+      });
+      const pausa = performance.now() - start;
+      this.start += pausa;
+      this.manifest = manifest;
+      this.lati = new Map(
+        manifest.web
+          .filter((f) => f.name.startsWith('pbr/'))
+          .map((f) => [f.name, manifest.ridotti[1024].some((g) => g.name === f.name) ? 2048 : 1024]),
+      );
+      this.cap = cap;
+      this.piano = piano;
+      this.stats.scelta = {
+        modo,
+        pausa: Math.round(pausa),
+        spazioLibero: free,
+        atlante: piano.atlante,
+        px: piano.px,
+        ora: modo === 'tutto' ? piano.completo : piano.veloce,
+        poi: modo === 'subito' ? piano.aggiunte.rete : 0,
+      };
+      this.preferenze.save?.();
+      files = piano[modo];
+      this.futuri = modo === 'subito' ? piano.dopo : [];
+      if (pausa > 9000) this.present = presenza();
+    }
     const buffers = await scarica({
       files,
+      conserva: this.conserva,
       embedded,
       cache,
       free,
@@ -176,6 +217,7 @@ export class Avvio {
     const data = await preparaGeometria(
       {
         mappa: buffers.get('mappa'),
+        atlante: buffers.get('atlante'),
         settori: buffers.get('settori'),
         livelli: buffers.get('livelli'),
         formato: files[0].format,
@@ -185,9 +227,11 @@ export class Avvio {
       source,
     );
     buffers.delete('mappa');
+    buffers.delete('atlante');
     buffers.delete('settori');
     buffers.delete('livelli');
     this.update(4, 0.52);
+    this.basi = preparaPBR(buffers);
     this.extra = buffers;
     return data;
   }
@@ -200,12 +244,17 @@ export class Avvio {
     if (!info && this.host) put('Rete', 'Server non raggiungibile');
     await this.fase(11);
   }
-  finish() {
+  finish(engine, opt) {
     clearInterval(this.interval);
     this.overlay.hidden = true;
     el('menu').inert = false;
     const a = this.stats;
     a.ready = true;
+    if (this.manifest) {
+      this.dettagli = new Dettagli(this, engine, opt);
+      if (this.futuri.length) this.dettagli.programma(120);
+      addEventListener('online', () => this.dettagli.programma());
+    }
     a.time = Math.round(performance.now() - this.start);
     if (typeof PerformanceObserver === 'function') {
       try {

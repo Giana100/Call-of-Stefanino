@@ -1,5 +1,7 @@
 // I file serviti usano Meshopt. I dati geografici sorgente rimangono intatti
 // per la generazione delle superfici fisiche e per l'hosting statico diretto.
+import { archivioFoto } from './taglie.mjs';
+import { applicaAtlante } from '../src/avvio/Atlante.js';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { MeshoptEncoder as encoder } from 'meshoptimizer/encoder';
 import { MeshoptDecoder as decoder } from 'meshoptimizer/decoder';
@@ -15,6 +17,13 @@ export function geometria(source) {
   const raw = new Uint8Array(glb);
   const jsonSize = new DataView(glb).getUint32(12, true);
   const doc = JSON.parse(new TextDecoder().decode(raw.subarray(20, 20 + jsonSize)));
+  const immagini = doc.images.map((img) => {
+    const v = doc.bufferViews[img.bufferView],
+      inizio = 28 + jsonSize + v.byteOffset;
+    const copia = Buffer.from(raw.subarray(inizio, inizio + v.byteLength));
+    raw.fill(0, inizio, inizio + v.byteLength);
+    return copia;
+  });
   const rows = doc.accessors
     .map((a) => {
       const view = doc.bufferViews[a.bufferView];
@@ -50,6 +59,11 @@ export function geometria(source) {
   header[4] = pieces.length;
   const bytes = Buffer.concat([new Uint8Array(new Int32Array(header).buffer), ...pieces, nav, map]);
   const check = ricostruisci(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length));
+  const atlante = archivioFoto(immagini);
+  applicaAtlante(check.glb, atlante);
+  doc.images.forEach((img, i) =>
+    raw.set(immagini[i], 28 + jsonSize + doc.bufferViews[img.bufferView].byteOffset),
+  );
   assert(Buffer.from(check.glb).equals(raw), 'GLB differente');
   assert(Buffer.from(check.nav).equals(nav), 'Navigazione differente');
   assert(Buffer.from(check.map).equals(map), 'Mappa differente');
@@ -63,5 +77,5 @@ export function geometria(source) {
       packed.length +
       ' byte',
   );
-  return { bytes: packed, format: 'meshopt-1' };
+  return { bytes: packed, format: 'meshopt-1', immagini, atlante };
 }

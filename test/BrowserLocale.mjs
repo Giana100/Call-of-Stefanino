@@ -245,6 +245,12 @@ async function avviaChrome(endpoint, profile, job, width, height, misura) {
     }
     await send('Page.navigate', { url });
     async function ready() {
+      const stato =
+        'location.href!=="about:blank"&&document.querySelector("#play")&&(!document.getElementById("play").disabled||!document.getElementById("fail").hidden||document.querySelector("#attesa.scegli #preRapido"))';
+      await wait('!!(' + stato + ')', misura ? 175000 : 72000);
+      if (telefono?.avvio === 'attendi') return;
+      const selettore = telefono?.avvio === 'subito' ? '#preRapido' : '#preCompleto';
+      await ev(`document.querySelector('#attesa.scegli ${selettore}')?.click()`);
       await wait(
         'location.href!=="about:blank"&&document.querySelector("#play")&&(!document.getElementById("play").disabled||!document.getElementById("fail").hidden)',
         misura ? 175000 : 72000,

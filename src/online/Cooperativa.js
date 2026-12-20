@@ -38,7 +38,7 @@ export class Cooperativa {
     )
       this.lab = new Controllo(this);
     const code = /^\/join\/([a-z0-9]{6})\/?$/i.exec(location.pathname)?.[1]?.toUpperCase();
-    if (this.net.auto() && (!code || this.net.prev.code === code)) {
+    if (navigator.onLine !== false && this.net.auto() && (!code || this.net.prev.code === code)) {
       this.open();
       this.net.resume();
     } else if (code) {

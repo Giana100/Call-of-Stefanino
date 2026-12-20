@@ -1,6 +1,7 @@
+import { comandoHome, paginaHome } from './avvio/Home.js';
 import { periferiche } from './tocco/Dispositivo.js';
 import { combinazioneOpera } from './superficie.js';
-import { videoDati } from './video/Profili.js';
+import { videoDati, portatile } from './video/Profili.js';
 import { pannello } from './video/Impostazioni.js';
 import { avatarDefaults } from './avatar.js';
 import { EQUIPMENT } from './sistemi/Dispensa.js';
@@ -16,6 +17,7 @@ export const profile = {
   ...saved.profile,
 };
 const mobile = periferiche().mobile;
+export const videoSalvato = mobile ? portatile(saved.opt ?? {}) : !!saved.opt?.preset;
 export const opt = {
   combattimento: mobile ? 1 : 0,
   aiutoMira: 0.46,
@@ -195,6 +197,7 @@ export function save() {
   }
 }
 export function menu(avatar, onchange, prova) {
+  paginaHome();
   const buttons = (sect, current) =>
     Array.from($(sect).children).forEach((b, i) => b.classList.toggle('active', i === current));
   const button = (label, fn) => {
@@ -316,6 +319,7 @@ export function menu(avatar, onchange, prova) {
           body.append(aiuto);
         }
       }
+      if (i === 0) comandoHome(body);
     } else if (i === 5) prova.tocco?.(body);
     else if (i === 3) {
       for (const [k, t] of Object.entries(labels)) {

@@ -1,5 +1,6 @@
 // Un archivio verificabile per la rete e per l'HTML autonomo.
 // I singoli blocchi hanno URL immutabili. Il manifesto fa parte dell'HTML rivalidato.
+import { atlanti, ritagliaKTX, combinaBasi, estensione } from './taglie.mjs';
 import { geometria } from './geometria.mjs';
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -13,7 +14,7 @@ function scheda(name, format, bytes, url) {
   return { name, format, size: bytes.length, parts, url };
 }
 
-export function archivio(html, offline, files = []) {
+export async function archivio(html, offline, files = []) {
   const directory = 'dist/risorse';
   mkdirSync(directory, { recursive: true });
   const indice = new Set(),
@@ -30,30 +31,48 @@ export function archivio(html, offline, files = []) {
     },
     ...files,
   ];
+  const ridotti = { 512: [], 1024: [], 2048: [] };
+  const basi = new Map();
+  function registra(nome, formato, bytes, taglia = 0) {
+    const item = scheda(nome, formato, bytes);
+    if (taglia) ridotti[taglia].push(item);
+    else {
+      web.push(item);
+      if (offline) dati.push(bytes.toString('base64'));
+    }
+    for (const [i, hash] of item.parts.entries()) {
+      if (indice.has(hash)) continue;
+      writeFileSync(directory + '/' + hash + '.bin', bytes.subarray(i * blocco, (i + 1) * blocco));
+      indice.add(hash);
+    }
+  }
+  let immagini;
   for (const { name, format, url, pack } of sorgenti) {
     const original = readFileSync(url);
     const result = pack ? pack(original) : { bytes: original, format };
-    const bytes = result.bytes;
-    const item = scheda(name, result.format, bytes);
-    web.push(item);
+    if (!name.startsWith('pbr/')) registra(name, result.format, result.bytes);
     statico.push(scheda(name, format, original, url));
-    for (let i = 0; i < item.parts.length; i++) {
-      const hash = item.parts[i];
-      if (!indice.has(hash)) {
-        const part = bytes.subarray(i * blocco, (i + 1) * blocco);
-        writeFileSync(directory + '/' + hash + '.bin', part);
-        indice.add(hash);
+    if (result.immagini) immagini = result;
+    if (name.startsWith('pbr/')) {
+      const base = ritagliaKTX(result.bytes, 128);
+      basi.set(name, base);
+      registra(name, 'ktx2-a1', estensione(base, result.bytes));
+      for (const px of [512, 1024]) {
+        const mini = ritagliaKTX(result.bytes, px);
+        if (mini.length < result.bytes.length) registra(name, 'ktx2-a1', estensione(base, mini), px);
       }
     }
-    if (offline) dati.push(bytes.toString('base64'));
   }
-  const version = impronta(JSON.stringify(web));
+  registra('mip', 'ktx2-b1', combinaBasi(basi));
+  registra('atlante', 'tla1', immagini.atlante);
+  for (const { lato, bytes } of await atlanti(immagini.immagini)) registra('atlante', 'tla1', bytes, lato);
+  const version = impronta(JSON.stringify({ web, ridotti }));
   const comune = { version, block: blocco, web };
   writeFileSync('dist/risorse.json', JSON.stringify({ version, keys: [...indice] }));
   const set = (page, data, payload) =>
     page
       .replace('>MANIFESTO<', () => '>' + JSON.stringify(data) + '<')
       .replace('>ARCHIVIO<', () => '>' + payload + '<');
-  const online = set(html.replace('<head>', '<head><base href="/">'), { ...comune, statico }, '');
+  const online = set(html.replace('<head>', '<head><base href="/">'), { ...comune, statico, ridotti }, '');
   return { online, standalone: offline ? set(html, comune, JSON.stringify(dati)) : null };
 }

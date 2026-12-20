@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+ <defs>
+  <linearGradient id="d" x2="20%" y2="100%"><stop stop-color="#273630"/><stop offset="1" stop-color="#08130f"/></linearGradient>
+  <linearGradient id="s" x2="0" y2="100%"><stop stop-color="#ffeabb"/><stop offset="1" stop-color="#ff993c"/></linearGradient>
+ </defs>
+ <path fill="url(#d)" d="M0 0H512V512H0Z"/>
+ <g fill="none" stroke="#516243" opacity=".28" stroke-width="2">
+  <path id="topo" d="M-70 215Q55 214 65 156T125 64Q185 35 163-43M-40 451Q39 500 158 462T315 490T598 490M375-25Q267 54 373 90T555 203"/>
+  <use href="#topo" x="-12" y="-12"/><use href="#topo" x="-24" y="-24"/><use href="#topo" x="-38" y="-38"/>
+  <use href="#topo" x="14" y="14"/><use href="#topo" x="28" y="28"/><use href="#topo" x="42" y="42"/>
+ </g>
+ <path fill="#121d19" stroke="url(#s)" stroke-linejoin="round" stroke-width="20" d="M256 77 104 111V248L256 414 408 248V111Z"/>
+ <path fill="#f99c4c" d="m114 236 82-84 72 77 53-51 78 65-17 26-61-53-53 55-73-77-81 86Z"/>
+ <path fill="#ffdf98" d="m171 279 54-56 88 96-19 21-69-74-34 36Z"/>
+ <path fill="#ffdc94" d="m293 126 12 19 23 4-17 17 4 22-22-10-20 10 3-22-16-17 22-4Z" transform="translate(-1 -4) scale(.99)"/>
+</svg>

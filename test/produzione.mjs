@@ -54,7 +54,10 @@ await avvia(
     assert.equal(presence.headers.get('cache-control'), 'no-store');
     assert.deepEqual(await presence.json(), { v: PROTOCOLLO, version: m.version, players: 0 });
     assert(m.web.some((x) => x.name === 'mappa' && x.format === 'meshopt-1'));
-    assert.equal(manifest.keys.length, new Set(m.web.flatMap((f) => f.parts)).size);
+    assert.equal(
+      manifest.keys.length,
+      new Set([...m.web, ...Object.values(m.ridotti).flat()].flatMap((f) => f.parts)).size,
+    );
     const compressed = await req('/', { headers: { ...headers, 'accept-encoding': 'br, gzip' } });
     assert.equal(compressed.headers.get('content-encoding'), 'br');
     assert.equal(await compressed.text(), page);

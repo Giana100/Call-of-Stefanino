@@ -1,6 +1,6 @@
 import { Vector3 } from 'three';
 import { Presenza } from './Presenza.js';
-import { NOMI, COLORI, GRADO, indizio, breve } from './Nomi.js';
+import { NOMI, COLORI, GRADO, indizio, breve, SINTESI } from './Nomi.js';
 import { richiesta } from './Compagnia.js';
 import { ritratto } from './Officina.js';
 import { dist } from './Posti.js';
@@ -111,9 +111,10 @@ export class Comparsa {
     const label = [o.serial, o.id, l, dur, si, key, tocco].join();
     if (label === this.ultima) return;
     this.ultima = label;
+    el.classList.toggle('libero', !!o.esito || o.requisito === 'libero');
     el.style.setProperty('--rango', COLORI[b.grado]);
     el.innerHTML = `<div class="boscoTesta"><img alt="" src="${ritratto(o.id)}"><div><small>${GRADO[b.grado]}　 /　 ${dur} s</small><b>${b.nome}</b></div></div>
-    <p>«${b.frasi[0]}»</p><h4>${b.titolo}　·　${b.tempo} s</h4><div class="boscoDono">${b.speciale}</div>
+    <p>«${b.frasi[0]}»</p><h4>${b.titolo}　·　${b.tempo} s</h4><div class="boscoDono">${b.speciale}</div><div class="boscoSintesi" hidden>${SINTESI[o.id]}</div>
     <strong>${b.passiva}</strong>
     <div class="boscoRispondi">${
       test

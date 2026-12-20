@@ -17,7 +17,12 @@ export async function preparaGeometria(input, stats, source) {
           if (data.open) {
             // I dati restano al mittente fino al segnale di disponibilità.
             wait(45000);
-            worker.postMessage(input, [input.mappa.buffer, input.settori.buffer, input.livelli.buffer]);
+            worker.postMessage(input, [
+              input.mappa.buffer,
+              input.settori.buffer,
+              input.livelli.buffer,
+              ...(input.atlante ? [input.atlante.buffer] : []),
+            ]);
             return;
           }
           clearTimeout(timer);

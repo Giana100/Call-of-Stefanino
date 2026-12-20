@@ -119,7 +119,7 @@ function superficie(name, { planes, color }, config, registry) {
     tex.magFilter = LinearFilter;
     tex.mipmaps = chain;
     tex.needsUpdate = true;
-    registry.push({ tex, chain, first: 0 });
+    registry.push({ name, idx, tex, chain, first: 0 });
     return tex;
   });
   return { map, normal, mask, mean: new Color(...color.map((x) => x / 255)).convertSRGBToLinear() };
@@ -194,10 +194,12 @@ export async function preparaTexture(avvio, renderer, initialLimit = 2048) {
     total: jobs.length,
     bytes: 0,
   });
+  // Solo il decoder compresso rimane disponibile per le finiture in arrivo.
+  const archivio = extra.get('basis');
   let done = 0,
     pool;
   try {
-    const wasm = await espandi(extra.get('basis'));
+    const wasm = await espandi(archivio);
     pool = await decoders(wasm, small || navigator.hardwareConcurrency < 4 ? 1 : 2);
     info.workers = pool.count;
     const pending = jobs.slice();
@@ -228,8 +230,14 @@ export async function preparaTexture(avvio, renderer, initialLimit = 2048) {
     extra.delete('basis');
     for (const k of jobs) extra.delete(k);
   }
+  let richiesta = initialLimit,
+    filtro = 4;
   function select(size, aniso = 4) {
-    let bytes = 0;
+    richiesta = size;
+    filtro = aniso;
+    let bytes = 0,
+      max = 0,
+      cpu = 0;
     for (const item of registry) {
       const { chain, tex } = item;
       const i = livello(chain, size);
@@ -245,14 +253,47 @@ export async function preparaTexture(avvio, renderer, initialLimit = 2048) {
         tex.anisotropy = filter;
         tex.needsUpdate = true;
       }
+      max = Math.max(max, tex.mipmaps[0]?.width || 0);
+      for (const mip of chain) cpu += mip.data.byteLength;
       for (const mip of tex.mipmaps) bytes += mip.data.byteLength;
     }
     info.bytes = bytes;
-    info.selected = Math.min(limit, size);
+    info.selected = Math.min(limit, size, max);
+    info.cpu = cpu;
+  }
+  // L'oggetto texture rimane lo stesso per non ricompilare gli shader o
+  // invalidare gli uniform già collegati ai materiali della mappa.
+  function rilascia() {
+    if (!avvio.manifest) return;
+    for (const item of registry)
+      if (item.first > 0) {
+        item.chain = item.chain.slice(item.first);
+        item.first = 0;
+      }
+    select(richiesta, filtro);
+  }
+  const larghezza = (key) => registry.find((it) => it.name === key.slice(4))?.chain[0].width || 0;
+  async function apri() {
+    if (!archivio || info.error) return null;
+    const decoder = await decoders(await espandi(archivio), 1);
+    return {
+      chiudi: decoder.release,
+      async aggiorna(key, bytes, cap) {
+        const data = await decoder.all[0](bytes, { ...config, limit: Math.min(limit, cap) });
+        const nome = key.slice(4);
+        const gruppo = registry.filter((it) => it.name === nome);
+        if (gruppo.length !== 3 || data.planes.length !== 3) throw Error('Materiale non disponibile');
+        for (const item of gruppo) {
+          item.chain = data.planes[item.idx];
+          item.first = -1;
+        }
+        select(richiesta, filtro);
+      },
+    };
   }
   select(initialLimit);
   installaDettaglio(surfaces.dispensa);
   const [panorama, volume] = await env;
   info.ms = Math.round(performance.now() - start);
-  return { surfaces, panorama, volume, select, info };
+  return { surfaces, panorama, volume, select, info, apri, larghezza, rilascia };
 }

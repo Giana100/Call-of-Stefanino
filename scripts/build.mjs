@@ -1,5 +1,6 @@
 import './fisica.mjs';
 import { chiavi } from './chiavi.mjs';
+import { preparaPWA } from './pwa.mjs';
 import { archivio } from './archivio.mjs';
 import { createHash } from 'node:crypto';
 import { build } from 'esbuild';
@@ -133,7 +134,7 @@ const superfici = [
   'usura',
   'dispensa',
 ];
-const { online, standalone } = archivio(page, release, [
+const { online, standalone } = await archivio(page, release, [
   { name: 'livelli', format: 'lod1', url: 'assets/livelli.bin' },
   { name: 'vociBosco', format: 'ima1', url: 'assets/boscaioli/voci.bin' },
   { name: 'compagnia', format: 'lbc1.gz', url: 'assets/boscaioli/compagnia.bin' },
@@ -168,4 +169,4 @@ const browser = online
   .replace('<script>' + code + '</script>', () => '<script src=' + risorsa('js', code) + '></script>');
 if (browser.includes('/*CODE*/') || browser.length >= online.length / 2)
   throw Error('Indice browser incompleto');
-write(lab ? 'dist/client-lab.html' : 'dist/client.html', browser);
+write(lab ? 'dist/client-lab.html' : 'dist/client.html', await preparaPWA(browser));

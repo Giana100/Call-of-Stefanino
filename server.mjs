@@ -77,6 +77,10 @@ for (const [, hash, ext] of client.matchAll(/"\/client\/([a-f0-9]{64})\.(js|css)
   item.immutable = true;
 }
 assets.set('/index.html', assets.get('/'));
+register('/luco.webmanifest', 'dist/luco.webmanifest', 'application/manifest+json; charset=utf-8', true);
+register('/luco-sw.js', 'dist/luco-sw.js', 'text/javascript; charset=utf-8', true);
+for (const taglia of [180, 192, 512])
+  register(`/luco-${taglia}.png`, `dist/luco-${taglia}.png`, 'image/png');
 for (const hash of manifesto.keys) {
   if (!/^[0-9a-f]{64}$/.test(hash)) throw Error('Indice risorse illeggibile');
   const url = '/assets/' + hash + '.bin';

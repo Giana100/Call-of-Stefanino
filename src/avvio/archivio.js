@@ -163,6 +163,7 @@ export async function scarica({
   cache,
   free,
   limit = 5,
+  conserva,
 }) {
   const jobs = new Map(),
     buffers = new Map(),
@@ -361,7 +362,7 @@ export async function scarica({
     stats.stored = embedded ? 0 : stats.cache + stats.saved;
     if (cache && !stats.reduced) {
       try {
-        for (const k of await cache.keys()) if (!jobs.has(k)) await cache.drop(k);
+        for (const k of await cache.keys()) if (!jobs.has(k) && !conserva?.has(k)) await cache.drop(k);
       } catch {}
     }
     refresh();

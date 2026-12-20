@@ -226,6 +226,7 @@ export class Comandi {
     this.h = height;
     const { u, rect } = disposizione(this.config, width, height);
     this.pos = rect;
+    this.ultimaScheda = '';
     $('hud').style.setProperty('--u', u + 'px');
     for (const k in this.tasti) posizione(this.tasti[k], rect[k]);
     this.bordo.style.setProperty(

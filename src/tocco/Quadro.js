@@ -1,3 +1,4 @@
+import { adattaScheda } from './Spazio.js';
 import { icona } from '../dispensa/Cintura.js';
 import { EQUIPMENT } from '../sistemi/Dispensa.js';
 import { RARITIES } from '../sistemi/bilanciamento.js';
@@ -191,4 +192,5 @@ export function aggiornaTocco(h, s) {
   }
   carta(c, s, $('mappaTouch'));
   tasche(t, c, s);
+  adattaScheda(h);
 }
