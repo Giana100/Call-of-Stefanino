@@ -135,6 +135,51 @@ assert(
 assert.equal(nuove.size, 32);
 assert.equal(schede.length, volti.length);
 
+// Elenchi stampabili, con la stessa fonte usata dalle schede del gioco.
+function esporta(nome, colonne, righe) {
+  const cella = (v) => '"' + String(v).replaceAll('"', '""') + '"';
+  const testo = [colonne, ...righe].map((r) => r.map(cella).join(',')).join('\r\n');
+  writeFileSync(join(dove, nome), '\ufeff' + testo + '\r\n');
+}
+esporta(
+  'Boscaioli.csv',
+  [
+    'Nome',
+    'Ruolo',
+    'Rarità',
+    'Durata in secondi',
+    'Ingaggio',
+    'Passiva',
+    'Speciale',
+    'Effetto',
+    'Ricarica in secondi',
+    'Saluto',
+  ],
+  volti.map((v) => [
+    v.nome,
+    v.ruolo,
+    GRADO[v.grado],
+    v.durata,
+    v.condizione,
+    v.passiva,
+    v.titolo,
+    v.speciale,
+    v.tempo,
+    v.saluto,
+  ]),
+);
+esporta(
+  'Potenziamenti.csv',
+  ['Carta', 'Tipo', 'Rarità', 'Livelli', 'Primo livello', 'Livello massimo o decimo per le maestrie'],
+  carte.map((c) => [
+    c.nome,
+    c.tipo,
+    dati.rarita[c.grado],
+    c.tipo === 'Maestrie' ? 'Illimitati' : c.gradi.length,
+    c.gradi[0],
+    c.gradi.at(-1),
+  ]),
+);
 const copertina = join(dove, 'Schermate', 'Valeri.jpg');
 const fondo = existsSync(copertina)
   ? 'data:image/jpeg;base64,' + readFileSync(copertina).toString('base64')
@@ -143,7 +188,10 @@ const risorse = [
   ['Filmati/La_notte_in_un_minuto.mp4', 'La notte in un minuto', '00:58'],
   ['Filmati/Fino_all_alba.mp4', 'La partita completa', '16:27'],
   ['Filmati/Camilla_al_Valeri.mp4', 'Incontro con Camilla', '01:43'],
+  ['Filmati/Quattro_salti.mp4', 'Quattro salti, poi cinque', '02:28'],
   ['Collaudo/Verifiche.html', 'Prove e prestazioni', 'Dati'],
+  ['Boscaioli.csv', 'Elenco degli alleati', 'CSV'],
+  ['Potenziamenti.csv', 'Catalogo delle carte', 'CSV'],
   ['Boscaioli/I_Boscaioli.blend', 'I Boscaioli in Blender', '3D'],
   ['Call_of_Stefanino.html', 'Partita in solitaria', 'HTML'],
 ].filter(([p]) => existsSync(join(dove, p)));

@@ -113,6 +113,50 @@ test('Acrobazie · quattro salti, scatto laterale in aria e planata a durata fin
   assert(s.onGround);
   assert.equal(s.airJumps, 0);
 });
+test('Aviazione rurale · quattro salti non feriscono in piano, dal tetto conta il dislivello', () => {
+  for (const hz of [30, 60, 120]) {
+    for (const dislivello of [0, 1.5, 8]) {
+      const { s, player: p, run: r, o, context: c, events } = campo();
+      for (const k of [
+        'canguro',
+        'canguro',
+        'canguro',
+        'canguro',
+        'canguro',
+        'piccione',
+        'double',
+        'double',
+        'shock',
+      ])
+        r.upgrade(k);
+      assert(r.syn.rapace);
+      let altezza = dislivello;
+      c.level.alt = () => altezza;
+      p.moveTo(0, 0, 0);
+      const dt = 1 / hz;
+      const passa = (n) => {
+        for (let i = 0; i < n; i++) p.update(dt, {}, o);
+      };
+      for (let i = 0; i < 4; i++) {
+        p.press('jump');
+        passa(Math.round(hz * 0.35));
+        assert.equal(s.airJumps, i);
+        altezza = 0;
+      }
+      assert(s.feet - dislivello > 4);
+      passa(2 * hz);
+      assert(s.onGround);
+      assert.equal(s.airJumps, 0);
+      assert(events.some(([k]) => k === 'impulse'));
+      assert.equal(
+        r.hp < 100,
+        dislivello > 3,
+        'Salute ' + r.hp + ' · ' + hz + ' Hz · dislivello ' + dislivello,
+      );
+      if (dislivello > 3) assert(r.hp > 45, 'Restano solo i danni da caduta dal tetto');
+    }
+  }
+});
 test('Parete · contatto reale della capsula, tratto tangente, rimbalzo e ripristino dello scatto', () => {
   const { context: c, run: r, s, player: p, o } = campo();
   c.engine.contorni = new Contorni(() => 0, false);

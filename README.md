@@ -1,8 +1,39 @@
 # Call of Stefanino
 
-FPS originale per browser desktop ambientato a Luco di Mugello. Si parte davanti al Bar Pizzeria Valeri. Il paese è esplorabile liberamente, con cinque bersagli sportivi facoltativi nel piazzale oltre la strada.
+FPS originale per browser ambientato a Luco di Mugello. Gioca da telefono, tablet o computer con WebGL 2. Le stanze accolgono fino a otto persone.
 
-[Versione pubblicata](https://callofstefanino.online/) · [Scarica l’HTML pubblicato](https://callofstefanino.online/download)
+[Gioca ora](https://callofstefanino.online/) · [Scarica il gioco in solitaria](https://callofstefanino.online/download) · [Cooperativa](COOPERATIVA.md) · [Verifiche e limiti](VERIFICHE-19.md)
+
+## Luco 19 · Fino all’alba
+
+**Versione 0.14.0 · protocollo 28.** Se una vecchia scheda chiede di aggiornare, ricarica prima di entrare in stanza.
+
+1. Apri il sito e scegli **Gioca subito**. Il gioco prepara la mappa e scarica gli altri dettagli in seguito. Con **Scarica gioco completo** precarichi i contenuti del profilo scelto. L’aggiunta alla schermata Home è facoltativa.
+2. Per giocare con gli amici vai su **Cooperativa → Crea stanza → Condividi** e scegli WhatsApp. Puoi anche copiare l’invito. I compagni aprono il link, entrano e selezionano **Pronto**. Chi ha creato la stanza preme **Avvia partita**.
+3. Per una partita singola scegli **Fino all’alba**. **Gioca** apre invece l’esplorazione libera. **A digiuno** è la sfida con quattro colpi nella nebbia.
+
+### Una notte al Valeri
+
+Parti al tramonto con l’Uvetta e una pagnotta. Muoviti per raccogliere i cristalli, apri i contenitori e ascolta le voci nelle vicinanze. A ogni livello scegli una carta fra cinque. Le carte rimandate restano in coda. La scelta completa ferma il tempo in solitaria. In squadra il tempo continua a scorrere. Puoi usare anche la selezione rapida.
+
+Al quarto e al decimo minuto arrivano i miniboss. Al minuto 15 un Boscaiolo zombificato sbarra la strada alla corriera. Sconfiggilo e scegli **Estrazione**, **Infinita** o **Inferno**. Per estrarre raggiungi davvero la corriera. Con **Riprova** riparti senza ricaricare la mappa.
+
+**I Boscaioli** conserva la collezione su questo browser. Cerca 21 alleati, ciascuno con abilità, condizioni d’ingaggio e durata proprie. Il limite iniziale è due in solitaria e quattro per squadra. La sfida è farli durare fino alla prossima emergenza. Il saluto arriva dieci secondi prima che se ne vadano.
+
+### Comandi su telefono
+
+- Tieni il telefono in orizzontale. Muoviti a sinistra, trascina la visuale a destra. Spingi a fondo lo stick per correre. Vicino a una persona, una porta o un oggetto appare l’azione disponibile.
+- Scegli tra **Classic FPS**, **Assisted** e **Roguelike Auto**. Puoi sempre intervenire manualmente. Le armi mitologiche e il lancio delle granate richiedono un comando esplicito.
+- Adatta lo schema a due, tre o quattro dita, inverti il lato di gioco o regola i tasti nell’editor. Puoi collegare un controller. Il giroscopio richiede hardware e permessi compatibili.
+- Il profilo grafico adatta il disegno alla velocità del dispositivo. Il numero di infetti, le collisioni e le ricompense sono gli stessi per tutta la stanza.
+
+### Per chi sviluppa
+
+Con Node 24 e Chrome esegui `npm ci`, `npm test` e `npm run dev`. Apri [Luco in locale](http://127.0.0.1:8798/). `npm run build` genera il sito e l’HTML autonomo. Per il catalogo offline di personaggi, carte, sinergie, oggetti e incarichi esegui `npm run guida -- dist/taccuino`. [Prove ripetibili](test/misure/README.md) · [Sviluppo e struttura](#sviluppo).
+
+---
+
+Le sezioni successive conservano la storia delle versioni e i riferimenti agli strumenti. I rapporti numerati descrivono la versione in cui sono state fatte le misure.
 
 ## Luco 18 · Officina DISPENSA™
 
@@ -28,12 +59,12 @@ L’HTML scaricabile funziona in solitaria. Per le stanze usa la versione online
 - Imposta il limite a 30, 60, 90, 120 FPS o Illimitati. Con la risoluzione dinamica puoi scegliere se ridurre prima la scala di rendering, gli effetti o la distanza con la vegetazione. Il limite effettivo dipende anche dallo schermo e dal browser. L’interfaccia conserva la risoluzione della pagina.
 - **F10** apre e chiude la diagnostica. In partita usa **Pag Su** e **Pag Giù** per scorrere fra la vista normale e sette viste di analisi. **Maiusc + F10** avanza di una vista. Su alcune tastiere occorre anche **Fn**. I dati CPU e GPU si riferiscono al tempo di lavoro del client. **n.d.** indica una misura che il browser non espone.
 - Con Node 24 e Chrome puoi ripetere il collaudo del menu e delle viste con `npm run test:video`.
-- `npm run test:festa` ricrea l’ondata 20 in cooperativa con due browser e sei partecipanti WebSocket. Per provare otto browser separati sullo stesso computer usa `npm run test:festa -- 8`. È un test pesante. Usa il server di sviluppo locale, mette il caposquadra ai piedi della scala davanti al Valeri e ripete salita, mira attraverso il Vinsanto, temporale e lancio di un compagno. Salva immagini e dati in `dist/festa-*/`.
+- `npm run test:festa` ricrea l’assalto avanzato in cooperativa con due browser e sei partecipanti WebSocket. Per provare otto browser separati sullo stesso computer usa `npm run test:festa -- 8`. È un test pesante. Usa il server di sviluppo locale, mette il caposquadra ai piedi della scala davanti al Valeri e ripete salita, mira attraverso il Vinsanto, temporale e lancio di un compagno. Salva immagini e dati in `dist/festa-*/`.
 - `npm run test:campi` controlla il ritaglio delle geometrie visibili nelle viste di gioco e nelle ombre. Per misurare FPS, memoria e rete usa `npm run benchmark` o `npm run benchmark -- --durata` per aggiungere mezz’ora di cooperativa. [Istruzioni e definizioni delle misure](test/misure/README.md).
 
 ## Luco 14 · Sopravvivenza e combattimento
 
-Lo zaino ha due posti per le armi e due per i lanciabili. La notte inizi con Mitragliatrice a Uvetta, Salame stagionato e una Pagnotta. Premi **F** per aprire una confezione e poi per prendere il contenuto. Con lo zaino pieno, l'arma in mano resta sul posto con il proprio caricatore, la scorta e il grado. Un compagno può raccoglierla.
+Lo zaino ha due posti per le armi e due per i lanciabili. La notte inizi con Mitragliatrice a Uvetta e una Pagnotta. Premi **F** per aprire una confezione e poi per prendere il contenuto. Con lo zaino pieno, l'arma in mano resta sul posto con il proprio caricatore, la scorta e il grado. Un compagno può raccoglierla.
 
 Cammina sui pacchi contrassegnati dalla croce per fare scorta di prodotti compatibili. Scegli **F** al frigorifero, sulle cassette o al ripiano della rimessa. Per fare il pieno compra la Spesa della settimana al Valeri. **B** mostra famiglie, quantità e posti liberi. Vedi le [prove e i limiti di ciascun aggiornamento](VERIFICHE-14.md).
 
@@ -51,12 +82,12 @@ Il panorama di avvio è un’inquadratura del paese renderizzato dal gioco. La s
 
 [Come giocare, rientrare e configurare il server](COOPERATIVA.md) · [Prove locali, Internet e costi](VERIFICHE-12.md)
 
-Nel [gioco online](https://callofstefanino.online/) scegli **Zombie · Multiplayer**, crea una stanza e condividi il link oppure i sei caratteri. Chi riceve il messaggio può anche incollarlo nel campo della stanza e premere **Cerca**. Ognuno conferma **Pronto**. Il caposquadra avvia quando tutti hanno caricato Luco. In una partita già avviata puoi entrare dal link e scegliere una delle tre dotazioni di rinforzo se la squadra è avanzata.
+Nel [gioco online](https://callofstefanino.online/) scegli **Cooperativa**, crea una stanza e condividi il link oppure i sei caratteri. Chi riceve il messaggio può anche incollarlo nel campo della stanza e premere **Cerca**. Ognuno conferma **Pronto**. Il caposquadra avvia quando tutti hanno caricato Luco. In una partita già avviata puoi entrare dal link e scegliere una delle tre dotazioni di rinforzo se la squadra è avanzata.
 
-- **U** vota per saltare la presentazione del boss o anticipare l’ondata successiva durante la tregua. Serve la maggioranza dei giocatori connessi e pronti.
+- **U** vota per saltare la presentazione. Serve la maggioranza dei giocatori connessi e pronti.
 - **T** apre o rinvia la scelta delle carte individuali. L’esperienza è comune. La simulazione continua anche con i menu aperti.
 - **F** chiama aiuto da terra. Tienilo premuto per tre secondi accanto a un compagno abbattuto. **X** lo carica in spalla o lo posa a terra.
-- Dopo 30 secondi a terra, **←** e **→** cambiano il compagno da osservare. Si rientra alla prossima ondata. La penalità iniziale è il 20% del saldo.
+- Dopo 30 secondi a terra, **←** e **→** cambiano il compagno da osservare. Si rientra dopo altri 45 secondi se un compagno è ancora in piedi. La penalità iniziale è il 20% del saldo.
 - **TAB** mostra la squadra e permette di trasferire crediti, offrire oggetti, votare, regolare la voce e gestire la stanza. **B** apre il diario.
 - Il **tasto centrale** segnala un punto. Tienilo premuto per scegliere un messaggio. **Invio** apre la chat della stanza. **J** apre i gesti, **Q** cambia pagina e **F** cambia il compagno. **Y** accetta un invito o uno scambio, **N** lo rifiuta.
 - Per il selfie di gruppo in partita, scegli il gesto con **J**. I compagni vicini accettano con **Y**. Da **TAB → Salva selfie** ognuno può scaricare l’ultimo scatto come JPEG. La foto rimane nel browser fino all’uscita dalla stanza o al prossimo scatto.
@@ -78,7 +109,7 @@ Il checkpoint è intermedio. Le successive revisioni riguardano interazioni, abi
 
 [Novità, bilanciamento e limiti della versione](MUGELLO-WARFARE.md) · [Prestazioni misurate e verifiche](VERIFICHE-10.md)
 
-**Entra a Luco** per esplorare la mappa di giorno. Con **Dopo il tramonto** inizia una partita di sopravvivenza dal Valeri. Parti con la Mitragliatrice a uvetta e il Salame tattico. Raccogli i cristalli lasciati dagli infetti e scegli una carta tra cinque. Le casse, i tetti e le cantine contengono gli altri oggetti della Dispensa. Ogni quinta ondata termina con un boss.
+**Entra a Luco** per esplorare la mappa di giorno. Con **Fino all’alba** inizia una partita di sopravvivenza dal Valeri. Parti con la Mitragliatrice a uvetta e una Pagnotta. Raccogli i cristalli lasciati dagli infetti e scegli una carta tra cinque. Le casse, i tetti e le cantine contengono gli altri oggetti della Dispensa. I miniboss entrano ai minuti 4 e 10.
 
 ## Prima partita
 
@@ -131,17 +162,15 @@ I percorsi e le quote sono destinati alla simulazione. Le collocazioni puntuali 
 
 ## Personaggio e modalità
 
-Il menu inquadra il Valeri in tempo reale. Passa su **Dopo il tramonto** per vedere il paese cambiare, anche usando il tasto Tab. Il pulsante in alto a destra abilita la musica del menu. Il browser richiede un primo gesto per l’audio. Nel guardaroba trovi nove divise con colori, accessori e corpetti configurabili. Ogni divisa ricorda le sue ultime scelte.
+Il menu inquadra il Valeri in tempo reale. Passa su **Fino all’alba** per vedere il paese cambiare, anche usando il tasto Tab. Il pulsante in alto a destra abilita la musica del menu. Il browser richiede un primo gesto per l’audio. Nel guardaroba trovi nove divise con colori, accessori e corpetti configurabili. Ogni divisa ricorda le sue ultime scelte.
 
 **Entra a Luco** conserva l'esplorazione diurna, l'interno ricostruito del bar, i bersagli e la mappa con gli spostamenti rapidi. L'arsenale raccoglie quindici dispositivi originali divisi in cinque famiglie (Impulso, Compatte, Flusso, Prisma, Eco). Seleziona una famiglia o **Disponibili** per filtrare la collezione. Trascina l’anteprima 3D o usa le frecce per ruotarla. Gli sblocchi, la scelta attiva e i record delle versioni precedenti restano validi. Due sono già disponibili e tredici si trovano nei depositi luminosi. Nella scheda di ciascun oggetto c'è un indizio. Scoperte e record si salvano nel browser su questa origine, separatamente dall'operatore. Il file offline e il sito hanno archivi diversi.
 
-**03:00 · Ore piccole** parte davanti al Valeri con trenta metri di visibilità, quattro cantucci, una pagnotta e uno slot libero. Con L accendi la torcia. I tetti e la mira aiutano a distinguere i profili nella nebbia. Cerca una cassa prima di scendere nelle fogne.
+**A digiuno** parte davanti al Valeri con trenta metri di visibilità, quattro cantucci, una pagnotta e uno slot libero. Con L accendi la torcia. I tetti e la mira aiutano a distinguere i profili nella nebbia. Cerca una cassa prima di scendere nelle fogne.
 
-**Dopo il tramonto** apre con una sequenza nel paese, saltabile con Invio, Spazio o Esc. Si parte nello stesso punto al Valeri e si prosegue a piedi all'aperto. I boss arrivano dopo gli altri infetti alle ondate 5, 10, 15, 20 e a ogni successivo multiplo di cinque. Le cinque varianti ruotano in ordine casuale prima di poter ricomparire. Il Doppio riprende il profilo del giocatore. Gli altri quattro boss, le battute e i temi musicali sono originali. In assenza di sintesi vocale italiana locale restano i sottotitoli e le vocalizzazioni generate in Web Audio.
+**Fino all’alba** apre con una sequenza nel paese, saltabile con Invio, Spazio o Esc. Si parte nello stesso punto al Valeri e si prosegue a piedi all'aperto. I capi seguono il tempo della partita. I cedimenti modificano tetti e cornicioni selezionati sulla stessa mappa. Riflessi e luce volumetrica sono simulati a basso costo. I rottami piccoli sono decorativi. Nelle strettoie gli NPC possono fare coda.
 
-La tregua ripristina la salute e dura 24 secondi, oppure 45 dopo un boss. Difficoltà, ricompense, prezzi radar, densità di oggetti, traffico e probabilità degli eventi si regolano in [bilanciamento.js](src/sistemi/bilanciamento.js). Il motore riusa fino a 108 infetti contemporaneamente. I cedimenti modificano tetti e cornicioni selezionati sulla stessa mappa. Riflessi e luce volumetrica sono simulati a basso costo. I rottami piccoli sono decorativi. Nelle strettoie gli NPC possono fare coda.
-
-**F9** apre i controlli di verifica temporanei dal menu o durante il gioco. Imposta l’ondata e, se occorre, seleziona un boss per anticiparne l'ingresso. Orario, meteo e stadio ambientale possono essere indipendenti dal numero di ondata. La sessione di prova riparte dal Valeri e non registra record. Per provare un oggetto, un evento o una mutazione scegli le relative voci. Il test con 108 infetti parte dall’ondata 25 con 60 secondi di protezione. Il contatore misura intervalli fra i fotogrammi, risorse WebGL e, sui browser che lo espongono, heap JavaScript.
+**F9** apre i controlli di verifica. Le prove in locale consentono di anticipare un evento, esaminare un oggetto, cambiare il meteo e ripetere una scena di carico. Per le regole consulta [Tempo](src/alba/Tempo.js) e [bilanciamento](src/sistemi/bilanciamento.js).
 
 In via Raffaello Farnocchia la strettoia segue due tratti cartografici e la segnalazione sul posto. Rimossi scala, pianerottolo e giardino visibile. Il confine e le collisioni seguono la sezione di circa 2,8 m. Altezza e finiture della delimitazione sono stimate.
 
@@ -183,7 +212,9 @@ Aprire http://127.0.0.1:8798. Il comando `npm run build` genera la pagina web `i
 | geodebug, territorio | Viste di verifica, filtri, misure, caricamento dei settori e visibilità |
 | edifici, muri, patina, botteghe, valeri | Correzioni ambientali in scala metrica |
 | level, effetti, audio | Oggetti interattivi, ambiente, bersagli, effetti e audio |
-| modalita, incubo, infettiNav, infettiRig | Regia, modalità, ondate, boss, percorso e animazioni |
+| alba, boscaioli | Orologio, incarichi, compagni, tesori e uscita |
+| tocco, avvio, video | Input, interfaccia adattiva, cache, materiali e qualità |
+| modalita, incubo, infettiNav, infettiRig | Regia, modalità, pressione, boss, percorso e animazioni |
 | sistemi/Sessione, sistemi/Interfaccia | Coordinamento della partita, zaino, diario, carte, negozi e HUD |
 | sistemi/PlayerTraversalSystem, sistemi/PercorsiOrda | Collegamenti tra strade, tetti e rete sotterranea |
 | sistemi/TrafficManager, sistemi/EnvironmentalEventManager | Simulazione dei mezzi, dei sorvoli e degli eventi del paese |
@@ -201,7 +232,7 @@ La suite Node verifica il controller a 30, 60 e 120 Hz, il modello glTF, la cart
 
 Dopo `npm run build`, usa `npm run test:browser` per avviare il file autonomo in un profilo temporaneo. Per controllare la versione pubblicata usa `npm run test:browser -- https://callofstefanino.online/`. Imposta `CHROME_BIN` con il percorso di Chrome o Chromium se l’eseguibile si trova altrove. L’uso di WebGL richiede un ambiente grafico compatibile.
 
-La prova attraversa i menu di gioco, apre la carta del sottosuolo e lo zaino, seleziona il Lanciamortadelle da F9 e misura dieci secondi con 108 avversari. Al termine controlla la prima scelta di carte da tastiera. Il test riporta gli FPS e il 95° percentile degli intervalli tra fotogrammi, senza imporre una soglia legata alla macchina. Il profilo temporaneo viene eliminato al termine.
+La prova attraversa i menu di gioco, apre la carta del sottosuolo e lo zaino, seleziona il Lanciamortadelle da F9 e misura dieci secondi con 200 avversari. Al termine controlla la prima scelta di carte da tastiera. Il test riporta gli FPS e il 95° percentile degli intervalli tra fotogrammi, senza imporre una soglia legata alla macchina. Il profilo temporaneo viene eliminato al termine.
 
 ## Crediti
 

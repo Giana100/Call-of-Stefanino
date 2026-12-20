@@ -212,7 +212,9 @@ qs('#istruzioni').innerHTML = `<div class="guida">
 <p>In solitaria scegli <b>Fino all’alba</b>. Usa lo stick sinistro per muoverti e trascina a destra per guardarti intorno. Su PC usa WASD e il mouse. Puoi scegliere il tiro manuale, la mira assistita o l’attacco automatico. Lancia le granate e attiva le armi mitologiche di persona.</p>
 <p>Raccogli cristalli e scegli una carta per livello. In cooperativa, le carte ti aspettano dietro il pulsante Potere. In singolo la scelta normale ferma il tempo e la selezione rapida lo lascia scorrere.</p>
 <h2>Quattro salti e gorgonzola</h2>
-<p>Porta <b>Double Jump al livello 3</b> per aggiungere tre salti in aria al primo da terra. Tieni la Mitragliatrice a Uvetta. Se esce <b>Gorgonzola tossico</b>, abbinalo a <b>Pavimento di lava</b>. Il seme di partita e la Fortuna influenzano quello che troverai.</p>
+<p>Porta <b>Double Jump al livello 3</b> per aggiungere tre salti in aria al primo da terra. C’è un’altra strada. Prendi <b>Canguro di Luco</b> e <b>Piccione del Mugello</b> per sbloccare <b>Aviazione rurale</b>. Con il suo salto in più basta Double Jump al livello 2. Premi di nuovo il salto a ogni stacco.</p>
+<p>Tieni la <b>Mitragliatrice a Uvetta</b> e abbina <b>Gorgonzola tossico</b> a <b>Pavimento di lava</b>. La sinergia <b>Fonduta del Mugello</b> estende l’aura di 2 metri. Se non trovi le carte che cerchi, usa <b>Cambia le carte</b> nella scelta completa. Ogni nuova mano a pagamento parte da 50 Stefanini e il costo sale di 25 a ogni cambio nella stessa scelta.</p>
+<p class="discreto">Due prove con Aviazione rurale hanno richiesto 41 e 49 cambi di carte, per 3.125 e 3.750 Stefanini. Nel filmato dei salti la combinazione è pronta al livello 19. Al livello 22 arriva anche il quinto salto. Conserva una riserva per il Valeri. Il seme e la Fortuna influenzano le proposte.</p>
 <p>Ascolta le voci. Avvicinati e usa <b>F</b> o il pulsante contestuale. Puoi avere due alleati in solitaria, di più con Capobranco. La squadra online ne condivide quattro nelle impostazioni iniziali. Quando senti il saluto mancano dieci secondi.</p>
 </div>
 <aside><h2>Da sera a mattina</h2>

@@ -1,19 +1,21 @@
 # Luco di Mugello in cooperativa
 
-[Gioca online](https://callofstefanino.online/) · [Tasti del gioco](README.md) · [Risultati delle prove e costi](VERIFICHE-12.md)
+[Gioca online](https://callofstefanino.online/) · [Tasti del gioco](README.md) · [Prove della versione 19](VERIFICHE-19.md)
 
 ## Dalla chat al Valeri
 
-1. Apri il gioco su un computer con tastiera, mouse e WebGL 2. Al primo accesso il browser scarica la mappa. Scegli il nome e l’equipaggiamento estetico da **Personaggio**.
-2. Vai in **Zombie Multiplayer → Crea stanza**. Il caposquadra è compreso negli otto posti. Premi **Condividi** oppure **Copia link** e manda l’invito al gruppo. Con **Copia codice** bastano i sei caratteri in alto.
+1. Apri [il gioco](https://callofstefanino.online/) sul telefono, sul tablet o sul computer con WebGL 2. Scegli **Gioca subito** per iniziare il download del profilo adatto al dispositivo. Scegli il nome e l’equipaggiamento estetico da **Personaggio**.
+2. Vai in **Cooperativa → Crea stanza**. Il caposquadra è compreso negli otto posti. Premi **Condividi** oppure **Copia link** e manda l’invito al gruppo su WhatsApp. Con **Copia codice** bastano i sei caratteri in alto.
 3. Chi riceve il link può aprirlo direttamente. Chi è già nel gioco può incollare il codice, il link o il messaggio con il link nel campo della stanza e premere **Cerca**. Maiuscole e minuscole sono equivalenti. L’anteprima mostra partecipanti, posti, difficoltà e stato. Rimane aggiornata anche durante l’attesa.
 4. Ogni partecipante sceglie **Pronto**. Il caposquadra preme **Avvia partita**. Il conto alla rovescia dura cinque secondi e inizia dopo le conferme di caricamento. Si parte davanti al Valeri.
 
-La stanza è privata. Chi ha il codice può entrare, salvo restrizioni. In **Regole** il caposquadra può scegliere da 1 a 8 posti, difficoltà, adattamento al gruppo, frequenza degli eventi, fuoco amico, penalità, accesso a partita avviata e blocco degli ingressi. Può anche espellere un partecipante. Durante la partita le opzioni modificabili riguardano l’accesso e la capienza. Il blocco protegge anche una squadra di due che vuole conservare i posti per i rientri.
+La stanza è privata. Chi ha il codice può entrare, salvo restrizioni. In **Regole** il caposquadra può scegliere da 1 a 8 posti, difficoltà, adattamento al gruppo, frequenza degli eventi, fuoco amico, penalità, rientro dopo la morte (15–120 s, inizialmente 45 s), numero di Boscaioli (0–8, inizialmente 4), accesso a partita avviata e blocco degli ingressi. Può anche espellere un partecipante. Durante la partita le opzioni modificabili riguardano l’accesso e la capienza. Il blocco protegge anche una squadra di due che vuole conservare i posti per i rientri.
 
 Il download HTML è per esplorazione e gioco individuale. Per collegarsi alla squadra serve il sito. Non occorrono account, configurazioni di rete né installazioni per i giocatori.
 
 ## In partita
+
+Su telefono tieni il dispositivo in orizzontale. Spingi lo stick sinistro per muoverti e trascina nello spazio libero a destra per guardarti intorno. Il comando contestuale cambia quando ti avvicini a un oggetto o a un compagno. Apri le carte accumulate, tocca una carta per leggerla e conferma la scelta. La modalità rapida riduce lo spazio occupato. Con una finestra del browser in background la squadra continua a giocare. Al ritorno usa **Riprendi** se richiesto.
 
 | Comando predefinito | Azione |
 |---|---|
@@ -22,7 +24,7 @@ Il download HTML è per esplorazione e gioco individuale. Per collegarsi alla sq
 | **F** | Interagisci, raccogli o chiama aiuto da terra. Tienilo premuto presso un ferito per curarlo. |
 | **X** | Prendi in spalla o posa un compagno a terra. |
 | **← / →** | Cambia compagno da seguire da spettatore. |
-| **U** | Vota per saltare una presentazione o anticipare l’ondata successiva durante la tregua. Occorre la maggioranza dei partecipanti collegati e caricati. |
+| **U** | Vota per saltare la presentazione. Occorre la maggioranza dei partecipanti collegati e caricati. |
 | **B** | Apri il diario e lo zaino. |
 | **1 / 2**, **Q**, **rotella** | Scegli un'arma o alterna fra le due. |
 | **G**, **H** | Lancia un prodotto o seleziona l'altro. |
@@ -44,7 +46,7 @@ In modalità **Squadra** senti i compagni a qualunque distanza. In **Prossimità
 ### Se cadi o arrivi a metà partita
 
 - Senza una vita extra hai normalmente 30 secondi a terra. Puoi strisciare e segnalarti. Un soccorritore tiene **F** per tre secondi. Rilasciare il tasto o separarsi interrompe il soccorso. Il recupero restituisce parte della salute e una breve protezione.
-- Se scade il tempo, segui un compagno. Al cambio di ondata puoi tornare con una penalità del 20% sul saldo, configurabile in sala. Se tutti sono a terra senza possibilità di recupero, la partita termina.
+- Se scade il tempo, segui un compagno. Da quel momento il conto alla rovescia per rientrare dura 45 secondi, a condizione che un compagno resti in piedi. Durata e penalità sul saldo (20% iniziale) sono configurabili in sala. Se tutti sono a terra senza possibilità di recupero, la partita termina.
 - Chi si unisce in ritardo riceve il mondo corrente e il livello comune. In fase avanzata sceglie tra tre dotazioni con priorità diverse. Compare vicino a un superstite e ha tre secondi di protezione, che terminano al primo attacco.
 - Se cade la connessione, lascia aperta la scheda per il recupero automatico. Se si è chiusa, riapri **lo stesso sito nello stesso profilo del browser** e scegli **Rientra in partita**. Il codice da solo non restituisce l’identità. Il posto è riservato per 120 secondi. La squadra continua e il comando passa a un altro partecipante.
 - Se l’intera squadra perde la rete, il server congela la simulazione e mantiene la stanza per 240 secondi. **Esci dalla stanza** rinuncia al posto. Il rientro non riassegna vite, denaro o dotazioni iniziali.
@@ -65,22 +67,22 @@ L’esperienza è comune. Carte, sinergie e portafoglio restano personali. Il se
 | Non ti lascio qui | 4 | Corsa più rapida verso i feriti. |
 | Siamo tutti Stefanino | 4 | Riunirsi dà un bonus ai danni per 8 s, con attesa tra attivazioni. |
 | Ultimo rimasto | 4 | Velocità e danni per l’ultimo superstite. |
-| Benedizione del Valeri | 4 | Cure collettive per ondate e serie di eliminazioni. |
+| Benedizione del Valeri | 4 | A ogni cambio di fase e ogni 12 eliminazioni personali, 8 PV per rango a tutta la squadra. |
 | Assicurazione sulla vita | 4 | Possibilità di salvare il saldo al rientro. |
 | Spirito di squadra | 5 | Esperienza di squadra aumentata fino al 40%. |
 
-In difficoltà Classica con adattamento attivo, il server ricalcola i valori all’inizio di ogni ondata. La quantità è il totale da affrontare a gruppi progressivi. I premi personali non vengono divisi per il numero di partecipanti.
+Il tempo è comune. Il server gestisce la difficoltà, il meteo, i cedimenti, gli incarichi, i tesori e gli alleati reclutati, compresi salute e secondi residui. In difficoltà Classica con adattamento attivo si applicano questi moltiplicatori alla pressione dell’orda e alla vita dei capi. La prima riga esprime il volume relativo degli arrivi. I premi personali non vengono divisi per il numero di partecipanti.
 
 | Persone | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | Infetti | 100% | 165% | 225% | 280% | 330% | 375% | 415% | 450% |
 | Salute del boss | 100% | 175% | 240% | 310% | 375% | 435% | 490% | 550% |
 
-Ogni cinque ondate arriva un boss condiviso. Ascolta il preavviso e controlla la barra centrale. Le mutazioni includono illusioni, gravità invertita, trasformazione in pane, scambio di posti, sdoppiamento, alterazioni ambientali e falsa sconfitta.
+I miniboss arrivano ai minuti 4 e 10. Al minuto 15 affrontate lo stesso Boscaiolo zombificato. Dopo la vittoria il caposquadra può scegliere **Estrazione**, **Infinita** o **Inferno**. Per l’estrazione seguite l’indicatore fino alla corriera. Se rimanete a Luco, ogni due minuti arriva un altro capo. Ascolta il preavviso e controlla la barra centrale. Le mutazioni includono illusioni, gravità invertita, trasformazione in pane, scambio di posti, sdoppiamento, alterazioni ambientali e falsa sconfitta.
 
 ## Come funziona il servizio
 
-Il progetto usa JavaScript a moduli, Three.js e Node 24. Il processo HTTP continua a servire il gioco e il download. Per la cooperativa apre un canale WebSocket su `/partita` con la libreria `ws`. Lo stesso processo conserva stanze isolate in memoria. Questa scelta permette di usare lo stesso codice di gioco e la geometria delle collisioni sui due lati, inviare pacchetti binari e rimanere sul servizio esistente. Non richiede un secondo backend o un servizio esterno di segnalazione. Heroku [supporta i WebSocket su Node](https://devcenter.heroku.com/articles/node-websockets).
+Il protocollo di Luco 19 è il 28. Ricarica la pagina prima di rientrare dopo un aggiornamento. Il progetto usa JavaScript a moduli, Three.js e Node 24. Il processo HTTP continua a servire il gioco e il download. Per la cooperativa apre un canale WebSocket su `/partita` con la libreria `ws`. Lo stesso processo conserva stanze isolate in memoria. Questa scelta permette di usare lo stesso codice di gioco e la geometria delle collisioni sui due lati, inviare pacchetti binari e rimanere sul servizio esistente. Non richiede un secondo backend o un servizio esterno di segnalazione. Heroku [supporta i WebSocket su Node](https://devcenter.heroku.com/articles/node-websockets).
 
 - **Server** — `net/Stanze.js` regola accessi e fasi. `net/Partita.js` esegue il mondo a 30 passi al secondo. Il server controlla movimento, interazioni, salute, avversari, bottino, spese, carte, meteo, eventi, premi e sconfitta. La classifica conserva una copia dei risultati e libera il simulatore.
 - **Browser** — `src/online/Collegamento.js` gestisce tempo, versione e recupero del posto. `Replica.js` predice il movimento locale e riapplica gli input successivi alla conferma ricevuta. Interpola gli altri attori. I gesti, le mani e il corpo sono ricostruiti dai dati di azione. Particelle, audio e dettagli fisici secondari possono variare tra macchine.
@@ -102,7 +104,7 @@ npm start
 
 Apri [il sito locale](http://127.0.0.1:8798/) con due profili separati del browser. Due schede nello stesso profilo possono condividere il cookie e la prenotazione. Per provare la disconnessione, usa profili distinti e mantieni il primo profilo per recuperare il suo posto.
 
-Per il laboratorio usa `npm run laboratorio` a server locale fermo. In una sala o in partita apri **F9**. Il pannello mostra frequenza del server, FPS, ping e jitter, traffico, ritardi di calcolo, memoria del processo, entità, correzioni ed errori. Puoi aggiungere latenza, interrompere la rete per 5 o 30 secondi e riconnetterti. Il caposquadra può aggiungere partecipanti simulati, cambiare il comando, scegliere ondata o boss, provare il carico e concludere la partita. In una prova di carico il laboratorio mantiene in vita la squadra e il boss. Per tornare alle regole normali inizia una nuova partita.
+Per il laboratorio usa `npm run laboratorio` a server locale fermo. In una sala o in partita apri **F9**. Il pannello mostra frequenza del server, FPS, ping e jitter, traffico, ritardi di calcolo, memoria del processo, entità, correzioni ed errori. Puoi aggiungere latenza, interrompere la rete per 5 o 30 secondi e riconnetterti. Il caposquadra può aggiungere partecipanti simulati, cambiare il comando, impostare il tempo o un boss, provare il carico e concludere la partita. In una prova di carico il laboratorio mantiene in vita la squadra e il boss. Per tornare alle regole normali inizia una nuova partita.
 
 L’ambiente di prova accetta solo connessioni locali. La compilazione pubblica esclude il pannello di rete e gli strumenti di controllo. L’HTML per il download e il gioco offline conserva i comandi individuali. La geometria per il server e i file in `dist/` sono prodotti dalla compilazione. L’HTML pubblicato alla radice non basta per avviare il multiplayer su un hosting statico.
 

@@ -363,16 +363,16 @@ export class RoguelikeProgression {
     if (this.syn.phantom) this.timer('ghost', 2.5);
     return true;
   }
-  impact(speed) {
+  impact(speed, caduta = speed) {
     if (speed > 4.35 && this.lv.shock)
       this.emit('impulse', {
         amount: 18 * this.lv.shock * (this.syn.meteor ? 2 : 1),
         radius: this.syn.meteor ? 7 : 4,
         meteor: this.syn.meteor,
       });
-    if (speed > RUN.hardLanding && this.night)
+    if (caduta > RUN.hardLanding && this.night)
       return this.hurt(
-        (speed - RUN.hardLanding) *
+        (caduta - RUN.hardLanding) *
           6 *
           (1 - 0.2 * this.lv.feather) *
           (1 - 0.3 * (this.cimeli.ombrello || 0)),

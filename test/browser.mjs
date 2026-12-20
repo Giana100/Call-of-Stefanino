@@ -138,6 +138,10 @@ async function verify() {
     mobile: false,
   });
   await send('Page.navigate', { url: address });
+  if (/^https?:/.test(address)) {
+    await wait(active('#preRapido') + ' || ' + active('#play:enabled'), 55000);
+    if (await evaluate(active('#preRapido'))) await click('#preRapido');
+  }
   await wait('document.readyState==="complete" && document.querySelector("#play:enabled")!==null', 55000);
   assert.equal(await evaluate('document.querySelectorAll("#sampleWeapon option").length-1'), 84);
   await delay(350);
@@ -183,7 +187,10 @@ async function verify() {
   await wait(active('#sampleWeapon'));
   await evaluate('document.querySelector("#sampleWeapon").value="19"');
   await click('#benchmark');
-  await wait('document.querySelector("#perf").textContent.includes("108 NPC")', 25000);
+  // La prova parte da 200. Prima del primo aggiornamento del monitor la regia
+  // continua ad aggiungere infetti fino al limite del minuto 14.
+  await wait('document.querySelector("#hud").textContent.includes("200 infetti già presenti")', 25000);
+  await wait('/\\b(?:20\\d|210) NPC/.test(document.querySelector("#perf").textContent)', 9000);
   await delay(2850);
   const frames = await evaluate(`new Promise(resolve=>{
     const dt=[];
@@ -213,7 +220,7 @@ async function verify() {
   );
   const metrics = await evaluate('document.querySelector("#perf").textContent');
   console.log(metrics);
-  assert.match(metrics, /108 NPC/);
+  assert.match(metrics, /\b(?:20\d|210) NPC/);
   // Alcuni browser usano il primo clic per concedere il blocco del puntatore.
   await click('#game');
   await delay(225);

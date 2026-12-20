@@ -169,6 +169,7 @@ export function makePlayer(level, audio, catalog = EQUIPMENT, systems = {}) {
   let winded = false,
     lunge = null,
     grounded = true,
+    quotaStacco = null,
     coyote = M.coyote,
     urtoAt = -1,
     queued = 0,
@@ -197,6 +198,7 @@ export function makePlayer(level, audio, catalog = EQUIPMENT, systems = {}) {
     s.autoDescend = false;
     s.rapida = s.traverse = s.rungs = s.action = s.grips = s.roof = null;
     s.teleport = (s.teleport || 0) + 1;
+    quotaStacco = null;
     s.landForce =
       s.mantle =
       s.momentum =
@@ -363,6 +365,7 @@ export function makePlayer(level, audio, catalog = EQUIPMENT, systems = {}) {
     const { run, traversal } = systems,
       lv = run?.lv;
     s.hopTime = Math.max(0, s.hopTime - dt);
+    if (grounded || lunge || s.climbing || systems.events?.inverted) quotaStacco = null;
     if (s.climbing && traversal) {
       s.appoggio = null;
       lunge = null;
@@ -542,6 +545,7 @@ export function makePlayer(level, audio, catalog = EQUIPMENT, systems = {}) {
           audio.presa?.('cloth', { intensity: 0.47, rate: end.fascia === 'rapido' ? 1.18 : 0.83 });
           if (end.height > 1.28) audio.presa?.('strain', { intensity: 0.49, delay: 0.08 });
         } else {
+          if (coyote && !systems.events?.inverted) quotaStacco = s.feet;
           if (!coyote) {
             s.airJumps++;
             if (lv?.falco) run?.timer('falco', 3);
@@ -639,7 +643,19 @@ export function makePlayer(level, audio, catalog = EQUIPMENT, systems = {}) {
           s.hopTime = 0.36;
           s.rimbalzi = s.corsaMuro = s.airJumps = 0;
           s.glideTime = 0;
-          const damage = run?.impact(-s.vertical);
+          // L'onda d'urto conserva tutta la velocità. Per il danno di un
+          // salto volontario conta solo il dislivello sotto il primo stacco.
+          // La planata può ridurre ulteriormente la velocità d'impatto.
+          const impatto = Math.max(0, -s.vertical);
+          const caduta =
+            quotaStacco == null
+              ? impatto
+              : Math.min(
+                  impatto,
+                  Math.sqrt(2 * M.gravita * gravity * Math.max(0, quotaStacco - s.groundY)),
+                );
+          quotaStacco = null;
+          const damage = run?.impact(impatto, caduta);
           if (damage) systems.emit?.('fall', { amount: damage });
           traversal?.land(s);
           audio.play('land', { intensity: s.land, material: level.surface(s.x, s.z) });
