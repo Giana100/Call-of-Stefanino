@@ -65,7 +65,7 @@ export function disposizione(p, w, h) {
         grenade: [W - 160, H - 136, 47],
         interact: [W - 165, H - 202, 157, 49],
         alt: [W - 174, H - 255, 137, 40],
-        cards: [X, H - 90, 139, 42],
+        cards: [X, H - 103, 139, 42],
         pin: [W - 36, 90, 41],
         sprint: [110, H - 193, 43],
       };

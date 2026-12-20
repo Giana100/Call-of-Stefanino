@@ -4,11 +4,23 @@ Esegui i comandi dalla radice del progetto con Node 24 e Google Chrome. Per indi
 
 | Comando | Carico |
 | --- | --- |
+| `npm run benchmark:mobile -- dist/campioni 26` | Quattro profili, due scene da 26 secondi ciascuna |
 | `npm run benchmark -- --breve` | Tre scene di 2,2 s, utili per controllare che la raccolta dei dati funzioni |
 | `npm run benchmark` | Dieci scene, prima senza il limite di Chrome, poi col ritmo normale del browser |
 | `npm run benchmark -- --durata` | Le dieci scene in entrambe le modalità più almeno 30 minuti continuativi nella stanza a otto |
 | `npm run test:campi` | 31 punti di vista. Confronta gli stessi pixel HDR prima e dopo il ritaglio per la camera e le due mappe d’ombra |
 | `npm run test:festa -- 8` | Otto browser sulla stessa macchina, mira dal tetto e lancio simultaneo di un compagno. Richiede molta memoria |
+
+## Confronto desktop e mobile
+
+[portatili.mjs](portatili.mjs) genera otto misure in sequenza su un computer. Alto usa 1440 × 810 a DPR 1. Per Mobile Low, Medium e High, Chrome emula uno schermo Android orizzontale di 844 × 390 punti a DPR 2,5 con multitocco. CPU e GPU rimangono quelle del computer. La prova non misura temperatura, batteria o velocità di un telefono fisico.
+
+- **Valeri** fa camminare il giocatore con attacco automatico durante l’inizio di una partita.
+- **Assedio** muove la visuale al minuto 14 con 200 avversari, protezione attiva e fuoco automatico spento.
+- Dopo 4,1 s di assestamento il test misura gli intervalli tra le chiamate di disegno del motore. Le frequenze rappresentano i fotogrammi disegnati. Il tempo di CPU di una chiamata non misura direttamente il tempo della GPU. Controlla anche il 95° percentile in millisecondi e la risoluzione realmente impiegata.
+- La destinazione contiene `sistema.json`, `riepilogo.json`, un'immagine e i dati per ogni coppia di scena e profilo. Il secondo argomento accetta durate da 5 a 40 secondi.
+
+## Banco desktop e rete
 
 Il banco costruisce una versione strumentata che si collega al server locale. Le funzioni di laboratorio restano escluse dalla versione giocabile. Entrambe le passate usano Alto a 1.920 × 1.080 senza risoluzione dinamica, ciascuna con un profilo temporaneo nuovo. La seconda segue il ritmo di Chrome, che può cambiare a seconda del sistema. Le misure del primo avvio e del riavvio con cache includono avvio degli script, preparazione del paese e attesa del menu. Per i tempi di rete reali occorre ripetere la visita di produzione.
 

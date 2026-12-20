@@ -126,5 +126,16 @@ await laboratorio((host) =>
     await wait('L.mode==="play"');
     assert(await ev('L.c.run.storia.length===4&&!L.controlli.dita.tocchi.size'));
     console.log('Scelta rapida, background e ripresa conservano la build');
+    await ev('L.c.game.state.finale=true;L.c.game.state.chapter=8;true');
+    await wait('document.querySelector("#strada:not([hidden])")!==null');
+    const visibili = '[...document.querySelectorAll("#strada button")].filter(b=>b.offsetWidth>0).length';
+    assert.equal(await ev(visibili), 3);
+    await tap('#strada button:nth-child(2)');
+    await wait('L.c.game.state.scelta===2&&' + visibili + '===1');
+    await tap('#strada button:nth-child(2)');
+    assert.equal(await ev(visibili), 3);
+    await tap('#strada button:first-child');
+    await wait('L.c.game.state.scelta===1&&' + visibili + '===1');
+    console.log('Il selettore di fine partita si riduce e consente di cambiare percorso.');
   }),
 );

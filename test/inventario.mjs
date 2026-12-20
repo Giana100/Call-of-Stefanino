@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { laboratorio } from './locale.mjs';
 import { browser } from './BrowserLocale.mjs';
-import { EQUIPMENT } from '../src/sistemi/Dispensa.js';
+import { EQUIPMENT, STARTERS } from '../src/sistemi/Dispensa.js';
 import { pacco } from '../src/dispensa/Scorte.js';
 const out = 'dist/scambio/';
 await mkdir(out, { recursive: true });
@@ -15,6 +15,7 @@ await laboratorio((o) =>
     await p.wait('L.mode==="play"');
     await p.ev('L.play();L.c.run.timer("grace",120);L.c.game.spawn=600;true');
     await p.sleep(920);
+    assert.deepEqual(await p.ev('L.c.loadout.items'), [STARTERS[0]]);
     const stato = () =>
       p.ev(
         '({id:L.s.weapon,armi:L.c.loadout.items,granate:L.c.loadout.granate,car:L.s.ammo,r:L.c.loadout.reserve[L.s.weapon],aTerra:L.c.loot.dropped.map(d=>[d.id,d.rank,d.charge,d.reserve]),prompt:L.c.interactions.prompt})',
@@ -104,7 +105,7 @@ await laboratorio((o) =>
     assert(!(await p.ev('L.c.loot.dropped.some(d=>d.id===9)')));
     await p.ev('L.s.pitch=0');
     await key('Q');
-    await wait('L.s.weapon===29&&!L.s.swap');
+    await wait('L.s.weapon===' + STARTERS[0] + '&&!L.s.swap');
     await p.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: 720, y: 405, deltaY: 72, deltaX: 0 });
     await wait('L.s.weapon===9&&!L.s.swap');
     await key('H');

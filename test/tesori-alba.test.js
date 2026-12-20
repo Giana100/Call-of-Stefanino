@@ -30,6 +30,20 @@ function borgo(seed = 195) {
   };
   return { g, w, p, c, s, t, ev, guarda, step };
 }
+test('Al Valeri e da Jimmy i tesori lasciano sempre libero lo sportello del latte', () => {
+  const { w, t, guarda } = borgo();
+  for (const seed of [6, 8, 11, 25, 30, 41, 195, 3639935000]) {
+    t.avvia(seed);
+    for (const f of w.provviste.frigo) {
+      const yaw = Math.atan2(f.n, f.m);
+      const o = guarda(f, yaw, 1.73);
+      assert.equal(o?.kind, 'frigo', 'Frigo ' + f.code + ', seed ' + seed + ' · ' + o?.kind);
+      assert(
+        !t.lista.some((o) => !o.layer && Math.hypot(o.x - f.x - f.n * 1.43, o.z - f.z - f.m * 1.43) < 1.33),
+      );
+    }
+  }
+});
 test('Dal portone alla vetta. Suolo e visuale liberi per ogni nascondiglio, anche con un secondo seed', () => {
   const { w, s, t, c, guarda } = borgo();
   const a = t.lista.map((o) => [o.x, o.z, o.tipo]),

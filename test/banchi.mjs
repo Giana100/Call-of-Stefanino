@@ -117,7 +117,8 @@ await laboratorio((origin) =>
       await spazio();
     }
     await p.send('Page.reload');
-    await p.sleep(575);
+    await p.wait('!!document.querySelector("#attesa.scegli") && !window.L', 27000);
+    await p.ready();
     await start();
     assert.deepEqual(await p.ev('[L.c.loadout.items,L.s.weapon]'), [[40, 22], 40]);
     await p.snap(out + 'rientro');

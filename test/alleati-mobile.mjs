@@ -47,6 +47,88 @@ function controllo() {
   };
 }
 
+// Al cambio di fase del minuto 10 l'orologio, il miniboss e il titolo
+// rimangono sullo schermo insieme. Misuriamo le righe prima del prossimo frame.
+function arrivoCapo() {
+  const hud = document.getElementById('hud');
+  const capo = document.getElementById('boss'),
+    annuncio = document.getElementById('cue');
+  const r = capo.cloneNode(true),
+    a = annuncio.cloneNode(true);
+  const prima = hud.classList.contains('coopView');
+  const errore = [];
+  capo.replaceWith(r);
+  annuncio.replaceWith(a);
+  try {
+    r.firstElementChild.textContent = 'Il re della merenda · eco lungo';
+    a.className = '';
+    a.firstElementChild.textContent = 'Luco fino all’alba';
+    a.querySelector('strong').textContent = 'Il contagio';
+    a.querySelector('span').textContent = 'Stanno cambiando. E il bar ha finito il ghiaccio.';
+    r.hidden = a.hidden = false;
+    for (const coop of [false, true]) {
+      hud.classList.toggle('coopView', coop);
+      const orologio = document.getElementById('tempoTouch').getBoundingClientRect();
+      const barra = r.getBoundingClientRect(),
+        titolo = a.getBoundingClientRect();
+      if (
+        orologio.bottom > barra.top ||
+        barra.bottom + 2 > titolo.top ||
+        titolo.bottom > innerHeight / 2 - 2 ||
+        !titolo.height ||
+        !barra.height
+      ) {
+        errore.push({
+          coop,
+          t: orologio.bottom,
+          b: [barra.top, barra.bottom],
+          a: [titolo.top, titolo.bottom],
+        });
+      }
+    }
+  } finally {
+    r.replaceWith(capo);
+    a.replaceWith(annuncio);
+    hud.classList.toggle('coopView', prima);
+  }
+  return errore;
+}
+
+function avvisoIncarico() {
+  const h = L.controlli;
+  const v = document.getElementById('notices'),
+    o = document.getElementById('obiettivo');
+  const n = v.cloneNode(false),
+    m = o.cloneNode(true);
+  n.innerHTML =
+    '<div class="gainNote rare"><svg></svg><span><b>Primo taglio</b>Francesco · 1/21</span></div>';
+  m.hidden = false;
+  m.querySelector('b').textContent = 'L’edizione della sera';
+  m.querySelector('output').textContent = '04:26';
+  m.querySelector('span').textContent = 'Trova e accompagna il superstite';
+  v.replaceWith(n);
+  o.replaceWith(m);
+  const problemi = [];
+  try {
+    h.ultimaScheda = '';
+    h.hud(1, L.s, h.suggerimento);
+    const area = n.getBoundingClientRect();
+    if (!area.width || !area.height) problemi.push('nascosto');
+    for (const el of [m, document.getElementById('compagniHud'), ...Object.values(h.tasti)]) {
+      const r = el.getBoundingClientRect();
+      if (
+        Math.min(area.right, r.right) - Math.max(area.left, r.left) > 1 &&
+        Math.min(area.bottom, r.bottom) - Math.max(area.top, r.top) > 1
+      )
+        problemi.push(el.id || el.dataset.comando);
+    }
+  } finally {
+    n.replaceWith(v);
+    m.replaceWith(o);
+    h.ultimaScheda = '';
+  }
+  return problemi;
+}
 function coppia() {
   const c = L.c.bosco,
     s = L.s;
@@ -104,6 +186,12 @@ await laboratorio((host) =>
           await sleep(240);
           const r = await ev('(' + controllo.toString() + ')()');
           const id = [w, h, layout, mancino ? 'sx' : 'dx'].join('-');
+          if (w > h) {
+            const collisioni = await ev('(' + arrivoCapo.toString() + ')()');
+            if (collisioni.length) problemi.push({ id, collisioni });
+            const nota = await ev('(' + avvisoIncarico.toString() + ')()');
+            if (nota.length) problemi.push({ id, nota });
+          }
           if (process.env.LUCO_FOTO) await p.snap(process.env.LUCO_FOTO + id);
           if (r.incroci.length || r.testi.length || !r.visibili || r.numero !== 2)
             problemi.push({ id, ...r });

@@ -99,6 +99,11 @@ await laboratorio((origin) =>
       const ot = await ev('L.c.game.state.seconds'),
         mano = await ev('L.c.run.hand.id');
       await wait('!!document.querySelector("#bordoTouch [data-comando=cards]").getClientRects().length');
+      assert(
+        await ev(
+          'L.controlli.tasti.cards.getBoundingClientRect().bottom<=document.querySelector("#expTouch").getBoundingClientRect().top',
+        ),
+      );
       await tasto('cards');
       await wait('L.view==="cards"');
       await tap('.drawing .offer:not(:disabled):nth-of-type(2)');

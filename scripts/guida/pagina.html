@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <title>Luco fino all’alba · Taccuino dei Boscaioli</title>
+    <style>
+      /*testi*/ /*grafica*/
+    </style>
+  </head>
+  <body>
+    <header class="cielo">
+      <div class="foschia"></div>
+      <div class="interno">
+        <div class="linea">
+          <div class="logo">
+            <svg viewBox="0 0 40 42" aria-hidden="true">
+              <path fill="currentColor" d="M20 1 39 8V28L20 41 1 28V8Z" />
+              <path fill="#131b19" d="M20 5 35 11V26L20 36 5 26V11Z" />
+              <path fill="currentColor" d="M20 9 11 21h4L9 28h22l-6-7h4Z" /></svg
+            >Call of Stefanino <span>/ Luco 19</span>
+          </div>
+          <a class="azione" href="https://callofstefanino.online/" rel="noreferrer" target="_blank"
+            >Gioca online
+            <svg width="17" height="17" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M3 13 13 3M3 3h10v10" fill="none" stroke="currentColor" stroke-width="2" /></svg
+          ></a>
+        </div>
+        <div class="ritrattiIntro" aria-hidden="true"></div>
+        <div class="titolo">
+          <div class="sopra">Taccuino dei Boscaioli</div>
+          <h1>Luco <em>fino all’alba</em></h1>
+          <div class="sottotitolo">Dal primo caffè al Valeri all’ultima corriera.</div>
+        </div>
+      </div>
+    </header>
+    <nav aria-label="Capitoli"><div class="interno" id="capitoli"></div></nav>
+    <main class="interno">
+      <section id="istruzioni" hidden></section>
+      <section id="attrezzi" aria-label="Cerca e filtra">
+        <div class="controlli">
+          <label class="cerca"
+            ><svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="10" cy="10" r="7" />
+              <path d="M15 15l6 6" />
+            </svg>
+            <input
+              id="q"
+              type="search"
+              placeholder="Cerca nel taccuino"
+              aria-label="Cerca in questo capitolo"
+          /></label>
+          <select id="tipo" aria-label="Famiglia"></select>
+          <select id="rarita" aria-label="Rarità"></select>
+          <output id="numero" aria-live="polite"></output>
+        </div>
+        <p id="nota"></p>
+      </section>
+      <div id="lista"></div>
+      <p id="vuoto" hidden>Nessun risultato. <button type="button" id="azzera">Azzera i filtri</button></p>
+      <footer><strong>Luco di Mugello</strong><span>Call of Stefanino · edizione 19</span></footer>
+    </main>
+    <dialog aria-labelledby="dTitolo">
+      <button id="chiudi" aria-label="Chiudi scheda" autofocus>×</button>
+      <article id="scheda"></article>
+    </dialog>
+    <script id="dati" type="application/json">
+      /*dati*/
+    </script>
+    <script>
+      /*azione*/
+    </script>
+  </body>
+</html>

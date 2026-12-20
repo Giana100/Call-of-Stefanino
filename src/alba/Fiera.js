@@ -120,13 +120,22 @@ export class Fiera {
    <div id="strada" hidden><strong></strong><div>${nomi.map((v, i) => `<button type="button" data-rotta="${i + 1}"><kbd>${7 + i}</kbd><span>${v}</span><small>${dettagli[i]}</small></button>`).join('')}</div></div>`,
     );
     this.scelte = [...by('strada').querySelectorAll('button')];
-    for (const b of this.scelte) b.onclick = () => this.scegli(+b.dataset.rotta);
+    for (const b of this.scelte)
+      b.onclick = () => {
+        const v = +b.dataset.rotta;
+        if (this.c.game.state.scelta === v && document.documentElement.classList.contains('mano')) {
+          by('strada').classList.toggle('espansa');
+          return;
+        }
+        this.scegli(v);
+      };
     this.reset();
   }
   reset() {
     this.t = this.notifica = this.next = 0;
     this.dest = null;
     this.aperti = new Map();
+    by('strada').classList.remove('espansa');
     for (const k of ['obiettivo', 'bussolaAlba', 'strada']) by(k).hidden = true;
     for (const b of this.batch) b.flush();
     this.root.visible = false;
@@ -136,6 +145,7 @@ export class Fiera {
   }
   scegli(v) {
     if (!this.guida || !this.c.game.state.finale) return false;
+    by('strada').classList.remove('espansa');
     if (this.c.coop) this.c.coop.host.act('percorso', { scelta: v });
     else this.c.tesori.scegli(this.c, v);
     return true;

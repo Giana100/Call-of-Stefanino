@@ -49,6 +49,7 @@
     "test:festa": "node scripts/build.mjs --fast --lab && node test/festa.mjs",
     "test:scenari": "node scripts/build.mjs --fast --lab && node test/scenari.mjs",
     "test:online": "node scripts/build.mjs --fast --lab && node test/durata.mjs",
+    "guida": "node scripts/guida/genera.mjs",
     "benchmark:mobile": "node scripts/build.mjs --fast --lab && node test/misure/portatili.mjs",
     "test:notte": "node scripts/build.mjs --fast --lab && node test/notte-lunga.mjs",
     "test:durata": "node scripts/build.mjs --fast --lab && node test/durata.mjs 1820",

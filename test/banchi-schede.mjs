@@ -13,6 +13,11 @@ await laboratorio((origin) =>
       if (secondario)
         await insieme((p) => p.ev('Object.defineProperty(navigator,"locks",{value:undefined});true'));
       for (let i = 0; i < 8; i++) {
+        // Ogni gara usa un nuovo profilo, anche per la copia transazionale.
+        await a.ev(`new Promise((ok, ko) => {
+          const r = indexedDB.deleteDatabase('luco.fiorini.1');
+          r.onsuccess = () => ok(true); r.onerror = r.onblocked = () => ko(Error('Reset dello sportello'));
+        })`);
         // Prima di ciascuna gara i due processi devono avere ricevuto
         // *entrambi* gli azzeramenti di localStorage della prova precedente.
         // Usare un profilo iniziale distinto permette di osservare tale passaggio.
@@ -47,6 +52,22 @@ await laboratorio((origin) =>
         );
         const esiti = await insieme((p) => p.ev(`${registro}.registra("ritira")`));
         assert.deepEqual(esiti.sort(), ['ok', 'ritirato']);
+        // Riproduce una seconda scheda che non ha ancora ricevuto il
+        // messaggio storage, anche dopo che il Web Lock è stato restituito.
+        if (i === 0) {
+          assert.equal(
+            await b.ev(`(async()=>{
+            const d=L.c.diary, store=d.store;
+            d.store={
+              getItem:k=>k==='luco.fiorini.1'?null:store.getItem(k),
+              setItem:(k,v)=>store.setItem(k,v)
+            };
+            try { return await ${registro}.registra('ritira') }
+            finally { d.store=store }
+          })()`),
+            'ritirato',
+          );
+        }
         for (const kit of await insieme((p) => p.ev('L.c.diary.data.equipment')))
           assert.deepEqual(kit, ['rigatoni', 'uvetta', 'salame']);
         const esito = await insieme((p, j) =>

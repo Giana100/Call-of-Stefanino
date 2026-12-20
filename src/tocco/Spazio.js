@@ -64,8 +64,16 @@ function disponiGruppo(h, gruppo, blocchi, hud) {
 export function adattaScheda(h) {
   const el = $('incontroHud'),
     compagni = $('compagniHud'),
-    squadra = $('teammates');
-  if (!h.compatto || !h.w || !h.h || !el || (el.hidden && compagni?.hidden !== false)) {
+    squadra = $('teammates'),
+    note = $('notices'),
+    obiettivo = $('obiettivo');
+  if (
+    !h.compatto ||
+    !h.w ||
+    !h.h ||
+    !el ||
+    (el.hidden && compagni?.hidden !== false && !note?.firstElementChild)
+  ) {
     h.ultimaScheda = '';
     return;
   }
@@ -85,10 +93,13 @@ export function adattaScheda(h) {
     $('boss')?.hidden,
     $('soldiTouch')?.textContent.length,
     rapida?.hidden,
-    $('obiettivo')?.hidden,
+    obiettivo?.hidden,
+    obiettivo?.querySelector('span')?.textContent?.length,
+    $('cue')?.hidden,
     $('ritrovamento')?.hidden,
-    $('notices')?.childElementCount,
+    note?.textContent,
     $('strada')?.hidden,
+    $('strada')?.className,
     ...['cards', 'alt', 'sprint', 'interact', 'grenade', 'pin', 'dash', 'stick', 'jump', 'reload'].map(
       (k) => h.tasti[k]?.hidden,
     ),
@@ -118,8 +129,8 @@ export function adattaScheda(h) {
     $('expTouch'),
     $('boss'),
     rapida,
-    $('obiettivo'),
-    $('notices'),
+    obiettivo,
+    $('cue')?.classList.contains('danger') ? null : $('cue'),
     $('strada'),
     $('ritrovamento'),
   ])
@@ -128,6 +139,19 @@ export function adattaScheda(h) {
   const miraX = innerWidth * 0.5 - l,
     miraY = innerHeight * 0.5 - t;
   ostacoli.push({ left: miraX - 20, top: miraY - 18, right: miraX + 20, bottom: miraY + 18, peso: 4 });
+  // La riga dell'incarico può crescere anche senza cambiare risoluzione.
+  // Ogni avviso parte dalla sua posizione CSS e si sposta solo se serve.
+  if (note?.firstElementChild) {
+    note.style.removeProperty('--scarto-nota');
+    const r = note.getBoundingClientRect();
+    if (r.width && r.height) {
+      const x0 = r.left - l,
+        y0 = r.top - t;
+      const pos = spazio(h.w, h.h, r.width, r.height, ostacoli, x0, y0);
+      note.style.setProperty('--scarto-nota', `${pos.x - x0}px ${pos.y - y0}px`);
+      aggiungi(note);
+    }
+  }
   if (compagni && !compagni.hidden) disponiGruppo(h, compagni, ostacoli, hud);
   if (el.hidden) return;
   el.classList.remove('stretta', 'minima');

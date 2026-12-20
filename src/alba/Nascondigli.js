@@ -34,6 +34,16 @@ function sgombro(w, x, z) {
   // Davanti e dietro ai vetri scavalcabili deve restare spazio anche
   // per la rincorsa e l'atterraggio di chi insegue il giocatore.
   if (w.props.sheds.some((b) => (x - b.x) ** 2 + (z - b.z) ** 2 < 4.85 ** 2)) return false;
+  // Lo spazio davanti alla cassa o all’anta del frigo serve anche per
+  // mirare allo sportello. Un contenitore più vicino intercetterebbe F.
+  for (const punti of [w.stores.stores, w.provviste.frigo]) {
+    for (const q of punti) {
+      const dx = x - q.x,
+        dz = z - q.z;
+      const fronte = dx * q.n + dz * q.m;
+      if (fronte > -0.4 && fronte < q.reach + 0.78 && abs(dx * q.m - dz * q.n) < q.hw + 1.18) return false;
+    }
+  }
   for (const q of percorsi) {
     const dx = x - q.x,
       dz = z - q.z;

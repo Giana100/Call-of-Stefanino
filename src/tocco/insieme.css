@@ -78,8 +78,31 @@
   min-height: 38px;
 }
 .telefono #squad #skipRoom {
+  top: auto;
+  right: calc(var(--dx) + 8px);
   bottom: max(var(--giu), 4vh);
+  min-height: 40px;
+  padding: 9px 14px;
+  border-radius: 4px;
 }
+.telefono #squad #brief {
+  padding-inline: calc(var(--sx) + 8px) calc(var(--dx) + 8px);
+  bottom: calc(var(--giu) + 18px);
+}
+.telefono #squad #brief h2 {
+  display: block;
+  text-align: center;
+  font-size: clamp(25px, min(5vw, 12dvh), 55px);
+}
+@media (max-width: 620px) {
+  .telefono #squad #brief {
+    bottom: calc(var(--giu) + 58px);
+  }
+  .telefono #squad #brief small {
+    letter-spacing: 0.06em;
+  }
+}
+
 @media (max-height: 520px) {
   .telefono #squad #lineup .callBase nav {
     flex-wrap: nowrap;

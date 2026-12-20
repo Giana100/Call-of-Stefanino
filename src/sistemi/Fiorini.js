@@ -41,40 +41,67 @@ function saldo(r) {
     LISTA.reduce((s, p) => s + (r.acquisti.includes(p.arma.key) ? p.prezzo : 0), 0)
   );
 }
-// Le schede dello stesso sito possono operare in contemporanea. Dove manca
-// Web Locks una transazione readwrite su una chiave comune serializza la
-// sezione sincrona di lettura, validazione e scrittura della singola ricevuta.
-async function esclusiva(fn) {
-  if (typeof window === 'undefined') return fn();
-  if (navigator.locks?.request) return navigator.locks.request(CHIAVE_FIORINI, fn);
+// Un Web Lock serializza i callback, ma il processo che subentra può
+// vedere ancora la copia precedente di localStorage. Tenere l'ultima
+// ricevuta nella stessa transazione usata per le due finestre permette
+// di recuperarla anche prima della notifica "storage".
+function sportello(fn, haLock) {
   return new Promise((resolve, reject) => {
-    const req = indexedDB.open(CHIAVE_FIORINI, 1);
-    req.onupgradeneeded = () => req.result.createObjectStore('sportello');
-    let annullata = false;
-    req.onerror = req.onblocked = () => {
+    let req,
+      annullata = false,
+      esito;
+    const negato = () => {
+      if (annullata) return;
       annullata = true;
-      reject(new Error('Archivio non disponibile'));
+      if (!haLock) return reject(new Error('Archivio non disponibile'));
+      try {
+        resolve(fn());
+      } catch (err) {
+        reject(err);
+      }
     };
+    try {
+      req = indexedDB.open(CHIAVE_FIORINI, 1);
+    } catch {
+      return negato();
+    }
+    req.onupgradeneeded = () => req.result.createObjectStore('sportello');
+    req.onerror = req.onblocked = negato;
     req.onsuccess = () => {
       const db = req.result;
       if (annullata) return db.close();
       try {
         const tr = db.transaction('sportello', 'readwrite');
-        tr.onabort = () => reject(tr.error);
-        tr.objectStore('sportello').get(0).onsuccess = () => {
+        const banco = tr.objectStore('sportello');
+        tr.oncomplete = () => resolve(esito);
+        // La ricevuta su localStorage è già definitiva se la copia di
+        // sincronizzazione supera la quota disponibile in IndexedDB.
+        tr.onabort = () => (esito === undefined ? reject(tr.error) : resolve(esito));
+        const get = banco.get(0);
+        get.onsuccess = () => {
           try {
-            resolve(fn());
+            let copia;
+            esito = fn(get.result, (x) => {
+              copia = x;
+            });
+            if (copia) banco.put(copia, 0);
           } catch (err) {
-            reject(err);
+            if (esito === undefined) reject(err);
+            else resolve(esito);
           }
         };
-      } catch (e) {
-        reject(e);
+      } catch (err) {
+        reject(err);
       } finally {
         db.close();
       }
     };
   });
+}
+async function esclusiva(fn) {
+  if (typeof window === 'undefined') return fn();
+  if (navigator.locks?.request) return navigator.locks.request(CHIAVE_FIORINI, () => sportello(fn, true));
+  return sportello(fn, false);
 }
 export class Fiorini {
   constructor(diario) {
@@ -93,13 +120,22 @@ export class Fiorini {
     for (const k of x.acquisti) this.diario.add('equipment', k);
     for (const k of x.cimeli) this.diario.add('ricordi', k);
   }
-  aggiorna() {
+  aggiorna(ultima) {
     try {
       this.diario.allineaCollezione();
       const { store, data } = this.diario;
       const raw = store.getItem(CHIAVE_FIORINI);
-      const x = raw == null ? iniziale() : JSON.parse(raw);
+      let x = raw == null ? iniziale() : JSON.parse(raw);
       if (!convalida(x)) throw new Error('Registro incompatibile');
+      // Un registro più vecchio non deve mai sostituire una vendita
+      // già completata con un browser che aveva IndexedDB disabilitato.
+      if (
+        convalida(ultima) &&
+        (!x.ritirato || ultima.ritirato) &&
+        x.acquisti.every((k) => ultima.acquisti.includes(k)) &&
+        (ultima.acquisti.length > x.acquisti.length || (ultima.ritirato && !x.ritirato))
+      )
+        x = ultima;
       x.cimeli = ids.filter((id) => x.cimeli.includes(id) || data.ricordi.includes(id));
       if (Number.isSafeInteger(data.earned)) x.guadagni = Math.max(x.guadagni, data.earned);
       this.importa(x);
@@ -111,8 +147,8 @@ export class Fiorini {
   }
   async registra(operazione, id, prezzo) {
     try {
-      return await esclusiva(() => {
-        if (!this.aggiorna()) return 'memoria';
+      return await esclusiva((ultima, copia) => {
+        if (!this.aggiorna(ultima)) return 'memoria';
         const x = { ...this.registro };
         if (operazione === 'ritira') {
           if (x.ritirato) return 'ritirato';
@@ -127,6 +163,7 @@ export class Fiorini {
         // Scrittura atomica prima di sbloccare la ricetta. Se il secondo
         // archivio è pieno, importa() la recupera dalla ricevuta all'avvio.
         this.diario.store.setItem(CHIAVE_FIORINI, JSON.stringify(x));
+        copia?.(x);
         this.importa(x);
         this.diario.save();
         return 'ok';

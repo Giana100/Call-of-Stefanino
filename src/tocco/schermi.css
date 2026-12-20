@@ -117,6 +117,9 @@
   font: 750 max(11px, calc(15 * var(--u))) var(--head);
   letter-spacing: 0.04em;
 }
+.mano #hud #notices {
+  translate: var(--scarto-nota, none);
+}
 .mano #hud #notices,
 .mano #hud #obiettivo {
   top: calc(var(--su) + 9 * var(--u));
@@ -231,6 +234,36 @@
   min-height: 3.41em;
   border-radius: 4px;
 }
+.mano #hud #strada.scelto:not(.espansa) button:not(.scelta) {
+  display: none;
+}
+.mano #hud #strada.scelto:not(.espansa) button.scelta {
+  min-height: 34px;
+  min-width: 8em;
+  padding: 0.45em 0.7em;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.8em;
+  color: var(--lime);
+  border-color: #e6ffa452;
+  background: #10201ede;
+}
+.mano #hud #strada.scelto:not(.espansa) button.scelta::after {
+  content: '';
+  width: 0.44em;
+  height: 0.44em;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-0.1em) rotate(45deg);
+}
+.mano #hud:has(#sceltaVeloce:not([hidden])) #strada.scelto {
+  display: none;
+}
+@media (orientation: landscape) {
+  .mano #hud:has(#boss:not([hidden])) #strada {
+    top: calc(var(--su) + 110 * var(--u));
+  }
+}
 .mano #hud:has(#strada:not([hidden])) :is(#roll, #tide) {
   display: none;
 }
@@ -238,17 +271,52 @@
   top: calc(var(--su) + 51 * var(--u));
   font-size: max(13px, calc(16 * var(--u)));
 }
-.mano #hud #cue {
+.mano #hud #cue:not(.danger) {
   top: 28%;
+  left: 50%;
   line-height: 1.1;
   width: 52vw;
 }
+.mano #hud #cue.danger {
+  padding: max(calc(var(--su) + 52px), 20vh) 19vw 0;
+  line-height: 1.1;
+}
+/* La comparsa di un capo coincide con un cambio di fase. Con le barre
+   di Safari aperte restano anche solo 280 px di altezza. Riserviamo
+   righe distinte a orologio, nome e vita del capo, titolo e battuta. */
+@media (orientation: landscape) {
+  .mano #hud:has(#boss:not([hidden])) #tempoTouch span,
+  .mano #hud:has(#boss:not([hidden])) #cue:not(.danger) small {
+    display: none;
+  }
+  .mano #hud #boss {
+    top: calc(var(--su) + max(36px, 43 * var(--u)));
+    line-height: 1.06;
+    letter-spacing: 0.045em;
+    text-wrap: balance;
+  }
+  .mano #hud:has(#boss:not([hidden])) #cue:not(.danger) {
+    transform: translateX(-50%);
+    top: calc(var(--su) + max(78px, 86 * var(--u)));
+    text-wrap: balance;
+    text-shadow:
+      0 1px 2px #081019,
+      0 2px 10px #09131e;
+  }
+}
+@media (orientation: landscape) and (max-height: 350px) {
+  .mano #hud #cue:not(.danger) small {
+    display: none;
+  }
+}
+.mano #hud.coopView #cue:not(.danger) strong,
 .mano #hud #cue strong {
   font-size: max(20px, calc(29 * var(--u)));
 }
 .mano #hud #cue small {
   font-size: max(10px, calc(11 * var(--u)));
 }
+.mano #hud.coopView #cue:not(.danger) span,
 .mano #hud #cue span {
   font:
     600 max(12px, calc(14 * var(--u))) barlow,
