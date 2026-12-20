@@ -1,3 +1,4 @@
+import { usura, TRAMONTO, orologio } from './alba/Tempo.js';
 import { EQUIPMENT } from './sistemi/Dispensa.js';
 import { evacuato } from './sistemi/Calendario.js';
 import { MODIFIERS, WORLD_EVENTS, FLIGHTS, stream } from './sistemi/bilanciamento.js';
@@ -46,7 +47,7 @@ export class GameModeManager {
     } else {
       this.env.update(0, {
         mode: this.night ? 'night' : 'day',
-        wave: this.test?.stage || this.game.state.wave,
+        degrado: this.test?.stage || usura(this.game.state.seconds),
         night: this.night ? this.test?.hour : this.opt.evening ? 0.35 : 0,
         weather: this.test?.weather,
         quality: this.opt.quality,
@@ -91,8 +92,8 @@ export class GameModeManager {
       : 'Scegli una meta per raggiungerla. Trascina la mappa per esplorare i dintorni.';
     if (night) {
       if (test?.online) this.game.zombies.rig.profile(test.leader || this.profile);
-      else this.game.start(test?.wave || 1, test?.boss, this.profile);
-      if (this.orePiccole) this.game.spawn = Math.max(this.game.spawn, 15.7);
+      else this.game.start(test?.seconds || 0, test?.boss, this.profile, this.session.seed);
+      if (test?.stress) this.game.ignoraTempo = true;
       if (test?.boss) this.game.summon(test.boss, this.session.player.s);
       if (EQUIPMENT[test?.kit]?.food) {
         const c = this.session;
@@ -105,7 +106,7 @@ export class GameModeManager {
         this.game.stress(c.player.s, stream(test.seed));
         this.announce(
           'VERIFICA   /   60 s DI PROTEZIONE',
-          'ONDATA 25',
+          '14:00  /  L’ULTIMA NOTTE',
           this.game.zombies.count + ' infetti già presenti',
         );
       }
@@ -125,7 +126,7 @@ export class GameModeManager {
     if (mode === 'day' || mode === 'night') extra = this.session.events.climate(extra);
     this.env.update(dt, {
       mode: mode === 'intro' ? 'night' : mode,
-      wave: this.test?.stage || s.wave,
+      degrado: this.test?.stage || usura(s.seconds),
       time: this.clock,
       quality: +this.opt.quality,
       lampi: this.opt.lampi * (this.opt.riduci ? 0.24 : 1),
@@ -134,7 +135,7 @@ export class GameModeManager {
     const p = this.env.state;
     this.sound.update(dt, {
       mode,
-      wave: s.wave,
+      danger: s.danger,
       night: mode === 'menu' ? this.mix : p.night,
       weather: p.weather,
       lightning: this.env.weather.serial,
@@ -194,7 +195,7 @@ export class GameModeManager {
       night += f * 0.02;
     }
     const blackout = sat((t - 13.7) * 9);
-    this.scene(dt, 'intro', null, { night, wave: 1, flicker: t > 12 ? 1 : 0, blackout });
+    this.scene(dt, 'intro', null, { night, degrado: 1, flicker: t > 12 ? 1 : 0, blackout });
     if (t < 4 && this.engine.scene.fog) this.engine.scene.fog.density *= 0.51;
     this.engine.draw(dt, { lookX: 0, lookY: 0 });
     $('fade').style.opacity = Math.max(1 - sat(t * 1.6), blackout);
@@ -213,20 +214,12 @@ export class GameModeManager {
     if (!this.session.coop) this.session.emit(type, data);
     if (type !== 'damage' || data.taken) this.sound.emit(type, data);
     switch (type) {
-      case 'wave':
-        if (this.orePiccole && data.wave === 1) {
-          this.announce(
-            'LUCO DI MUGELLO   /   03:00',
-            'IL VALERI',
-            'Quattro cantucci e una pagnotta.',
-            3.2,
-          );
-          break;
-        }
+      case 'chapter':
         this.announce(
-          this.test && !this.test.online ? 'VERIFICA  /  F9' : 'LUCO DI MUGELLO',
-          'ONDATA ' + data.wave,
-          data.wave === 1 ? 'Qualcosa non torna a Luco.' : data.total + ' presenze nel paese',
+          this.test && !this.test.online ? 'VERIFICA  /  F9' : 'LUCO FINO ALL’ALBA',
+          data.name,
+          data.line,
+          2.75,
         );
         break;
       case 'warning':
@@ -250,13 +243,6 @@ export class GameModeManager {
           this.display(data.name + '   /   sconfitto', 2.3);
         } else this.kills++;
         break;
-      case 'rest':
-        this.announce(
-          'TREGUA   /   ' + data.duration + ' s',
-          'ONDATA SUPERATA',
-          'Salute ripristinata   ·   +' + data.money + ' Stefanini',
-          2.2,
-        );
     }
   }
   step(dt, p) {
@@ -275,7 +261,7 @@ export class GameModeManager {
       return;
     }
     this.cool -= dt;
-    if (!c.coop && r.hp > 0) this.game.update(this.game.state.phase === 'rest' ? dt : world, p);
+    if (!c.coop && r.hp > 0) this.game.update(world, p, dt);
     this.hp = r.hp;
     this.killer = r.killer || '';
     const s = this.game.state,
@@ -283,7 +269,8 @@ export class GameModeManager {
     c.terrore.tick(dt, p);
     this.scene(dt, 'night', p, {
       night: this.test?.hour,
-      onda: s.wave,
+      buio: usura(s.seconds),
+      time: s.seconds,
       riparo: c.notte.interno(p),
       sotto: p.layer < 0,
       mira: p.ads * Math.min(1, Math.max(0, (61 - this.engine.cam.fov) / 32)),
@@ -295,13 +282,8 @@ export class GameModeManager {
     c.after(dt, p);
     $('bodyhp').firstElementChild.style.transform = 'scaleX(' + this.hp / r.maxHp + ')';
     $('bodyhp').firstElementChild.style.background = this.hp > r.maxHp * 0.35 ? '#c3d597' : '#ed6043';
-    set($('count'), 'ONDATA ' + String(s.wave).padStart(2, '0'));
-    set(
-      $('infected'),
-      s.phase === 'rest'
-        ? 'TREGUA    ' + Math.ceil(s.timer) + ' s'
-        : s.remaining + ' INFETTI   /   ' + Math.ceil(this.hp) + ' PV',
-    );
+    set($('count'), orologio(s.seconds) + '  ·  ' + TRAMONTO[s.chapter]?.name);
+    set($('infected'), s.active + ' INFETTI  /  ' + Math.ceil(this.hp) + ' PV');
     if (this.toast) {
       const a = this.toast;
       a.life -= dt;
@@ -322,17 +304,14 @@ export class GameModeManager {
     }
   }
   finish() {
-    const wave = this.game.state.wave,
-      points = Math.floor(
-        (wave - 1) * 500 + this.t * 2 + this.kills * 100 + this.bosses * 1000 + this.items.length * 300,
-      );
+    const points = Math.floor(this.t * 2 + this.kills * 100 + this.bosses * 1000 + this.items.length * 300);
     const r = this.session.run;
     r.end();
     const record = this.test ? this.progress.data.record : this.progress.record(points);
     const root = $('results');
     root.replaceChildren();
     for (const [k, v] of [
-      ['Ultima ondata', wave],
+      ['Fase', TRAMONTO[this.game.state.chapter]?.name],
       ['Tempo', durata(this.t)],
       ['Eliminati', this.kills],
       ['Boss sconfitti', this.bosses],

@@ -97,7 +97,6 @@ export class Scambi {
         r.left > 0
           ? [
               Number.isFinite(r.left) ? round(r.left * 10) / 10 : -1,
-              r.wave,
               round(r.time * 10) / 10,
               this.uav.x,
               this.uav.z,

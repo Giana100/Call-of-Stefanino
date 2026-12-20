@@ -74,15 +74,15 @@ function testo(id, c) {
     case 'night':
       return [
         'Singolo   /   Sopravvivenza',
-        'Zombie',
-        'Il sole cala su Luco. Difendi il paese, cerca provviste e resisti alle ondate.',
+        'Luco fino all’alba',
+        'Parti dal Valeri, recluta i Boscaioli e sopravvivi 15 minuti. Dopo il boss scegli se fuggire o restare.',
         'Gioca',
       ];
     case 'orePiccole':
       return [
-        'Singolo   /   Ore 03:00',
-        'Ore piccole',
-        'Davanti al Valeri hai quattro cantucci, una pagnotta e il buio dalla tua parte.',
+        'Singolo   /   Sfida',
+        'A digiuno',
+        'Davanti al Valeri hai quattro cantucci, una pagnotta e la nebbia al tramonto.',
         'Gioca',
       ];
     case 'multi':
@@ -105,7 +105,7 @@ function testo(id, c) {
       return [
         'Diario personale',
         'Statistiche',
-        `${d.games} partite   ·   ${d.kills} eliminazioni   ·   Ondata migliore ${d.wave}. Consulta tutti i tuoi record. `,
+        `${d.games} partite   ·   ${d.kills} eliminazioni   ·   Record ${Math.floor((d.survival || 0) / 60)} min. Consulta tutti i tuoi record. `,
         'Apri diario',
       ];
     case 'preferenze':

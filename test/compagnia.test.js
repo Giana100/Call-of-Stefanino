@@ -341,7 +341,7 @@ test('13 · Tornio del Poiana, velocità crescente e lancio al rilascio senza le
   assert(!prendi('giro'));
   assert(!a.regia);
 });
-test('14 · IO NON CI e risposta rinviata del boss per una sola ondata', () => {
+test('14 · IO NON CI e risposta rinviata del boss per 45 secondi', () => {
   const { forte, add, context, scegli, usa, mira, tick, game, m } = campo();
   scegli('nonci');
   const a = forte();
@@ -354,30 +354,18 @@ test('14 · IO NON CI e risposta rinviata del boss per una sola ondata', () => {
   tick(1.22);
   assert(capo.dead);
   assert.equal(m.ritorni.length, 1);
-  // Anche la decima ha un boss previsto. Non deve rinviare il rientro all'undicesima.
-  game.begin(10);
+  game.state.seconds = m.ritorni[0].al - 0.05;
+  tick(0.15);
+  assert.equal(m.ritorni.length, 1);
+  game.state.seconds = m.ritorni[0].al + 0.05;
   tick(0.15);
   assert.equal(m.ritorni.length, 0);
-  const invitato = game.state.boss,
-    serial = invitato.serialNo;
+  const invitato = game.state.boss;
   assert.equal(invitato?.id, 'merenda');
-  assert.equal(game.warned, false);
-  game.state.remaining = 0;
-  game.waiting = 0;
-  game.update(0.05, context.player.s);
-  assert.equal(game.state.boss, invitato);
+  assert.equal(game.state.phase, 'boss');
   context.combat.banda.congeda(invitato);
   game.update(0.05, context.player.s);
-  assert.equal(game.state.phase, 'warning');
-  assert.equal(game.done, false);
-  game.pending = { x: 0, z: -11 };
-  game.state.timer = 0.01;
-  game.update(0.05, context.player.s);
-  assert.equal(game.state.phase, 'boss');
-  assert.notEqual(game.state.boss?.serialNo, serial);
-  context.combat.banda.congeda(game.state.boss);
-  game.update(0.05, context.player.s);
-  assert.equal(game.state.phase, 'rest');
+  assert.equal(game.state.phase, 'hunt');
 });
 test('15 · Undici euro, armatura rimossa, deviazione, morso singolo e metà portata', () => {
   const { scegli, usa, alt, tick, B, forte, run, s } = campo();
@@ -557,7 +545,7 @@ test('Retroattiva · lasciare la partita ripristina il bersaglio senza creare un
   assert.ok(!a.regia && !a.sospeso);
   assert.equal(m.azioni.length, 0);
 });
-test('Ritorni · due boss ricomposti non fanno finire l’ondata alla prima uscita', () => {
+test('Ritorni · due boss ricomposti lasciano il comando al superstite', () => {
   const { B, game, add, s, scegli, usa, mira, tick, m, context } = campo();
   scegli('nonci');
   context.rng = () => 0.1;
@@ -568,16 +556,16 @@ test('Ritorni · due boss ricomposti non fanno finire l’ondata alla prima usci
   usa(mira(b));
   tick(1.22);
   assert.equal(m.ritorni.length, 2);
-  game.begin(11);
+  game.state.seconds = 155;
   tick(0.15);
   assert.equal(m.ritorni.length, 0);
   const primo = game.state.boss;
   assert.ok(primo);
   B.congeda(primo);
   assert.notEqual(game.state.boss?.id, primo.id);
-  assert.equal(game.done, false);
+  assert.equal(game.state.phase, 'boss');
   B.congeda(game.state.boss);
-  assert.equal(game.done, true);
+  assert.equal(game.state.phase, 'hunt');
   assert.equal(game.state.boss, null);
 });
 test('Undici · la parata rimanda il lancio in arrivo, rispetta i muri e scade dopo 420 ms', () => {

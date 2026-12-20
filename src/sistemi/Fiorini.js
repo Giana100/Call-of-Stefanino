@@ -2,7 +2,7 @@ import { ricordi } from '../paese/Atlante.js';
 import { PRODUCTS_BY_ID, foodUnlocked } from './Dispensa.js';
 
 // Prezzi dell'edizione 1. I totali derivano dalle ricevute uniche, non da
-// eventi cumulati dal client o da un saldo trasmesso durante le ondate.
+// eventi cumulati dal client o da un saldo trasmesso durante la partita.
 export const COFANETTO = 120,
   CIMELIO = 30,
   CAMBIO = 50;

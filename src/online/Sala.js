@@ -49,6 +49,8 @@ const settings = [
   ['friendly', 'Fuoco amico'],
   ['frequency', 'Eventi casuali', eventi],
   ['penalty', 'Penalità al rientro', [0, 10, 20, 30, 50, 75, 100]],
+  ['respawn', 'Rientro dopo la morte · secondi', [15, 30, 45, 60, 90, 120]],
+  ['allies', 'Boscaioli in squadra', [0, 1, 2, 3, 4, 5, 6, 7, 8]],
   ['late', 'Ingresso in partita'],
   ['locked', 'Blocca nuovi ingressi'],
 ];

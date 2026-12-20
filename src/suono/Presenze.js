@@ -5,7 +5,6 @@ const { hypot, min, max, sqrt, abs } = Math;
 export function statoMusicale({ boss, mode, phase, team, active }) {
   if (mode === 'over') return 'fine';
   if (mode !== 'night') return mode;
-  if (phase === 'rest') return 'sollievo';
   if (boss) return 'boss';
   if (!team) return active > 14 ? 'orda' : 'presenza';
   if (team.ultimo) return 'ultimo';

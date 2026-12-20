@@ -15,7 +15,7 @@ export class Squadra {
     this.host = host;
     $('hud').insertAdjacentHTML(
       'beforeend',
-      '<section id="teammates" hidden></section><section id="feedOnline" hidden></section><div id="voteNow" hidden></div>',
+      '<section id="teammates" hidden></section><section id="feedOnline" hidden></section>',
     );
     document.body.insertAdjacentHTML(
       'beforeend',
@@ -34,7 +34,7 @@ export class Squadra {
          <label for="amount">Stefanini</label><div><input type="number" id="amount" min="1" max="100000" step="1" value="50"><button id="giveMoney">Invia</button></div>
          <label for="supply">Oggetto entro 4 m</label><div><select id="supply"></select><button id="offerTool">Offri</button></div>
        </div></div>
-       <div class="boardFooter"><span id="boardInfo"></span><button id="saveSelfie" hidden>Salva selfie</button><button id="earlyWave" hidden>Vota prossima ondata</button><button id="leaveMatch">Esci dalla stanza</button></div>
+       <div class="boardFooter"><span id="boardInfo"></span><button id="saveSelfie" hidden>Salva selfie</button><button id="leaveMatch">Esci dalla stanza</button></div>
     </div></section>`,
     );
     this.silhouette = true;
@@ -57,7 +57,6 @@ export class Squadra {
     $('offerTool').onclick = () =>
       host.act('offer', { to: +$('recipient').value, item: +$('supply').value });
     $('inGameRules').onclick = () => host.lobby.open();
-    $('earlyWave').onclick = () => host.send('vote');
     $('closeBoard').onclick = () => this.close();
     $('saveSelfie').onclick = () => host.allies.regia.save();
     $('leaveMatch').onclick = () => host.ui.toMenu();
@@ -67,7 +66,7 @@ export class Squadra {
   clear() {
     $('teammates').replaceChildren();
     $('feedOnline').replaceChildren();
-    $('teammates').hidden = $('feedOnline').hidden = $('voteNow').hidden = $('board').hidden = true;
+    $('teammates').hidden = $('feedOnline').hidden = $('board').hidden = true;
     this.slots.clear();
     this.reserved = null;
     this.nextBounds = 0;
@@ -109,13 +108,6 @@ export class Squadra {
       e.preventDefault();
       return true;
     }
-    if (
-      e.code === (host.ui.binds?.vote || 'KeyU') &&
-      ['rest', 'warning'].includes(host.replica.last?.phase)
-    ) {
-      if (!e.repeat) host.send('vote');
-      return true;
-    }
     return false;
   }
   refresh() {
@@ -124,10 +116,7 @@ export class Squadra {
       g = h.replica,
       v = g?.me;
     if (!v || !r?.board) return;
-    put(
-      $('matchHeading'),
-      'STANZA ' + r.code + '    /    ONDATA ' + g.last.wave + '     /     ' + mmss(g.last.time),
-    );
+    put($('matchHeading'), 'STANZA ' + r.code + '   /   LUCO FINO ALL’ALBA    ·    ' + mmss(g.last.time));
     put(
       $('boardInfo'),
       numero(v.money) +
@@ -139,8 +128,7 @@ export class Squadra {
         h.net.stats.ping +
         ' ms',
     );
-    $('earlyWave').hidden = !['rest', 'warning'].includes(g.last.phase);
-    put($('earlyWave'), g.last.phase === 'warning' ? 'Vota salto filmato' : 'Vota prossima ondata');
+
     const data = r.board.rows;
     const sig = JSON.stringify([data, r.leader, r.players.map((p) => p.ping)]);
     if (sig !== this.lastBuild) {
@@ -315,13 +303,6 @@ export class Squadra {
       meter(b.hp, v.health / v.max);
       meter(b.armor, v.shield / 180 || (v.armor ? 1 : 0));
     }
-    const rest = g.last.phase === 'rest';
-    $('voteNow').hidden = !rest;
-    if (rest)
-      put(
-        $('voteNow'),
-        '[' + h.nomeTasto('vote') + ']  Anticipa ondata     ' + r.votes + ' / ' + r.majority,
-      );
     while (this.drops.length && now - this.drops[0].at > 4100) this.drops.shift().box.remove();
     if (this.opened && (!this.nextBoard || now > this.nextBoard)) {
       this.refresh();

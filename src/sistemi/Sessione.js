@@ -177,11 +177,8 @@ export class Sessione {
     if (!r || r.ended) return;
     const s = this.player.s;
     switch (k) {
-      case 'wave':
-        r.diary?.high('wave', d.wave);
-        this.traffic.driver.onWave(d.wave);
-        this.events.onWave(d.wave);
-        d.total = this.game.state.total;
+      case 'chapter':
+        r.flush();
         break;
       case 'kill':
         d.money = r.killed(d);
@@ -201,13 +198,6 @@ export class Sessione {
               50: 'Cinquanta. Oggi offro io.',
             }[r.combo],
           });
-        break;
-      case 'rest':
-        this.radar.endWave(d.wave);
-        r.heal(r.maxHp);
-        d.money = r.reward('wave');
-        this.events.reward(d);
-        r.flush();
         break;
       case 'damage': {
         const taken = r.hurt(d.amount, d.name, false, d);
@@ -261,11 +251,11 @@ export class Sessione {
     this.run.tick(dt);
     this.incontri.ora = this.run.time;
     if (this.run.hp > 0) this.incontri.osserva(s);
-    this.notte.onda(this.game.state?.wave || 1);
+    this.notte.avanza(this.game.state?.seconds || 0);
     const clock = dt * this.run.worldScale;
     this.under.tick(dt, s);
     this.pumps.tick(dt, s);
-    this.events.tick(clock, s);
+    this.events.tick(dt, s);
     this.traffic.tick(clock, s);
     this.props.tick(dt, s);
     this.loot.tick(dt, s);

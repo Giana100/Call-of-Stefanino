@@ -170,8 +170,8 @@ test('Presa · due giocatori contendono lo stesso oggetto abbandonato con 3 e 7 
   assert.equal(presi.length, 1);
   assert.equal(presi[0].s.mag[vinsanto.id], 3);
   assert.equal(presi[0].c.loadout.reserve[vinsanto.id], 7);
-  assert.equal(g.world.loot.dropped.length, 1);
-  assert.equal(g.world.loot.dropped[0].id, uvetta.id);
+  assert.equal(g.world.loot.dropped.length, 0);
+  assert.deepEqual(presi[0].c.loadout.items, [uvetta.id, vinsanto.id]);
 });
 test('Frigo · otto quote indipendenti, nessun doppio addebito, stato coerente dopo un rientro', () => {
   const { g, list, step } = squadra(8);
@@ -192,7 +192,11 @@ test('Frigo · otto quote indipendenti, nessun doppio addebito, stato coerente d
     );
     assert(m.you.scorte[uvetta.id] > 0);
   }
-  v.azzera(3);
+  v.tempo = o.ripristino - 0.01;
+  v.rifornisci();
+  assert.ok(o.prese.length > 0);
+  v.tempo += 0.02;
+  v.rifornisci();
   assert.equal(o.quanti, -1);
   assert.deepEqual(o.prese, []);
 });
@@ -213,7 +217,7 @@ test('Punto vendita · bancone e frigo sono indipendenti e il Valeri rifiuta lo 
   assert.equal(c.run.economy.balance, 230);
   assert.equal(c.loadout.reserve[uvetta.id], capienza(uvetta));
 });
-test('Scarsità · risponde a ondata e autonomia, riuso delle sacche, premio boss garantito', () => {
+test('Scarsità · risponde a pressione e autonomia, riuso delle sacche, premio boss garantito', () => {
   const magro = bilancia(20, 8, 0),
     ricco = bilancia(1, 1, 1);
   assert(magro.porzioni > ricco.porzioni && magro.probabilita > ricco.probabilita);
@@ -241,6 +245,8 @@ test('Partita lunga · si raccolgono ancora armi oltre il vecchio limite, replic
       }),
     );
   const l = a.c.loadout;
+  assert(l.pickup(rigatoni, a.player, a.c.run, null, true));
+  assert.equal(a.c.loot.dropped.length, 112);
   const item = { ...vinsanto, charge: 4, reserve: 9 };
   assert(l.pickup(item, a.player, a.c.run, null, true));
   assert.equal(a.c.loot.dropped.length, 113);

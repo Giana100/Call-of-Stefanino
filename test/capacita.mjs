@@ -45,7 +45,7 @@ async function sample(origin, rooms, size, horde, audio, span) {
     for (const p of leaders) p.send({ t: 'start' });
     await until('avvio', () => peers.every((p) => p.live));
     const introMs = Math.round(performance.now() - go);
-    for (const p of leaders) p.send({ t: 'dev', op: horde ? 'load' : 'safe', count: horde, wave: 10 });
+    for (const p of leaders) p.send({ t: 'dev', op: horde ? 'load' : 'safe', count: horde, seconds: 402 });
     const play = performance.now();
     timer = setInterval(() => {
       const ms = performance.now() - play;
@@ -77,7 +77,7 @@ async function sample(origin, rooms, size, horde, audio, span) {
     return {
       rooms,
       perRoom: size,
-      horde: horde || 'prima ondata',
+      horde: horde || 'tramonto',
       audio,
       seconds: round(seconds),
       introMs,

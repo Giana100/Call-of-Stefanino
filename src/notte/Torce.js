@@ -86,7 +86,7 @@ export class Torce {
     const c = this.c,
       { cam, renderer } = c.engine;
     this.gruppo(s, dt);
-    const active = s.torcia && c.run?.hp > 0 && !c.coop?.host.showBoss?.live;
+    const active = s.torcia && c.run?.hp > 0;
     const l = this.io;
     const fase = (this.fase = damp(this.fase, active ? 1 : 0, active ? 19 : 29, dt));
     if (fase < 0.006) {

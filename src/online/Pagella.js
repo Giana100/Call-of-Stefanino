@@ -53,7 +53,7 @@ function salva(host, r) {
   } catch {}
   const d = host.c.diary;
   d.inc('games');
-  d.high('wave', r.wave);
+  d.high('survival', Math.floor(r.elapsed));
   d.high('level', row.level);
   d.high('combo', row.combo);
   for (const key of ['kills', 'bosses', 'earned']) d.inc(key, row[key]);
@@ -67,7 +67,8 @@ export function fine(host, r) {
     host.summary = r.seed;
     $('endStats').replaceChildren();
     $('endTitles').replaceChildren();
-    $('endTime').textContent = 'Ultimo rapporto   /   Ondata ' + r.wave + '    ·    ' + mmss(r.elapsed);
+    $('endTime').textContent =
+      (r.estratto ? 'Estrazione riuscita   /   ' : 'Ultimo rapporto   /   ') + mmss(r.elapsed);
     $('endLine').textContent =
       (rows.length === 1 ? 'Uno è entrato.' : rows.length + ' sono entrati.') +
       ' Nessuno è tornato a casa. Il Valeri è ancora aperto.';

@@ -316,6 +316,7 @@ export class RoguelikeProgression {
       this.logged = minutes;
     }
     this.diary.high('level', this.level);
+    if (this.night) this.diary.high('survival', Math.floor(this.time));
     this.diary.save();
   }
   end() {

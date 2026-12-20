@@ -38,9 +38,9 @@ const actions = [
   ['+1 in partita', 'late'],
   ['Riempi a 8', 'bots', { count: 8 }],
   ['Trasferisci comando', 'leader'],
-  ['Ondata 7', 'wave', { wave: 7 }],
-  ['Boss · 10', 'boss', { wave: 10 }],
-  ['Vota filmato / tregua', 'vote'],
+  ['7 minuti', 'time', { seconds: 420 }],
+  ['Boss · 10 min', 'boss', { seconds: 593 }],
+  ['Vota filmato', 'vote'],
   ['Meteo', 'weather'],
   ['Rifornimento', 'weather', { kind: 'night' }],
   ['A terra', 'down'],
@@ -48,7 +48,7 @@ const actions = [
   ['Protezione', 'safe'],
   ['Carte', 'xp'],
   ['Crediti', 'money'],
-  ...[100, 150, 200].map((count) => [count + ' + boss', 'load', { count, wave: 10 }]),
+  ...[100, 150, 200].map((count) => [count + ' + boss', 'load', { count, seconds: 593 }]),
 ];
 // Il costruttore è escluso dal bundle distribuito. Anche il server richiede
 // la modalità di sviluppo, il loopback e i privilegi del caposquadra.

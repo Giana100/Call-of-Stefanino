@@ -1,3 +1,4 @@
+import { orologio } from '../alba/Tempo.js';
 import { cortili } from './Cortili.js';
 import { Cedimenti } from './Cedimenti.js';
 import { passerelle } from './Passerelle.js';
@@ -42,7 +43,7 @@ export class LucoNotte {
     this.tetti.attiva(on);
     this.c.engine.touchShadow?.();
     this.crolli.reset();
-    this.ondata = 0;
+    this.secondi = 0;
     for (const o of this.cortili) o.disabled = !on;
     this.revisione++;
     for (const b of this.locali) {
@@ -52,7 +53,7 @@ export class LucoNotte {
       b.apertura = 0;
       if (b.blocchi.length) this.serranda(b, 0);
     }
-    if (on) this.onda(1);
+    if (on) this.avanza(0);
     this.c.passaggi?.refresh();
   }
   // La facciata e i vetri originali sono sostituiti dalla sezione esplicita
@@ -112,16 +113,17 @@ export class LucoNotte {
       node.scale.y = o.h / h;
       o.y = b.y + y;
       o.ghost = t >= 0.914;
-      o.label = t > 0 ? '' : 'Serranda bloccata · Ondata ' + b.wave;
+      o.label = t > 0 ? '' : 'Serranda · apre a ' + orologio(b.apreA);
     }
   }
-  onda(n) {
-    if (!this.attiva || this.ondata >= n) return;
-    this.crolli.onda(this.ondata, n);
-    this.ondata = n;
+  avanza(t) {
+    const n = Math.floor(t + 1e-6);
+    if (!this.attiva || this.secondi >= n) return;
+    this.crolli.avanza(this.secondi, n);
+    this.secondi = n;
     for (const b of this.locali) {
-      if (b.wave > n || !b.blocchi.length || b.apertura > 0) continue;
-      // Cambio deterministico anche per chi si collega a metà ondata.
+      if (b.apreA > n || !b.blocchi.length || b.apertura > 0) continue;
+      // Cambio deterministico anche per chi si collega in una partita in corso.
       this.serranda(b, 1);
       this.revisione++;
       if (!this.c.sim && this.c.run && this.c.player) {
@@ -140,8 +142,8 @@ export class LucoNotte {
       b.node.visible = s.layer >= 0 && (b.cx - s.x) ** 2 + (b.cz - s.z) ** 2 < lim * lim;
       if (!b.node.visible) continue;
       b.luci.visible =
-        this.ondata < 6 ||
-        (b.name !== 'fondo' && this.ondata < 16) ||
+        this.secondi < 180 ||
+        (b.name !== 'fondo' && this.secondi < 540) ||
         (Math.cos(b.x * 1.51 + t * 0.112) > 0.028 && sin(t * 11.37 + b.z) < 0.95);
       if (b.lampada) b.lampada.value = Number(b.luci.visible);
     }

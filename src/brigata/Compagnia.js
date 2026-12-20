@@ -1,7 +1,7 @@
 import { para, terminaGuardia } from './Parata.js';
 import { Ray } from 'three';
 import { EQUIPMENT, PRODUCTS_BY_ID as prodotti } from '../sistemi/Dispensa.js';
-import { piazza, V, P, centro, attivo, faccia, quant, luci, riporta, visibile } from './Piazza.js';
+import { piazza, V, P, centro, attivo, faccia, quant, luci, riporta, ricordo, visibile } from './Piazza.js';
 import { azioni, secondario, ricaricato } from './Attacchi.js';
 import { aggiornaMira, sfoglia } from './Memoria.js';
 
@@ -85,15 +85,19 @@ export class Compagnia {
     if (!a || a.dead || a.downUntil) return;
     return this.colpisci(a, w, a.maxHp * 8 + 500, V(0, 0.1, -1), { ultimate: true, escluso: true });
   }
-  // Per chi cambia squadra o lascia il paese, l'ondata avanza anche senza danno.
+  // Gli esili a tempo non chiudono lo scontro finale.
   congeda(a) {
     if (!a || a.dead) return false;
     const g = this.c.game;
     a.dead = true;
     a.lifeAfter = 0;
     a.death = 0;
-    if (!a.boss) g.state.remaining = max(0, g.state.remaining - 1);
-    else g.fineBoss();
+    if (a.boss) {
+      if (a.ruolo === 'finale' && !this.m.ritorni.some((r) => r.dati.serial === a.serialNo)) {
+        this.m.ritorni.push({ al: g.state.seconds + 12, dati: ricordo(a) });
+      }
+      g.fineBoss();
+    }
     g.state.active = max(0, g.state.active - 1);
     return true;
   }
@@ -160,7 +164,7 @@ export class Compagnia {
     for (let j = mute.length - 1; j >= 0; j--) {
       const r = mute[j],
         g = this.c.game;
-      if (g.state.wave < r.ondata || g.state.phase === 'rest' || g.state.phase === 'idle') continue;
+      if (g.state.seconds < r.al || g.state.phase === 'idle') continue;
       const a = riporta(this, r.dati);
       if (a) {
         this.punto(a, r.domani ? 'È già domani?' : r.foto ? 'Di nuovo insieme!' : 'Eccomi, ho cenato.');

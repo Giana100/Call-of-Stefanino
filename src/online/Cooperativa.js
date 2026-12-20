@@ -7,7 +7,6 @@ import { fine } from './Pagella.js';
 import { Assistenza } from './Assistenza.js';
 import { EQUIPMENT } from '../sistemi/Dispensa.js';
 import { Collegamento } from './Collegamento.js';
-import { Presagio } from './Presagio.js';
 import { Replica } from './Replica.js';
 import { Compagni } from './Compagni.js';
 import { errori, daInvito, normalizza, mmss, difficolta, status, preset } from './Protocollo.js';
@@ -28,7 +27,6 @@ export class Cooperativa {
     this.allies = new Compagni(this);
     this.uiBindings();
     this.lobby = new Sala(this);
-    this.showBoss = new Presagio(this);
     this.aid = new Assistenza(this);
     this.hudTeam = new Squadra(this);
     this.radio = new Canale(this);
@@ -74,7 +72,7 @@ export class Cooperativa {
      <div id="squad" hidden>
        <section id="entrance" class="recruit" hidden>
          <small>LUCO DI MUGELLO   /   1 – 8 OPERATORI</small>
-         <h2>Cooperativa</h2><p>Invita gli amici con un codice. Resistete insieme alle ondate.</p>
+         <h2>Cooperativa</h2><p>Invita gli amici con un codice. Resistete insieme fino all’alba.</p>
          <label id="pickServer" hidden>Nuova stanza <select id="newServer"></select></label>
          <button id="createRoom" class="yes">Crea stanza</button>
          <form id="findRoom"><label for="roomInput">Unisciti a una stanza</label><div>
@@ -107,8 +105,8 @@ export class Cooperativa {
         'recordsText',
         'Partite    ' +
           d.games +
-          '\nOndata migliore    ' +
-          d.wave +
+          '\nTempo migliore    ' +
+          mmss(d.survival || 0) +
           '\nLivello massimo    ' +
           d.level +
           '\nEliminazioni    ' +
@@ -254,7 +252,6 @@ export class Cooperativa {
     for (const id of screens) $(id).hidden = id !== page;
   }
   clear() {
-    this.showBoss.clear();
     this.aid.clear();
     this.hudTeam.clear();
     this.allies.regia.clear();
@@ -267,7 +264,7 @@ export class Cooperativa {
       this.changing = false;
       this.ui.wardrobe(false);
     }
-    this.showBoss.clear();
+
     this.aid.clear();
     this.lab?.hide(false);
     this.net.delay = 0;
@@ -378,7 +375,7 @@ export class Cooperativa {
               : 'Unisciti alla partita',
         );
         $('lateRoom').hidden =
-          this.joinSaved || !!closed || m.phase !== 'play' || (m.level <= 1 && m.wave <= 1);
+          this.joinSaved || !!closed || m.phase !== 'play' || (m.level <= 1 && m.elapsed < 30);
         const list = m.players.map((p) => p.name + (p.online ? '' : ' (disconnesso)')).join(' · '),
           free = m.settings.max - m.players.length;
         put(
@@ -393,8 +390,8 @@ export class Cooperativa {
             ' in squadra  ·  ' +
             free +
             (free === 1 ? ' posto libero' : ' posti liberi') +
-            (m.wave
-              ? '\nOndata ' + m.wave + '  ·  ' + mmss(m.elapsed) + '  ·  ' + (m.boss || 'Nessun boss')
+            (m.phase === 'play'
+              ? '\nTempo   ' + mmss(m.elapsed) + '  ·  ' + (m.boss || 'Nessun boss')
               : '') +
             (m.level ? '    ·    LV ' + m.level : '') +
             (closed && !this.joinSaved ? '\n' + errori[closed] : ''),
@@ -472,7 +469,7 @@ export class Cooperativa {
     }
     if (!this.replica || this.replica.round !== r.round) {
       this.replica = this.c.coop = null;
-      this.showBoss.clear();
+
       this.aid.clear();
       this.ui.prepare(r);
       this.replica = new Replica(this);
@@ -488,7 +485,7 @@ export class Cooperativa {
     } else if (r.phase === 'over') {
       if (this.page !== 'fallen') {
         this.hudTeam.clear();
-        this.showBoss.clear();
+
         this.aid.clear();
         this.allies.regia.clear();
         this.ui.end();

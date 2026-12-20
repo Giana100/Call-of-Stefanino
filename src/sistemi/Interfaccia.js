@@ -1,3 +1,4 @@
+import { orologio } from '../alba/Tempo.js';
 import { Sportello } from '../paese/Sportello.js';
 import { provino } from '../dispensa/Provino.js';
 import { EQUIPMENT, FOOD } from './Dispensa.js';
@@ -199,8 +200,8 @@ export class Interfaccia {
     this.pane.innerHTML =
       '<div class="drawing"><div class="rollHead"><div class="overline">' +
       info +
-      ' &nbsp; / &nbsp; Ondata ' +
-      id2(c.game.state.wave) +
+      ' &nbsp; / &nbsp; ' +
+      orologio(c.game.state.seconds) +
       '</div>' +
       '<h2>' +
       (hand.special ? 'Carta speciale' : 'Livello ' + id2(hand.level)) +
@@ -411,7 +412,7 @@ export class Interfaccia {
         '<div class="inv">' +
         [
           ['Partite', d.games],
-          ['Miglior ondata', d.wave],
+          ['Sopravvivenza', orologio(d.survival || 0)],
           ['Livello massimo', d.level],
           ['Eliminati', d.kills],
           ['Record di serie', d.combo],
@@ -439,7 +440,7 @@ export class Interfaccia {
         '</div>';
     } else {
       body =
-        '<div class="inv guide"><article><b>Primo turno</b><p>Raccogli le sfere di esperienza. A ogni livello scegli una carta. A ogni quinta ondata, elimina il boss e approfitta dei 45 secondi di tregua.</p></article>' +
+        '<div class="inv guide"><article><b>Primo turno</b><p>Raccogli le sfere di esperienza. A ogni livello scegli una carta. Affronta i miniboss al 4° e al 10° minuto. Dopo il boss del 15° minuto raggiungi la fermata dell’autobus o continua.</p></article>' +
         '<article><b>Rifornimenti</b><p>' +
         key('interact') +
         ' Apri cassette, frigo e bagagliai. Passa sui pacchi compatibili per raccoglierli. Il Valeri vende cure e scorte, Jimmy potenziamenti, l’Edicola il radar.</p></article>' +

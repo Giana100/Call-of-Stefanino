@@ -70,8 +70,8 @@ class Cedimenti {
     });
     this.batches = batches;
   }
-  set(wave) {
-    const k = wave < 16 ? 0 : Math.min(1, 0.43 + (wave - 16) * 0.057);
+  set(degrado) {
+    const k = degrado < 16 ? 0 : Math.min(1, 0.43 + (degrado - 16) * 0.057);
     if (k === this.k) return;
     if (!this.batches) this.indicizza();
     for (const { a, original, ids, delta } of this.batches) {
@@ -192,14 +192,14 @@ export class Rovine {
     this.lume = new T.PointLight(0xff762d, 0, 7.5, 1.47);
     this.lume.name = 'Riflessi delle braci';
     // La luce rimane nello stesso gruppo delle luci stradali. Variarne
-    // l’intensità non cambia la variante di shader all’inizio di un’ondata.
+    // l’intensità non cambia la variante di shader all’inizio di una fase.
     (engine.scene.getObjectByName('Luci del borgo') || this.group).add(this.lume);
     this.group.add(...this.blocchi, this.fiamme, this.sagome);
     this.origini = [];
     this.fuochi = [];
     this.ombre = [];
     this.pos = new T.Vector3(1e5, 1e5, 1e5);
-    this.wave = -1;
+    this.degrado = -1;
     this.menu = false;
     this.m = new T.Object3D();
     this.col = new T.Color();
@@ -247,7 +247,7 @@ export class Rovine {
     obj.setMatrixAt(obj.count, this.m.matrix);
     obj.setColorAt(obj.count++, this.col.set(c));
   }
-  build(wave, quality, menu) {
+  build(degrado, quality, menu) {
     const { alt, cam } = this.engine;
     const { x: cx, z: cz } = cam.position;
     const range = [45, 72, 96][quality];
@@ -255,7 +255,7 @@ export class Rovine {
       .filter(([x, z]) => Math.hypot(x - cx, z - cz) < range)
       .sort((a, b) => (a[0] - cx) ** 2 + (a[1] - cz) ** 2 - ((b[0] - cx) ** 2 + (b[1] - cz) ** 2));
     this.pos.copy(cam.position);
-    this.wave = wave;
+    this.degrado = degrado;
     this.menu = menu;
     this.quality = quality;
     for (const obj of this.blocchi) obj.count = 0;
@@ -263,11 +263,11 @@ export class Rovine {
     for (const [x, z, i, isBar] of pos) {
       const y = alt(x, z) + (isBar && i < 5 ? 0.061 : 0);
       const rng = rumore(381 * i + 917);
-      const debris = Math.min(17, Math.max(0, Math.floor(wave * 0.72) - 2)) + (wave > 3 ? 3 : 0);
+      const debris = Math.min(17, Math.max(0, Math.floor(degrado * 0.72) - 2)) + (degrado > 3 ? 3 : 0);
       const a = rng() * Math.PI * 2;
       // Ogni strato ha una sequenza indipendente: aggiungere detriti non
-      // sposta le piante o il materiale delle ondate precedenti.
-      if (wave > 3) {
+      // sposta le piante o il materiale già presente.
+      if (degrado > 3) {
         const n = 2 + Math.floor(rng() * 3);
         for (let j = 0; j < n; j++) {
           const u = x + 2 * rng() - 1,
@@ -287,18 +287,18 @@ export class Rovine {
           );
         }
       }
-      if (wave >= 7 && (i === 1 || i % 9 === 0)) {
+      if (degrado >= 7 && (i === 1 || i % 9 === 0)) {
         this.piece(this.botti, x, y + 0.219, z, 0.46, 0.88, 0.455, 1.52, a, 0.33, 0x465855);
         this.piece(this.botti, x + 0.55, y + 0.04, z + 0.27, 0.48, 0.085, 0.48, 0.02, a, 0, 0x71796e);
       }
-      if (wave >= 7 && (i === 0 || i % 8 === 5) && this.fiamme.count < 14) {
+      if (degrado >= 7 && (i === 0 || i % 8 === 5) && this.fiamme.count < 14) {
         const p = new T.Vector3(x, y + 0.03, z);
         this.fuochi.push(p);
-        const s = 0.63 + 0.32 * rng() + Math.min(0.62, 0.04 * (wave - 7));
+        const s = 0.63 + 0.32 * rng() + Math.min(0.62, 0.04 * (degrado - 7));
         this.m.matrix.makeScale(s, s, s).setPosition(p);
         this.fiamme.setMatrixAt(this.fiamme.count++, this.m.matrix);
       }
-      if (wave >= 7) {
+      if (degrado >= 7) {
         const rng = rumore(1031 * i + 1285);
         for (let j = 0; j < debris; j++) {
           const u = x + (rng() - 0.5) * 1.55,
@@ -318,7 +318,7 @@ export class Rovine {
             [0x975039, 0x786c60, 0xb29f85, 0x5e5651][j % 4],
           );
         }
-        if (wave >= 16 && i % 3 !== 2) {
+        if (degrado >= 16 && i % 3 !== 2) {
           this.piece(this.assi, x, y + 0.201, z, 0.21, 0.17, 1.29, 0.28, a, 0.27, 0x543721);
           this.piece(
             this.assi,
@@ -335,13 +335,13 @@ export class Rovine {
           );
         }
       }
-      if (wave >= 11) {
+      if (degrado >= 11) {
         const rng = rumore(67 * i + 31);
-        const n = Math.min(27, wave);
+        const n = Math.min(27, degrado);
         for (let j = 0; j < n; j++) {
           const u = x + (rng() - 0.5) * 1.9,
             v = z + (rng() - 0.5) * 1.81;
-          const h = 0.13 + rng() * (wave >= 21 ? 0.85 : 0.54);
+          const h = 0.13 + rng() * (degrado >= 21 ? 0.85 : 0.54);
           this.piece(
             this.erba,
             u,
@@ -353,12 +353,12 @@ export class Rovine {
             rng() - 0.5,
             a + rng() * 6,
             rng() - 0.5,
-            wave >= 21 ? [0x461635, 0x8c385d, 0x424424][j % 3] : [0x556134, 0x686633, 0x374125][j % 3],
+            degrado >= 21 ? [0x461635, 0x8c385d, 0x424424][j % 3] : [0x556134, 0x686633, 0x374125][j % 3],
           );
         }
       }
       if (
-        wave >= 16 &&
+        degrado >= 16 &&
         Math.hypot(x - cx, z - cz) > 13 &&
         this.ombre.length < (menu ? 6 : 9) &&
         i % 3 === 0
@@ -375,9 +375,9 @@ export class Rovine {
     // Il menu può anticipare i danni, senza deformare i tetti della partita.
     const { mode, quality, inside, time, night } = p;
     const menu = mode === 'menu',
-      wave = menu ? (night > 0.4 ? Math.floor(4 + night * 16) : 0) : p.wave;
-    this.cedimenti.set(menu ? 0 : wave);
-    if (inside || wave < 4) {
+      degrado = menu ? (night > 0.4 ? Math.floor(4 + night * 16) : 0) : p.degrado;
+    this.cedimenti.set(menu ? 0 : degrado);
+    if (inside || degrado < 4) {
       this.lume.intensity = 0;
       this.group.visible = false;
       return;
@@ -385,12 +385,12 @@ export class Rovine {
     this.group.visible = true;
     const cam = this.engine.cam;
     if (
-      wave !== this.wave ||
+      degrado !== this.degrado ||
       menu !== this.menu ||
       quality !== this.quality ||
       this.pos.distanceToSquared(cam.position) > 90
     )
-      this.build(wave, quality, menu);
+      this.build(degrado, quality, menu);
     const light = this.lume;
     const u = this.fiamme.material.uniforms;
     u.clockFire.value = time;
@@ -444,7 +444,7 @@ export class Rovine {
     s.material.opacity = 0.47 + 0.37 * Math.pow(Math.sin(time * 0.738), 2);
   }
   reset() {
-    this.wave = -1;
+    this.degrado = -1;
     this.lume.intensity = 0;
     this.cedimenti.set(0);
     this.group.visible = false;

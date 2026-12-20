@@ -99,14 +99,13 @@ export class Ricezione {
       r = c.radar;
     const was = r.left;
     if (market.radar) {
-      const [left, wave, time] = market.radar;
+      const [left, time] = market.radar;
       if (!was) {
         r.reset();
         r.radio = 0;
       }
       r.left = left < 0 ? Infinity : left;
       r.time = time;
-      r.wave = wave;
     } else if (was > 0) r.land();
     c.shops.online = market;
     c.game.nextBoss = market.forecast ? true : null;

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
-import { Incubo, BOSSES, BossManager, WaveManager } from '../src/incubo.js';
+import { Incubo, BOSSES, BossManager } from '../src/incubo.js';
 import { FlowField } from '../src/infettiNav.js';
 const player = { x: 0, z: 0, yaw: 0, feet: 0 };
 function seed(n = 33) {
@@ -21,11 +21,12 @@ function game(cfg = {}, blocked = () => false) {
   return { g, events, scene };
 }
 test('Dopo il tramonto · popolazione configurabile e rotazione senza ripetizioni', () => {
-  const waves = new WaveManager();
+  const { g } = game();
   assert.deepEqual(
-    [1, 2, 3, 5, 10, 15, 20, 30, 60].map((n) => waves.count(n)),
-    [8, 12, 18, 30, 55, 85, 120, 180, 360],
+    [0, 60, 120, 600, 900, 1800].map((t) => g.director.capacity(t)),
+    [7, 11, 17, 124, 210, 210],
   );
+  assert.ok(g.director.interval(1, () => 0) > g.director.interval(600, () => 1));
   const bag = new BossManager(seed());
   let last;
   for (let pass = 0; pass < 8; pass++) {
@@ -55,16 +56,9 @@ test('Nav · aggiramento di un muro continuo, senza tagliare gli angoli', () => 
   assert.ok(detour >= 2);
   assert.ok(Math.hypot(a.x - p.x, a.z - p.z) < 0.1);
 });
-test('Onorare gli ostacoli nella vista e conservare la pausa tra le ondate', () => {
-  const { g, events } = game({
-    population: [
-      [1, 1],
-      [2, 2],
-    ],
-    warningSeconds: 0.3,
-    restSeconds: 20,
-  });
-  g.start(1, 'campanaro');
+test('Onorare gli ostacoli e raggiungere il miniboss anche con i bersagli in vista', () => {
+  const { g, events } = game({ warningSeconds: 0.3 });
+  g.start(239.65, 'campanaro');
   const aim = (a) => {
     const from = new T.Vector3(0, 1.64, 0);
     return new T.Ray(from, new T.Vector3(a.x, a.y + a.scale, a.z).sub(from).normalize());
@@ -74,7 +68,7 @@ test('Onorare gli ostacoli nella vista e conservare la pausa tra le ondate', () 
   assert.ok(a);
   assert.equal(g.hit(aim(a), 0.1, 200), null);
   assert.equal(g.hit(aim(a), 120, 500)?.killed, true);
-  assert.equal(g.state.remaining, 0);
+  assert.equal(g.state.active, 0);
   g.update(0.05, player);
   assert.equal(g.state.phase, 'warning');
   for (let i = 0; i < 9; i++) g.update(0.05, player);
@@ -82,17 +76,16 @@ test('Onorare gli ostacoli nella vista e conservare la pausa tra le ondate', () 
   assert.equal(g.state.boss.id, 'campanaro');
   assert.equal(g.hit(aim(g.state.boss), 190, 9000)?.boss, true);
   g.update(0.05, player);
-  assert.equal(g.state.phase, 'rest');
-  assert.equal(g.state.timer, 20);
-  for (let i = 0; i < 201; i++) g.update(0.1, player);
-  assert.equal(g.state.wave, 2);
+  assert.equal(g.state.phase, 'hunt');
+  for (let i = 0; i < 81; i++) g.update(0.1, player);
+  assert.ok(g.state.active > 0);
   assert.equal(events.filter((e) => e.type === 'kill').length, 2);
-  assert.equal(events.filter((e) => e.type === 'rest').length, 1);
+  assert.equal(events.filter((e) => e.type === 'warning').length, 1);
   g.clear();
   assert.equal(g.zombies.count, 0);
   assert.equal(g.state.phase, 'idle');
 });
-test('Infetti · anteprima del doppio e verifiche delle ondate 1, 5, 10, 15, 20, 30', () => {
+test('Infetti · anteprima del doppio e verifiche di sei momenti della partita', () => {
   const { g, events, scene } = game();
   g.preview(0.06, { name: 'Stefanino', beard: 2, accessory: 1 }, [
     { x: 2, z: 4 },
@@ -101,10 +94,10 @@ test('Infetti · anteprima del doppio e verifiche delle ondate 1, 5, 10, 15, 20,
   assert.ok(g.zombies.rig.meshes.double.geometry.attributes.position.count > 5000);
   for (const [i, n] of [1, 5, 10, 15, 20, 30].entries()) {
     const id = BOSSES[i % BOSSES.length].id;
-    g.start(n, id);
+    g.start((n - 1) * 28, id);
     g.summon(id);
     for (let k = 0; k < 360; k++) g.update(1 / 30, player);
-    assert.equal(g.state.wave, n);
+    assert.ok(Math.abs(g.state.seconds - (n - 1) * 28 - 12) < 1e-7);
     assert.equal(g.state.boss.id, id);
     assert.ok(g.state.active > 1 && g.state.active <= g.config.maxActive + 1);
     assert.ok(g.zombies.pool.length + g.zombies.actors.length === g.config.maxActive + 10);
@@ -120,7 +113,7 @@ test('Infetti · anteprima del doppio e verifiche delle ondate 1, 5, 10, 15, 20,
       }
     });
   }
-  assert.equal(events.filter((e) => e.type === 'wave').length, 6);
+  assert.equal(events.filter((e) => e.type === 'boss').length, 6);
   assert.ok(events.some((e) => e.type === 'ability'));
   assert.ok(events.some((e) => e.type === 'damage' && e.amount > 0));
 });
@@ -146,7 +139,7 @@ test('Nove divise del doppio · sagome finite, riuso della geometria e del pool'
   assert.equal(g.zombies.pool.length, g.config.maxActive + 10);
 });
 
-test('Ondata 30 · la folla resta sul tracciato del borgo e rispetta il budget di dettaglio', async () => {
+test('Apocalisse · la folla resta sul tracciato del borgo e rispetta il budget di dettaglio', async () => {
   const { readFileSync } = await import('node:fs');
   const { gunzipSync } = await import('node:zlib');
   const { collisions } = await import('../src/territorio.js');
@@ -161,8 +154,8 @@ test('Ondata 30 · la folla resta sul tracciato del borgo e rispetta il budget d
   const { g, events } = game({}, blocked);
   const p = { x: 68.35661, z: -137.95406, yaw: -0.776, feet: 0 };
   g.zombies.engine.cam.position.set(p.x, 1.68, p.z);
-  g.start(30, 'campanaro');
-  g.summon();
+  g.start(889, 'campanaro');
+  g.stress(p, seed(), 209);
   for (let frame = 0; frame < 480; frame++) {
     g.update(1 / 30, p);
     for (const a of g.zombies.actors) assert.equal(blocked(a.x, a.z), false);
@@ -178,37 +171,44 @@ test('Ondata 30 · la folla resta sul tracciato del borgo e rispetta il budget d
   }
 });
 
-test('Ciclo completo in arena di prova · tregua ordinaria e boss con 45 s di pausa ogni quinta ondata', () => {
+test('La pressione non dipende dai superstiti. Tre sfide al minuto stabilito e poi Apocalisse', () => {
   const { g, events } = game();
-  const waves = [1, 2, 4, 5, 6, 9, 10, 11, 15, 18, 20, 30];
-  for (const wave of waves) {
-    events.length = 0;
-    g.start(wave);
-    const total = g.state.total;
-    // Un bersaglio virtuale per passo. Il test copre lo svuotamento del pool,
-    // il conteggio e i cambi di stato, senza valutare l'abilità di un giocatore.
-    for (let k = 0; k < 2000 && g.state.phase !== 'rest'; k++) {
-      g.update(0.1, player);
-      const a = g.zombies.actors.find((n) => !n.dead);
-      if (!a) continue;
-      // Allineare il raggio al busto animato anche per le varianti a terra.
-      g.zombies.rig.sample(a, g.zombies.time);
-      const { u, v } = a.body.bones[2];
-      const from = u.clone().lerp(v, 0.5);
-      from.z += 1.5;
-      const strike = g.hit(new T.Ray(from, new T.Vector3(0, 0, -1)), 2, 1e4);
-      assert.ok(strike?.killed, a.kind + ' · ondata ' + wave);
-    }
-    assert.equal(g.state.remaining, 0);
-    assert.equal(g.state.phase, 'rest');
-    const expectedBoss = wave % 5 === 0 ? 1 : 0;
-    assert.equal(g.state.timer, expectedBoss ? 45 : 24);
-    assert.equal(events.filter((e) => e.type === 'kill' && !e.boss).length, total);
-    for (const type of ['warning', 'boss', 'rest'])
-      assert.equal(events.filter((e) => e.type === type).length, type === 'rest' ? 1 : expectedBoss);
-    assert.equal(events.filter((e) => e.type === 'kill' && e.boss).length, expectedBoss);
-    const ticks = Math.round(g.state.timer * 10) + 1;
-    for (let i = 0; i < ticks; i++) g.update(0.1, player);
-    assert.equal(g.state.wave, wave + 1);
+  g.start(231, 'campanaro', {}, 319);
+  for (const seconda of [240, 600, 900, 1020, 1140]) {
+    if (seconda !== 240) g.update(0.033, player, seconda - 6 - g.state.seconds);
+    while (g.state.seconds < seconda - 0.11) g.update(0.1, player);
+    assert.equal(g.state.phase, 'warning');
+    const presenti = g.zombies.count;
+    g.update(0.1, player);
+    assert.ok(g.zombies.count > presenti);
+    assert.equal(g.state.phase, 'boss');
+    const a = g.state.boss;
+    assert.equal(a.ruolo, seconda < 900 ? 'mini' : seconda === 900 ? 'finale' : 'apocalisse');
+    if (seconda === 240) continue;
+    assert.ok(g.zombies.actors.some((b) => !b.dead && b.ruolo === 'mini'));
+    a.dead = true;
+    g.zombies.kill(a);
+    assert.equal(g.state.finale, seconda >= 900);
+    assert.ok(g.state.active >= 1);
   }
+  for (const tipo of ['warning', 'boss']) assert.equal(events.filter((e) => e.type === tipo).length, 5);
+  assert.equal(g.state.chapter, 8);
+});
+test('Il pool si ricicla e le uccisioni non anticipano le sfide', () => {
+  const { g, events } = game();
+  g.start(605);
+  for (let k = 0; k < 1200; k++) {
+    g.update(0.1, player);
+    const a = g.zombies.actors.find((n) => !n.dead);
+    if (!a) continue;
+    g.zombies.rig.sample(a, g.zombies.time);
+    const { u, v } = a.body.bones[2],
+      from = u.clone().lerp(v, 0.5);
+    from.z += 1.5;
+    assert.ok(g.hit(new T.Ray(from, new T.Vector3(0, 0, -1)), 2, 1e5)?.killed, a.kind);
+  }
+  assert.ok(events.filter((e) => e.type === 'kill').length > 225);
+  assert.equal(g.state.phase, 'hunt');
+  assert.equal(g.defeated, 0);
+  assert.equal(g.zombies.pool.length + g.zombies.actors.length, g.config.maxActive + 10);
 });

@@ -1,7 +1,7 @@
 import { RANDOM, MODIFIERS, WORLD_EVENTS, FLIGHTS, weighted, stream } from './bilanciamento.js';
 
 // Anche gli eventi brevi rispettano le esclusioni reciproche. I modificatori
-// meteo hanno precedenza su una perturbazione iniziata nell'ondata precedente.
+// meteo hanno precedenza su una perturbazione iniziata in precedenza.
 const conflicts = [
   ['blackout', 'mist', 'purple', 'bloody', 'power', 'storm'],
   ['fair', 'purple', 'mist', 'storm'],
@@ -18,16 +18,10 @@ export const evacuato = (id) => !civili.has(id);
 export function compatible(a, b) {
   return a !== b && !conflicts.some((group) => group.includes(a) && group.includes(b));
 }
-export function decay(cleared, w) {
-  const base = [1, 4, 7, 11, 16, 21];
-  if (cleared >= 5) return 21 + Math.max(0, w - 26);
-  const progress = Math.max(0, Math.min(4, w - 5 * cleared - 1));
-  return base[cleared] + Math.floor((progress * (base[cleared + 1] - base[cleared])) / 5);
-}
 const bag = (row) => row.weight;
 export class Calendario {
   constructor(seed) {
-    this.waves = stream(seed ^ 58478);
+    this.meteo = stream(seed ^ 58478);
     this.world = stream(seed ^ 70985);
     this.air = stream(seed ^ 31559);
     this.played = new Map();
@@ -61,11 +55,11 @@ export class Calendario {
       if (
         rate <= 0 ||
         w < RANDOM.specialAt ||
-        this.waves() >= Math.min(0.96, rate * (late ? RANDOM.lateWaveChance : RANDOM.waveChance))
+        this.meteo() >= Math.min(0.96, rate * (late ? RANDOM.lateModifierChance : RANDOM.modifierChance))
       )
         return [];
       const n =
-        (late || (team >= 5 && w >= 6)) && this.waves() < RANDOM.doubleWaveChance + (team - 1) * 0.025
+        (late || (team >= 5 && w >= 6)) && this.meteo() < RANDOM.doubleModifierChance + (team - 1) * 0.025
           ? 2
           : 1;
       for (let i = 0; i < n; i++) {
@@ -77,7 +71,7 @@ export class Calendario {
               this.chosen.every((b) => compatible(a.id, b.id)),
           ),
           bag,
-          this.waves,
+          this.meteo,
         );
         if (item) this.chosen.push(item);
       }

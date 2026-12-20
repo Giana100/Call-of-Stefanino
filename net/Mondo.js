@@ -155,7 +155,7 @@ export class Mondo {
       if (this.sim.people.some((a) => a.s.action?.portal === p && !a.s.action.releasing)) continue;
       p.angle = Math.max(0, Math.min(1, p.angle + (p.open ? 2.17 : -2.47) * dt));
     }
-    this.notte.onda(this.game.state?.wave || 1);
+    this.notte.avanza(this.game.state?.seconds || 0);
     this.incontri.ora = this.sim.elapsed;
     this.loot.time += dt;
     this.provviste.tick(dt, s);

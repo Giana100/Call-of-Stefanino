@@ -6,7 +6,7 @@ import { Branco } from './moto/Branco.js';
 import { Posa, smooth } from './moto/Archivio.js';
 import { RagdollPool } from './sistemi/RagdollPool.js';
 import { abiti, headwear, tags } from './sistemi/Varianti.js';
-import { WAVE_CONFIG } from './sistemi/bilanciamento.js';
+import { ORDA } from './sistemi/bilanciamento.js';
 import { attributo, identita, epidermide } from './render/epidermide.js';
 import { lineamenti } from './render/lineamenti.js';
 import { faceModel, avatarDefaults } from './avatar.js';
@@ -715,7 +715,7 @@ export class CharacterVariantSystem {
     this.physics = new RagdollPool();
     this.ink = new T.Color(0xc465ff);
     this.tint = new T.Color();
-    this.maxDetail = WAVE_CONFIG.maxDetail;
+    this.maxDetail = ORDA.maxDetail;
     this.frames = segmenti();
     this.lowPose = new Sagoma(this);
     this.lodScale = 1;

@@ -278,7 +278,20 @@ export class Replica {
     c.events.inverted = m.spell?.kind === 'flip';
     const s = c.game.state;
     s.ritmo = leggiRitmo(m.ritmo, s.ritmo);
-    for (const k of ['wave', 'phase', 'total', 'remaining', 'timer', 'boss', 'active']) s[k] = m[k];
+    for (const k of [
+      'seconds',
+      'danger',
+      'chapter',
+      'finale',
+      'scelta',
+      'secondaAlba',
+      'estratto',
+      'phase',
+      'timer',
+      'boss',
+      'active',
+    ])
+      s[k] = m[k];
     if (m.full) {
       const keep = new Set(m.spawn.map((v) => v[0]));
       for (const id of this.horde.keys()) if (!keep.has(id)) this.remove(id);
@@ -295,7 +308,7 @@ export class Replica {
     this.reconcile(this.me, m);
     if (this.me) this.host.aid.reconcile(this.me);
     if (m.piazza) c.game.piazza?.applica(m.piazza);
-    c.notte.onda(m.wave);
+    c.notte.avanza(m.seconds);
     this.scene.packet(m);
     let missing = false;
     for (const data of m.spawn) {
@@ -307,7 +320,7 @@ export class Replica {
       const info = fromInfo(data),
         v = m.zombies.find((v) => v.serialNo === info.serialNo);
       if (!v) continue;
-      const a = z.add(c.player.s, info.wave, info.boss ? info : null, v, info.type);
+      const a = z.add(c.player.s, info.danger, info.boss ? info : null, v, info.type);
       if (!a) {
         this.net.stats.errors++;
         continue;
@@ -374,7 +387,7 @@ export class Replica {
       c.fx.ring(new Vector3(d.x, d.y + 0.1, d.z), 3.2, 0xf88b49, 0.81);
       return;
     }
-    if (['wave', 'rest', 'boss', 'ability', 'groan', 'howl', 'wake', 'cloud'].includes(k)) {
+    if (['chapter', 'warning', 'boss', 'ability', 'groan', 'howl', 'wake', 'cloud'].includes(k)) {
       c.manager.event(k, d);
       return;
     }
@@ -474,10 +487,8 @@ export class Replica {
       a.playerDistance = hypot(p.x - a.x, p.z - a.z);
       ritmo(a, dt);
     }
-    if (!host.showBoss.draw(dt, this)) {
-      z.disegna(p);
-      host.allies.draw(dt, time);
-    }
+    z.disegna(p);
+    host.allies.draw(dt, time);
     return dt;
   }
 }

@@ -102,7 +102,7 @@ export function sfoglia(b, ricomponi) {
           n++;
           b.crea('riappare', centro(a), 0.84);
         } else {
-          b.m.ritorni.push({ ondata: b.c.game.state.wave, dati: r.dati, foto: true });
+          b.m.ritorni.push({ al: b.c.game.state.seconds, dati: r.dati, foto: true });
           r.via = false;
           n++;
         }
@@ -125,7 +125,7 @@ function occupa(b, ray, w, dt) {
   if (o.t >= 5 && !a.disarmato) {
     a.disarmato = true;
     d.arma = a.ability || a.name;
-    d.potenza = min(128, 26 + (a.boss ? 62 : 0) + a.wave * 2);
+    d.potenza = min(128, 26 + (a.boss ? 62 : 0) + a.danger * 2);
     b.punto(a, 'Atto I · Arma acquisita');
     b.crea('rogito', centro(a), 1.3, null, { info: 1 });
   }
@@ -168,7 +168,7 @@ function paradosso(b, ray, w) {
     type: (a.type + 3) % 5,
     skin: (a.skin + 1) % 5,
     style: (a.style + 3) % 7,
-    wave: max(1, a.wave - 3),
+    danger: max(1, a.danger - 3),
     maxHp: 42,
     scale: 0.98,
   };

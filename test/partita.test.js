@@ -24,10 +24,10 @@ test('Carte · cinque scelte distinte, costo, coda, speciali, esaurimento e maes
   assert.equal(new Set(old).size, 5);
   assert.equal(r.reroll(), false);
   assert.equal(r.choose(7), false);
-  r.reward('wave');
-  assert.equal(r.economy.balance, 150);
+  r.reward('event');
+  assert.equal(r.economy.balance, 250);
   assert.ok(r.reroll());
-  assert.equal(r.economy.balance, 100);
+  assert.equal(r.economy.balance, 200);
   assert.equal(r.rollCost, 75);
   const h = r.deal();
   assert.ok(h.cards.every((c) => !old.includes(c.id)));
@@ -94,12 +94,12 @@ test('Sinergie · dieci coppie attive una volta sola con effetti misurabili e re
 test('Stefanini · tariffe base, tre negozi, validazione acquisti e sconti', () => {
   const e = new EconomyManager();
   assert.deepEqual(
-    ['common', 'special', 'elite', 'wave', 'boss', 'event', 'secret'].map((k) => e.earn(k)),
-    [10, 30, 75, 150, 750, 250, 100],
+    ['common', 'special', 'elite', 'boss', 'event', 'secret'].map((k) => e.earn(k)),
+    [10, 30, 75, 750, 250, 100],
   );
   for (const amount of [-1, 1.2, NaN, Infinity, 1e5]) assert.equal(e.pay(amount), false);
   const r = play(),
-    g = { nextBoss: { name: 'Re', ability: 'Gelo' }, state: { wave: 3 } },
+    g = { nextBoss: { name: 'Re', ability: 'Gelo' }, state: { seconds: 30 } },
     calls = [],
     radar = { covers: () => false, start: (v) => calls.push(v.duration) },
     shop = new ShopManager(r, radar, g, { has: () => true }, new Loadout());
@@ -118,7 +118,7 @@ test('Stefanini · tariffe base, tre negozi, validazione acquisti e sconti', () 
   assert.equal(r.freeRolls, 1);
   assert.equal(r.hp, r.maxHp);
   assert.equal(r.lives, 1);
-  assert.deepEqual(calls, [30, 60, 90, Infinity]);
+  assert.deepEqual(calls, [30, 60, 90, 180]);
   assert.ok(r.damage > 2);
   assert.ok(r.cadence > 1);
   r.tick(95);

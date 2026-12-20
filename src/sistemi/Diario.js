@@ -16,7 +16,7 @@ const intero = (n) => (Number.isSafeInteger(n) && n >= 0 ? n : 0);
 const KEY = 'luco.diario.1';
 const empty = () => ({
   games: 0,
-  wave: 0,
+  survival: 0,
   level: 1,
   kills: 0,
   bosses: 0,
@@ -40,7 +40,7 @@ const empty = () => ({
 export const MILESTONES = [
   ['prima', 'Primo turno', (d) => d.kills >= 1],
   ['cinque', 'Suona la quinta', (d) => d.bosses >= 1],
-  ['venti', 'L’ultima corriera', (d) => d.wave >= 20],
+  ['venti', 'L’ultima corriera', (d) => d.survival >= 900],
   ['catena', 'Una tira l’altra', (d) => d.combo >= 10],
   ['menu', 'Menù completo', (d) => d.equipment.length >= 20],
   ['cantina', 'Chi cerca trova', (d) => d.secrets.length > 0],

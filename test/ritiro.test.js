@@ -67,7 +67,7 @@ test('Ritiro · entrambe le generazioni di profili passano ai rigatoni senza per
       const kit = new Loadout(d, night);
       assert(!kit.items.includes(1));
       assert.equal(kit.pickup({ id: 1 }), false);
-      assert.equal(new Set(kit.items).size, 2);
+      assert.equal(new Set(kit.items).size, night ? 1 : 2);
     }
   }
 });

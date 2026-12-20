@@ -2,12 +2,13 @@ import { andatura, richiamo } from './notte/Carattere.js';
 import * as T from 'three';
 import { attacca, interrompi, distanzaAssalto, orienta } from './sistemi/Contatto.js';
 import { inizio, ritmo, urto } from './moto/RegoleOrda.js';
-import { WAVE_CONFIG } from './sistemi/bilanciamento.js';
+import { capitolo, pericolo, sfida, statoIniziale, TRAMONTO } from './alba/Tempo.js';
+import { stream, ORDA } from './sistemi/bilanciamento.js';
 import { ZombieAIController, chooseType } from './sistemi/ZombieAIController.js';
 import { LimbDamageSystem } from './sistemi/LimbDamageSystem.js';
 import { RegiaOrda } from './sistemi/RegiaOrda.js';
 import { HordeDirector, mutateBoss } from './sistemi/HordeDirector.js';
-export { WAVE_CONFIG };
+export { ORDA };
 import { FlowField } from './infettiNav.js';
 import { CharacterVariantSystem } from './infettiRig.js';
 export { CharacterVariantSystem };
@@ -51,27 +52,6 @@ export const BOSSES = [
   },
 ];
 
-export class WaveManager {
-  constructor(config = WAVE_CONFIG) {
-    this.config = config;
-  }
-  count(wave) {
-    const p = this.config.population;
-    for (let i = 1; i < p.length; i++) {
-      const [a, n] = p[i - 1],
-        [b, m] = p[i];
-      if (wave <= b) return Math.round(n + ((m - n) * (wave - a)) / (b - a));
-    }
-    const [last, total] = p.at(-1);
-    return total + 6 * (wave - last);
-  }
-  create(wave) {
-    wave = max(1, Math.floor(Number(wave) || 1));
-    const total = this.count(wave);
-    return { wave, total, remaining: total, active: 0, boss: null, timer: 0, phase: 'wave' };
-  }
-}
-
 // Shuffle bag. A forced selection is consumed from the bag when present.
 export class BossManager {
   constructor(rng = Math.random) {
@@ -92,12 +72,12 @@ export class BossManager {
     this.bag = this.bag.filter((v) => v !== choice);
     return choice;
   }
-  prepare(wave, id) {
+  prepare(danger, id) {
     const picked = this.next(id),
       previous = this.seen.get(picked.id) || { count: 0 };
-    const current = mutateBoss(picked, wave, previous.count);
+    const current = mutateBoss(picked, danger, previous.count);
     if (previous.mutation && previous.mutation === current.mutation?.id)
-      Object.assign(current, mutateBoss(picked, wave, previous.count + 1), {
+      Object.assign(current, mutateBoss(picked, danger, previous.count + 1), {
         iteration: previous.count + 1,
       });
     return current;
@@ -146,10 +126,10 @@ export class ZombieManager {
     for (const a of this.actors) if (!a.dead) n++;
     return n;
   }
-  add(p, wave, boss = null, placement = null, forced = null) {
+  add(p, danger, boss = null, placement = null, forced = null) {
     const rnd = this.rng;
     if (!this.pool.length) return null;
-    const first = wave === 1;
+    const first = danger < 2;
     const pos =
       placement ||
       this.field.pick(
@@ -163,7 +143,7 @@ export class ZombieManager {
     const a = this.forma(
       this.pool.pop(),
       p,
-      wave,
+      danger,
       boss,
       pos,
       forced,
@@ -179,21 +159,22 @@ export class ZombieManager {
   }
   // I personaggi estranei all'orda non sottraggono posti agli infetti,
   // non ricevono collisioni e non avanzano il seme della simulazione.
-  forma(oggetto, p, wave, boss, pos, forced, rnd, index) {
-    const first = wave === 1;
-    const stage = min(5, Math.floor(wave / 5));
-    const chosen = chooseType(wave, rnd, boss ? 0 : (forced ?? this.forceType));
+  forma(oggetto, p, danger, boss, pos, forced, rnd, index) {
+    const first = danger < 2;
+    const stage = min(5, Math.floor(danger / 5));
+    const chosen = chooseType(danger, rnd, boss ? 0 : (forced ?? this.forceType));
     const type = chosen.index;
     const scale = boss
       ? 1.19 + stage * 0.057 + (boss.id === 'merenda' ? 0.11 : 0)
       : 0.93 + rnd() * 0.13 + (type === 2 ? 0.13 : 0);
     const hp = boss
       ? Math.round(
-          (280 + wave * 36 + Math.sqrt(wave) * 24) *
+          (285 + danger * 36 + Math.sqrt(danger) * 24) *
+            (boss.ruolo === 'finale' ? 2.45 : boss.ruolo === 'mini' ? 0.85 : 1) *
             (boss.mutation?.boost || 1) *
             (1 + 0.07 * ((boss.iteration || 1) - 1)),
         )
-      : Math.floor((42 + wave * 3.2) * chosen.hp * (this.redMoon ? 1.26 : 1));
+      : Math.floor((42 + danger * 3.2) * chosen.hp * (this.redMoon ? 1.26 : 1));
     const x = pos.x,
       z = pos.z;
     const actor = Object.assign(oggetto, {
@@ -204,8 +185,10 @@ export class ZombieManager {
       ability: boss?.ability || '',
       type,
       stage,
-      wave,
+      danger,
       boss: !!boss,
+      ruolo: boss?.ruolo || '',
+      volto: boss?.volto ?? null,
       mutation: boss?.mutation?.id || '',
       iteration: boss?.iteration || 1,
       dead: false,
@@ -222,7 +205,7 @@ export class ZombieManager {
       vx: 0,
       vz: 0,
       pace:
-        (first ? 0.92 : 1.04 + min(1.83, wave * 0.073)) *
+        (0.94 + min(2.38, (danger - 1) * 0.099)) *
         (boss ? 1.17 : chosen.pace * (0.91 + rnd() * 0.22)) *
         (this.redMoon ? 1.18 : 1),
       seed: rnd() * 50,
@@ -254,10 +237,10 @@ export class ZombieManager {
       lastZ: z,
       playerDistance: hypot(p.x - x, p.z - z),
     });
-    this.ai.init(actor, chosen, p, wave, rnd);
+    this.ai.init(actor, chosen, p, danger, rnd);
     this.limbs.init(actor);
     actor.piastre =
-      !actor.boss && actor.kind === 'muratore' && wave >= 3 ? Math.min(3, 1 + Math.floor(wave / 6)) : 0;
+      !actor.boss && actor.kind === 'muratore' && danger >= 3 ? Math.min(3, 1 + Math.floor(danger / 6)) : 0;
     if (actor.piastre) actor.armor = 0.49;
     actor.layer = pos.layer ?? this.navTarget?.layer ?? 0;
     actor.y = pos.y ?? this.paths?.floor(actor.x, actor.z, actor) ?? actor.y;
@@ -351,7 +334,7 @@ export class ZombieManager {
     a.cast = 0;
     a.pulse = 1;
     a.activeSkill = 1.85 + a.stage * 0.21;
-    a.special = 7.6 - min(4, a.wave * 0.145) + this.rng() * 1.7;
+    a.special = 7.6 - min(4, a.danger * 0.145) + this.rng() * 1.7;
     switch (a.id) {
       case 'specchio':
         // An echo remains at the original position, while the double
@@ -692,6 +675,8 @@ function eventData(a) {
   return {
     id: a.id,
     serial: a.serialNo,
+    ruolo: a.ruolo,
+    volto: a.volto,
     name: a.name,
     line: a.line,
     color: a.color,
@@ -710,11 +695,11 @@ function eventData(a) {
 
 export class Incubo {
   constructor(engine, level, emit = () => {}, config = {}, rng = Math.random) {
-    this.config = { ...WAVE_CONFIG, ...config };
+    this.config = { ...ORDA, ...config };
     this.director = new HordeDirector(this.config);
     this.regia = new RegiaOrda();
     this.emit = emit;
-    this.waves = new WaveManager(this.config);
+    this.random = rng;
     this.bosses = new BossManager(rng);
     this.zombies = new ZombieManager(
       engine,
@@ -723,9 +708,9 @@ export class Incubo {
         if (type === 'kill') {
           this.regia.contatto();
           if (event.boss) {
-            this.fineBoss();
+            this.fineBoss(event);
             this.defeated++;
-          } else this.state.remaining = max(0, this.state.remaining - 1);
+          }
           this.state.active = max(0, this.state.active - 1);
         }
         emit(type, event);
@@ -734,8 +719,7 @@ export class Incubo {
       this.config.maxActive,
     );
     this.zombies.director = this.director;
-    this.state = this.waves.create(1);
-    this.state.phase = 'idle';
+    this.state = statoIniziale();
     this.previewActors = [];
   }
   clear() {
@@ -747,7 +731,10 @@ export class Incubo {
     this.nextBoss = null;
     this.defeated = 0;
     this.previewActors.length = 0;
-    this.state = { ...this.waves.create(1), remaining: 0, total: 0, phase: 'idle' };
+    this.state = statoIniziale();
+    this.pending = null;
+    this.ignoraTempo = false;
+    this.gruppo = 1;
   }
   preview(dt, profile, placements = []) {
     const v = this.zombies;
@@ -779,61 +766,63 @@ export class Incubo {
     }
     v.rig.draw(this.previewActors, null, v.time);
   }
-  start(wave = 1, forcedBossId = null, profile = {}) {
+  start(seconds = 0, forcedBossId = null, profile = {}, seed) {
     this.clear();
+    seconds = Number.isFinite(seconds) ? max(0, seconds) : 0;
+    const s = (this.state = statoIniziale(seconds));
+    s.phase = 'hunt';
     this.zombies.rig.profile(profile);
-    this.begin(wave, forcedBossId);
+    this.zombies.rng = Number.isFinite(seed) ? stream(seed ^ 327) : this.random;
+    this.bosses.random = Number.isFinite(seed) ? stream(seed ^ 196317) : this.random;
+    this.zombies.team?.scale();
+    this.spawn = seconds ? 0 : 0.84;
+    this.prossimo = seconds <= 240 ? 0 : seconds <= 600 ? 1 : 2;
+    this.prepara(forcedBossId);
+    this.emit('chapter', TRAMONTO[s.chapter]);
   }
-  // Scenario F9. Stesso campo di navigazione e stessi limiti della partita.
-  stress(p, rng) {
+  prepara(id) {
+    const numero = this.prossimo;
+    this.atteso = sfida(numero);
+    const obj = (this.nextBoss = this.bosses.prepare(pericolo(this.atteso), id));
+    obj.ruolo = numero === 2 ? 'finale' : numero < 2 ? 'mini' : 'apocalisse';
+    obj.at = this.atteso;
+  }
+  // La prova di carico riempie lo stesso pool usato in sopravvivenza.
+  stress(p, rng, capacity = 200) {
     const z = this.zombies,
-      s = this.state;
+      s = this.state,
+      before = z.rng;
     z.field.update(0.016, p);
-    const before = z.rng;
     if (rng) z.rng = rng;
-    const capacity = this.director.capacity(s.wave);
+    capacity = min(this.config.maxActive, capacity);
     try {
-      for (let i = 0; i < 3 * capacity && this.waiting > 0 && z.count < capacity; i++) {
-        if (z.add(p, s.wave)) this.waiting--;
-      }
+      for (let i = 0; i < 4 * capacity && z.count < capacity; i++) z.add(p, s.danger);
     } finally {
       z.rng = before;
     }
     s.active = z.count;
   }
-  begin(wave, id) {
-    this.state = this.waves.create(wave);
-    this.zombies.team?.scale(this.state);
-    const every = this.config.bossEvery,
-      next = Math.ceil(this.state.wave / every) * every;
-    this.hasBoss = !!id || this.state.wave % every === 0;
-    if (id || !this.nextBoss || this.nextBoss.wave !== next)
-      this.nextBoss = this.bosses.prepare(id ? this.state.wave : next, id);
-    this.done = !this.hasBoss;
-    this.warned = false;
-    this.waiting = this.state.total;
-    this.spawn = 0;
-    this.regia.onda(this.state);
-    this.emit('wave', { wave: this.state.wave, total: this.state.total });
-  }
-  fineBoss() {
-    // Oltre al boss previsto possono esserci invitati da un'altra
-    // ondata o figure ricomposte da una foto (anche dello stesso tipo).
-    if (this.state.phase === 'warning') return;
-    const ancora = this.zombies.actors.find((a) => a.boss && !a.dead && !a.echo);
-    this.state.boss = ancora || null;
-    this.done = !ancora && (!this.hasBoss || this.warned);
-  }
-  summon(id, player) {
+  fineBoss(event) {
     const s = this.state;
-    if (this.warned || s.phase !== 'wave') return;
-    if (!this.hasBoss && !id) return;
-    this.hasBoss = true;
-    this.done = false;
-    if (id && id !== this.nextBoss.id) this.nextBoss = this.bosses.prepare(s.wave, id);
-    this.warned = true;
+    if (event?.ruolo === 'finale' && !s.finale) {
+      s.finale = true;
+      s.chapter = 8;
+      this.emit('chapter', TRAMONTO[8]);
+    }
+    if (s.phase === 'warning') return;
+    const vivi = this.zombies.actors.filter((a) => a.boss && !a.dead && !a.echo);
+    s.boss = vivi.find((a) => a.ruolo === 'finale') || vivi.at(-1) || null;
+    s.phase = s.boss ? 'boss' : 'hunt';
+  }
+  summon(id, player, programmato = false) {
+    const s = this.state;
+    if (s.phase === 'warning' || s.phase === 'idle') return;
+    if (!programmato) {
+      const richiamo = id === this.nextBoss?.id ? { ...this.nextBoss } : this.bosses.prepare(s.danger, id);
+      this.arrivo = { ...richiamo, ruolo: 'extra' };
+    } else this.arrivo = this.nextBoss;
     s.phase = 'warning';
-    s.timer = this.config.warningSeconds;
+    s.timer = programmato ? max(0, this.atteso - s.seconds) : this.config.warningSeconds;
     const z = this.zombies;
     if (player && !z.team && !z.player) {
       z.player = player;
@@ -845,76 +834,87 @@ export class Incubo {
         z.field.pick(z.navTarget || z.player, z.actors, 8, 15, z.rng)
       : null;
     const { x, z: north } = this.pending || z.player || { x: 68.35661, z: -137.95406 };
-    const data = { ...this.nextBoss, boss: true, x, y: z.level.alt(x, north), z: north };
+    const data = { ...this.arrivo, boss: true, x, y: z.level.alt(x, north), z: north };
     s.boss = { ...data, hp: 0, maxHp: 0 };
     this.emit('warning', data);
   }
-  update(dt, p) {
-    if (this.state.phase === 'idle' || p.indoor) {
-      this.zombies.rig.hide();
-      return;
-    }
+  update(dt, p, tempo = dt) {
     const s = this.state,
       z = this.zombies;
-    dt = min(dt, 0.1);
-    z.player = p;
-    this.regia.aggiorna(dt, this, p);
-    if (s.phase === 'rest') {
-      s.timer = max(0, s.timer - dt);
-      if (z.actors.length || z.piazza?.azioni.length || z.figura || z.presagio) {
-        z.collect(p, dt);
-        z.disegna(p);
-      } else z.rig.hide();
-      if (s.timer === 0) this.begin(s.wave + 1);
+    if (s.phase === 'idle' || s.estratto) {
+      z.rig.hide();
       return;
     }
-    z.collect(p, dt);
-    this.spawn -= dt;
-    if (this.waiting > 0 && this.spawn <= 0 && z.count < this.regia.limite) {
-      const a = z.add(p, s.wave);
-      if (a) {
-        this.waiting--;
-        this.spawn = this.director.interval(s.wave, z.rng) * (this.cadence || 1) * this.regia.attesa;
-      } else this.spawn = 0.19;
+    dt = min(dt, 0.1);
+    s.seconds += tempo;
+    const capit = capitolo(s.seconds, s.finale);
+    if (capit !== s.chapter) {
+      s.chapter = capit;
+      this.emit('chapter', TRAMONTO[capit]);
     }
-    if (this.hasBoss && !this.warned && !s.remaining && !s.boss) this.summon();
-    if (s.phase === 'warning' && (s.timer = max(0, s.timer - dt)) === 0) {
-      let loc = this.pending;
-      if (
-        loc &&
-        (hypot(loc.x - p.x, loc.z - p.z) < 5 ||
-          (loc.layer === 0 && (z.level.blocked(loc.x, loc.z) || p.layer)) ||
-          hypot(loc.x - p.x, loc.z - p.z) > 21 ||
-          z.actors.some((a) => !a.dead && hypot(loc.x - a.x, loc.z - a.z) < 1.2))
-      )
-        loc = null;
-      z.presagio = null;
-      const boss = z.add(p, s.wave, this.nextBoss, loc);
-      if (boss) {
-        s.boss = boss;
-        this.bosses.appeared(this.nextBoss);
-        s.phase = 'boss';
-        this.emit('boss', eventData(boss));
+    const urgenza = s.secondaAlba ? 1 + 0.6 * (1 - exp(-(s.seconds - s.secondaAlba) / 8)) : 1;
+    s.danger = pericolo(s.seconds) * urgenza;
+    z.player = p;
+    z.team?.scale();
+    this.regia.aggiorna(dt, this, p);
+    z.collect(p, dt);
+    if (
+      !this.ignoraTempo &&
+      s.phase !== 'warning' &&
+      s.seconds + this.config.warningSeconds >= this.atteso - 1e-6
+    )
+      this.summon(null, p, true);
+    this.spawn -= dt;
+    let posti = z.count;
+    for (let i = 0; i < 4 && this.spawn <= 0 && posti < this.regia.limite; i++) {
+      const a = z.add(p, s.danger);
+      if (!a) {
+        this.spawn = 0.18;
+        break;
+      }
+      posti++;
+      this.spawn =
+        max(-0.12, this.spawn) +
+        (this.director.interval(s.seconds, z.rng) * (this.cadence || 1) * this.regia.attesa) /
+          ((this.gruppo || 1) * urgenza);
+    }
+    if (this.spawn < -0.15) this.spawn = -0.15;
+    if (s.phase === 'warning') {
+      s.timer = this.arrivo === this.nextBoss ? max(0, this.atteso - s.seconds) : max(0, s.timer - tempo);
+      if (s.timer < 1e-6) {
+        let loc = this.pending;
+        if (
+          loc &&
+          (hypot(loc.x - p.x, loc.z - p.z) < 5 ||
+            (loc.layer === 0 && (z.level.blocked(loc.x, loc.z) || p.layer)) ||
+            hypot(loc.x - p.x, loc.z - p.z) > 21 ||
+            z.actors.some((a) => !a.dead && hypot(loc.x - a.x, loc.z - a.z) < 1.2))
+        )
+          loc = null;
+        z.presagio = null;
+        let boss = z.add(p, s.danger, this.arrivo, loc);
+        if (!boss && !loc) {
+          const fallback = z.field.radura?.(z.navTarget || p, z.actors);
+          if (fallback) boss = z.add(p, s.danger, this.arrivo, fallback);
+        }
+        if (boss) {
+          s.boss = boss;
+          s.phase = 'boss';
+          s.timer = 0;
+          this.bosses.appeared(this.arrivo);
+          if (this.arrivo === this.nextBoss) {
+            this.prossimo++;
+            this.prepara();
+          }
+          this.arrivo = null;
+          this.emit('boss', eventData(boss));
+        }
       }
     }
     s.active = z.count;
     z.update(dt, p);
-    if (this.done && !s.remaining) {
-      s.phase = 'rest';
-      s.timer =
-        this.hasBoss && s.wave % this.config.bossEvery === 0
-          ? this.config.bossRestSeconds
-          : this.config.restSeconds;
-      if (this.hasBoss)
-        this.nextBoss = this.bosses.prepare(
-          (Math.floor(s.wave / this.config.bossEvery) + 1) * this.config.bossEvery,
-        );
-      this.emit('rest', { wave: s.wave, duration: s.timer, boss: this.hasBoss });
-    }
   }
   hit(ray, reach = 190, damage = 34, options) {
-    return this.state.phase === 'idle' || this.state.phase === 'rest'
-      ? null
-      : this.zombies.hit(ray, reach, damage, options);
+    return this.state.phase === 'idle' ? null : this.zombies.hit(ray, reach, damage, options);
   }
 }

@@ -257,7 +257,7 @@ export function punto(spec, indice, alt) {
 }
 
 // Due sorteggi per voce su un flusso privato. Non viene mai toccato il generatore
-// delle casse o delle ondate, né si effettuano nuovi tiri quando cambia settore.
+// delle casse o dei boss, né si effettuano nuovi tiri quando cambia settore.
 export function sorteggio(seed) {
   return luoghi.map((spec, idx) => {
     const rng = stream(seed ^ Math.imul(idx + 1, 0x1aca57ef));

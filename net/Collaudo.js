@@ -69,11 +69,12 @@ export function prova(p, m) {
   }
   if (!g || r.phase !== 'play') return;
   const a = g.actors.get(m.id) || p.actor;
-  if (m.op === 'wave' || m.op === 'boss' || m.op === 'load') {
-    const wave = Number.isInteger(m.wave) ? min(100, max(1, m.wave)) : 10;
+  if (m.op === 'time' || m.op === 'boss' || m.op === 'load') {
+    const sec = Number.isFinite(m.seconds) ? min(3600, max(0, m.seconds)) : 420;
     const id = g.z.physicalId;
     g.carico = null;
-    g.game.start(wave);
+    g.game.start(sec, null, {}, g.seed);
+    g.elapsed = sec;
     g.z.physicalId = id;
     g.spells.reset();
     if (m.op === 'boss') g.game.summon('specchio');
@@ -156,21 +157,21 @@ function carico(g, count, incantesimo) {
   g.orda.activate(s);
   g.orda.primaryTarget = s;
   z.field.update(1 / 30, s);
-  g.game.waiting = 0;
+  g.game.ignoraTempo = true;
+  g.game.spawn = Infinity;
   g.game.summon('specchio');
   g.state.timer = 0.01;
   g.market.uav = { x: s.x, z: s.z };
-  g.market.radar.start({ duration: Infinity }, g.state.wave);
+  g.market.radar.start({ duration: 180 });
   g.climate.force('storm');
   for (const a of g.people) a.c.run.timer('grace', 240);
-  const n = target - 1;
   const create = () => {
     for (let attempt = 0; attempt < 28 && z.count < target; attempt++) {
       const p = g.people[attempt % g.people.length].s;
-      z.add(p, g.state.wave);
+      z.add(p, g.state.danger);
     }
   };
-  g.state.remaining = g.state.total = n;
+
   g.carico = () => {
     if (g.state.phase !== 'boss' || g.state.boss?.dead) {
       g.carico = null;
@@ -185,7 +186,7 @@ function carico(g, count, incantesimo) {
     if (g.state.boss.hp < g.state.boss.maxHp * 0.5 && !g.state.boss.downUntil)
       g.state.boss.hp = g.state.boss.maxHp;
     if (z.count < target) create();
-    g.state.remaining = n;
+
     if (g.climate.storm < 5) g.climate.storm = 41;
     for (const a of g.people) if (a.life === 'up') a.c.run.timer('grace', 240);
   };

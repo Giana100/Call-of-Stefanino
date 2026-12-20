@@ -72,8 +72,10 @@ export class Meteo {
   light() {
     const s = this.state;
     return {
-      wave: s.wave,
+      degrado: s.degrado,
+      buio: s.degrado,
       night: s.night,
+      mist: s.mist,
       weather: s.weather,
       blackout: s.blackout,
       time: this.now,

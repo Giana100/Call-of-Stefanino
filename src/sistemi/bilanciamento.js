@@ -1,22 +1,7 @@
 // Campagna di Luco. Tempi in secondi di simulazione, distanze in metri.
-export const WAVE_CONFIG = {
-  population: [
-    [1, 8],
-    [2, 12],
-    [3, 18],
-    [5, 30],
-    [10, 55],
-    [15, 85],
-    [20, 120],
-    [30, 180],
-  ],
-  restSeconds: 24,
-  bossRestSeconds: 45,
-  bossEvery: 5,
+export const ORDA = {
   warningSeconds: 4.2,
-  maxActive: 108,
-  spawnSeconds: 1.03,
-  fastSpawnSeconds: 0.116,
+  maxActive: 210,
   maxDetail: 11,
   maxCadavers: 16,
   maxDebris: 72,
@@ -27,7 +12,6 @@ export const REWARDS = {
   common: [10, 8],
   special: [30, 13],
   elite: [75, 23],
-  wave: [150, 26],
   boss: [750, 108],
   event: [250, 45],
   secret: [100, 35],
@@ -51,12 +35,12 @@ export const RUN = {
   hardLanding: 10.2,
 };
 export const RARITIES = [
-  ['Comune', 50, '#f7f5e8'],
+  ['Comune', 55, '#f7f5e8'],
   ['Non comune', 25, '#89de8d'],
-  ['Rara', 15, '#6dbaff'],
-  ['Epica', 7, '#ce91ff'],
-  ['Leggendaria', 2.5, '#ffc455'],
-  ['Mitologica', 0.5, '#ff605f'],
+  ['Rara', 13, '#6dbaff'],
+  ['Epica', 5, '#ce91ff'],
+  ['Leggendaria', 1.8, '#ffc455'],
+  ['Mitologica', 0.2, '#ff605f'],
 ].map(([name, weight, color], id) => ({ id, name, weight, color }));
 export const LOOT = {
   cell: 100,
@@ -71,16 +55,16 @@ export const LOOT = {
 export const RANDOM = {
   worldMin: 18,
   worldMax: 43,
-  waveChance: 0.38,
-  lateWaveChance: 0.72,
-  doubleWaveChance: 0.19,
+  modifierChance: 0.38,
+  lateModifierChance: 0.72,
+  doubleModifierChance: 0.19,
   specialAt: 3,
 };
 export const UAV = [
   ['Ape di serie', 30, 350],
   ['Ape avanzata', 60, 750],
   ['Ape potenziata', 90, 1200],
-  ['Ape di turno', Infinity, 2000],
+  ['Ape notturna', 180, 2000],
 ].map(([name, duration, price], i) => ({ id: 'uav' + i, name, price, duration }));
 export function randomSeed() {
   const values = new Uint32Array(1);
@@ -132,7 +116,7 @@ export const TRAFFIC = {
   distantTick: 0.126,
   parkingLoot: 0.57,
 };
-// I primi dodici cambiano le regole dell'intera ondata. Gli altri hanno
+// I primi dodici cambiano le regole durante la notte. Gli altri hanno
 // un tempo di recupero (secondi), anche quando non sono stati estratti a caso.
 export const MODIFIERS = [
   ['blackout', 'Blackout', 5, 7, 'Gli infetti vedono meno. I generatori alimentano le rimesse.', 'bolt'],
@@ -149,8 +133,8 @@ export const MODIFIERS = [
   ],
   ['bloody', 'Luna rossa', 7, 9, 'Gli infetti sono più veloci e resistenti.', 'life'],
   ['gravity', 'Gravità ridotta', 4, 9, 'Salti più alti, traiettorie più lunghe.', 'jump'],
-  ['strike', 'Sciopero degli zombie', 3, 5, 'Hai dodici secondi per organizzarti.', 'wind'],
-  ['sale', 'Saldi dal Valeri', 3, 8, 'Prezzi dimezzati nelle botteghe fino a fine tregua.', 'clover'],
+  ['strike', 'Sciopero degli zombie', 3, 5, 'Gli arrivi rallentano per un minuto.', 'wind'],
+  ['sale', 'Saldi dal Valeri', 3, 8, 'Prezzi dimezzati nelle botteghe finché durano i saldi.', 'clover'],
   [
     'market',
     'È arrivato il mercato',
@@ -205,9 +189,7 @@ Object.assign(RANDOM, {
   lateAt: 11,
   powerTime: 13,
   stormTime: 41,
-  strikeTime: 12,
   gravityScale: 0.56,
-  sundayExtra: 0.3,
   sundayCadence: 0.78,
   foodInterval: 13,
   maxSupplies: 5,

@@ -40,7 +40,7 @@ test('La dote della legatoria è unica, le ricevute sopravvivono a due schede e 
   assert.equal(c.data.equipment.filter((k) => k === p.arma.key).length, 1);
   assert.equal(foodUnlocked(c, p.arma.id), true);
   assert.deepEqual(new Loadout(c, false).items, [p.arma.id, P.uvetta.id]);
-  assert.deepEqual(new Loadout(c, true).items, STARTERS);
+  assert.deepEqual(new Loadout(c, true).items, [STARTERS[0]]);
   assert.deepEqual(new Loadout(c, true, true).items, [P.cantucci.id]);
 });
 test('Compatibilità · i ritrovamenti, anche precedenti, non si pagano e non sono acquisti', async () => {
@@ -91,7 +91,7 @@ test('Tutti gli articoli sono univoci, acquistabili, permanenti e usabili solo c
     di.carry(w.id);
     const fresh = apri();
     assert.equal(new Loadout(fresh, false).items[0], w.id);
-    assert.deepEqual(new Loadout(fresh, true).items, STARTERS);
+    assert.deepEqual(new Loadout(fresh, true).items, [STARTERS[0]]);
   }
   assert.deepEqual(iniziali.items, [0, 22]);
   assert.equal(apri().fiorini.registro.acquisti.length, LISTA.length);

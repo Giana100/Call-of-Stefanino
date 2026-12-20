@@ -50,7 +50,7 @@ function osserva(idLancio, idVino) {
       f = r.flights;
     const vivi = lab.online.room.players.filter((a) => a.online).length;
     q.persone = Math.max(q.persone, vivi);
-    if (!v || v.wave !== 20 || !v.boss || r.sky.state.weather !== 'temporale') return;
+    if (!v || v.seconds < 690 || !v.boss || r.sky.state.weather !== 'temporale') return;
     q.boss++;
     if (f.catastrophe > 0) {
       if (prima > 0) q.serie.push(t - prima);
@@ -186,14 +186,14 @@ await laboratorio((origin) =>
           deltaX: 0,
         });
       await a.wait('L.engine.cam.fov>38&&L.engine.cam.fov<45');
-      await dev('load', { wave: 20, count: 101, incantesimo: 'copies' });
+      await dev('load', { seconds: 690, count: 101, incantesimo: 'copies' });
       await each((p) =>
         p.wait(
-          'L.r.last.wave===20&&L.r.last.active>=101&&L.r.last.boss?.id==="specchio"&&L.r.sky.state.weather==="temporale"',
+          'L.r.last.seconds>=690&&L.r.last.active>=101&&L.r.last.boss?.id==="specchio"&&L.r.sky.state.weather==="temporale"',
           16000,
         ),
       );
-      await a.snap(dir + '/ondata');
+      await a.snap(dir + '/contagio');
       await a.key('F10');
       await a.wait('L.diagnosi.dati.rate>0', 8300);
       await a.snap(dir + '/rete');
@@ -252,12 +252,12 @@ await laboratorio((origin) =>
       assert(risultati[0].hz > 0 && risultati[0].hz < 60);
       assert(bots.every((q) => q.frames > 0 && !q.errori.length));
       await act(a, 'aim', false);
-      console.log('PASS · tetto, mira e lancio da due browser, boss, ondata 20, temporale e 100 infetti');
+      console.log('PASS · tetto, mira e lancio da due browser, boss, minuto 11, temporale e 100 infetti');
     } catch (e) {
       console.error(
         await a
           .ev(
-            '[L.mode,L.s.layer,L.s.climbing,L.s.feet,L.s.x,L.s.z,L.s.ads,L.s.weapon,L.r?.last?.wave,L.r?.last?.active,L.r?.last?.boss?.id,L.r?.sky?.state.weather,L.engine.cam.fov,L.c.fx.affettate,window.provaFesta?.arma,document.getElementById("fail").textContent]',
+            '[L.mode,L.s.layer,L.s.climbing,L.s.feet,L.s.x,L.s.z,L.s.ads,L.s.weapon,L.r?.last?.chapter,L.r?.last?.active,L.r?.last?.boss?.id,L.r?.sky?.state.weather,L.engine.cam.fov,L.c.fx.affettate,window.provaFesta?.arma,document.getElementById("fail").textContent]',
           )
           .catch(() => null),
       );

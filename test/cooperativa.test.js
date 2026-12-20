@@ -22,15 +22,16 @@ test('Squadra · progressione da uno a otto, intensità e capienza', () => {
     assert.equal(coefficienti(n, { ...iniziali, dynamic: false }).boss, 1);
   }
   const { g, list, hub, step } = squadra(8);
-  assert.equal(g.state.total, 36);
-  step(120 - g.n);
+  assert.equal(g.game.gruppo, 4.5);
+  step(240 - g.n);
   // I richiami periodici sono sfalsati. Chiedi una fotografia completa
   // allo stesso istante per confrontare fra loro gli otto punti di vista.
   for (const p of list) g.snapshot(p.player, true);
   const states = list.map(snap);
   for (const m of states) {
-    assert.equal(m.n, 120);
-    assert.equal(m.total, 36);
+    assert.equal(m.n, 240);
+    assert.equal(m.chapter, 0);
+    assert.equal(m.seconds, 8);
     assert.equal(m.players.length, 8);
     assert(m.spawn.length > 8);
     assert.equal(m.spawn.length, m.zombies.length);
@@ -38,15 +39,14 @@ test('Squadra · progressione da uno a otto, intensità e capienza', () => {
   }
   assert(new Set(g.z.actors.map((a) => a.aimId)).size >= 3);
   hub.leave(list[1]);
-  g.game.begin(2);
+  step(2);
   assert.equal(g.orda.factor.n, 7);
-  assert.equal(g.state.total, Math.round(g.game.waves.count(2) * 4.15));
+  assert.equal(g.game.gruppo, 4.15);
 });
 test('Boss · preavvisi, gravità, falsi bersagli, ritorno e ricompensa unica', () => {
   const { g, list, step } = squadra(8);
   for (const a of g.people) a.c.run.timer('grace', 80);
-  g.game.start(10, 'specchio');
-  g.game.summon();
+  g.game.start(895.8, 'specchio');
   step(172);
   const b = g.state.boss;
   assert(b.hp > 0 && b.boss);
@@ -67,7 +67,7 @@ test('Boss · preavvisi, gravità, falsi bersagli, ritorno e ricompensa unica', 
   assert.equal(echoes.length, 3);
   strike(echoes[0]);
   assert.equal(g.state.boss, b);
-  assert(!g.game.done);
+  assert(!g.state.finale);
   g.spells.active = null;
   g.spells.warn('flip');
   const a = g.people[0],
@@ -80,7 +80,7 @@ test('Boss · preavvisi, gravità, falsi bersagli, ritorno e ricompensa unica', 
   step(53);
   assert(g.people.every((q) => q.moveID === 2));
   strike(b);
-  assert(b.dead && g.game.done);
+  assert(b.dead && g.state.finale);
   assert.equal(g.game.defeated, 1);
   assert(g.people.every((q) => q.stats.bosses === 1));
   for (const p of list) {
@@ -247,7 +247,9 @@ test('Soccorso · tempo limite, spettatore e rientro con penalità', () => {
   step();
   assert.equal(b.life, 'dead');
   assert.equal(g.action(b.p, { do: 'observe', to: a.id }), null);
-  g.game.begin(2);
+  step(1349);
+  assert.equal(b.life, 'dead');
+  step();
   assert.equal(b.life, 'up');
   assert.equal(b.c.run.economy.balance, 510);
   assert(g.close(a.p, b.p, 4));
@@ -355,27 +357,19 @@ test('Fuoco amico · la regola è fissata dal caposquadra prima della partita', 
   }
 });
 
-test('Boss · maggioranza dei giocatori pronti, voto singolo e avviso prima di attaccare', () => {
+test('Boss · preavviso condiviso e attacco senza blocco dei giocatori', () => {
   const { g, list, room, step, connect } = squadra(2, 904);
   for (const q of g.people) q.c.run.timer('grace', 100);
-  g.game.start(10, 'specchio');
-  g.game.summon();
+  g.game.start(895.8, 'specchio');
   step(12);
-  assert.equal(g.state.phase, 'warning');
-  const other = connect();
-  other.write('vote');
-  assert.equal(room.votes.size, 0);
-  list[0].write('vote');
-  list[0].write('vote');
-  step(6);
-  assert.equal(room.votes.size, 1);
   assert.equal(g.state.phase, 'warning');
   const v = snap(list[0]);
   assert(v.boss.line && v.boss.ability && v.boss.duration > v.timer);
-  list[1].write('vote');
-  step(3);
+  assert.equal(v.boss.ruolo, 'finale');
+  assert.equal(v.timer, snap(list[1]).timer);
+  step(116);
   assert.equal(g.state.phase, 'boss');
-  assert.equal(room.votes.size, 0);
+  assert(g.state.active > 1);
   step(220);
   const cues = (q) =>
     q.events
@@ -387,16 +381,11 @@ test('Boss · maggioranza dei giocatori pronti, voto singolo e avviso prima di a
   assert.equal(out[1][0], 'ability');
   assert(out[1][1] - out[0][1] > 740);
   assert.equal(out[0][2], out[1][2]);
-  g.state.phase = 'rest';
-  g.state.timer = 20;
-  list[0].write('vote');
+  const other = connect();
+  other.write('loaded', { round: room.round });
   step(2);
-  assert.equal(g.state.phase, 'rest');
-  list[1].write('vote');
-  step(2);
-  assert.equal(g.state.wave, 11);
-  assert.equal(g.orda.factor.n, 2);
-  assert.equal(room.votes.size, 0);
+  assert.equal(snap(other).boss.serial, snap(list[0]).boss.serial);
+  assert.equal(g.orda.factor.n, 3);
 });
 
 test('La classifica libera il simulatore e resta accessibile durante una seconda partita', () => {

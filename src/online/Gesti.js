@@ -485,8 +485,7 @@ export class RegiaGesto {
     if (!this.pending) return;
     const e = this.pending;
     this.pending = null;
-    if (!this.on || this.at !== e.at || this.host.self?.emote?.at !== e.at || this.host.showBoss.live)
-      return;
+    if (!this.on || this.at !== e.at || this.host.self?.emote?.at !== e.at) return;
     const gen = this.generation;
     this.host.c.engine.renderer.domElement.toBlob(
       (blob) => {

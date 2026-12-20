@@ -13,12 +13,12 @@ export function portata(w, t = 0) {
 }
 
 export function visibilita(p, q = {}) {
-  const { onda, time } = p;
+  const { buio, time } = p;
   const piena = q.orePiccole;
-  const base = piena ? min(30, portata(onda, time)) : portata(onda, time);
+  const base = piena ? min(30, portata(buio, time)) : portata(buio, time);
   const ora = time * 0.129;
-  const respiro = 0.058 * sin(time * 0.231 + onda * 1.96) + 0.032 * cos(time * 0.383 - 0.61 * onda);
-  const picco = onda >= 21 ? 1 - 0.22 * p.evento : 1;
+  const respiro = 0.058 * sin(time * 0.231 + buio * 1.96) + 0.032 * cos(time * 0.383 - 0.61 * buio);
+  const picco = buio >= 21 ? 1 - 0.22 * p.evento : 1;
   const segnale = 1 - 0.24 * (q.presagio || 0);
   const distanza = max(14, base * (1 + (piena ? 0.46 : 1) * respiro) * picco * segnale);
   const passaggio = q.mist ? min(12.35 + 1.39 * sin(time * 0.19), distanza) : distanza;
@@ -26,7 +26,7 @@ export function visibilita(p, q = {}) {
   p.mira = 0;
   p.haze = soglia / passaggio;
   p.raggio = passaggio;
-  p.inquietudine = min(1, 0.32 + 0.055 * onda + (piena ? 0.63 : 0) + 0.21 * p.horror);
+  p.inquietudine = min(1, 0.32 + 0.055 * buio + (piena ? 0.63 : 0) + 0.21 * p.horror);
   p.ventoX = 0.45 * time + (1.04 + 2.68 * p.wind) * sin(ora);
   p.ventoZ = -0.178 * time + (0.58 + p.wind) * sin(0.046 * time);
 }

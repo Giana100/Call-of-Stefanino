@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { Campioni } from '../src/suono/Campioni.js';
-import { BOSSES, WAVE_CONFIG } from '../src/incubo.js';
+import { BOSSES, ORDA } from '../src/incubo.js';
 import { CalendarioPresagi, EVENTI } from '../src/notte/Presagi.js';
 
 test('Presagi · canali indipendenti con riposo, ascolto della voce e priorità al combattimento', () => {
@@ -48,7 +48,7 @@ test('Voci italiane · archivio locale integro e battute allineate al personaggi
   for (const boss of BOSSES) {
     assert.equal(meta.testi[boss.id], boss.line);
     const b = clips.prendi(boss.id);
-    assert.ok(b.duration > 2.74 && b.duration + 0.27 < WAVE_CONFIG.warningSeconds);
+    assert.ok(b.duration > 2.74 && b.duration + 0.27 < ORDA.warningSeconds);
   }
   for (const k of Object.keys(meta.testi)) {
     const b = clips.prendi(k);

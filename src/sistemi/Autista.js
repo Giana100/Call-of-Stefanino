@@ -147,7 +147,7 @@ export class Autista {
     this.rng = stream(seed ^ 82723);
     this.night = night;
     if (night) {
-      this.onWave(1);
+      this.wanted = 0;
       return;
     }
     const models = [
@@ -179,11 +179,7 @@ export class Autista {
     this.spawn('panda', 1, at - 34 - this.rng() * 23);
     this.spawn('ape', 10, LANES[10].project({ x: 68, z: -138 }) - 64 - this.rng() * 20);
     for (let k = 2; k < cfg.day; k++) this.randomVehicle(models[(k + 1) % models.length]);
-    this.onWave(0);
-  }
-  onWave(w) {
-    this.wave = w;
-    this.wanted = this.night ? 0 : cfg.day;
+    this.wanted = cfg.day;
   }
   randomVehicle(type) {
     if (this.night) return;

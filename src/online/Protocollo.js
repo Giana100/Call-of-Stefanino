@@ -1,5 +1,5 @@
 // Dati condivisi. Il browser invia intenzioni, mai coordinate del giocatore o premi.
-export const PROTOCOLLO = 27;
+export const PROTOCOLLO = 28;
 export const POSTI = 8;
 export const HZ = 30,
   SNAP = 15;
@@ -33,6 +33,8 @@ export const iniziali = Object.freeze({
   late: true,
   locked: false,
   penalty: 20,
+  respawn: 45,
+  allies: 4,
 });
 export const errori = {
   version: 'Versione incompatibile. Ricarica la pagina per aggiornare il gioco.',
@@ -197,5 +199,7 @@ export function parametri(s, raw, min = 1) {
   }
   for (const k of ['late', 'locked', 'friendly', 'dynamic'])
     if (typeof raw?.[k] === 'boolean') next[k] = raw[k];
+  if ([15, 30, 45, 60, 90, 120].includes(raw?.respawn)) next.respawn = raw.respawn;
+  if (Number.isInteger(raw?.allies) && raw.allies >= 0 && raw.allies <= 8) next.allies = raw.allies;
   return next;
 }

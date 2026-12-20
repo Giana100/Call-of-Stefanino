@@ -34,7 +34,7 @@ const b = 1048576,
     'render',
     'anim',
     'systems',
-    'wave',
+    'chapter',
     'rag',
     'player',
     'combat',
@@ -199,7 +199,7 @@ export function dataset(key, force = false) {
             ticks: m.extra[6],
             z: m.extra[3],
             team: m.extra[2],
-            wave: m.extra[0],
+            chapter: m.extra[0],
             boss: m.extra[1],
             sky: m.extra[7],
           };
@@ -259,7 +259,7 @@ export function dataset(key, force = false) {
         start: r(mean(long.slice(6, 24).map((q) => q.rss))),
         end: r(mean(long.slice(-18).map((q) => q.rss))),
         mismatch: long.filter(
-          (q) => q.team !== 8 || q.wave !== 20 || q.sky !== 'temporale' || q.boss !== 'specchio',
+          (q) => q.team !== 8 || q.chapter < 5 || q.sky !== 'temporale' || q.boss !== 'specchio',
         ).length,
       }
     : null;

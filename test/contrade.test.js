@@ -26,7 +26,7 @@ test('Contrade · cinque laboratori dentro gli ingombri, nessuna invasione di an
   }
 });
 
-test('Contrade · soglie nei due sensi, raggi e vetrine tra giorno, ondate e rientro', () => {
+test('Contrade · soglie nei due sensi, raggi e vetrine tra giorno, notte e rientro', () => {
   const { g, step } = squadra(1);
   step(3);
   const w = g.world,
@@ -37,7 +37,7 @@ test('Contrade · soglie nei due sensi, raggi e vetrine tra giorno, ondate e rie
   for (const on of [false, true, false]) {
     n.avvia(on);
     w.passaggi.refresh();
-    if (on) n.onda(19);
+    if (on) n.avanza(648);
     assert.equal(n.permanenti.length, 5);
     for (const b of n.permanenti) {
       const o = b.porte.find((d) => d.kind === 'libera');

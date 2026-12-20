@@ -50,7 +50,9 @@ export function ricordo(a) {
     maxHp: a.maxHp,
     hp: a.hp,
     iteration: a.iteration,
-    wave: a.wave,
+    danger: a.danger,
+    ruolo: a.ruolo,
+    volto: a.volto,
     serial: a.serialNo,
   };
 }
@@ -185,7 +187,7 @@ export function riporta(b, r) {
   const z = b.z,
     g = b.c.game;
   const boss = r.boss ? { ...r, mutation: r.mutation ? { id: r.mutation } : null } : null;
-  const a = z.add(b.s, r.wave || g.state.wave, boss, r, r.type);
+  const a = z.add(b.s, r.danger || g.state.danger, boss, r, r.type);
   if (!a) return false;
   a.birth = 1;
   a.yaw = r.yaw;
@@ -197,22 +199,11 @@ export function riporta(b, r) {
   const s = g.state;
   s.active = z.count;
   if (a.boss) {
-    // Un rientro si aggiunge all'ondata. Se il boss in calendario non è
-    // ancora entrato, conserverà il suo avviso e il suo turno successivo.
-    if (!g.hasBoss) {
-      g.hasBoss = true;
-      g.warned = true;
-    }
-    g.done = false;
     if (s.phase !== 'warning') {
-      s.boss ??= a;
-      s.phase = g.warned ? 'boss' : 'wave';
+      if (!s.boss || a.ruolo === 'finale') s.boss = a;
+      s.phase = 'boss';
     }
     g.emit('boss', { ...r, serial: a.serialNo, hp: a.hp });
-  } else {
-    s.remaining++;
-    s.total++;
-    if (s.phase === 'rest') s.phase = 'wave';
   }
   return a;
 }

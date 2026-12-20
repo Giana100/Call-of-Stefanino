@@ -17,7 +17,7 @@ for (const [team, count] of [
 ]) {
   const { hub, g, room, step, list } = squadra(team, 1974);
   hub.debug = true;
-  prova(list[0].player, { op: 'load', count, wave: 20 });
+  prova(list[0].player, { op: 'load', count, seconds: 690 });
   const accum = {},
     total = {},
     rows = [];
@@ -60,7 +60,7 @@ for (const [team, count] of [
   const out = list.reduce((s, q) => s + q.bytes, 0) - begin;
   const r = {
     players: team,
-    wave: g.state.wave,
+    seconds: g.state.seconds,
     boss: g.state.boss?.id,
     size: g.z.count,
     ticks: rows.length,
@@ -75,7 +75,7 @@ for (const [team, count] of [
   };
   stats[team + 'p' + count] = r;
   console.log(team, count, JSON.stringify(r));
-  assert.equal(g.state.wave, 20);
+  assert.ok(g.state.seconds >= 690);
   assert.equal(room.phase, 'play');
   assert(g.z.count >= count - 2);
   for (const a of list) hub.leave(a);

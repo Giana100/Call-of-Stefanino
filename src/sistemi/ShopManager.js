@@ -59,14 +59,7 @@ export const SHOPS = [
     color: '#82cced',
     tone: 719,
     list: [
-      ...UAV.map((a) => [
-        a.id,
-        a.name,
-        a.price,
-        Number.isFinite(a.duration)
-          ? 'Radar aereo per ' + a.duration + ' s.'
-          : 'Radar attivo fino alla fine dell’ondata.',
-      ]),
+      ...UAV.map((a) => [a.id, a.name, a.price, 'Radar aereo per ' + a.duration + ' s.']),
       [
         'wide',
         'Triangolazione',
@@ -196,7 +189,7 @@ export class ShopManager {
     if (!r.economy.pay(cost)) return { ok: false, reason: 'Stefanini insufficienti' };
     const service = UAV.find((u) => u.id === id);
     let result = i.name;
-    if (service) this.radar.start(service, this.game.state.wave);
+    if (service) this.radar.start(service);
     if (i.duration) r.timers[id] = (r.timers[id] || 0) + i.duration;
     if (id === 'spesa') this.loadout.pieno();
     if (id === 'life') r.lives++;

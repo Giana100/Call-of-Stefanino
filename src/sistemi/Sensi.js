@@ -39,7 +39,7 @@ const ritardi = [0.032, 0.464, 0.18, 0.312, 0.23, 0.16, 0.32, 1.06, 0.057, 0.27]
 export function indole(a) {
   const k = a.boss ? 0 : a.kind === 'finto' ? 8 : floor(a.volition * 10) % 10;
   // Si riusano i parametri sorteggiati alla nascita. Nessuna modifica alla
-  // sequenza casuale condivisa con tipo, ondata e ricompense.
+  // sequenza casuale condivisa con tipo, pressione e ricompense.
   a.carattere = caratteri[k];
   a.riflessi = ritardi[k] * (0.67 + 0.3 * (1 + sin(a.seed)));
   a.udito = (0.91 + 0.23 * cos(a.seed * 2.39)) * (k === 2 ? 1.65 : k === 3 ? 0.71 : k === 6 ? 1.24 : 1);

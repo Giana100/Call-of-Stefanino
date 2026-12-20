@@ -8,7 +8,7 @@ import { risorseBruma, aggiornaBruma } from '../src/render/Bruma.js';
 import { Loadout, PRODUCTS_BY_ID as armi, STARTERS } from '../src/sistemi/Dispensa.js';
 
 test('Notte · la durata della partita oscura il cielo anche se il paese non è decaduto', () => {
-  const p = (onda) => condizioni({ mode: 'night', wave: 1, onda, time: 20 });
+  const p = (buio) => condizioni({ mode: 'night', degrado: 1, buio, time: 20 });
   assert.deepEqual(
     Array.from({ length: 20 }, (_, i) => p(i + 1).visibilita),
     [120, 120, 90, 90, 70, 70, 70, 50, 50, 50, 35, 35, 35, 35, 35, 25, 25, 25, 25, 25],
@@ -32,11 +32,11 @@ test('Notte · la durata della partita oscura il cielo anche se il paese non è 
   assert.ok(Math.abs(Math.exp(-((strada.haze * strada.raggio) ** 2)) - 0.09) < 1e-8);
 });
 
-test('Ore piccole · uno slot libero, quattro colpi senza riserva, una pagnotta', () => {
+test('A digiuno · uno slot libero, quattro colpi senza riserva, una pagnotta', () => {
   const id = armi.cantucci.id;
-  const scena = condizioni({ mode: 'night', onda: 1, orePiccole: true });
+  const scena = condizioni({ mode: 'night', buio: 1, orePiccole: true });
   assert.equal(scena.visibilita, 30);
-  assert.equal(scena.night, 1);
+  assert.ok(scena.night > 0 && scena.night < 0.5);
   const kit = new Loadout(null, true, true);
   const s = { mag: new Uint16Array(128) };
   kit.inizia({ player: { s, equip: (i) => (s.weapon = i) } });
@@ -45,7 +45,7 @@ test('Ore piccole · uno slot libero, quattro colpi senza riserva, una pagnotta'
   assert.equal(s.weapon, id);
   assert.equal(s.mag[id], 4);
   assert.equal(kit.reserve[id], 0);
-  assert.deepEqual(new Loadout(null, true).items, STARTERS);
+  assert.deepEqual(new Loadout(null, true).items, [STARTERS[0]]);
   assert.equal(new Loadout(null, false, true).orePiccole, false);
 });
 

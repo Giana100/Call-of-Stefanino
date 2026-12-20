@@ -54,12 +54,14 @@ export class Partita {
     return this.z.count;
   }
   start() {
-    this.game.start(1, null, this.room.players.get(this.room.leader)?.profile);
+    this.game.start(0, null, this.room.players.get(this.room.leader)?.profile, this.seed);
   }
   summary() {
     const s = this.state;
     return {
-      wave: s.wave,
+      chapter: s.chapter,
+      scelta: s.scelta,
+      estratto: s.estratto,
       elapsed: Math.floor(this.elapsed),
       boss: s.boss?.name || '',
       level: this.experience.level,
@@ -160,9 +162,6 @@ export class Partita {
     if (!Number.isFinite(spot.x + spot.y + spot.z)) return;
     this.room.event('mark', { id: p.id, kind, x: spot.x, y: spot.y, z: spot.z });
   }
-  skipRest() {
-    if (['rest', 'warning'].includes(this.state.phase)) this.state.timer = 0.001;
-  }
   fire(a, ray) {
     this.shots.flight(a.c.combat.fire(ray, a.s));
   }
@@ -247,8 +246,8 @@ export class Partita {
   }
   on(k, d) {
     const actor = this.source;
-    if (k === 'boss' || k === 'wave') this.spells.reset();
-    if (['rest', 'wave', 'warning', 'boss'].includes(k)) {
+    if (k === 'boss') this.spells.reset();
+    if (['chapter', 'warning', 'boss'].includes(k)) {
       this.room.votes.clear();
       this.room.changed = true;
     }
@@ -317,25 +316,10 @@ export class Partita {
       });
       return;
     }
-    if (k === 'wave') {
-      this.aid.wave();
-      this.climate.onWave(d.wave);
-      d.total = this.state.total;
-      this.world.traffic.driver.onWave(d.wave);
+    if (k === 'chapter') {
+      for (const a of this.people) this.experience.collective(a);
     }
-    if (k === 'rest') {
-      this.climate.finish(d);
-      this.market.radar.endWave(d.wave);
-    }
-    if (k === 'rest')
-      for (const a of this.people) {
-        a.c.run.heal(a.c.run.maxHp);
-        d.money = a.c.run.reward('wave', null, a === this.people[0]);
-        this.experience.collective(a);
-      }
-    if (
-      ['rest', 'wave', 'warning', 'boss', 'ability', 'omen', 'groan', 'wake', 'howl', 'cloud'].includes(k)
-    )
+    if (['chapter', 'warning', 'boss', 'ability', 'omen', 'groan', 'wake', 'howl', 'cloud'].includes(k))
       this.room.event(k, d);
   }
   snapshot(p, full = false) {
@@ -361,7 +345,7 @@ export class Partita {
     this.orda.advance(dt);
     this.carico?.();
     this.aid.tick(dt);
-    if (!this.people.some((a) => a.life === 'up' && !a.waiting)) {
+    if (this.state.estratto || !this.people.some((a) => a.life === 'up' && !a.waiting)) {
       this.result = classifica(this);
       this.room.phase = 'over';
       this.room.votes.clear();

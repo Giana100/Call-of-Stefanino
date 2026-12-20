@@ -311,7 +311,7 @@ await laboratorio((origin) =>
           await p.hit('#startRoom');
           await p.wait('L.online.playing&&L.r?.me?.ready', 27000);
           await p.ev('L.play()');
-          await dev(p, 'load', { wave: 20, count: 100 });
+          await dev(p, 'load', { seconds: 690, count: 100 });
           ts = performance.now();
           move = setInterval(() => peers.forEach((b) => b.step(performance.now() - ts)), 31);
           await p.wait('L.z.count>=100', 16500);
@@ -322,7 +322,7 @@ await laboratorio((origin) =>
             console.log(
               'WS',
               res.net,
-              await p.ev('[L.r.last.wave,L.r.last.boss?.id,L.s.weapon,L.online.room.players.length]'),
+              await p.ev('[L.r.last.chapter,L.r.last.boss?.id,L.s.weapon,L.online.room.players.length]'),
             );
           }
           if (process.env.LONG) {
@@ -340,7 +340,7 @@ await laboratorio((origin) =>
                 net: m.net,
                 inventory: m.inventory,
                 extra: await p.ev(
-                  '[L.r.last.wave,L.r.last.boss?.id,L.online.room.players.length,L.z.count,L.online.net.stats.ping,L.r.n,L.online.metrics?.hz,L.r.sky?.state?.weather,L.online.net.stats.errors]',
+                  '[L.r.last.chapter,L.r.last.boss?.id,L.online.room.players.length,L.z.count,L.online.net.stats.ping,L.r.n,L.online.metrics?.hz,L.r.sky?.state?.weather,L.online.net.stats.errors]',
                 ),
               };
               appendFileSync(root + '/lunga.jsonl', JSON.stringify(report) + '\n');

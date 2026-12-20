@@ -154,7 +154,7 @@ export class Assistenza {
       ratio = 0;
     if (dead) {
       title = this.follow ? 'In osservazione  /  ' + name(this.follow) : 'In attesa della squadra';
-      line = '←  →   Cambia visuale   ·   Rientro alla prossima ondata';
+      line = '←  →   Cambia visuale   ·   Rientro tra ' + Math.max(0, ceil(v.ritorno - r.last.time)) + ' s';
     } else if (down) {
       title = 'A terra    /    ' + ceil(v.bleed) + ' s';
       const helper = r.members.get(v.helper)?.last;

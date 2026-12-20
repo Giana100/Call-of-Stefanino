@@ -163,11 +163,12 @@ export class Soccorso {
     this.sim.room.event('revived', { id: a.id, to: b.id, money });
     return true;
   }
-  wave() {
+  rientri() {
     const mate = this.sim.people.find((q) => q.active);
     if (!mate) return;
     for (const a of this.sim.people) {
-      if (a.life !== 'dead') continue;
+      if (a.life !== 'dead' || !a.p.loaded || !a.p.peer || this.sim.elapsed + 1e-6 < a.ritorno) continue;
+      a.ritorno = 0;
       const r = a.c.run;
       const free = this.sim.rng() < 0.2 * r.lv.insurance;
       const lost = free ? 0 : floor((r.economy.balance * this.sim.room.settings.penalty) / 100);
@@ -182,6 +183,7 @@ export class Soccorso {
   }
   tick(dt) {
     const { sim } = this;
+    this.rientri();
     for (const a of sim.people) {
       if (a.active && a.c.run.hp <= 0) this.down(a);
       if (a.carry) {
@@ -211,6 +213,7 @@ export class Soccorso {
         if (a.bleed < 1e-6) {
           this.reset(a);
           a.life = 'dead';
+          a.ritorno = sim.elapsed + (sim.room.settings.respawn ?? 45);
           a.bleed = 0;
           a.resetInput(true);
           sim.room.event('died', { id: a.id });

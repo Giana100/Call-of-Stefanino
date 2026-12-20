@@ -131,7 +131,7 @@ export class HorrorDirector {
     if (!ev) return false;
     this.evento = Object.assign(ev, { k, t: 0 });
     this.calendario.ricorda(k);
-    if (s.torcia && (c.game.state.wave >= 21 || c.manager.orePiccole || elettrico.has(k)))
+    if (s.torcia && (c.game.state.seconds >= 720 || c.manager.orePiccole || elettrico.has(k)))
       this.preannuncio = 0.74;
     return true;
   }
@@ -324,7 +324,6 @@ export class HorrorDirector {
       !c.run?.night ||
       c.run.hp <= 0 ||
       (c.coop && c.coop.me?.life !== 'up') ||
-      c.coop?.host.showBoss?.live ||
       c.game.state.phase === 'warning'
     ) {
       if (this.evento) this.fine();

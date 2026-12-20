@@ -55,14 +55,13 @@ export class Orda {
     c.paths = paths;
     z.paths = paths;
   }
-  scale(state) {
+  scale() {
     const s = this.sim.room;
     const factor = (this.factor = coefficienti(
       s.online.filter((p) => p.loaded && !p.actor?.waiting).length,
       s.settings,
     ));
-    state.remaining = state.total = Math.max(1, Math.round(state.total * factor.volume));
-    this.game.cadence = 1 / (1 + 0.221 * (factor.n - 1) + 0.083 * (s.settings.difficulty - 1));
+    this.game.gruppo = factor.volume;
   }
   spawn(a) {
     if (a.boss) a.hp = a.maxHp = Math.round(a.maxHp * this.factor.boss);
@@ -155,13 +154,8 @@ export class Orda {
     this.primaryTarget = p;
     this.activate(p);
     const n = this.factor.n;
-    const elite = n >= 3 && this.game.state.wave >= 3 && (this.z.serial + 2) % max(6, 14 - n) === 0;
+    const elite = n >= 3 && this.game.state.seconds >= 120 && (this.z.serial + 2) % max(6, 14 - n) === 0;
     this.z.forceType = elite ? [7, 9, 12][this.z.serial % 3] : null;
-    this.game.update(
-      this.sim.state.phase === 'rest'
-        ? dt
-        : dt * (this.sim.people.some((a) => a.active && a.c.run.timers.warp) ? 0.48 : 1),
-      p,
-    );
+    this.game.update(dt * (this.sim.people.some((a) => a.active && a.c.run.timers.warp) ? 0.48 : 1), p, dt);
   }
 }

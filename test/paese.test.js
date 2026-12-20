@@ -8,23 +8,24 @@ import {
   TRAFFIC,
   VEHICLES,
 } from '../src/sistemi/bilanciamento.js';
-import { Calendario, compatible, decay } from '../src/sistemi/Calendario.js';
+import { Calendario, compatible } from '../src/sistemi/Calendario.js';
 import { EnvironmentalEventManager } from '../src/sistemi/EnvironmentalEventManager.js';
 import { Autista, LANES, contact, doppler } from '../src/sistemi/Autista.js';
 import { fase, condizioni } from '../src/atmosfera.js';
 
-test('Nessun salto del decadimento prima del boss. Ogni vittoria apre una fase', () => {
-  for (let i = 0; i < 5; i++) {
-    for (let k = 1; k <= 5; k++) assert.equal(fase(decay(i, 5 * i + k)), i + 1);
-    assert.equal(fase(decay(i + 1, 5 * i + 5)), i + 2);
+import { usura } from '../src/alba/Tempo.js';
+test('Decadimento temporale progressivo anche senza abbattimenti', () => {
+  for (const [i, t] of [108, 216, 360, 540, 720].entries()) {
+    assert.equal(fase(usura(t - 0.01)), i + 1);
+    assert.equal(fase(usura(t)), i + 2);
   }
-  assert.ok(decay(7, 36) > decay(6, 33));
-  const mist = condizioni({ mode: 'night', wave: 6, mist: true });
-  assert.ok(mist.haze > condizioni({ mode: 'night', wave: 6 }).haze * 5);
-  assert.equal(condizioni({ mode: 'night', wave: 3, bloodMoon: true }).scarlet, 1);
-  assert.equal(condizioni({ mode: 'night', wave: 3, blackout: 1 }).power, 0);
+  assert.ok(usura(1150) > usura(900));
+  const mist = condizioni({ mode: 'night', degrado: 6, mist: true });
+  assert.ok(mist.haze > condizioni({ mode: 'night', degrado: 6 }).haze * 5);
+  assert.equal(condizioni({ mode: 'night', degrado: 3, bloodMoon: true }).scarlet, 1);
+  assert.equal(condizioni({ mode: 'night', degrado: 3, blackout: 1 }).power, 0);
 });
-test('Dodici modificatori, prima ondata introduttiva, estrazioni compatibili, con recupero', () => {
+test('Dodici modificatori, tramonto introduttivo, estrazioni compatibili, con recupero', () => {
   const kinds = new Set();
   let pairs = 0;
   assert.equal(MODIFIERS.length, 12);
@@ -34,7 +35,7 @@ test('Dodici modificatori, prima ondata introduttiva, estrazioni compatibili, co
     const last = new Map();
     for (let w = 1; w <= 85; w++) {
       const v = a.plan(w);
-      // I fotogrammi, i sorvoli e le comunicazioni non cambiano le ondate.
+      // I fotogrammi, i sorvoli e le comunicazioni non cambiano i modificatori.
       b.event(w * 13, true, [], true);
       b.event(w * 13, false, [], false);
       assert.deepEqual(v, b.plan(w));
@@ -73,10 +74,10 @@ test('Ogni imprevisto e volo ha una propria finestra di recupero. Solo di notte 
   assert.equal(e.event(1002, true, [], true).id, 'night');
   assert.equal(e.event(1002, true, [], false), null);
 });
-test('Domenica, sciopero, bonus una volta sola, mercato e saldi fino alla fine della tregua', () => {
+test('Domenica, sciopero, bonus una volta sola, mercato e saldi a tempo', () => {
   const e = Object.create(EnvironmentalEventManager.prototype),
     z = { rig: { physics: {} } };
-  const g = { zombies: z, state: { total: 30, remaining: 30 }, waiting: 30 };
+  const g = { zombies: z, state: { seconds: 200 }, spawn: 1 };
   const shop = {
     active(value) {
       this.visible = value;
@@ -96,30 +97,32 @@ test('Domenica, sciopero, bonus una volta sola, mercato e saldi fino alla fine d
     },
   };
   Object.assign(e, { calendar: new Calendario(4), forced: 'sunday' });
-  e.onWave(6);
-  assert.deepEqual([g.waiting, g.state.total, g.state.remaining], [39, 39, 39]);
+  e.varia(6);
+  assert.equal(g.spawn, 1);
   assert.ok(g.cadence < 1);
-  let d = { money: 150 };
-  e.reward(d);
-  e.reward(d);
+  const principio = e.prossimoCambio;
+  assert.ok(principio >= 56 && principio <= 80);
+  e.finish();
+  e.finish();
   assert.equal(bonus, 1);
-  assert.equal(d.money, 400);
-  assert.equal(e.label, '');
+  assert.ok(e.has('sunday'));
+  assert.ok(e.label.length > 0);
   e.forced = 'strike';
-  e.onWave(7);
-  assert.equal(g.spawn, RANDOM.strikeTime);
-  e.reward(d);
+  e.varia(7);
+  assert.equal(g.spawn, 1);
+  assert.ok(g.cadence > 1);
+  e.finish();
   e.forced = 'market';
-  e.onWave(8);
-  e.reward(d);
+  e.varia(8);
+  e.finish();
   assert.ok(shop.visible);
   e.forced = 'sale';
-  e.onWave(9);
-  e.reward(d);
+  e.varia(9);
+  e.finish();
   assert.ok(!shop.visible && e.has('sale'));
   e.forced = 'none';
-  e.onWave(10);
-  e.reward(d);
+  e.varia(10);
+  e.finish();
   assert.ok(!e.has('sale'));
   assert.equal(bonus, 4);
 });
@@ -150,7 +153,7 @@ test('Ogni mezzo segue corsie continue e orientate. Arresto, ripartenza, sorpass
   for (let i = 0; i < 140; i++) t.tick(0.05, s);
   assert.ok(a.progress > 224);
 });
-test('Incroci e parcheggi diurni, paese evacuato dalla prima ondata e ripristino a fine partita', () => {
+test('Incroci e parcheggi diurni, paese evacuato dal tramonto e ripristino a fine partita', () => {
   const t = new Autista(),
     s = { x: 68, z: -137, layer: 0 };
   t.start(3);
@@ -161,7 +164,6 @@ test('Incroci e parcheggi diurni, paese evacuato dalla prima ondata e ripristino
   assert.ok(t.brakes > 0 && t.passes > 0 && t.parked > 0);
   t.start(7, true);
   for (let w = 1; w <= 24; w++) {
-    t.onWave(w);
     assert.equal(t.wanted, 0);
     for (let k = 0; k < 450; k++) t.tick(0.05, s);
     assert.equal(t.fleet.length, 0);

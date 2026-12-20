@@ -1,5 +1,6 @@
-import { RANDOM, WAVE_CONFIG, MODIFIERS, WORLD_EVENTS, FLIGHTS, stream } from './bilanciamento.js';
-import { Calendario, decay, compatible, evacuato } from './Calendario.js';
+import { tenebra, usura } from '../alba/Tempo.js';
+import { RANDOM, MODIFIERS, WORLD_EVENTS, FLIGHTS, stream } from './bilanciamento.js';
+import { Calendario, compatible, evacuato } from './Calendario.js';
 import { AerialEventManager } from './AerialEventManager.js';
 import { Rifornimenti } from './Rifornimenti.js';
 import { distance2 } from './Scena.js';
@@ -55,7 +56,8 @@ export class EnvironmentalEventManager {
     this.supplies.start();
     this.worldWait = between(9, 21, this.rng);
     this.airWait = between(12, 31, this.rng);
-    this.previous = floor(((test?.wave || 1) - 1) / WAVE_CONFIG.bossEvery);
+    this.prossimoCambio = 0;
+    this.manuale = 0;
     this.script = test?.incident || null;
     this.forced = test?.modifier || '';
     this.msg = floor(this.rng() * radio.length);
@@ -67,7 +69,7 @@ export class EnvironmentalEventManager {
   get gravity() {
     return this.has('gravity') ? RANDOM.gravityScale : 1;
   }
-  onWave(w) {
+  varia(w) {
     const { c } = this,
       g = c.game,
       z = g.zombies;
@@ -84,47 +86,36 @@ export class EnvironmentalEventManager {
     for (const b of c.props.market) b.active(this.has('market'));
     z.redMoon = this.has('bloody');
     z.rig.physics.gravity = this.gravity;
-    if (this.has('strike')) g.spawn = RANDOM.strikeTime;
-    g.cadence = this.has('sunday') ? RANDOM.sundayCadence : 1;
-    if (this.has('sunday')) {
-      const add = Math.ceil(g.state.total * RANDOM.sundayExtra);
-      g.state.total += add;
-      g.state.remaining += add;
-      g.waiting += add;
-    }
+    g.cadence = this.has('sunday') ? RANDOM.sundayCadence : this.has('strike') ? 1.74 : 1;
+    this.prossimoCambio = 56 + 24 * this.calendar.meteo();
     for (const b of choices) c.gui?.notice(b.name, b.hint, b.icon, true);
     if (choices.length) c.foley.chord(0.56, [1, 1.198, 1.61, 2]);
   }
-  reward(d) {
+  finish() {
     if (this.paid) return;
     this.paid = true;
     const c = this.c;
     if (this.mods.size && !this.c.sim) {
       const money = c.run.reward('event');
-      d.money += money;
       c.run.diary?.inc('events');
       c.gui?.notice('Evento superato', '+' + money + ' Stefanini   ·   ' + this.label, 'coin');
     }
-    // I banchi e le offerte restano utilizzabili durante la tregua.
-    for (const id of this.mods) if (id !== 'sale' && id !== 'market') this.mods.delete(id);
-    this.calendar.chosen = this.calendar.chosen.filter((a) => this.has(a.id));
-    this.label = this.calendar.chosen.map((a) => a.name).join('   ·   ');
-    const z = c.game.zombies;
-    z.redMoon = false;
-    z.rig.physics.gravity = 1;
-    if (d.boss)
-      c.gui?.notice(
-        'Il paese cambia',
-        'Decadimento   /   ' + min(6, 1 + this.previous + c.game.defeated),
-        'shock',
-      );
+  }
+  ripristina() {
+    this.manuale = this.c.game.state.seconds + 90;
+    this.dark = 0;
+    this.mods.delete('blackout');
   }
   climate(extra) {
     const { game: g, manager, run } = this.c;
     if (!run) return extra;
     const opt = { ...extra, blackout: this.blackout };
     if (run.night) {
-      opt.wave = manager.test?.stage || decay(this.previous + g.defeated, g.state.wave);
+      const t = g.state.seconds || 0;
+      opt.degrado = manager.test?.stage || usura(t);
+      opt.buio = usura(t);
+      opt.night ??= tenebra(t);
+      if (t >= 360 && t < 480 && t >= this.manuale) opt.mist = true;
       if (this.has('mist')) opt.mist = true;
       if (this.has('bloody')) opt.bloodMoon = true;
       if (this.has('purple')) {
@@ -274,7 +265,15 @@ export class EnvironmentalEventManager {
     this.age += dt;
     this.storm = max(0, this.storm - dt);
     this.dark = max(0, this.dark - dt);
-    const power = this.has('blackout') || this.dark > 0;
+    const sec = this.c.game.state.seconds || 0;
+    if (this.c.run?.night && (this.prossimoCambio -= dt) <= 0) {
+      this.finish();
+      this.varia(this.c.game.state.danger);
+    }
+    const power =
+      sec >= this.manuale &&
+      (this.has('blackout') || this.dark > 0 || (sec >= 360 && sec < 480 && (sec - 360) % 38 < 21));
+
     this.blackout = power ? min(1, this.blackout + dt * 3.72) : max(0, this.blackout - dt * 0.994);
     this.c.game.zombies.blind = !!(this.blackout > 0.64 || this.has('mist'));
     const clear = s.layer >= 0 && !s.indoor;

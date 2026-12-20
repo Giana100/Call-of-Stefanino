@@ -237,7 +237,7 @@ export class DynamicWeatherSystem {
     this.sunken = 0;
   }
   update(dt, profile) {
-    const { weather, quality, time, wind, inside, night, wave } = profile;
+    const { weather, quality, time, wind, inside, night, degrado } = profile;
     const storm = weather === 'temporale',
       rain = storm || weather === 'pioggia',
       ash = weather === 'cenere';
@@ -255,7 +255,7 @@ export class DynamicWeatherSystem {
         this.since = 0;
         this.serial++;
         this.flash = 1;
-        this.next = 6 + ((3.7 * this.serial + Math.abs(Math.sin(wave)) * 5) % 7);
+        this.next = 6 + ((3.7 * this.serial + Math.abs(Math.sin(degrado)) * 5) % 7);
       }
       this.flash *= Math.exp(-dt * 7.35);
       this.sunken = rain ? Math.min(1, this.sunken + dt * 0.93) : Math.max(0, this.sunken - dt * 0.11);

@@ -111,13 +111,13 @@ export class Stanza {
   }
   // Chi attende ha solo il riepilogo dell'invito. Non è seduto, non
   // riceve chat, audio, profili completi, inventari o coordinate.
-  preview({ code, phase, settings, players, wave, elapsed, boss, level }) {
+  preview({ code, phase, settings, players, chapter, elapsed, boss, level }) {
     return {
       t: 'preview',
       code,
       phase,
       settings,
-      wave,
+      chapter,
       elapsed,
       boss,
       level,
@@ -296,13 +296,7 @@ export class Stanza {
     return Math.floor(this.online.filter((q) => q.loaded && !q.peer.fake).length / 2) + 1;
   }
   vote(p) {
-    if (
-      !p.loaded ||
-      p.peer.fake ||
-      (this.phase !== 'intro' &&
-        !(this.phase === 'play' && ['rest', 'warning'].includes(this.game?.state?.phase)))
-    )
-      return;
+    if (!p.loaded || p.peer.fake || this.phase !== 'intro') return;
     this.votes.add(p.id);
     this.changed = true;
     this.countVotes();
@@ -310,7 +304,6 @@ export class Stanza {
   countVotes() {
     if (this.votes.size >= this.majority) {
       if (this.phase === 'intro') this.until = this.hub.now();
-      else this.game.skipRest();
       this.votes.clear();
     }
   }

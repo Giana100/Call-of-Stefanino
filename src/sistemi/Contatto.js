@@ -180,7 +180,7 @@ export function attacca(z, a, p, dt, scala = false) {
           ? GESTO.presa
           : GESTO.colpo;
     crea(a, tipo, p);
-    a.cool = (a.boss ? 1.71 : 1.83) + 0.211 * z.rng() - min(0.29, a.wave * 0.012);
+    a.cool = (a.boss ? 1.71 : 1.83) + 0.211 * z.rng() - min(0.29, a.danger * 0.012);
   }
   const q = a.assalto,
     porta = q.tipo === GESTO.porta;
@@ -215,7 +215,7 @@ export function attacca(z, a, p, dt, scala = false) {
             ? 24
             : 11
           : Math.round(
-              ((a.boss ? 18 : 8) + (a.type === 2 ? 3 : 0) + min(a.wave * 0.53, 19)) *
+              ((a.boss ? 18 : 8) + (a.type === 2 ? 3 : 0) + min(a.danger * 0.53, 19)) *
                 (a.disarmato ? 0.27 : a.bite ? 0.58 : a.armLoss ? 0.78 : 1),
             );
         a.swing = 1 - u;

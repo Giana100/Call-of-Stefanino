@@ -139,8 +139,7 @@
   border-top: 1px solid #fff3;
 }
 #teammates,
-#feedOnline,
-#voteNow {
+#feedOnline {
   position: absolute;
   letter-spacing: 0;
 }
@@ -236,14 +235,6 @@
 }
 #feedOnline b {
   color: var(--member);
-}
-#voteNow {
-  left: 50%;
-  top: 16%;
-  transform: translateX(-50%);
-  padding: 7px 13px;
-  background: #0d191bd9;
-  color: #ffe2a7;
 }
 .ally:not(.formation) {
   display: grid;
@@ -379,91 +370,5 @@
   }
   #board > div {
     display: block;
-  }
-}
-
-#hud.bossShot > :not(#apparition):not(#mouseInfo) {
-  visibility: hidden !important;
-}
-#apparition {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  align-items: center;
-  background: linear-gradient(to left, #070d11fa 0%, #070d11a8 40%, #070d1100 78%);
-  box-shadow:
-    inset 0 8vh #070b0e,
-    inset 0 -8vh #070b0e;
-  pointer-events: none;
-  color: #fff6e5;
-}
-#apparition article {
-  position: absolute;
-  left: 53%;
-  right: 4%;
-  opacity: var(--reveal);
-  text-align: left;
-  transform: translateX(calc(2vw - var(--reveal) * 2vw));
-}
-#apparition small,
-#apparition footer {
-  font: 700 clamp(11px, 1.1vw, 19px)/1.4 var(--mono);
-  color: var(--tint);
-  letter-spacing: 0.03em;
-  white-space: pre-wrap;
-  text-transform: uppercase;
-}
-#apparition small {
-  display: block;
-  padding: 0 0 1.8vh;
-  border-bottom: 1px solid currentColor;
-}
-#apparition strong {
-  display: block;
-  font: 800 clamp(36px, min(7.7vw, 12vh), 156px)/0.93 var(--head);
-  letter-spacing: -0.025em;
-  white-space: pre-line;
-  text-transform: uppercase;
-  margin: 2.3vh 0 2.6vh;
-  text-wrap: balance;
-}
-#apparition q {
-  display: block;
-  font:
-    italic 500 clamp(15px, 2vw, 35px)/1.33 Georgia,
-    serif;
-  letter-spacing: 0;
-  quotes: '«' '»';
-  text-transform: none;
-  text-wrap: balance;
-}
-#apparition footer {
-  position: absolute;
-  left: 4%;
-  right: 4%;
-  bottom: 0;
-  height: 8vh;
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-}
-#apparition footer b {
-  position: absolute;
-  height: 2px;
-  width: 100%;
-  left: 0;
-  top: 0;
-  background: currentColor;
-  transform-origin: 0 50%;
-}
-@media (max-aspect-ratio: 1/1) {
-  #apparition article {
-    left: 49%;
-  }
-  #apparition strong {
-    font-size: 7vw;
-  }
-  #apparition small {
-    font-size: 10px;
   }
 }

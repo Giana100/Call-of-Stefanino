@@ -97,7 +97,7 @@ await laboratorio((origin) =>
         await p.hit('#startRoom');
         await p.wait('L.online.playing&&L.r?.me?.ready', 30000);
         await p.ev('L.play()');
-        await p.ev('L.online.send("dev",{op:"load",wave:20,count:100,incantesimo:"mirage"})');
+        await p.ev('L.online.send("dev",{op:"load",seconds:690,count:100,incantesimo:"mirage"})');
         const start = performance.now();
         move = setInterval(() => peers.forEach((b) => b.step(performance.now() - start)), 31);
         await p.wait('L.z.count>=100&&L.r.last.boss?.id==="specchio"', 16000);
@@ -110,7 +110,7 @@ await laboratorio((origin) =>
         await sleep(670);
         await p.snap(dir + '/miraggi');
         const result = await p.ev(
-          '({...provaSpecchio,risorse:L.assets.late,meteo:L.r.sky.state.weather,ondata:L.r.last.wave,infetti:L.z.count})',
+          '({...provaSpecchio,risorse:L.assets.late,meteo:L.r.sky.state.weather,fase:L.r.last.chapter,infetti:L.z.count})',
         );
         await p.ev('L.online.send("dev",{op:"spell",kind:"flip"})');
         await p.wait('L.r.last.spell?.kind!=="mirage"', 11500);
@@ -123,7 +123,7 @@ await laboratorio((origin) =>
         writeFileSync(dir + '/risultati.json', JSON.stringify(result, null, 2));
         assert.equal(result.team, 8);
         assert.equal(result.candidati, 8);
-        assert.equal(result.ondata, 20);
+        assert.equal(result.fase, 5);
         assert.equal(result.meteo, 'temporale');
         assert.equal(result.inScena, 8);
         assert.equal(result.condivisi, 8);

@@ -28,12 +28,13 @@ test('Meteo · fotografia completa, oscuramento, consegna, temporale e orologio 
   assert.deepEqual(late.sky, a.sky);
   step(558);
   assert(g.world.loot.all.length > 1080);
-  g.game.start(16);
+  g.game.start(360);
   g.climate.force('power');
   step(32);
   g.snapshot(other.player, true);
   assert.equal(parse(other).sky.blackout, 1);
-  assert.equal(parse(other).sky.wave, 11);
+  assert.equal(Math.floor(parse(other).sky.degrado), 11);
+  assert.equal(parse(other).sky.mist, true);
 });
 test('Meteo · blocca civili e velivoli, conserva stormi ed eventi senza renderer', () => {
   const { g, step } = squadra(3, 3, { frequency: 0 });

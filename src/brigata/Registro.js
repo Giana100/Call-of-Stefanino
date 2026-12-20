@@ -108,7 +108,7 @@ export const GRUPPO = {
     numero: 14,
     autore: '',
     tipo: 'Esclusione sociale',
-    uso: 'Un boss può rispondere «Forse dopo cena» e tornare nell’ondata seguente.',
+    uso: 'Un boss può rispondere «Forse dopo cena» e tornare dopo 45 secondi.',
     frase: '',
     prima: 'penne',
   },

@@ -19,9 +19,9 @@ const key = (x, z) => (x << 12) + z;
 const DIM = 24;
 const SACCHE = 48;
 const arr = (list, k) => list.get(k) ?? (list.set(k, []), list.get(k));
-export function bilancia(ondata, vivi, autonomia) {
+export function bilancia(pressione, vivi, autonomia) {
   const bisogno = min(1, max(0, 1 - autonomia));
-  const t = min(1, ondata / 20);
+  const t = min(1, pressione / 20);
   return {
     probabilita: min(0.38, 0.037 + 0.036 * t + 0.212 * bisogno ** 2 + 0.007 * min(7, vivi - 1)),
     pacco: 0.42 + 0.18 * t + 0.33 * bisogno,
@@ -86,7 +86,7 @@ export class Provviste {
     this.rng = stream(this.c.seed ^ 0x5ad36b);
     this.tempo = 0;
     this.id = null;
-    this.ondata = 0;
+    this.controlla = 0;
     this.sacche = [];
     this.toccati = new Set();
     this.indice = new Map();
@@ -113,7 +113,7 @@ export class Provviste {
     }
     for (const [code, o] of this.all.entries()) {
       o.y ??= this.c.level.alt(o.x, o.z);
-      Object.assign(o, { code, quanti: -1, prese: [], aperto: 0, mostraFino: 0, lock: 0, onda: 0 });
+      Object.assign(o, { code, quanti: -1, prese: [], aperto: 0, mostraFino: 0, lock: 0, ripristino: 0 });
       if (!o.use) {
         o.kind = 'scorta';
         o.aim = 0.18;
@@ -137,7 +137,7 @@ export class Provviste {
     const persone = this.gruppoAttivo();
     let n = 0;
     for (const c of persone) n += c.loadout.autonomia(c.player.s);
-    return bilancia(this.c.game.state?.wave || 1, max(1, persone.length), n / max(1, persone.length));
+    return bilancia(this.c.game.state?.danger || 1, max(1, persone.length), n / max(1, persone.length));
   }
   get(s) {
     return this.c.sim ? this.c.sim.actors.get(s.member)?.c : this.c;
@@ -235,13 +235,12 @@ export class Provviste {
     o.quanti = pacco ? max(0, round((quanti - n) * 1e5) / 1e5) : quanti - 1;
     if (pacco && o.quanti * 100 < 0.999) o.quanti = 0;
     if (!pacco && b.porzioni > 1 && o.tipo !== 'boss' && this.gruppo.length > 1) o.prese.push(utente);
-    o.onda = this.c.game.state?.wave || 1;
+    o.ripristino = this.tempo + 88;
     o.mostraFino = this.tempo + 1.69;
     this.toccati.add(o.code);
     return true;
   }
-  // I pacchi caduti dagli infetti hanno un tetto indipendente dal numero
-  // di ondate. Il codice su rete identifica la posizione nel pool circolare.
+  // Il codice di rete identifica il posto nel pool circolare.
   premio(d) {
     const b = this.misura();
     if (!d.boss && this.rng() >= b.probabilita) return;
@@ -342,11 +341,11 @@ export class Provviste {
       this.ritira(o, c);
     }
   }
-  azzera(wave) {
-    this.ondata = wave;
+  rifornisci() {
+    this.controlla = this.tempo + 0.5;
     for (const o of this.fissi)
-      if (o.onda && wave >= o.onda + 2) {
-        o.onda = 0;
+      if (o.ripristino && this.tempo >= o.ripristino) {
+        o.ripristino = 0;
         o.quanti = -1;
         o.prese = [];
         this.toccati.add(o.code);
@@ -356,8 +355,7 @@ export class Provviste {
     this.tempo += dt;
     if (!replica && (this.passaggio -= dt) <= 0) {
       this.passaggio = 0.083;
-      const wave = this.c.game.state?.wave || 1;
-      if (wave !== this.ondata) this.azzera(wave);
+      if (this.tempo >= this.controlla) this.rifornisci();
       for (const o of this.sacche)
         if (o.quanti && this.tempo >= o.fino) {
           o.quanti = 0;

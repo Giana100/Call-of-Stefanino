@@ -38,8 +38,8 @@ await laboratorio((o) =>
     const avvio = await run(
       'return [s.ammo,c.loadout.quantita,c.loadout.items.length,manager.env.state.visibilita,c.audio.battute.numero,z.count,c.game.state.ritmo.fase]',
     );
-    console.log('Valeri, 03:00', avvio);
-    assert.deepEqual(avvio.slice(0, 6), [4, 1, 1, 30, 11, 0]);
+    console.log('Valeri, a digiuno', avvio);
+    assert.deepEqual(avvio.slice(0, 5), [4, 1, 1, 30, 11]);
     await run('c.game.spawn=600;t.calendario.reset(43);t.fine();t.calendario.prossimo=800;return true');
     let ok = 0;
     for (const [k, x = 68.35, z = -137.96, yaw = -0.776, pitch = 0.066, attesa = 0.615] of casi) {

@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { WAVE_CONFIG } from './bilanciamento.js';
+import { ORDA } from './bilanciamento.js';
 const { min, max, sin, cos } = Math;
 const v = new T.Vector3(),
   d = new T.Vector3(),
@@ -68,8 +68,8 @@ function connect(a, b, len) {
 // constrained particles with impulses, collision response and finite sleep time.
 export class RagdollPool {
   constructor() {
-    this.full = Array.from({ length: WAVE_CONFIG.maxCadavers }, () => make(11));
-    this.parts = Array.from({ length: WAVE_CONFIG.maxDebris }, () => make(2));
+    this.full = Array.from({ length: ORDA.maxCadavers }, () => make(11));
+    this.parts = Array.from({ length: ORDA.maxDebris }, () => make(2));
     this.bodies = [...this.full, ...this.parts];
     this.last = 0;
   }

@@ -1,4 +1,4 @@
-import { WAVE_CONFIG } from './bilanciamento.js';
+import { ORDA } from './bilanciamento.js';
 
 export const MUTATIONS = [
   { id: 'echo', name: 'Eco lungo', boost: 1.22 },
@@ -7,14 +7,14 @@ export const MUTATIONS = [
   { id: 'lantern', name: 'Lanterna rossa', boost: 1.24 },
   { id: 'crust', name: 'Crosta di ferro', boost: 1.32 },
 ];
-export function mutateBoss(base, wave, seen) {
-  const stage = Math.floor(wave / 5);
-  if (!seen && stage < 2) return { ...base, iteration: 1, wave };
+export function mutateBoss(base, danger, seen) {
+  const stage = Math.floor(danger / 5);
+  if (!seen && stage < 2) return { ...base, iteration: 1, danger };
   const mutation = MUTATIONS[(Math.max(0, stage - 2) + seen) % MUTATIONS.length];
   // Varia anche quando il rimescolamento riporta lo stesso sfidante dopo cinque turni.
   return {
     ...base,
-    wave,
+    danger,
     iteration: seen + 1,
     mutation,
     name: base.name + ' · ' + mutation.name,
@@ -22,7 +22,7 @@ export function mutateBoss(base, wave, seen) {
   };
 }
 export class HordeDirector {
-  constructor(config = WAVE_CONFIG) {
+  constructor(config = ORDA) {
     this.config = config;
     this.bins = new Map();
     this.empty = [];
@@ -34,14 +34,13 @@ export class HordeDirector {
     this.bins.clear();
     this.counter = 0;
   }
-  capacity(wave) {
-    return Math.min(this.config.maxActive, 8 + wave * 4 + Math.max(0, wave - 10) * 2);
+  capacity(seconds) {
+    const m = seconds / 60;
+    return Math.min(this.config.maxActive, Math.round(7 + 3.55 * m + 0.81 * m * m));
   }
-  interval(wave, rng) {
-    return (
-      Math.max(this.config.fastSpawnSeconds, this.config.spawnSeconds - 0.047 * wave) *
-      (0.74 + 0.42 * rng())
-    );
+  interval(seconds, rng) {
+    const m = seconds / 60;
+    return (0.088 + 2.45 / (1 + 0.31 * m + 0.119 * m * m)) * (0.79 + 0.42 * rng());
   }
   group(x, z) {
     return Math.floor(x / 2) * 8192 + Math.floor(z / 2);

@@ -46,7 +46,7 @@ export function alleato(b, a, w) {
   b.punto(a, 'Ormai è dei nostri.', 0x93ffb4);
   b.congeda(a);
   b.d.amici = (b.d.amici || 0) + 1;
-  // Non occuperà uno dei posti dell'orda. Rimane con la squadra anche nelle ondate successive.
+  // Non occuperà uno dei posti dell'orda. Rimane con la squadra anche mentre avanza la notte.
   b.crea(
     'amico',
     P(a),
@@ -114,7 +114,7 @@ export function nonci(b, ray, s, w, power, muzzle) {
         b.punto(a, dopo ? 'Forse dopo cena' : 'Io non ci', 0xf9e2b4, 1.5);
       }
       if (q.t >= q.vita) {
-        if (dopo) b.m.ritorni.push({ ondata: b.c.game.state.wave + 1, dati: ricordo(a) });
+        if (dopo) b.m.ritorni.push({ al: b.c.game.state.seconds + 45, dati: ricordo(a) });
         b.congeda(a);
       }
     },
@@ -263,7 +263,7 @@ export function sondaggio(b, ray, s, w, p, muzzle) {
           alleato(b, a, w);
           break;
         case 4:
-          b.m.ritorni.push({ ondata: b.c.game.state.wave + 1, dati: ricordo(a), domani: true });
+          b.m.ritorni.push({ al: b.c.game.state.seconds + 45, dati: ricordo(a), domani: true });
           b.congeda(a);
           break;
       }

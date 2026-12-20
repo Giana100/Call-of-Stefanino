@@ -66,26 +66,27 @@ const campo = new FlowField(c.paths.street);
 const salti = [];
 let spawns = 0,
   open = 0;
-for (const wave of piani) {
-  n.onda(wave);
+for (const t of piani) {
+  const secondi = (t - 1) * 36;
+  n.avanza(secondi);
   pass.refresh();
-  if ([1, 10, 21].includes(wave)) {
+  if ([1, 10, 21].includes(t)) {
     const k = flood();
-    console.log('Ondata', wave, '· celle raggiungibili', k);
-    if (k < open) segnala('isole ' + wave);
+    console.log('Secondi', secondi, '· celle raggiungibili', k);
+    if (k < open) segnala('isole ' + secondi);
     open = k;
     for (const [id, o] of luoghi) if (!raggiunto(o)) segnala('isolato ' + id);
     for (const b of n.locali)
-      if (b.wave <= wave && !raggiunto(placeNear(b, b.mid, -1.15))) segnala('senza accesso ' + b.id);
+      if (b.apreA <= secondi && !raggiunto(placeNear(b, b.mid, -1.15))) segnala('senza accesso ' + b.id);
   }
   for (const v of n.crolli.punti) {
     const { x, z } = v.v;
-    if (pass.blocked(x, z) !== v.wave > wave) segnala('breccia ' + v.id);
+    if (pass.blocked(x, z) !== v.apreA > secondi) segnala('breccia ' + v.id);
   }
   for (const b of n.locali)
     for (const o of b.porte) {
       if (o.kind === 'window') continue;
-      if (pass.blocked(o.x, o.z) !== wave < b.wave) segnala('varco ' + b.id);
+      if (pass.blocked(o.x, o.z) !== secondi < b.apreA) segnala('varco ' + b.id);
     }
   // Ogni sorteggio deve avere una catena di celle fino al bersaglio.
   for (const [id, player] of luoghi) {

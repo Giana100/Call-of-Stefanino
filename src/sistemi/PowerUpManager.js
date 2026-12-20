@@ -171,7 +171,7 @@ export const COOP = [
     4,
     2,
     'collective',
-    (n) => 'A ogni fine ondata e ogni 12 tue eliminazioni curi la squadra di ' + n * 8 + ' PV',
+    (n) => 'A ogni cambio di fase e ogni 12 tue eliminazioni curi la squadra di ' + n * 8 + ' PV',
   ],
   [
     'insurance',

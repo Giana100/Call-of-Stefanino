@@ -20,7 +20,7 @@ export class RegiaOrda {
     this.fase = 'relax';
     this.tempo = this.eta = this.etaFase = this.valore = this.sforzo = this.danni = 0;
     this.riposo = this.quiete = this.pausa = this.campione = 0;
-    this.apice = this.turno = this.numero = 0;
+    this.apice = this.numero = 0;
     this.attiva = false;
     this.raduno = 0;
     this.attesa = 1;
@@ -33,7 +33,7 @@ export class RegiaOrda {
       assenti: 0,
       attivi: 0,
       difficolta: 1,
-      onda: 1,
+      secondi: 0,
       minaccia: 0,
     };
     this.salute = new WeakMap();
@@ -50,12 +50,6 @@ export class RegiaOrda {
     this.fase = fase;
     this.etaFase = 0;
     if (fase === 'peak') this.apice++;
-  }
-  onda(s) {
-    this.turno = s.wave;
-    this.apice = this.eta = this.etaFase = this.campione = 0;
-    this.pausa = this.riposo = 0;
-    this.passa('build');
   }
   misura(partita, p) {
     const gruppo = this.vivi,
@@ -114,7 +108,7 @@ export class RegiaOrda {
         }
       }
     }
-    q.onda = s.wave;
+    q.secondi = s.seconds;
     q.vivi = n || (!sim ? 1 : 0);
     q.assenti = max(0, inizio - n);
     q.salute = n ? salute / n : 1;
@@ -136,20 +130,18 @@ export class RegiaOrda {
     );
     this.raduno = unita(
       0.19 +
-        0.38 * unita(s.wave / 15) +
+        0.38 * unita(s.seconds / 540) +
         0.105 * (q.difficolta - 1) +
         0.17 * unita(this.tempo / 700) +
         0.35 * unita((this.quiete - 3) / 12) +
         0.16 * unita((n - 1) / 5) -
         0.58 * this.sforzo,
     );
-    // Il numero totale di infetti, il loro danno e la durata della tregua
-    // continuano a dipendere dalle regole della stanza.
     this.attiva = !!n && param?.dynamic !== false;
   }
   aggiorna(dt, g, p) {
     const s = g.state;
-    if (s.wave !== this.turno) this.onda(s);
+
     this.tempo += dt;
     this.eta += dt;
     this.etaFase += dt;
@@ -162,24 +154,12 @@ export class RegiaOrda {
     }
     const q = this.statistiche;
     const diff = q.difficolta - 1;
-    const percentuale = 1 - g.waiting / max(1, s.total);
-    const fine = s.phase === 'rest';
-    const breve = q.vivi > 3 || s.wave >= 14;
-    const alto = s.phase === 'warning' || s.phase === 'boss' || !!s.boss;
-    if (s.wave === 1 && !g.zombies.count && this.solo?.manager?.orePiccole && g.spawn > 3) {
-      this.passa('relax');
-    } else if (fine) {
-      const durata =
-        g.hasBoss && s.wave % g.config.bossEvery === 0 ? g.config.bossRestSeconds : g.config.restSeconds;
-      this.passa(s.timer > durata * 0.72 ? 'recovery' : s.timer > 3.4 ? 'relax' : 'build');
-    } else if (alto) this.passa('climax');
-    else if (!g.waiting) {
-      if (q.attivi <= max(1, q.vivi) && q.minaccia < 0.39 && this.quiete > 3.5) this.passa('recovery');
-      else if (q.minaccia > 0.57 || this.apice === 0 || (this.fase === 'peak' && this.etaFase < 3.2))
-        this.passa('peak');
-      else if (q.minaccia < 0.41 || this.fase !== 'peak') this.passa('pressure');
-    } else if (this.fase === 'recovery' && this.etaFase < this.riposo) {
-      // Mantieni la pausa. Un altro danno non può prolungarla.
+    const breve = q.vivi > 3 || s.seconds >= 480;
+    const alto = s.phase === 'warning' || !!s.boss;
+    if (alto) this.passa('climax');
+    else if (s.seconds < 5 && !q.attivi) this.passa('relax');
+    else if (this.fase === 'recovery' && this.etaFase < this.riposo) {
+      // Il ritmo si distende senza sospendere gli ingressi.
     } else if (
       this.attiva &&
       this.pausa === 0 &&
@@ -191,20 +171,17 @@ export class RegiaOrda {
       this.riposo = max(1.32, 2.27 + this.sforzo * 3.46 - 0.37 * diff);
       this.pausa = 12 + this.riposo + diff;
       this.passa('recovery');
-    } else if (this.fase === 'recovery' || this.fase === 'relax') {
-      this.passa('build');
-    } else if (this.fase === 'build') {
-      if (this.etaFase > (breve ? 1.17 : 2.78) + this.sforzo * 1.73 || percentuale > 0.29)
-        this.passa('pressure');
-    } else if (this.fase === 'pressure') {
-      if (
-        this.etaFase > (breve ? 2.45 : 3.6) + this.sforzo * 2.2 - this.raduno ||
-        percentuale > 0.55 ||
+    } else if (['climax', 'recovery', 'relax'].includes(this.fase)) this.passa('build');
+    else if (this.fase === 'build' && this.etaFase > (breve ? 1.17 : 2.78) + this.sforzo * 1.73)
+      this.passa('pressure');
+    else if (
+      this.fase === 'pressure' &&
+      (this.etaFase > (breve ? 2.45 : 3.6) + this.sforzo * 2.2 - this.raduno ||
         q.minaccia > 0.6 ||
-        this.quiete > 11
-      )
-        this.passa('peak');
-    }
+        this.quiete > 11)
+    )
+      this.passa('peak');
+    else if (this.fase === 'peak' && this.etaFase > 9.2) this.passa('pressure');
     const e = this.fase;
     const livello =
       e === 'relax'
@@ -218,22 +195,19 @@ export class RegiaOrda {
               : e === 'peak'
                 ? 0.875
                 : 1;
-    const obiettivo = unita(livello + (fine ? 0 : 0.182 * q.minaccia + 0.089 * this.danni - 0.03));
+    const obiettivo = unita(livello + 0.182 * q.minaccia + 0.089 * this.danni - 0.03);
     this.valore += (obiettivo - this.valore) * (1 - exp(-dt * (this.valore < obiettivo ? 1.35 : 0.78)));
-    const capo = g.director.capacity(s.wave);
+    const capo = g.director.capacity(s.seconds + (s.secondaAlba ? 240 : 0));
     this.limite = capo;
     this.attesa = 1;
-    if (this.attiva && !alto && !fine) {
-      const ripresa = e === 'recovery';
-      const ampiezza =
-        e === 'build' ? (breve ? 1.042 : 1.54) : e === 'pressure' ? 1.048 : e === 'peak' ? 0.722 : 1;
-      this.attesa = min(
-        2.3,
-        max(0.58, ampiezza * (1 + 0.636 * this.sforzo - 0.189 * this.raduno - 0.034 * diff)),
-      );
-      this.limite = ripresa ? 0 : min(capo, max(3 + q.vivi, round(capo * (1 - 0.49 * this.sforzo))));
-      // Se un gruppo si ripara per molto tempo ritorna un flusso minimo.
-      if (!q.vicini && this.quiete >= 8.69) this.limite = max(this.limite, capo);
+    if (this.attiva) {
+      // La densità non dipende dalla qualità di rendering.
+      const sollievo = unita(this.sforzo - 0.16);
+      const obiettivoAttesa =
+        1 + (e === 'recovery' ? 0.65 : 0) + 0.89 * sollievo - 0.38 * this.raduno - 0.074 * diff;
+      this.attesa = min(2.3, max(0.57, obiettivoAttesa));
+      this.limite = Math.min(capo, Math.max(4 + q.vivi, round(capo * (1 - 0.39 * sollievo))));
+      if (!q.vicini && this.quiete >= 8.69) this.limite = capo;
     }
     s.ritmo = leggiRitmo(this.codice, s.ritmo);
   }

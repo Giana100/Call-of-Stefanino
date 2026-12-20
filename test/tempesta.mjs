@@ -69,7 +69,7 @@ function registra() {
       tempo === 'temporale' &&
       v.haze > 0.015 &&
       persone === 8 &&
-      c.notte.ondata >= 20 &&
+      c.notte.secondi >= 689 &&
       c.game.piazza.buio.size >= 5 &&
       c.torce.io.intensity > 0 &&
       c.torce.altra.intensity > 0 &&
@@ -101,7 +101,7 @@ function rapporto() {
     tick: L.online.metrics?.hz,
     visibilita: L.manager.env.state.visibilita,
     team: [...L.r.members].map(([id, q]) => [id, q.last?.torcia, q.last?.life]),
-    piano: L.c.notte.ondata,
+    piano: L.c.notte.secondi,
     js: performance.memory?.usedJSHeapSize,
   };
 }
@@ -212,10 +212,10 @@ await laboratorio((origin) =>
         await tap(p, 'torch');
       });
       await a.wait('L.s.torcia&&L.c.torce.compagni.length===7', 15000);
-      await dev('load', { wave: 20, count: 101, incantesimo: 'copies' });
+      await dev('load', { seconds: 690, count: 101, incantesimo: 'copies' });
       await each((p) =>
         p.wait(
-          'L.r.last?.active>=101&&L.c.notte.ondata===20&&L.r.last.boss?.id==="specchio"&&L.r.sky.state.weather==="temporale"',
+          'L.r.last?.active>=101&&L.c.notte.secondi>=689&&L.r.last.boss?.id==="specchio"&&L.r.sky.state.weather==="temporale"',
           23000,
         ),
       );
@@ -268,7 +268,7 @@ await laboratorio((origin) =>
       console.error(
         await a
           .ev(
-            '[L.mode,L.r?.last?.active,L.r?.last?.wave,L.c.torce.compagni.length,L.s.torcia,L.c.audio.canali,L.c.notte.ondata,L.c.game.piazza.buio.size,L.r?.me?.life,L.c.interactions.near?.kind,L.r?.you?.hint,document.getElementById("fail").textContent]',
+            '[L.mode,L.r?.last?.active,L.r?.last?.chapter,L.c.torce.compagni.length,L.s.torcia,L.c.audio.canali,L.c.notte.secondi,L.c.game.piazza.buio.size,L.r?.me?.life,L.c.interactions.near?.kind,L.r?.you?.hint,document.getElementById("fail").textContent]',
           )
           .catch(() => null),
       );

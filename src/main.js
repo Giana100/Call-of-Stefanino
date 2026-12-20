@@ -278,8 +278,7 @@ function pause(page = 'pause') {
   mouse.esci();
   const s = player.s;
   $('recap').textContent = manager.night
-    ? 'Ondata ' +
-      manager.game.state.wave +
+    ? 'Luco fino all’alba' +
       '    /    ' +
       durata(manager.t) +
       '    /    ' +
@@ -429,9 +428,9 @@ $('orePiccole').onclick = () => start(true, null, true, true);
 $('retry').onclick = () => start(true, null, true, manager.orePiccole);
 document.querySelectorAll('.return').forEach((b) => (b.onclick = toMenu));
 document.querySelectorAll('.arm').forEach((b) => (b.onclick = () => panel('arsenal')));
-$('testWave').onclick = () =>
+$('testTime').onclick = () =>
   start(true, {
-    wave: Math.max(1, Math.floor(Number($('jump').value) || 1)),
+    seconds: Math.min(3600, Math.max(0, Number($('jump').value) || 0)),
     boss: $('force').value || null,
     stage: +$('stage').value || null,
     hour: $('hour').value === '' ? undefined : +$('hour').value,
@@ -444,7 +443,7 @@ for (const w of FOOD) $('sampleWeapon').add(new Option(w.name, w.id));
 $('benchmark').onclick = () => {
   $('monitor').checked = true;
   start(true, {
-    wave: 25,
+    seconds: 840,
     modifier: 'none',
     stress: true,
     seed: 88,
@@ -999,8 +998,8 @@ function track(ms) {
       '\n' +
       manager.game.state.active +
       ' NPC  /  ' +
-      manager.game.state.total +
-      ' previsti\n' +
+      manager.game.state.danger.toFixed(2) +
+      ' pericolo\n' +
       m.geometries +
       ' geometrie  ·  ' +
       m.textures +
@@ -1072,12 +1071,7 @@ function tick(t) {
     level.update(dt);
     const net = manager.session.coop;
     const input = mode === 'play' && !mouse.attesa ? keys : {};
-    const held =
-      net?.last?.phase === 'warning'
-        ? { interact: input.interact }
-        : net
-          ? online.aid.filter(input)
-          : input;
+    const held = net ? online.aid.filter(input) : input;
     net?.adjust(dt);
     const shot = player.update(dt, held, opt);
     net?.input(dt, held);
@@ -1104,11 +1098,8 @@ function tick(t) {
       online.allies.regia.view(input);
     }
     fx.update(dt, s, engine.cam);
-    const filmato = net && (net.last?.phase === 'warning' || online?.showBoss?.live);
-    if (!filmato) audio.update(dt, s, engine.cam);
+    audio.update(dt, s, engine.cam);
     manager.step(dt, s);
-    // L'ascolto deve seguire il cambio di punto di vista anche se il giocatore è in galleria.
-    if (filmato) audio.update(dt, online.showBoss.live ? online.showBoss.osservatore : s, engine.cam);
     sagome?.tick(manager.session, s, dt);
     manager.session.operatore.tick(dt, s, vm);
     if (regia.live) regia.draw(dt, s, vm);
@@ -1116,9 +1107,7 @@ function tick(t) {
       engine.draw(
         dt,
         s,
-        net?.me && (net.me.life !== 'up' || net.me.carry || online.allies.regia.on || online.showBoss.live)
-          ? null
-          : vm,
+        net?.me && (net.me.life !== 'up' || net.me.carry || online.allies.regia.on) ? null : vm,
       );
     if (net) online.allies.regia.afterDraw();
     hud(dt, s);

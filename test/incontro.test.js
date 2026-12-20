@@ -81,7 +81,7 @@ test('Finale · esclusi i sosia di rete, effetto unico al riuso degli attori e p
   const replica = fromInfo(info({ ...a, iteration: 7 }));
   assert.equal(replica.echo, true);
   assert.equal(replica.iteration, 7);
-  const step = () => fine.tick(0.02, {}, { phase: 'rest' });
+  const step = () => fine.tick(0.02, {}, { phase: 'hunt' });
   step();
   assert.equal(fine.finale, null);
   a.echo = false;

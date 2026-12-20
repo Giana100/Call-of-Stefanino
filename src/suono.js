@@ -276,10 +276,7 @@ export class DynamicAudioManager {
     if (!this.connect()) return;
     const position = { x: info.x, y: info.y + 1.5, z: info.z };
     switch (type) {
-      case 'wave':
-        this.hush = 0;
-        this.warning = false;
-        this.boss = null;
+      case 'chapter':
         this.step = 0;
         this.nextBeat = 0;
         this.sound('bell', {
@@ -354,13 +351,6 @@ export class DynamicAudioManager {
           this.stopNotes();
           this.sound('chime', { rate: 0.78 });
         }
-        break;
-      case 'rest':
-        this.warning = false;
-        this.boss = null;
-        this.hush = 0.75;
-        this.stopNotes();
-        this.sound('chime', { delay: 0.88, rate: 1.04 });
         break;
     }
   }
@@ -449,7 +439,7 @@ export class DynamicAudioManager {
   }
   environment(s) {
     const night = s.mode === 'night',
-      wave = s.wave || 0;
+      danger = s.danger || 0;
     const origins = s.cam?.position || s.player;
     if (!origins) return;
     const theta = rand(0, TAU),
@@ -461,8 +451,8 @@ export class DynamicAudioManager {
     };
     const options = ['bark', 'shutter'];
     if (night) options.push('step', 'bell', 'insects');
-    if (night && wave >= 4) options.push('laugh', 'radio', 'groan', 'step');
-    if (night && wave >= 11) options.push('laugh', 'groan', 'radio');
+    if (night && danger >= 4) options.push('laugh', 'radio', 'groan', 'step');
+    if (night && danger >= 11) options.push('laugh', 'groan', 'radio');
     const kind = options[Math.floor(Math.random() * options.length)];
     if (kind === 'step') {
       for (let i = 0; i < 5; i++) {
@@ -481,7 +471,7 @@ export class DynamicAudioManager {
   }
   update(dt, s) {
     if (!this.connect()) return;
-    const { mode, night = 0, phase, active = 0, wave = 0, weather, blackout = 0, lightning = 0 } = s;
+    const { mode, night = 0, phase, active = 0, danger = 0, weather, blackout = 0, lightning = 0 } = s;
     const c = this.ctx,
       t = c.currentTime,
       menu = mode === 'menu',
@@ -529,7 +519,7 @@ export class DynamicAudioManager {
       this.hush = 1.08;
     }
     this.blackout = blackout > 0.58;
-    const quiet = this.hush > 0 && (this.warning || phase === 'rest' || this.hush < 0.81);
+    const quiet = this.hush > 0 && (this.warning || this.hush < 0.81);
     const duck = s.atmosferaMuta ? 0 : this.warning ? 0.085 : mode === 'over' ? 0.19 : menu ? 0.56 : 1;
     if (this.duck !== duck || quiet !== this.quiet || survival !== this.survival) {
       this.audio.atmosphere(survival, duck, quiet);
@@ -552,10 +542,7 @@ export class DynamicAudioManager {
       });
     this.flash = lightning;
     const score = statoMusicale({ ...s, boss: this.boss });
-    if (
-      this.partitura !== score &&
-      (!survival || phase === 'rest' || this.boss || this.cambio <= t || score === 'ultimo')
-    ) {
+    if (this.partitura !== score && (!survival || this.boss || this.cambio <= t || score === 'ultimo')) {
       this.partitura = score;
       this.cambio = t + 0.77;
       if (score === 'fine' || score === 'sollievo' || score === 'ultimo') this.step = 0;

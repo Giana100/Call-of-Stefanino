@@ -1,3 +1,4 @@
+import { orologio } from '../alba/Tempo.js';
 import { pianoDiPosa, calore, spazio, soglia } from '../quartieri/Locali.js';
 import { group, Model, lit, soloFisica } from '../sistemi/Scena.js';
 import { fixtures } from '../sistemi/Serramenti.js';
@@ -37,7 +38,7 @@ function pavimento(b, g, p) {
     }
 }
 function blocco(b, g, o) {
-  // Il portone viene sollevato dall'evento della sua ondata. Il volume di
+  // Il portone viene sollevato alla scadenza del timer. Il volume di
   // collisione segue la serranda e non può essere ripristinato in partita.
   const v = o.v,
     dir = v === 0 ? 1 : -1,
@@ -62,11 +63,11 @@ function blocco(b, g, o) {
     blocco: true,
     material: 'Metallo',
     kind: 'serranda',
-    label: 'Serranda bloccata · Ondata ' + b.wave,
+    label: 'Serranda · apre a ' + orologio(b.apreA),
     reach: 2.34,
     aim: 1.21,
     use() {
-      b.c.emit('subtitle', { line: 'Si sblocca all’ondata ' + b.wave + '.' });
+      b.c.emit('subtitle', { line: 'Si sblocca a ' + orologio(b.apreA) + '.' });
     },
   });
   b.blocchi.push({ volume, node, h: o.h });

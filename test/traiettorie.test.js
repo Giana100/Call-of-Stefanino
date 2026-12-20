@@ -134,7 +134,7 @@ test('Movimento · un altro giocatore riceve le fasi della discesa nel tombino a
 
 test('Orda · ogni bersaglio distante si aggiorna almeno una volta al secondo', () => {
   const { g, list, read, step } = crea();
-  prova(list[0].player, { op: 'load', wave: 10, count: 100 });
+  prova(list[0].player, { op: 'load', seconds: 350, count: 100 });
   step(26);
   const p = list[0],
     observer = p.player.actor.s;
@@ -155,7 +155,7 @@ test('Orda · ogni bersaglio distante si aggiorna almeno una volta al secondo', 
 
 test('Orda · richiamo leggero, recupero completo e risincronizzazione dopo coda piena', () => {
   const { g, list, step, read } = crea(8);
-  prova(list[0].player, { op: 'load', wave: 10, count: 200 });
+  prova(list[0].player, { op: 'load', seconds: 350, count: 200 });
   step(27);
   const p = list[0];
   const state = read(p),
@@ -186,9 +186,9 @@ test('Orda · richiamo leggero, recupero completo e risincronizzazione dopo coda
   g.snapshot(p.player);
   assert.deepEqual(snapshot(p).spawn, state.spawn);
 });
-test('Ondata 20 · effetti contemporanei, boss vivo, arma corretta dopo il consumo del monouso', () => {
+test('Contagio · effetti contemporanei, boss vivo, arma corretta dopo il consumo del monouso', () => {
   const { g, step, list, read, fire } = crea(8);
-  prova(list[0].player, { op: 'load', wave: 20, count: 101, incantesimo: 'copies' });
+  prova(list[0].player, { op: 'load', seconds: 690, count: 101, incantesimo: 'copies' });
   step(32);
   assert.equal(g.z.count, 101);
   assert.equal(g.state.boss.id, 'specchio');

@@ -2,8 +2,8 @@ import { Vector3 } from 'three';
 import { EnvironmentalEventManager } from '../src/sistemi/EnvironmentalEventManager.js';
 import { AerialEventManager } from '../src/sistemi/AerialEventManager.js';
 import { Rifornimenti } from '../src/sistemi/Rifornimenti.js';
-import { decay } from '../src/sistemi/Calendario.js';
-import { condizioni, crepuscolo } from '../src/atmosfera.js';
+import { tenebra, usura } from '../src/alba/Tempo.js';
+import { condizioni } from '../src/atmosfera.js';
 import { FLIGHTS, MODIFIERS, stream, RANDOM } from '../src/sistemi/bilanciamento.js';
 const { min, max, round } = Math;
 const n = (x) => round(x * 1000) / 1000;
@@ -121,17 +121,14 @@ export class Clima extends EnvironmentalEventManager {
     this.start();
     this.light(0);
   }
-  onWave(w) {
+  varia(w) {
     const g = this.g;
-    this.team = g.orda.factor.n;
-    const cadence = g.game.cadence;
-    this.previous = max(0, Math.floor((w - 1) / 5) - g.game.defeated);
-    super.onWave(w);
-    g.game.cadence *= cadence;
+    this.team = g.orda.factor?.n || 1;
+    super.varia(w);
     for (const q of this.calendar.chosen) g.room.event('modifier', { id: q.id });
     this.light(0);
   }
-  finish(d) {
+  finish() {
     if (!this.paid && this.mods.size) {
       let exp = true;
       for (const a of this.g.people)
@@ -141,7 +138,7 @@ export class Clima extends EnvironmentalEventManager {
           this.g.room.event('eventPay', { id: a.id, money });
         }
     }
-    super.reward(d);
+    super.finish();
     this.light(0);
   }
   force(id) {
@@ -149,7 +146,7 @@ export class Clima extends EnvironmentalEventManager {
     if (!actor) return false;
     if (MODIFIERS.some((m) => m.id === id)) {
       this.forced = id;
-      this.onWave(this.g.state.wave);
+      this.varia(this.g.state.danger);
       return true;
     }
     return this.trigger(id, actor.s);
@@ -161,11 +158,10 @@ export class Clima extends EnvironmentalEventManager {
   }
   light(dt) {
     const g = this.g,
-      wave = decay(this.previous + g.game.defeated, g.state.wave);
-    const night = max(0.431, crepuscolo(g.state.wave));
-    const opt = super.climate({ mode: 'night', time: g.elapsed, wave, night });
-    opt.wave = wave;
-    opt.onda = g.state.wave;
+      t = g.state.seconds;
+    const degrado = usura(t);
+    const night = tenebra(t);
+    const opt = super.climate({ mode: 'night', time: g.elapsed, degrado, night, buio: degrado });
     if (g.spells.active?.kind === 'dusk')
       Object.assign(opt, { mist: true, blackout: 0.75, bloodMoon: true, weather: 'temporale' });
     const state = (this.c.manager.env.state = condizioni(opt));
@@ -183,7 +179,8 @@ export class Clima extends EnvironmentalEventManager {
         ? min(1, this.flood + dt * 0.93)
         : max(0, this.flood - dt * 0.11);
     this.luce = {
-      wave,
+      degrado: n(degrado),
+      mist: !!opt.mist,
       night: n(night),
       weather,
       blackout: n(opt.blackout || 0),

@@ -123,8 +123,8 @@ test('Suono · 84 timbri riutilizzabili, cinque temi e voci distinte, temporale 
   const themes = new Set();
   for (const boss of BOSSES) {
     const info = { ...boss, x: 9, y: -3, z: -7, boss: true };
-    const s = { mode: 'night', wave: 12, weather: 'temporale', cam, active: 26 };
-    mix.emit('wave', { wave: 12 });
+    const s = { mode: 'night', danger: 12, weather: 'temporale', cam, active: 26 };
+    mix.emit('chapter', { danger: 12 });
     mix.update(0.04, s);
     assert.ok(mix.rainLevel > 0);
     mix.emit('warning', info);
@@ -142,9 +142,10 @@ test('Suono · 84 timbri riutilizzabili, cinque temi e voci distinte, temporale 
     assert.equal(mix.duck, 1);
     assert.equal(mix.flash, 1);
     themes.add([...mix.notes][0].frequency.value);
-    for (const type of ['groan', 'ability', 'damage', 'kill', 'rest']) mix.emit(type, info);
-    mix.update(0.04, { ...s, phase: 'rest' });
-    assert.equal(mix.quiet, true);
+    for (const type of ['groan', 'ability', 'damage', 'kill']) mix.emit(type, info);
+    mix.update(0.04, { ...s, phase: 'hunt' });
+    assert.equal(mix.quiet, false);
+    assert.equal(mix.boss, null);
     mix.reset();
     assert.equal(mix.sources.size, 0);
     assert.equal(mix.rainLevel, 0);

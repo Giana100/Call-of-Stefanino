@@ -24,7 +24,7 @@ const campate = [
   [20, 256, 1007],
 ];
 
-function spezzata(c, root, wave, id) {
+function spezzata(c, root, apreA, id) {
   const v = steccati[id],
     y = c.level.alt(v.x, v.z),
     n = -v.uz,
@@ -96,13 +96,15 @@ function spezzata(c, root, wave, id) {
       lampada = j;
     }
   }
-  return { wave, id, v, node, assi, lampada };
+  return { apreA, id, v, node, assi, lampada };
 }
 
 export class Cedimenti {
   constructor(c, root) {
     this.c = c;
-    this.punti = campate.flatMap(([wave, ...ids]) => ids.map((id) => spezzata(c, root, wave, id)));
+    this.punti = campate.flatMap(([apreA, ...ids]) =>
+      ids.map((id) => spezzata(c, root, (apreA - 1) * 36, id)),
+    );
     this.reset();
   }
   reset() {
@@ -111,13 +113,13 @@ export class Cedimenti {
       a.assi.disabled = true;
     }
   }
-  onda(prima, n) {
+  avanza(prima, n) {
     const c = this.c;
     const piazza = c.game.piazza;
     let vicino = null,
       d = 42;
     for (const a of this.punti) {
-      if (a.wave > n || a.wave <= prima) continue;
+      if (a.apreA > n || a.apreA <= prima) continue;
       if (!c.coop && piazza) {
         piazza.sfondati.add(a.id);
         if (a.lampada >= 0) piazza.buio.add(a.lampada);
@@ -142,8 +144,8 @@ export class Cedimenti {
     // possibile aprirla a mano prima dell'evento e richiuderla in seguito.
     if (!c.coop)
       for (const [i, o] of (c.pumps?.seals || []).entries()) {
-        const onda = 4 + i * 4;
-        if (onda <= prima || onda > n || o.open) continue;
+        const quando = 108 + i * 144;
+        if (quando <= prima || quando > n || o.open) continue;
         o.open = true;
         o.turn = 1;
         c.foley.play('creak', o, 0.79, 0.61);

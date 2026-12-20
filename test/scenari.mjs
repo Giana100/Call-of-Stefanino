@@ -200,8 +200,8 @@ await laboratorio((origin) =>
       await d.hit('#createRoom');
       await d.wait("L.online.room?.phase==='lobby'");
       assert.notEqual(await d.ev('L.online.room.code'), code);
-      await dev(a, 'wave', { wave: 7 });
-      await c.wait('L.online.preview?.wave===7');
+      await dev(a, 'time', { seconds: 208 });
+      await c.wait('L.online.preview?.elapsed>=208');
       await c.snap(folder + '/rinforzo');
       await c.hit('#lateBuilds button:nth-child(2)');
       await connect(c);
@@ -226,7 +226,7 @@ await laboratorio((origin) =>
       await all((p) => p.wait('L.online.room.players.length===4'));
       await dev(a, 'safe');
       await equal(group, 'L.c.run.level');
-      console.log('Due stanze, ondata 7, rinforzi e invito incollato OK');
+      console.log('Due stanze, minuto 3, rinforzi e invito incollato OK');
       await dev(a, 'down', { id: 2 });
       await b.wait("L.r.me.life==='down'");
       const marker = await b.ev('L.r.n');
@@ -273,9 +273,9 @@ await laboratorio((origin) =>
       await action(a, 'forward', false);
       await sleep(840);
       assert((await a.ev('Math.hypot(L.s.x-L.r.me.x,L.s.z-L.r.me.z)')) < 0.35);
-      await dev(leader, 'boss', { wave: 10 });
-      await all((p) => p.wait('L.online.showBoss.live&&L.c.incontro.storia?.scorso>1.01', 10000));
-      await equal(group, '[L.c.incontro.storia.a.id,L.c.incontro.storia.a.serialNo,L.r.last.wave]');
+      await dev(leader, 'boss', { seconds: 402 });
+      await all((p) => p.wait('L.r.last?.phase==="warning"&&L.c.incontro.storia?.scorso>1.01', 10000));
+      await equal(group, '[L.c.incontro.storia.a.id,L.c.incontro.storia.a.serialNo,L.r.last.chapter]');
       await leader.snap(folder + '/segnale');
       await all((p) => p.wait('L.c.incontro.storia?.passi>=3&&L.c.incontro.foschia>.8', 6500));
       await leader.wait('L.c.incontro.storia?.scorso>3.11', 5000);
@@ -286,7 +286,7 @@ await laboratorio((origin) =>
           5000,
         ),
       );
-      await all((p) => p.wait('L.r.last?.wave===10&&L.manager.game.state.boss?.hp>0', 16000));
+      await all((p) => p.wait('L.r.last?.seconds>=402&&L.manager.game.state.boss?.hp>0', 16000));
       await all((p) => p.wait("L.r.me?.life==='up'"));
       const boss = await equal(group, '[L.manager.game.state.boss.id,L.manager.game.state.boss.hp]');
       await a.snap(folder + '/boss');

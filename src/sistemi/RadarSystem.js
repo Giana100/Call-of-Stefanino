@@ -17,7 +17,6 @@ export class RadarSystem {
   }
   reset() {
     this.left = 0;
-    this.wave = 0;
     this.time = 0;
     this.radio = 0;
     this.next = 0;
@@ -30,20 +29,15 @@ export class RadarSystem {
     const p = UAV.find((a) => a.id === id);
     return !!p && this.left >= p.duration;
   }
-  start(service, wave) {
+  start(service) {
     this.left = service.duration;
     this.time = 0;
     this.next = 0;
     this.audio = 0;
     this.radio = 0;
-    this.wave = this.left === Infinity ? wave + (this.c.game.state.phase === 'rest' ? 1 : 0) : 0;
     this.cache.clear();
   }
-  endWave(wave) {
-    if (this.wave && this.wave <= wave) this.land();
-  }
   land() {
-    this.wave = 0;
     this.left = 0;
     if (this.fly) this.fly.body.visible = false;
     this.c.emit('radio', { line: lines[2] });
@@ -54,7 +48,7 @@ export class RadarSystem {
     const u = this.fly,
       center = u.body.position;
     const anchor = this.c.coop?.last?.market?.radar;
-    if (anchor) s = { ...s, x: anchor[3], z: anchor[4] };
+    if (anchor) s = { ...s, x: anchor[2], z: anchor[3] };
     const y = this.c.level.alt(s.x, s.z) + 18.5 + sin(t * 0.863) * 1.53;
     if (t <= dt + 0.0001) center.set(s.x + sin(a) * 13, y, s.z + cos(a) * 13);
     const smooth = 1 - exp(-dt * 2.23);
@@ -244,7 +238,7 @@ export class RadarSystem {
         '  ' +
         radius +
         ' m   ' +
-        (this.wave ? 'ON. ' + this.wave : ceil(left) + ' s'),
+        (Number.isFinite(left) ? ceil(left) + ' s' : '∞'),
       0,
       213,
     );

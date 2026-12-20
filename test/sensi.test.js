@@ -31,7 +31,7 @@ function scena(k = 0) {
     scale: 1,
     seed: 2.05,
     body: { blink: new Float32Array(6), removed: new Uint8Array(6), damage: new Float32Array(6) },
-    wave: 4,
+    danger: 4,
     index: 1,
     id: 2,
     type: 0,

@@ -74,7 +74,7 @@ test('Corti · attraversamento nei due versi a passo di 4 cm e raggi attraverso 
     c = g.people[0].c,
     n = w.notte;
   c.interactions.local = c.interactions.solids;
-  n.onda(20);
+  n.avanza(684);
   for (const b of n.locali) for (const o of b.infissi) o.applyNetwork(true, 1, false, 1);
   w.passaggi.refresh();
   const s = { layer: 0, posture: 0, onGround: true };
@@ -112,10 +112,10 @@ test('Edizione notturna · due stanze simultanee, negozi, spari e ritorno alla g
   const a = A.g.world,
     b = B.g.world,
     n = a.notte;
-  n.onda(19);
+  n.avanza(648);
   assert(a.game.piazza.sfondati.size > 20);
   assert.equal(b.game.piazza.sfondati.size, 0);
-  assert(!b.notte.locali.some((v) => v.apertura && v.wave > 1));
+  assert(!b.notte.locali.some((v) => v.apertura && v.apreA > 0));
   const nb = a.ladders.list.length,
     np = a.ladders.bridges.length;
   for (const q of n.locali.slice(0, 3)) {

@@ -25,7 +25,7 @@ export class Esperienza {
     r.sharedGain = (value) => this.earn(value, a);
     r.level = this.level;
     r.xp = this.points;
-    if (this.level > 1 || this.sim.state.wave > 1) this.prepare(a);
+    if (this.level > 1 || this.sim.state.seconds >= 30) this.prepare(a);
   }
   prepare(a) {
     const builds = [
@@ -36,14 +36,14 @@ export class Esperienza {
     const r = a.c.run,
       b = a.p.preset || 0;
     const keys = builds[b],
-      n = min(65, max(this.level - 1, Math.floor(this.sim.state.wave / 3)));
+      n = min(65, max(this.level - 1, Math.floor(this.sim.state.danger / 3)));
     for (let i = 0; i < n; i++) {
       if (!r.upgrade(keys[i % keys.length])) r.upgrade(i % 2 ? 'vital' : 'might');
     }
     const tool = [26, 33, 23][b];
-    a.c.loadout.pickup({ id: tool, rank: min(4, Math.floor(this.sim.state.wave / 4) + 1) }, a.player, r);
+    a.c.loadout.pickup({ id: tool, rank: min(4, Math.floor(this.sim.state.danger / 4) + 1) }, a.player, r);
     if (a.c.loadout.items.includes(tool)) a.player.equip(tool, true);
-    r.economy.balance = min(720, 60 * max(1, this.sim.state.wave - 1));
+    r.economy.balance = min(720, 60 * max(1, Math.floor(this.sim.state.seconds / 45)));
   }
   earn(raw, source) {
     if (!Number.isFinite(raw) || raw <= 0) return 0;

@@ -347,7 +347,7 @@ export function cinema(T, renderer, coarse, ombre) {
     u.sunTint.value.copy(ombre.sun.color).multiplyScalar(0.13 * ombre.sun.intensity);
     u.limiti.value.set(ombre.stats.split, ombre.stats.far);
     u.sera.value = T.MathUtils.smoothstep(hour, 0.07, 0.37);
-    u.status.value.set(state?.time || 0, dark, state?.horror || 0, state?.wave || 0);
+    u.status.value.set(state?.time || 0, dark, state?.horror || 0, state?.degrado || 0);
     u.freddo.value = state?.inquietudine || 0;
     u.grade.value.set(1 + 0.057 * (state?.scarlet || 0), 1 - 0.039 * dark, 1 + 0.051 * dark);
     const dir = state?.direction || sun;

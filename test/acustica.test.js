@@ -108,7 +108,7 @@ test('Audio · la musica segue i vivi e il pericolo. Niente passi da fermi o dop
   s.team.ultimo = true;
   assert.equal(statoMusicale(s), 'ultimo');
   assert.equal(statoMusicale({ ...s, boss: true }), 'boss');
-  assert.equal(statoMusicale({ ...s, phase: 'rest' }), 'sollievo');
+  assert.equal(statoMusicale({ ...s, phase: 'hunt' }), 'ultimo');
   assert.equal(statoMusicale({ ...s, mode: 'over' }), 'fine');
   const m = {};
   for (const x of [0, 0, 0, 30, 30, 0]) assert.equal(contatto(m, { x, z: 0 }, 0.1), false);

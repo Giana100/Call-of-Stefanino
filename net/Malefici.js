@@ -32,7 +32,8 @@ export class Malefici {
     this.sim.room.event('portent', { ...d, name: boss.name, in: t });
   }
   comeback(a) {
-    if (a !== this.sim.state.boss || this.reprise || a.wave < 10 || a.wave % 10) return false;
+    if (a !== this.sim.state.boss || this.reprise || !['finale', 'apocalisse'].includes(a.ruolo))
+      return false;
     this.reprise = true;
     a.downUntil = this.sim.elapsed + 2.1;
     a.stun = 2.1;
@@ -69,7 +70,7 @@ export class Malefici {
         sim.orda.activate(p);
         const clone = z.add(
           p,
-          b.wave,
+          b.danger,
           BOSSES.find((x) => x.id === b.id),
         );
         if (!clone) continue;

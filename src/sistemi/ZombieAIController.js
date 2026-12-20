@@ -29,10 +29,10 @@ export const INFECTED = [
   hz,
   index,
 }));
-export function chooseType(wave, rng, forced) {
+export function chooseType(danger, rng, forced) {
   if (forced != null) return INFECTED[forced] || INFECTED.find((o) => o.id === forced) || INFECTED[0];
-  if (wave <= 1 || rng() > min(0.68, 0.15 + wave * 0.027)) return INFECTED[0];
-  const available = INFECTED.filter((c) => c.index && c.from <= wave);
+  if (danger < 2 || rng() > min(0.68, 0.04 + (danger - 2) * 0.034)) return INFECTED[0];
+  const available = INFECTED.filter((c) => c.index && c.from <= danger);
   return available[Math.floor(rng() * available.length)] || INFECTED[0];
 }
 // Frequenze di decisione, indipendenti dal LOD visivo anche sul server.
@@ -64,7 +64,7 @@ export class ZombieAIController {
     this.tiers.fill(0);
     this.delayed = this.thought = 0;
   }
-  init(a, kind, p, wave, random = this.z.rng) {
+  init(a, kind, p, danger, random = this.z.rng) {
     Object.assign(a, {
       simulation: 0,
       kind: kind.id,
@@ -135,7 +135,7 @@ export class ZombieAIController {
       a.kind = a.id;
       a.tier = 'boss';
       a.sleep = false;
-      a.hz = 60 + wave;
+      a.hz = 60 + danger;
     }
     indole(a);
   }
@@ -405,7 +405,7 @@ export class ZombieAIController {
     return this.esplora(a);
   }
 
-  // Intervalli sfalsati in tempo di gioco. Se una nuova ondata arriva
+  // Intervalli sfalsati in tempo di gioco. Se un altro gruppo arriva
   // insieme, si spalma la ricerca dei lontani su più tick con scadenza.
   schedule(a, p) {
     const i = frequenza(a);

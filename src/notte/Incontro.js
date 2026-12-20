@@ -115,11 +115,8 @@ export class Incontro {
   avvia(b, p, s, t) {
     const c = this.c,
       z = c.game.zombies;
-    const a = c.coop
-      ? c.coop.host.showBoss.actor
-      : z.forma({}, p, s.wave, b, c.game.pending || b, 0, stream(12073 ^ s.wave), 20000);
-    if (!a) return;
-    if (!c.coop) {
+    const a = z.forma({}, p, s.danger, b, c.game.pending || b, 0, stream(12073 ^ s.danger), 20000);
+    {
       a.serialNo = -88;
       a.birth = 1;
       a.dormiente = a.sleep = false;
@@ -146,7 +143,7 @@ export class Incontro {
     const e = this.storia,
       { a, lampade } = e,
       car = caratteri[a.id];
-    if (!r) {
+    {
       const d = hypot(p.x - a.x, p.z - a.z);
       a.yaw = Math.atan2(p.x - a.x, p.z - a.z);
       a.playerDistance = d;

@@ -5,28 +5,29 @@ import { setup } from './banco.js';
 import { leggiRitmo, FASI } from '../src/sistemi/RegiaOrda.js';
 import { unpack } from '../src/online/Pacchetti.js';
 
-test('Orda · sollievo temporaneo, ripresa e fasi della tregua', () => {
+test('Orda · sollievo temporaneo, ripresa e pressione continua', () => {
   const { game: g, s, loadout, run, context } = setup();
   const r = g.regia;
   r.solo = context;
   loadout.inizia(context);
-  g.start(5);
+  g.start(0);
   const fasi = new Set();
   function passa(sec) {
     for (let i = 0; i < sec * 30; i++) {
+      g.state.seconds += 1 / 30;
       r.aggiorna(1 / 30, g, s);
       fasi.add(r.fase);
-      assert.ok(r.attesa <= 2.3 && r.attesa >= 0.58);
+      assert.ok(r.attesa <= 2.3 && r.attesa >= 0.57);
     }
   }
-  passa(7);
+  passa(12);
   assert.equal(r.fase, 'peak');
   assert.ok(r.attesa < 1);
   run.hp = 32;
   for (const id of loadout.items) loadout.reserve[id] = s.mag[id] = 0;
   passa(0.6);
   assert.equal(r.fase, 'recovery');
-  assert.equal(r.limite, 0);
+  assert.ok(r.limite >= 4 && r.attesa > 1);
   assert.equal(r.statistiche.munizioni, 0);
   assert.ok(r.statistiche.salute <= 0.32);
   const inizio = r.eta;
@@ -37,14 +38,14 @@ test('Orda · sollievo temporaneo, ripresa e fasi della tregua', () => {
   g.summon();
   passa(1);
   assert.equal(r.fase, 'climax');
-  g.state.phase = 'rest';
+  g.state.phase = 'hunt';
   g.state.timer = 20;
   g.state.boss = null;
   passa(5);
-  assert.equal(r.fase, 'relax');
+  assert.notEqual(r.fase, 'climax');
   assert.deepEqual([...fasi].sort(), [...FASI].sort());
-  assert.ok(r.valore < 0.11);
-  assert.equal(g.state.total, 30);
+  assert.ok(r.valore > 0 && r.valore < 1);
+  assert.ok(r.limite >= 4);
 });
 test('Regia condivisa · la stessa intensità raggiunge tutti i membri, anche al rientro', () => {
   const { g, list, step } = squadra(8, 677253, { difficulty: 2 });

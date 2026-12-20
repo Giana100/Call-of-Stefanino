@@ -58,7 +58,7 @@ export function aggiornaBruma(u, scene, cam, stato, volume) {
   u.spazio14.value = f?.spazio ?? null;
   const br = u.bruma14.value;
   br.set(0, 0, 0, 0);
-  if (!volume || !f || !stato?.onda) return;
+  if (!volume || !f || !stato?.buio) return;
   const { ventoX, ventoZ, raggio, sotto, riparo, mira } = stato;
   u.mondo14.value.copy(cam.matrixWorld);
   br.set(ventoX, ventoZ, Math.min(1.24, 35 / raggio) * (1 - 0.32 * mira), sotto ? 0.29 : riparo ? 0.21 : 1);

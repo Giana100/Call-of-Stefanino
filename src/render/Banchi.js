@@ -86,7 +86,7 @@ export function banchi(engine, layer) {
   let ix, iz;
   return (p) => {
     const film = engine.film;
-    quad.visible = !!p.onda && !p.sotto && !p.riparo && (!film || !film.stats.volume);
+    quad.visible = !!p.buio && !p.sotto && !p.riparo && (!film || !film.stats.volume);
     if (!quad.visible) return;
     const c = engine.cam.position;
     const x = floor(c.x / 10),

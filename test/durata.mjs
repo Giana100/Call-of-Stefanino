@@ -79,7 +79,7 @@ await laboratorio((origin) =>
         if (j !== current) {
           current = j;
           drop = photo = false;
-          await a.ev("L.online.send('dev',{op:'load',wave:10,count:" + loads[j] + '})');
+          await a.ev("L.online.send('dev',{op:'load',seconds:402,count:" + loads[j] + '})');
         }
         if (!drop && duration - j * step > step * 0.47) {
           drop = true;

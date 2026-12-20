@@ -50,7 +50,7 @@ export class Loadout {
     const chosen = EQUIPMENT[main];
     if (!chosen || !foodUnlocked(diary, main) || chosen.oneUse || lanciabile(chosen))
       main = night ? STARTERS[0] : GIORNO[0];
-    this.items = [main, night ? STARTERS[1] : main === GIORNO[1] ? GIORNO[0] : GIORNO[1]];
+    this.items = night ? [main] : [main, main === GIORNO[1] ? GIORNO[0] : GIORNO[1]];
     this.orePiccole = night && orePiccole;
     if (this.orePiccole) this.items = [PRODUCTS_BY_ID.cantucci.id];
     this.levels = new Map();
