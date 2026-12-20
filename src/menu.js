@@ -15,6 +15,12 @@ export const profile = {
   ...saved.profile,
 };
 export const opt = {
+  combattimento: 0,
+  aiutoMira: 0.46,
+  cambioAuto: false,
+  ricaricaAuto: false,
+  scavalcaAuto: false,
+  rapidaCarte: false,
   sensitivity: 1,
   airControl: 0.36,
   hrtf: true,
@@ -151,6 +157,12 @@ const data = [
 ];
 const settings = [
   [
+    ['combattimento', 'Combattimento', ['Classic FPS', 'Assisted', 'Roguelike Auto']],
+    ['aiutoMira', 'Intensità della mira assistita', 0, 1, 0.05],
+    ['cambioAuto', 'Cambia arma a riserva esaurita'],
+    ['ricaricaAuto', 'Ricarica automatica'],
+    ['scavalcaAuto', 'Scavalca automaticamente'],
+    ['rapidaCarte', 'Carte rapide in partita'],
     ['sensitivity', 'Sensibilità mouse', 0.1, 3, 0.05],
     ['airControl', 'Controllo in aria', 0, 1, 0.02],
     ['fov', 'Campo visivo verticale', 48, 95, 1],
@@ -173,7 +185,7 @@ const settings = [
     ['hrtf', 'Audio binaurale · cuffie'],
   ],
 ];
-function save() {
+export function save() {
   try {
     localStorage.setItem(key, JSON.stringify({ profile, opt, binds, divise }));
   } catch {

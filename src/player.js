@@ -206,6 +206,10 @@ export function makePlayer(level, audio, catalog = EQUIPMENT, systems = {}) {
       s.slideTime =
       s.slide =
       s.hopTime =
+      s.rimbalzi =
+      s.corsaMuro =
+      s.inclina =
+      s.distacco =
       s.airJumps =
         0;
     coyote = M.coyote;
@@ -295,6 +299,9 @@ export function makePlayer(level, audio, catalog = EQUIPMENT, systems = {}) {
     if (key === 'dash') requestDash = true;
     if (key === 'crouch' && s.sprint > 0.65 && grounded && !lunge && !s.slideTime && s.stamina > 0.1) {
       s.slideTime = 0.71;
+      s.spintaScivolo = Math.max(10.6, Math.hypot(s.vx, s.vz) * 1.43);
+      s.scivoloX = s.vx;
+      s.scivoloZ = s.vz;
       s.stamina -= 0.07;
       s.posture = 1;
       audio.play('vault');
@@ -375,8 +382,8 @@ export function makePlayer(level, audio, catalog = EQUIPMENT, systems = {}) {
       s.inspect -
         dt * (key.aim || key.fire || s.reload >= 0 || swapTime >= 0 ? 7 : s.rare ? 1 / 3.27 : 1 / 2.35),
     );
-    const f = Number(!!key.forward) - Number(!!key.back),
-      r = Number(!!key.right) - Number(!!key.left);
+    const f = key.asseY ?? Number(!!key.forward) - Number(!!key.back),
+      r = key.asseX ?? Number(!!key.right) - Number(!!key.left);
     const norm = Math.max(1, Math.hypot(f, r));
     const fx = Math.sin(s.yaw),
       fz = -Math.cos(s.yaw);
@@ -389,6 +396,7 @@ export function makePlayer(level, audio, catalog = EQUIPMENT, systems = {}) {
         run?.dash()
       ) {
         s.dashTime = RUN.dashDuration;
+        if (!grounded) s.vertical = Math.max(1.9, s.vertical * 0.62);
         s.dashX = (!f && !r ? fx : dx) * RUN.dashSpeed;
         s.dashZ = (!f && !r ? fz : dz) * RUN.dashSpeed;
         s.slideTime = 0;
@@ -426,7 +434,12 @@ export function makePlayer(level, audio, catalog = EQUIPMENT, systems = {}) {
     const sprint = wantSprint && !winded;
     s.stamina = run?.timers.marathon
       ? 1
-      : clamp(s.stamina + dt * (sprint ? -0.06 / (1 + 0.2 * (lv?.stamina || 0)) : 0.1), 0, 1);
+      : clamp(
+          s.stamina +
+            dt * (sprint ? -0.06 / (1 + 0.2 * (lv?.stamina || 0) + 0.18 * (lv?.furia || 0)) : 0.1),
+          0,
+          1,
+        );
     s.momentum = clamp(s.momentum + dt * (sprint ? 0.33334 : -1.5), 0, 1);
     s.sprint = damp(s.sprint, sprint ? 1 : 0, wantSprint ? 9 : 18, dt);
     s.crouch = damp(s.crouch, s.posture === 1 ? 1 : 0, 14, dt);
@@ -466,14 +479,56 @@ export function makePlayer(level, audio, catalog = EQUIPMENT, systems = {}) {
       s.dashTime = Math.max(0, s.dashTime - dt);
     } else if (sliding) {
       const k = s.slideTime / 0.71;
-      s.vx = damp(s.vx, fx * (3.2 + 7.4 * k), 15, dt);
-      s.vz = damp(s.vz, fz * (3.2 + 7.4 * k), 15, dt);
+      const modulo = Math.hypot(s.scivoloX, s.scivoloZ) || 1;
+      const velocita = 3.2 + (s.spintaScivolo - 3.2) * k;
+      const sterzoX = (s.scivoloX / modulo) * 0.76 + fx * 0.24;
+      const sterzoZ = (s.scivoloZ / modulo) * 0.76 + fz * 0.24;
+      s.vx = damp(s.vx, sterzoX * velocita, 15, dt);
+      s.vz = damp(s.vz, sterzoZ * velocita, 15, dt);
     } else {
       s.vx = damp(s.vx, dx * velocity, pull, dt);
       s.vz = damp(s.vz, dz * velocity, pull, dt);
     }
-    const gravity = systems.events?.gravity ?? 1;
-    if (queued > 0 && !lunge && (coyote > 0 || (!grounded && s.airJumps < (lv?.double ?? 0)))) {
+    const gravity = (systems.events?.gravity ?? 1) * (1 - 0.07 * (lv?.luna || 0));
+    let muro = false;
+    s.distacco = Math.max(0, s.distacco - dt);
+    if (!grounded && !lunge && !s.dashTime && !s.distacco && (lv?.parete || lv?.molla)) {
+      const p = systems.fisica?.parete(s);
+      if (p && queued > 0 && s.rimbalzi < lv.molla) {
+        queued = 0;
+        coyote = 0;
+        s.rimbalzi++;
+        s.distacco = 0.23;
+        const radiale = s.vx * p.x + s.vz * p.z;
+        s.vx += p.x * (7.3 - radiale);
+        s.vz += p.z * (7.3 - radiale);
+        s.vertical = 6.37 + lv.canguro * 0.32;
+        if (run.syn.campanile && run.dashMax) {
+          run.dashes = run.dashMax;
+          run.timers.dash = 0;
+        }
+        audio.play('jump');
+      } else if (p && key.jump && f > 0 && s.corsaMuro < 0.8 * lv.parete && s.vertical < 3.2) {
+        const tangent = fx * p.z - fz * p.x;
+        if (Math.abs(tangent) > 0.41) {
+          const v = Math.sign(tangent) * Math.max(6.94, velocity * 1.1);
+          s.vx = p.z * v - 0.68 * p.x;
+          s.vz = -p.x * v - 0.68 * p.z;
+          s.corsaMuro += dt;
+          muro = true;
+          s.inclina = damp(s.inclina, Math.sign(tangent), 12, dt);
+          s.vertical = Math.max(0, s.vertical - dt * 5);
+          if (Math.floor(s.corsaMuro * 4) !== Math.floor((s.corsaMuro - dt) * 4))
+            audio.play('step', { material: 'stone' });
+        }
+      }
+    }
+    if (!muro) s.inclina = damp(s.inclina, 0, 12, dt);
+    if (
+      queued > 0 &&
+      !lunge &&
+      (coyote > 0 || (!grounded && s.airJumps < (lv?.double || 0) + (run?.syn.rapace ? 1 : 0)))
+    ) {
       queued = 0;
       if (s.posture && systems.fisica && !systems.fisica.libero(s, s.x, s.z, s.feet, 1.82)) queued = 0;
       else if (s.posture && !sliding) s.posture = 0;
@@ -487,10 +542,20 @@ export function makePlayer(level, audio, catalog = EQUIPMENT, systems = {}) {
           audio.presa?.('cloth', { intensity: 0.47, rate: end.fascia === 'rapido' ? 1.18 : 0.83 });
           if (end.height > 1.28) audio.presa?.('strain', { intensity: 0.49, delay: 0.08 });
         } else {
-          if (!coyote) s.airJumps++;
+          if (!coyote) {
+            s.airJumps++;
+            if (lv?.falco) run?.timer('falco', 3);
+          } else if (s.hopTime && lv?.hop) {
+            const boost = 1 + 0.044 * lv.hop;
+            s.vx *= boost;
+            s.vz *= boost;
+          }
           s.vertical =
             Math.sqrt(2 * M.gravita * M.salto) *
-            Math.sqrt((1 + 0.2 * (lv?.jump || 0)) * (1 + (s.hopTime ? 0.09 * (lv?.hop || 0) : 0)));
+            Math.sqrt(
+              (1 + 0.2 * (lv?.jump || 0) + 0.14 * (lv?.canguro || 0)) *
+                (1 + (s.hopTime ? 0.09 * (lv?.hop || 0) : 0)),
+            );
           grounded = false;
           coyote = 0;
           audio.play('jump');
@@ -523,7 +588,7 @@ export function makePlayer(level, audio, catalog = EQUIPMENT, systems = {}) {
       if (e.t === 1) {
         lunge = s.traverse = null;
         s.land = 0.63;
-        s.airJumps = 0;
+        s.rimbalzi = s.corsaMuro = s.airJumps = 0;
         s.glideTime = 0;
         traversal?.land(s, e);
         s.vault = 0;
@@ -559,12 +624,12 @@ export function makePlayer(level, audio, catalog = EQUIPMENT, systems = {}) {
       if (invert) grounded = false;
       if (!grounded) {
         if (invert) s.vertical = Math.min(5.6, Math.max(1.8, s.vertical) + dt * 12);
-        else s.vertical -= M.gravita * gravity * dt;
-        if (run?.syn.bird && key.jump && s.vertical < 0 && s.glideTime < 1.8) {
+        else if (!muro) s.vertical -= M.gravita * gravity * dt;
+        if (key.jump && s.vertical < 0 && s.glideTime < (run?.durataPlanata || 0)) {
           s.glideTime += dt;
           s.vertical = Math.max(-1.75, s.vertical);
         }
-        s.feet += (s.vertical + (invert ? 0 : M.gravita * gravity * dt * 0.5)) * dt;
+        s.feet += (s.vertical + (invert || muro ? 0 : M.gravita * gravity * dt * 0.5)) * dt;
         traversal?.ceiling(s);
       }
       if (grounded || s.feet <= s.groundY) {
@@ -572,7 +637,7 @@ export function makePlayer(level, audio, catalog = EQUIPMENT, systems = {}) {
           s.land = clamp(-s.vertical / 5, 0.22, 1);
           s.landForce = clamp(-s.vertical / 10, 0, 1.65);
           s.hopTime = 0.36;
-          s.airJumps = 0;
+          s.rimbalzi = s.corsaMuro = s.airJumps = 0;
           s.glideTime = 0;
           const damage = run?.impact(-s.vertical);
           if (damage) systems.emit?.('fall', { amount: damage });
@@ -712,7 +777,7 @@ export function makePlayer(level, audio, catalog = EQUIPMENT, systems = {}) {
       -s.yaw + side * scossa,
       (-s.strafe * 0.024 + 0.009 * pulse * Math.sin(s.phase)) * opt.bob +
         side * 0.22 * scossa +
-        0.095 * s.slide * opt.bob,
+        (0.095 * s.slide + 0.13 * s.inclina) * opt.bob,
       'YXZ',
     );
     position.y -= (s.action?.dip || 0) * (s.action?.releasing ? filmCue : 1);
@@ -851,6 +916,14 @@ export function makePlayer(level, audio, catalog = EQUIPMENT, systems = {}) {
     look,
     press,
     update,
+    riallinea(v) {
+      grounded = !v.air;
+      coyote = grounded ? M.coyote : 0;
+      if (v.y != null) smoothed = s.feet = v.y;
+      for (const k of ['vx', 'vz', 'vertical', 'glideTime', 'airJumps', 'stamina', 'rimbalzi', 'corsaMuro'])
+        if (Number.isFinite(v[k])) s[k] = v[k];
+      s.onGround = grounded;
+    },
     cancel() {
       s.ordine = 0;
       s.albumAperto = s.impulso = s.alt = s.primario = false;

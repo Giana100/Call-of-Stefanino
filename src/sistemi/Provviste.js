@@ -151,7 +151,7 @@ export class Provviste {
       frac = 1;
     for (const i of l.items) {
       const w = EQUIPMENT[i],
-        q = l.reserve[i] / capienza(w);
+        q = l.reserve[i] / (l.limite?.(w) ?? capienza(w));
       if (famiglia(w) >= 0 && q < frac) {
         f = famiglia(w);
         frac = q;

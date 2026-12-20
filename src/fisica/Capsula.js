@@ -204,6 +204,23 @@ export class Capsula {
   }
   // Avanzamento conservativo a sottopassi di al massimo mezzo raggio,
   // proiezione sulla tangente e ricontrollo della seconda parete agli spigoli.
+  parete(s) {
+    if (s.layer < 0 || s.indoor || s.climbing || s.traverse) return null;
+    const n = this.norm;
+    let p = null,
+      distanza = 0;
+    for (const o of this.map.zona(s.x, s.z)) {
+      if (!vivo(o) || !pianta(o, s) || o.window || o.h < 1.5 || this.escluso(o, s.x, s.z)) continue;
+      const y = quota(o, s.x, s.z);
+      if (y - s.feet < 0.9 || y - o.h > s.feet + 0.58) continue;
+      const d = normale(o, s.x, s.z, R + 0.16, n);
+      if (d > distanza) {
+        distanza = d;
+        p = { x: n.x, z: n.z };
+      }
+    }
+    return p;
+  }
   sposta(s, mx, mz, grounded) {
     const n = max(1, ceil(hypot(mx, mz) / (R * 0.49)));
     let urto = null;

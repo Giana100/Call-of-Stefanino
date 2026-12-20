@@ -105,7 +105,7 @@ export class ProdigiFX {
           if (a.dead || a.layer !== s.layer) continue;
           const d = hypot(a.x - s.x, a.z - s.z);
           if (d > 6 * l.senso) continue;
-          const j = Math.round(((atan2(a.x - s.x, s.z - a.z) + s.yaw) * 12) / giro);
+          const j = Math.round(((atan2(a.x - s.x, s.z - a.z) - s.yaw) * 12) / giro);
           const i = ((j % 12) + 12) % 12;
           f[i] = max(f[i], 1 - (0.72 * d) / (6 * l.senso));
         }

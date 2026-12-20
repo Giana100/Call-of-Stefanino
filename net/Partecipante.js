@@ -132,6 +132,7 @@ export class Partecipante {
     this.queue.length = 0;
     this.held = 0;
     decodeKeys(0, this.keys);
+    this.keys.asseX = this.keys.asseY = undefined;
     this.player.cancel();
     if (!keepSequence) this.received = this.ack = 0;
     this.noInput = 0;
@@ -156,7 +157,21 @@ export class Partecipante {
       this.queue[0].press |= first.press;
     }
     const aria = Number.isInteger(m.aria) ? min(100, max(0, m.aria)) * 0.01 : 0.36;
-    this.queue.push({ seq: m.seq, mask: m.mask, press: m.press, yaw: angolo(m.yaw), pitch: m.pitch, aria });
+    const stick =
+      Array.isArray(m.stick) &&
+      m.stick.length === 2 &&
+      m.stick.every((k) => Number.isInteger(k) && Math.abs(k) <= 127)
+        ? m.stick
+        : null;
+    this.queue.push({
+      seq: m.seq,
+      mask: m.mask,
+      press: m.press,
+      yaw: angolo(m.yaw),
+      pitch: m.pitch,
+      aria,
+      stick,
+    });
   }
   update(dt) {
     const { c, s, player, sim, p } = this;
@@ -178,6 +193,8 @@ export class Partecipante {
       const press = t.press | (t.mask & ~this.held);
       this.held = t.mask;
       decodeKeys(t.mask, keys);
+      keys.asseX = t.stick ? t.stick[0] / 127 : undefined;
+      keys.asseY = t.stick ? t.stick[1] / 127 : undefined;
       if (this.life === 'down' && press & mask.interact) sim.aid.signal(this);
       if (alive)
         for (let i = 0; i < TASTI.length; i++)
@@ -196,6 +213,7 @@ export class Partecipante {
           }
     } else if ((this.noInput += dt) > 0.34) {
       decodeKeys(0, keys);
+      keys.asseX = keys.asseY = undefined;
       this.held = 0;
     }
     this.loud = max(0, this.loud - dt);

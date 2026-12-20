@@ -35,6 +35,8 @@ import { menu, binds, profile, opt, pretty } from './menu.js';
 const $ = (s) => document.getElementById(s),
   game = $('game'),
   D = Math.PI / 180;
+import { Mira } from './alba/Mira.js';
+const mira = new Mira();
 const avvio = new Avvio();
 const report = (e) => {
   if (!avvio.stats.ready) avvio.fail();
@@ -198,6 +200,7 @@ function panel(name = '') {
   }
 }
 function resetInput() {
+  mira.reset();
   disarmaUscita();
   if (regia) regia.keys = {};
   keys = {};
@@ -561,6 +564,17 @@ function action(code, down) {
     if (code.startsWith('Arrow')) arrow[code] = down;
     return;
   }
+  if (
+    down &&
+    (k === 'fire' ||
+      k === 'aim' ||
+      k === 'melee' ||
+      k === 'grenade' ||
+      k === 'cycle' ||
+      k === 'one' ||
+      k === 'two')
+  )
+    mira.manuale(0.45);
   if (k === 'aim' && opt.toggle && !EQUIPMENT[player.s.weapon].secondario) {
     if (down) keys.aim = holdAim = !holdAim;
     return;
@@ -809,7 +823,10 @@ document.addEventListener('mousemove', (e) => {
       dy = e.movementY;
     if (Math.abs(dx) + Math.abs(dy) < 1250) {
       if (regia.free) regia.look(dx, dy, opt.sensitivity);
-      else player.look(dx, dy, opt);
+      else {
+        if (Math.abs(dx) + Math.abs(dy) > 2) mira.manuale(0.22);
+        player.look(dx, dy, opt);
+      }
     }
   }
 });
@@ -1067,12 +1084,17 @@ function tick(t) {
     s.evening = manager.night || opt.evening;
     const keyX = (arrow.ArrowRight ? 1 : 0) - (arrow.ArrowLeft ? 1 : 0),
       keyY = (arrow.ArrowDown ? 1 : 0) - (arrow.ArrowUp ? 1 : 0);
-    if (keyX || keyY) player.look(keyX * 995 * dt, keyY * 702 * dt, opt);
+    if (keyX || keyY) {
+      mira.manuale(0.22);
+      player.look(keyX * 995 * dt, keyY * 702 * dt, opt);
+    }
     level.update(dt);
     const net = manager.session.coop;
     const input = mode === 'play' && !mouse.attesa ? keys : {};
-    const held = net ? online.aid.filter(input) : input;
     net?.adjust(dt);
+    const guida =
+      mode === 'play' && !mouse.attesa && !regia.live ? mira.tick(dt, manager.session, input, opt) : input;
+    const held = net ? online.aid.filter(guida) : guida;
     const shot = player.update(dt, held, opt);
     net?.input(dt, held);
     const pausa = Math.min(dt, manager.session.stop);
@@ -1258,6 +1280,7 @@ async function init() {
   avvio.finish();
   if (typeof __LUCO_LAB__ !== 'undefined' && __LUCO_LAB__ && location.hostname === '127.0.0.1')
     window.L = {
+      mira,
       get officina() {
         return officina;
       },

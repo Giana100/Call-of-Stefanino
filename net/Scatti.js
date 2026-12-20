@@ -19,6 +19,8 @@ export function giocatore(a) {
     stamina: n(s.stamina),
     slideTime: n(s.slideTime),
     airJumps: s.airJumps,
+    rimbalzi: s.rimbalzi,
+    corsaMuro: n(s.corsaMuro),
     vx: n(s.vx),
     vz: n(s.vz),
     vertical: n(s.vertical),

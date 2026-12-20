@@ -131,6 +131,10 @@ export class Replica {
       seq,
       move: this.nextMove,
       mask: encodeKeys(keys),
+      stick:
+        keys.asseX != null || keys.asseY != null
+          ? [Math.round((keys.asseX || 0) * 127), Math.round((keys.asseY || 0) * 127)]
+          : undefined,
       aria: Math.round((this.c.opt?.airControl ?? 0.36) * 100),
       press: this.presses,
       yaw: angolo(s.yaw),
@@ -222,6 +226,7 @@ export class Replica {
     if (v.move !== this.nextMove) {
       player.moveTo(v.x, v.z, v.yaw, v.pitch);
       s.feet = s.groundY = v.y;
+      player.riallinea(v);
       s.layer = v.layer;
       s.posture = v.posture;
       this.history.length = 0;
@@ -250,9 +255,14 @@ export class Replica {
       dz = v.z - item.z,
       error = hypot(dx, dz);
     this.maxError = max(error, this.maxError);
-    if (error > 2.3 || (!s.climbing && v.layer !== s.layer && !s.traverse)) {
+    if (
+      error > 2.3 ||
+      (!v.climb && !s.climbing && !s.traverse && Math.abs(v.y - item.y) > 1.75) ||
+      (!s.climbing && v.layer !== s.layer && !s.traverse)
+    ) {
       player.moveTo(v.x, v.z, s.yaw, s.pitch);
       s.feet = s.groundY = v.y;
+      player.riallinea(v);
       s.layer = v.layer;
       this.history.length = 0;
       this.fx = this.fz = 0;

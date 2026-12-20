@@ -133,7 +133,7 @@ export function horde(list) {
 const fields = (
   'move x y z yaw pitch crouch prone stamina slideTime airJumps vx vz vertical sprint posture slide vault glideTime wading ' +
   'tVault hold hand ladderPhase ladderU ladderH ladderDir ladderFast ladderUp air layer climb ads inspect phase dash ' +
-  'weapon reload fire bread health max shield armor life grace bleed limit help helper progress carry carriedBy money ready action doing ladder eye rapido torcia aspetto rare cambio'
+  'weapon reload fire bread health max shield armor life grace bleed limit help helper progress carry carriedBy money ready action doing ladder eye rapido torcia aspetto rare cambio rimbalzi corsaMuro'
 ).split(' ');
 const maschere = Math.ceil(fields.length / 32);
 const known = new Set(['id', ...fields]);
