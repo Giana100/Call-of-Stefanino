@@ -74,12 +74,13 @@ export class Esperienza {
       }
       if (a.picked) {
         const d = hypot(x, y + 0.8, z),
-          k = min(1, (dt * max(12, 5 * d)) / max(0.01, d));
+          k = min(1, (dt * max(12, 5 * d) * (1 + 0.2 * r.lv.campo)) / max(0.01, d));
         a.x += x * k;
         a.z += z * k;
         a.y += (y + 0.8) * k;
         if (d < 0.52) {
           xp += r.gain(a.value);
+          if (r.syn.spuntino) r.heal(8);
           a.live = false;
           continue;
         }

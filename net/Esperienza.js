@@ -9,6 +9,8 @@ export class Esperienza {
     this.serial = 0;
     this.orbs = new Map();
     this.team = 0;
+    this.celle = new Set();
+    this.secondi = 0;
   }
   get threshold() {
     return RUN.firstThreshold + (this.level - 1) * RUN.growth;
@@ -22,7 +24,7 @@ export class Esperienza {
   bind(a) {
     const r = a.c.run;
     r.powers.team();
-    r.sharedGain = (value) => this.earn(value, a);
+    r.sharedGain = (value, combat) => this.earn(value, a, combat);
     r.level = this.level;
     r.xp = this.points;
     if (this.level > 1 || this.sim.state.seconds >= 30) this.prepare(a);
@@ -45,11 +47,17 @@ export class Esperienza {
     if (a.c.loadout.items.includes(tool)) a.player.equip(tool, true);
     r.economy.balance = min(720, 60 * max(1, Math.floor(this.sim.state.seconds / 45)));
   }
-  earn(raw, source) {
+  earn(raw, source, combat = false) {
     if (!Number.isFinite(raw) || raw <= 0) return 0;
     const { sim } = this;
     const bonus = 1 + min(0.4, 0.05 * this.ranks('spirit'));
-    const value = round(raw * bonus * (source?.c.run.multiplier || 1));
+    const value = max(
+      1,
+      round(
+        (raw * bonus * (source?.c.run.multiplier || 1)) /
+          (combat ? Math.sqrt(max(1, sim.orda.factor?.volume || 1)) : 1),
+      ),
+    );
     const before = this.level;
     this.points += value;
     while (this.points >= this.threshold) {
@@ -65,7 +73,6 @@ export class Esperienza {
     return value;
   }
   drop(a, d) {
-    this.earn(d.xp, a);
     if (!Number.isFinite(d.x) || !Number.isFinite(d.y) || !Number.isFinite(d.z)) return;
     if (this.orbs.size >= RUN.xpLimit) this.orbs.delete(this.orbs.keys().next().value);
     this.orbs.set(++this.serial, {
@@ -76,7 +83,7 @@ export class Esperienza {
       z: d.z,
       layer: d.layer || 0,
       kind: d.kind,
-      xp: max(1, round(d.xp * 0.25)),
+      xp: d.xp,
     });
   }
   packet(p) {
@@ -149,12 +156,14 @@ export class Esperienza {
           (s.x - o.x) ** 2 + (s.z - o.z) ** 2 > a.c.run.magnet ** 2
         )
           continue;
-        const xp = this.earn(o.xp, a);
+        const xp = this.earn(o.xp, a, true);
+        if (a.c.run.syn.spuntino) a.c.run.heal(8);
         send(a.p.peer, 'note', { k: 'xp', d: { xp, sound: true } });
         this.orbs.delete(id);
         break;
       }
     }
+    for (const a of alive) a.c.run.esplora(dt, a.s, this, dt / alive.length);
     const rally = this.ranks('rally');
     if (
       rally &&

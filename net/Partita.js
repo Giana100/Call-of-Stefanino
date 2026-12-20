@@ -182,6 +182,10 @@ export class Partita {
     if (a.c.run.hp <= 0) this.aid.down(a);
   }
   effect(a, k, d) {
+    if (k === 'prodigio') {
+      this.room.event('prodigio', { ...d, id: a.id });
+      return;
+    }
     if (k === 'fireFood') {
       (a.portate[d.tool.id] ??= [0, 0])[0]++;
       return;
@@ -192,12 +196,17 @@ export class Partita {
       return;
     }
     if (k === 'pickup') {
+      a.c.run.stat.oggetti++;
       if (d.rank >= 4) a.stats.legend++;
       this.room.event('pickup', { id: a.id, item: d.id, rank: d.rank, code: d.code });
       return;
     }
     if (k === 'subtitle' || k === 'radio' || k === 'discovery' || k === 'announce') {
       send(a.p.peer, 'note', { k, d: { id: d.id, line: d.line, money: d.money, secret: d.secret } });
+      return;
+    }
+    if (k === 'cimelio' || k === 'mutazione') {
+      if (a.p.peer) send(a.p.peer, 'note', { k, d });
       return;
     }
     if (k === 'orb') {
@@ -260,6 +269,7 @@ export class Partita {
       const mob = this.z.actors.find((a) => a.serialNo === d.serial);
       const killer = actor || this.actors.get(mob?.owner);
       if (killer) {
+        killer.c.combat.prodigi.ucciso(d);
         killer.stats.kills++;
         this.market.kill();
         killer.c.run.killed(d);
@@ -298,6 +308,7 @@ export class Partita {
         a.owner = actor.id;
         a.attacks.set(actor.id, this.n);
         actor.c.run.leech(d.amount);
+        actor.c.combat.prodigi.colpito(d);
       }
       this.room.event(k, {
         id: actor?.id,
@@ -338,6 +349,7 @@ export class Partita {
       this.world.actor = this.source = a;
       a.update(dt);
       // I lanci già partiti continuano anche dopo una caduta o una perdita di rete.
+      if (a.active) a.c.combat.prodigi.tick(dt, a.s);
       a.c.combat.tick(dt, a.s);
       this.source = null;
     }

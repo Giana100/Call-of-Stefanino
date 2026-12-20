@@ -34,7 +34,7 @@ export function lancia(c, ray, w, power, s) {
     tool: w,
     life,
     gravity,
-    bounces,
+    bounces: bounces + (c.ctx.run?.lv?.rimpallo || 0),
     age: 0,
     back: false,
     parata: null,

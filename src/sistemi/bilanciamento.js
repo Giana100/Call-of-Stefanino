@@ -9,6 +9,7 @@ export const ORDA = {
 export const REWARDS = {
   // Stefanini ed esperienza base. L'esperienza delle uccisioni cade nel mondo.
   aid: [90, 14],
+  stipendio: [1, 0],
   common: [10, 8],
   special: [30, 13],
   elite: [75, 23],
@@ -20,11 +21,11 @@ export const REWARDS = {
 };
 export const RUN = {
   firstThreshold: 30,
-  growth: 12,
+  growth: 8,
   rerollCost: 50,
   rerollStep: 25,
   maxChoices: 5,
-  baseMagnet: 2.9,
+  baseMagnet: 4.25,
   comboWindow: 3.2,
   dashDuration: 0.18,
   dashSpeed: 17,

@@ -837,7 +837,7 @@ export function makePlayer(level, audio, catalog = EQUIPMENT, systems = {}) {
           .normalize()
           .applyQuaternion(cam.quaternion);
         shot = new T.Ray(position.clone(), d);
-        recoil += tool.force * (1 - 0.35 * s.ads);
+        recoil += (tool.force * (1 - 0.35 * s.ads)) / (systems.run?.massa || 1);
         side += Math.sin(shotNo * 2.73) * (tool.key === 'grissini' ? 0.0018 : 0.008) + onda * 0.6;
       }
     }

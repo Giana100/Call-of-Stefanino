@@ -242,7 +242,7 @@ await laboratorio((origin) =>
         const value = food ? +choose : -1;
         if (food) assert(Number.isInteger(value) && value >= 0);
         const r = await p.ev(
-          '(()=>{const g=L.manager.game;if(!g._begin){g._begin=g.begin;g.begin=function(...a){this._begin(...a);this.waiting=window.N;this.state.remaining=this.state.total=window.N}}window.N=' +
+          '(()=>{const g=L.manager.game;window.N=' +
             n +
             '; g.director.capacity=()=>window.N;document.getElementById("sampleWeapon").value="' +
             value +

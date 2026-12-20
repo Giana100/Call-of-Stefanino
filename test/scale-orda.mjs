@@ -6,7 +6,7 @@ const { g, step } = squadra(1),
   p = pl.s,
   c = pl.c,
   z = g.z;
-g.game.waiting = 0;
+
 g.game.spawn = 901;
 c.run.timer('grace', 990);
 const fallimenti = [],

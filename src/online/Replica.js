@@ -177,7 +177,10 @@ export class Replica {
     r.shield = v.shield;
     r.economy.balance = v.money;
     if (u.lv) Object.assign(r.lv, u.lv);
-    r.synergies.discover(r.lv);
+    r.cimeli = u.cimeli || {};
+    r.aiuto = u.aiuto || {};
+    r.offertaUsata = u.offertaUsata;
+    r.synergies.discover(r.lv, r.cimeli);
     r.teamSpeed = u.speedBonus;
     r.teamDamage = u.damageBonus;
     r.economy.earned = u.earned;
@@ -346,6 +349,7 @@ export class Replica {
   }
 
   event(k, d) {
+    if (k === 'prodigio') return this.c.prodigiFx.mostra(d);
     this.host.aid.event(k, d);
     this.scene.event(k, d);
     this.sky.event(k, d);

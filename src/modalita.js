@@ -103,7 +103,7 @@ export class GameModeManager {
       if (test?.stress) {
         const c = this.session;
         c.run.timer('grace', 60);
-        this.game.stress(c.player.s, stream(test.seed));
+        this.game.stress(c.player.s, stream(test.seed), Math.min(200, this.game.director.capacity(900)));
         this.announce(
           'VERIFICA   /   60 s DI PROTEZIONE',
           '14:00  /  L’ULTIMA NOTTE',

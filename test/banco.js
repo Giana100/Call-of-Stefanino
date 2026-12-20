@@ -29,7 +29,7 @@ export function setup(wall) {
   };
   const game = new Incubo(engine, level, emit, {}, stream(44));
   game.start(9);
-  game.waiting = 0;
+
   const run = new RoguelikeProgression({ emit }),
     loadout = new Loadout();
   const context = { emit, engine, level, game, run, loadout };

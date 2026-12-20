@@ -128,7 +128,10 @@ export class ShopManager {
   }
   price(product) {
     return Math.ceil(
-      product.price * (this.events?.has?.('sale') ? 0.5 : 1) * (1 - (this.online?.discount || 0)),
+      product.price *
+        (this.events?.has?.('sale') ? 0.5 : 1) *
+        (1 - (this.online?.discount || 0)) *
+        (1 - (this.run.sconto || 0)),
     );
   }
   list(id) {
@@ -200,6 +203,7 @@ export class ShopManager {
       this.forecast = this.game.nextBoss;
       result = this.forecast.name + ' · ' + this.forecast.ability;
     }
+    if (r.syn.convenienza) r.gain(cost * 0.2);
     r.emit('purchase', { shop, id, result, cost });
     return { ok: true, cost, result };
   }

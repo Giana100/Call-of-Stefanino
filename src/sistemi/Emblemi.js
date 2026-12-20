@@ -1,4 +1,10 @@
+import { SEGNI } from '../alba/Doni.js';
+import { SEGNI_TESORI } from '../alba/Cimeli.js';
 const glyphs = {
+  ...SEGNI_TESORI,
+  ...SEGNI,
+  adrenaline:
+    'M5 42L10 30 28 12 37 21 18 40 11 37ZM26 9L40 23M28 5L43 20M14 27L18 31M20 21L24 25M8 38L4 44',
   aid: 'M4 15h40v25H4zM16 15V8h16v7m-8 5v15m-7-8h14',
   kin: 'M16 26a9 9 0 1 0 0-18 9 9 0 1 0 0 18m14-18a9 9 0 0 1 0 18M3 41c2-19 25-19 27 0m3-12q10 2 12 12',
   guardian: 'M22 22Q8 7 4 8q-1 20 15 27m7-13Q40 7 44 8q1 20-15 27M24 26v16m-7-9h14M15 7q9-6 18 0-9 6-18 0',

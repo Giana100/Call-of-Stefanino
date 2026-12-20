@@ -91,7 +91,7 @@ test('Contrade · dieci inseguimenti nella simulazione di rete, da e verso la st
       s.feet = a.c.traversal.ground(s.x, s.z);
       s.groundY = s.feet;
       g.game.spawn = 100;
-      g.game.waiting = 0;
+
       const z = g.z.add(s, 4, null, { x: q.x, z: q.z, y: a.c.traversal.ground(q.x, q.z), layer: 0 }, 0);
       Object.assign(z, {
         birth: 1,

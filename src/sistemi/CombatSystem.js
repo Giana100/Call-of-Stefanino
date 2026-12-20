@@ -1,3 +1,4 @@
+import { Prodigi } from '../alba/Prodigi.js';
 import { rinvia } from '../brigata/Parata.js';
 import { Compagnia } from '../brigata/Compagnia.js';
 import * as T from 'three';
@@ -32,6 +33,7 @@ const projectile = () => ({ pos: V(), velocity: V(), skip: new Set(), live: fals
 export class CombatSystem {
   constructor(context) {
     this.ctx = context;
+    this.prodigi = new Prodigi(this);
     this.banda = new Compagnia(this);
     this.shots = pool(LOOT.rollingLimit, projectile);
     this.zones = pool(45, () => ({ pos: V(), live: false }));
@@ -51,6 +53,7 @@ export class CombatSystem {
     for (const a of this.attese) a.live = false;
     this.feste.length = 0;
     this.banda.reset();
+    this.prodigi.reset();
     this.catastrophe = 0;
     this.elapsed = 0;
     this.grappolo = null;
@@ -112,6 +115,7 @@ export class CombatSystem {
       });
     const target = ray.at(min(distance, tool.zoom ? 228 : 72), V());
     this.emit('trace', { start: muzzle, end: target, tool, key: tool.key });
+    if (first && tool.food && c.run.lv.rimpallo) this.prodigi.rimbalza(first, tool, power, used);
     return first || wall;
   }
   melee(ray, tool, power, reach, spread, options = {}) {

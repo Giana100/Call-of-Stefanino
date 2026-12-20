@@ -189,18 +189,21 @@ export class Loadout {
   }
   // Una porzione corrisponde a un caricatore di dimensioni specifiche.
   // Un prelievo parziale non erode il contenuto che rimane nel contenitore.
+  limite(w) {
+    return Math.ceil(capienza(w) * (this.ctx?.run?.capienza || 1));
+  }
   serve(f) {
     return this.items.filter(
-      (i) => famiglia(EQUIPMENT[i]) === f && this.reserve[i] < capienza(EQUIPMENT[i]),
+      (i) => famiglia(EQUIPMENT[i]) === f && this.reserve[i] < this.limite(EQUIPMENT[i]),
     );
   }
   rifornisci(f, porzioni = 1) {
     if (!Number.isFinite(porzioni) || porzioni <= 0 || f < 0) return 0;
-    const q = (i) => this.reserve[i] / capienza(EQUIPMENT[i]);
+    const q = (i) => this.reserve[i] / this.limite(EQUIPMENT[i]);
     const before = porzioni;
     for (const i of this.serve(f).sort((a, b) => q(a) - q(b))) {
       const w = EQUIPMENT[i];
-      const n = limita(porzioni * w.capacity + 1e-6, 0, capienza(w) - this.reserve[i]);
+      const n = limita(porzioni * w.capacity + 1e-6, 0, this.limite(w) - this.reserve[i]);
       if (!n) continue;
       this.reserve[i] += n;
       porzioni -= n / w.capacity;
@@ -209,10 +212,10 @@ export class Loadout {
     return before - porzioni;
   }
   manca() {
-    return this.items.some((id) => this.reserve[id] < capienza(EQUIPMENT[id]));
+    return this.items.some((id) => this.reserve[id] < this.limite(EQUIPMENT[id]));
   }
   pieno() {
-    for (const id of this.items) this.reserve[id] = capienza(EQUIPMENT[id]);
+    for (const id of this.items) this.reserve[id] = this.limite(EQUIPMENT[id]);
     this.revisione++;
   }
   carica(w, quanti) {

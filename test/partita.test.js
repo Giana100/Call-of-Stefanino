@@ -13,10 +13,10 @@ import { BossManager } from '../src/incubo.js';
 const play = (seed = 18, extra = {}) => new RoguelikeProgression({ random: stream(seed), ...extra });
 test('Carte · cinque scelte distinte, costo, coda, speciali, esaurimento e maestrie', () => {
   const r = play();
-  assert.equal(POWER_UPS.length, 30);
+  assert.equal(POWER_UPS.length, 62);
   assert.equal(r.gain(29), 29);
   assert.equal(r.deal(), null);
-  r.gain(43);
+  r.gain(39);
   assert.equal(r.pending.length, 2);
   const first = r.deal();
   assert.equal(first.level, 2);
@@ -62,7 +62,7 @@ test('Sinergie · dieci coppie attive una volta sola con effetti misurabili e re
         if (k === 'synergy') seen.push(v.id);
       },
     });
-  for (const pair of EVOLUTIONS) {
+  for (const pair of EVOLUTIONS.slice(0, 10)) {
     assert.ok(r.upgrade(pair.left));
     assert.ok(r.upgrade(pair.right));
     assert.ok(r.syn[pair.id]);

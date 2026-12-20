@@ -1,3 +1,4 @@
+import { DONI } from '../alba/Doni.js';
 import { RUN, RARITIES, weighted } from './bilanciamento.js';
 // La descrizione è una funzione del rango, usata sia in fase di scelta sia nel diario.
 const pct = (n) => String(+n.toFixed(2)).replace('.', ',') + '%';
@@ -76,8 +77,14 @@ export const POWER_UPS = [
     'Adrenalina',
     10,
     1,
-    'pulse',
-    (n) => 'Dopo una vittima, velocità e cadenza +' + pct(4 * n) + ' per 3 s',
+    'adrenaline',
+    (n) =>
+      'Per 3 s, velocità e cadenza +' +
+      pct(4 * n) +
+      '. Danni +' +
+      pct(n * 2) +
+      ' ogni 3 vittime in serie, fino a ' +
+      pct(n * 8),
   ],
   [
     'immortal',
@@ -95,6 +102,7 @@ export const POWER_UPS = [
     'clover',
     (n) => 'Doppio compenso in Stefanini ed EXP nel ' + pct(n * 6) + ' dei casi',
   ],
+  ...DONI,
   ['hunger', 'Fame chimica', 10, 1, 'bread', (n) => 'Danni alimentari e cure da cibo +' + pct(8 * n)],
 ];
 // A catalogo esaurito restano sempre cinque scelte, senza far ricomparire una carta massimizzata.
@@ -215,7 +223,7 @@ export class PowerUpManager {
     return true;
   }
   get luck() {
-    return 1 + 0.15 * this.ranks.luck;
+    return 1 + 0.15 * this.ranks.luck + (this.bonus || 0);
   }
   preview(id) {
     const c = CARDS[id],
@@ -234,16 +242,22 @@ export class PowerUpManager {
       if (special && i === 0) candidates = pool.filter((c) => c.rarity >= 4);
       const fresh = candidates.filter((c) => !seen.has(c.id));
       if (fresh.length) candidates = fresh;
+      // Si estrae prima la rarità. Aggiungere una ricetta non cambia il rapporto fra i sei colori.
+      const disponibili = new Set(candidates.map((c) => c.rarity));
+      const tier = weighted(
+        RARITIES,
+        (q) =>
+          disponibili.has(q.id)
+            ? q.weight * (q.id >= 2 ? this.luck : 1) * (special && q.id >= 3 ? 4 : 1)
+            : 0,
+        this.rng,
+      ).id;
       const card = weighted(
-        candidates,
+        candidates.filter((c) => c.rarity === tier),
         (c) => {
-          const odds = RARITIES[c.rarity].weight;
-          return (
-            Math.sqrt(odds) *
-            (c.rarity >= 2 ? this.luck : 1) *
-            (special && c.rarity >= 3 ? 4 : 1) *
-            (this.ranks[c.id] ? 1.32 : 1)
-          );
+          const livello = this.ranks[c.id];
+          const affinita = this.pair?.(c.id) ? 2.1 : 1;
+          return (livello ? 1.64 : 1) * affinita;
         },
         this.rng,
       );

@@ -1,3 +1,4 @@
+import { ProdigiFX } from '../alba/ProdigiFX.js';
 import { Risposta } from './Risposta.js';
 import { Incontri } from '../paese/Incontri.js';
 import { Paese } from '../paese/Paese.js';
@@ -47,6 +48,7 @@ export class Sessione {
     this.combat = new CombatSystem(this);
     this.engine.scene.userData.buio = game.piazza.buio;
     this.fx = new EffettiDispensa(this);
+    this.prodigiFx = new ProdigiFX(this);
     this.xp = new Esperienza(this);
     this.foley = new Foley(this);
     this.presenze = new Presenze();
@@ -150,6 +152,7 @@ export class Sessione {
     this.game.piazza.pulisci();
     apriVarchi(this.engine.bins, this.game.piazza);
     this.fx.reset();
+    this.prodigiFx.reset();
     this.xp.reset();
     this.gui?.reset();
   }
@@ -180,7 +183,11 @@ export class Sessione {
       case 'chapter':
         r.flush();
         break;
+      case 'prodigio':
+        this.prodigiFx.mostra(d);
+        return;
       case 'kill':
+        this.combat.prodigi.ucciso(d);
         d.money = r.killed(d);
         this.provviste.premio(d);
         if (d.boss) {
@@ -224,6 +231,7 @@ export class Sessione {
       case 'impact':
         if (d.killed && d.weapon) r.diary?.conta(PRODUCTS_BY_ID[d.weapon]?.id, 'eliminati');
         r.leech(d.amount);
+        this.combat.prodigi.colpito(d);
         this.risposta.confermaColpo(d);
         this.gui?.event(k, d);
         return;
@@ -237,6 +245,7 @@ export class Sessione {
         this.stop = 0;
         break;
       case 'pickup': {
+        r.stat.oggetti++;
         const tool = EQUIPMENT[d.id];
         gesto(s, 'raccogli', 0.63, d.id);
         this.manager.items.push(tool.name);
@@ -249,6 +258,8 @@ export class Sessione {
   }
   before(dt, s) {
     this.run.tick(dt);
+    this.run.esplora(dt, s);
+    this.run.registra(s, dt, this.level.alt(s.x, s.z));
     this.incontri.ora = this.run.time;
     if (this.run.hp > 0) this.incontri.osserva(s);
     this.notte.avanza(this.game.state?.seconds || 0);
@@ -263,6 +274,7 @@ export class Sessione {
     this.interactions.tick(dt, s);
     // Dopo l'aggiornamento di ante, mobili e traffico, prima dei percorsi.
     this.passaggi?.refresh(this.interactions.local);
+    this.combat.prodigi.tick(dt, s);
     this.combat.tick(clock, s);
     this.xp.tick(dt, s);
     return clock;
@@ -276,6 +288,7 @@ export class Sessione {
     this.under.render(dt, s);
     this.ladders.draw(s);
     apriVarchi(this.engine.bins, this.game.piazza);
+    this.prodigiFx.tick(dt, s);
     this.fx.tick(dt, s);
     this.stores.tick(dt, s);
     this.radar.tick(dt, s);

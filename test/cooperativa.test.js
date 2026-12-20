@@ -170,7 +170,7 @@ test('Carte · EXP condivisa, coda e scelte individuali, limiti di squadra', () 
   const ids = [];
   for (const q of g.people) {
     const r = q.c.run;
-    assert.deepEqual([r.level, r.xp, r.pending.length], [3, 15, 2]);
+    assert.deepEqual([r.level, r.xp, r.pending.length], [3, 19, 2]);
     const set = r.hand.cards.map((x) => x.id);
     assert.equal(new Set(set).size, 5);
     ids.push(set.join('/'));

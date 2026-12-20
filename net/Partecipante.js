@@ -235,6 +235,7 @@ export class Partecipante {
     c.run.tick(dt);
     if (alive && c.run.hp / c.run.maxHp <= 0.25) this.stats.critical += dt;
     const shot = player.update(dt, keys, this.options ?? OPTIONS);
+    if (alive) c.run.registra(s, dt, c.level.alt(s.x, s.z));
     this.stats.meters += min(0.7, hypot(s.x - x, s.z - z));
     c.engine.cam.updateMatrixWorld();
     if (shot && alive && !this.carry && !this.helping) {

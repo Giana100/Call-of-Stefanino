@@ -14,7 +14,7 @@ function prova() {
     p = pl.s,
     c = pl.c,
     z = g.z;
-  g.game.waiting = 0;
+
   g.game.spawn = 350;
   c.run.timer('grace', 900);
   function colloca(b, u, v) {

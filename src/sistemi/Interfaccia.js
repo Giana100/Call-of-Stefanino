@@ -7,6 +7,7 @@ import { CARDS } from './PowerUpManager.js';
 import { EVOLUTIONS } from './SynergyManager.js';
 import { LABELS } from './LimbDamageSystem.js';
 import { MILESTONES } from './Diario.js';
+import { OGGETTI } from '../alba/Cimeli.js';
 import { RARITIES } from './bilanciamento.js';
 import { icon, crest, portrait } from './Emblemi.js';
 import { FAMIGLIE, famiglia, capienza } from '../dispensa/Scorte.js';
@@ -160,10 +161,7 @@ export class Interfaccia {
     const list = hand.cards
       .map((a, i) => {
         const quality = RARITIES[a.rarity],
-          evo = EVOLUTIONS.some(
-            (e) =>
-              !r.syn[e.id] && ((e.left === a.id && r.lv[e.right]) || (e.right === a.id && r.lv[e.left])),
-          );
+          evo = r.siCombina(a.id);
         const grade = Number.isFinite(a.max) ? ' / ' + a.max : '';
         const cardNum = id2(Object.keys(CARDS).indexOf(a.id) + 1);
         return (
@@ -192,7 +190,7 @@ export class Interfaccia {
           '<p>' +
           a.description +
           '</p><div class="grade">' +
-          (evo ? '✦ Sinergia disponibile' : a.rank ? 'Migliora' : 'Nuovo') +
+          (evo ? '✦ ' + evo.name : a.rank ? 'Migliora' : 'Nuovo') +
           '</div></button>'
         );
       })
@@ -581,6 +579,14 @@ export class Interfaccia {
       case 'achievement':
         this.notice('Traguardo', d.name, 'shield');
         break;
+      case 'mutazione':
+        this.notice('Mutazione genetica', d.name, 'genetica', true);
+        break;
+      case 'cimelio': {
+        const v = OGGETTI[d.id];
+        this.notice(v.name, v.description, v.icon, true);
+        break;
+      }
       case 'revive':
         this.notice('Di nuovo in piedi', 'Vite di riserva  ' + d.left, 'life', true);
         break;
