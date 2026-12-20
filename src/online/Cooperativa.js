@@ -77,7 +77,7 @@ export class Cooperativa {
          <button id="createRoom" class="yes">Crea stanza</button>
          <form id="findRoom"><label for="roomInput">Unisciti a una stanza</label><div>
            <input id="roomInput" maxlength="8" placeholder="CODICE" title="Incolla il codice o il link di invito" autocapitalize="characters" autocomplete="off" spellcheck="false"><button>Cerca</button></div></form>
-         <div id="preview" hidden><small id="peekCode"></small><p id="peekText"></p><fieldset id="lateRoom" hidden><legend>Equipaggiamento di rinforzo</legend><div id="lateBuilds"></div><small>3 s di protezione, fino al primo attacco</small></fieldset><button id="joinRoom" class="yes">Unisciti alla partita</button><button id="otherCode">Cambia codice</button></div>
+         <div id="preview" hidden><small id="peekCode"></small><p id="peekText"><span id="peekState"></span><span id="peekError" role="status"></span><span id="peekClock"></span><span id="peekPlayers" aria-label="Giocatori nella stanza"></span></p><fieldset id="lateRoom" hidden><legend>Equipaggiamento di rinforzo</legend><div id="lateBuilds"></div><small>3 s di protezione, fino al primo attacco</small></fieldset><button id="joinRoom" class="yes">Unisciti alla partita</button><button id="otherCode">Cambia codice</button></div>
          <button id="rejoinRoom">Rientra in partita</button>
          <button data-leave>Menu principale</button>
        </section>
@@ -379,23 +379,24 @@ export class Cooperativa {
         const list = m.players.map((p) => p.name + (p.online ? '' : ' (disconnesso)')).join(' · '),
           free = m.settings.max - m.players.length;
         put(
-          'peekText',
+          'peekState',
           status[m.phase] +
-            '   /   ' +
+            ' / ' +
             difficolta[m.settings.difficulty] +
-            '\n' +
-            list +
-            '\n' +
+            '   ·   ' +
             m.players.length +
-            ' in squadra  ·  ' +
-            free +
-            (free === 1 ? ' posto libero' : ' posti liberi') +
-            (m.phase === 'play'
-              ? '\nTempo   ' + mmss(m.elapsed) + '  ·  ' + (m.boss || 'Nessun boss')
-              : '') +
-            (m.level ? '    ·    LV ' + m.level : '') +
-            (closed && !this.joinSaved ? '\n' + errori[closed] : ''),
+            ' su ' +
+            m.settings.max,
         );
+        put('peekError', closed && !this.joinSaved ? errori[closed] : '');
+        put(
+          'peekClock',
+          m.phase === 'play'
+            ? mmss(m.elapsed) + (m.level ? ' · LV ' + m.level : '') + ' · ' + (m.boss || 'Nessun boss')
+            : free + (free === 1 ? ' posto libero' : ' posti liberi'),
+        );
+        put('peekPlayers', list);
+        if (first) $('peekPlayers').scrollLeft = 0;
         $('preview').hidden = false;
         if (first) $('entrance').scrollTop = 0;
         break;

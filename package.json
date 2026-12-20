@@ -32,7 +32,7 @@
     "test:risposta": "node scripts/build.mjs --fast --lab && node test/risposta.mjs",
     "test:grafica-mobile": "node scripts/build.mjs --fast --lab && node test/grafica-mobile.mjs && node test/ripartenza.mjs",
     "test:pwa": "node scripts/build.mjs --fast --lab && node test/pwa.mjs",
-    "test:mobile": "node scripts/build.mjs --fast --lab && node test/mobile.mjs && node test/controller.mjs && node test/schede-tocco.mjs && node test/alleati-mobile.mjs",
+    "test:mobile": "node scripts/build.mjs --fast --lab && node test/mobile.mjs && node test/controller.mjs && node test/schede-tocco.mjs && node test/alleati-mobile.mjs && node test/inviti.mjs",
     "test:crossplay": "node scripts/build.mjs --fast --lab && node test/crossplay.mjs",
     "test:menu": "node scripts/build.mjs --fast --lab && node test/menu.mjs",
     "test:banchi": "node scripts/build.mjs --fast --lab && node test/banchi.mjs && node test/banchi-schede.mjs && node test/banchi-rete.mjs",

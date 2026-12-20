@@ -388,6 +388,16 @@
   font: 600 15px/1.35 barlow;
   margin-bottom: 4px;
 }
+#peekText span {
+  display: block;
+  overflow-wrap: anywhere;
+}
+#peekError {
+  color: #ffbd73;
+}
+#peekPlayers {
+  color: #c9d7db;
+}
 @media (max-height: 680px) {
   #entrance.recruit {
     padding: 16px 21px;

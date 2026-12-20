@@ -53,13 +53,16 @@ Nel test separato sul file HTML autonomo a 1920 × 1080 il banco F9 ha creato 20
 | Prova | Risultato e perimetro |
 | --- | --- |
 | Comandi | Quattro dita simultanee per movimento, rotazione, salto e fuoco. Verificati annullamento, rotazione dello schermo, pausa, cambio di scheda, caricatore, carte consecutive e scelta rapida. Controller e giroscopio simulati. |
-| Spazio | 36 configurazioni fra orientamenti, mani e disposizioni. In orizzontale verificati avvisi, due alleati, incarico e barra del boss. Provato il ripristino WebGL. |
+| Spazio | 36 configurazioni fra orientamenti, mani e disposizioni. In orizzontale verificati avvisi, due alleati, incarico e barra del boss. Provato il ripristino WebGL. Altre 30 configurazioni controllano ingresso, rientro, invito, squadra al completo e rinforzi, anche a 568 × 254 e con entrambe le barre di Safari simulate. La lista degli otto nomi scorre separatamente dai comandi. |
 | Aggiornamento | Avvio rapido e completo, cache, nuova versione della PWA, riapertura e uso offline. Acquisto conservato alla chiusura completa di Chrome e alla riapertura dello stesso profilo senza rete. |
 | Invito | Un PC genera e copia l’URL privato. Un secondo browser in emulazione Android entra con il link, entrambi danno il pronto, appaiono al Valeri e tornano al menu. |
+| Dominio pubblico | La release 49 ha superato due partite di controllo con Chrome, una con un secondo Chrome in emulazione Android e una con Safari nel simulatore iPhone. Verificati il link di stanza, la rotazione durante il caricamento, l’avvio al Valeri e il ritorno al menu. La seconda prova ha messo in evidenza la necessità di compattare gli inviti in orizzontale. |
 | Chrome e Safari | Nella stanza locale Safari del simulatore apre il link, torna dalla schermata Home e recluta Leonardo via touch. Il PC vede l’alleato e la partenza al termine dei 45 s. Il laboratorio predispone posizione e protezione per isolare l’interazione. |
 | Otto posti | Tre browser WebGL di cui due con input mobile, più cinque client WebSocket. Ingresso in corsa, tesoro condiviso, crescita, scelte personali, rientro dopo 45 s, riconnessione, Ilaria al minuto 15, estrazione e classifica coerente. Il laboratorio porta avanti l’orologio per la prova del boss. |
 | Otto schermi | Otto client WebGL sulla stessa macchina. Temporale, boss, tetto, mira e attacco da due finestre contro 100 infetti. Il server ha tenuto 30 aggiornamenti al secondo. Le otto finestre hanno misurato fra 19,39 e 20,16 fps ciascuna, senza errori di rete, JavaScript o WebGL. |
 | Carico di rete | Due browser e sei client WebSocket, voce sintetica di prova, 100, 150 e 200 infetti e sei riconnessioni. Nella prova di 120 s il server conclude a 29,9 Hz, con 811 ms di ritardo totale scartato. |
+
+Nella prova prolungata sullo stesso Mac sono stati eseguiti anche altri test WebGL e Safari nel simulatore. Con 200 infetti un campione al minuto 20:53 è sceso a 7,3 Hz. Al minuto 21:54 si sono misurati di nuovo 30 Hz, dopo aver chiuso il simulatore. Un server in ritardo limita il recupero dei passi, per cui il tempo di simulazione può avanzare meno del tempo reale. Le frequenze tipiche non escludono questi rallentamenti. Le misure locali non stimano la capacità del servizio pubblico.
 
 ## Come ripetere i controlli
 
